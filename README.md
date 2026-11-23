@@ -71,6 +71,8 @@ OpenSEO also supports two standalone self-hosting paths. Both use email and pass
   - Running the older single-container image? It keeps getting updates; [move to the new setup](./docs/SELF_HOSTING_DOCKER.md#move-from-the-old-docker-image) when you are ready, data included.
 - **Cloudflare** - Self host on Cloudflare, but not with EveryApp. See [`docs/SELF_HOSTING_CLOUDFLARE.md`](./docs/SELF_HOSTING_CLOUDFLARE.md).
 
+Standalone Cloudflare, Docker, and local development also support using an [AgentRouter key for SEO data](./docs/DATAFORSEO_API_KEY.md#use-agentrouter).
+
 For security-conscious setups, two advanced options replace the accounts with your own network controls:
 
 - **Cloudflare Access** in front of the Cloudflare deploy, so Cloudflare checks every request before it reaches OpenSEO. See [`docs/SELF_HOSTING_CLOUDFLARE.md`](./docs/SELF_HOSTING_CLOUDFLARE.md).

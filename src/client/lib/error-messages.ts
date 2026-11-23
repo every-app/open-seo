@@ -45,6 +45,12 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The connected DataForSEO account has a billing or balance issue.",
   AI_SEARCH_BILLING_ISSUE:
     "The connected DataForSEO account has a billing or balance issue.",
+  AGENTROUTER_AUTH_FAILED:
+    "Check that AGENTROUTER_API_KEY is valid and has invoke access.",
+  AGENTROUTER_BILLING_ISSUE:
+    "Check your AgentRouter wallet balance and spending limits.",
+  AGENTROUTER_UNSUPPORTED:
+    "AgentRouter cannot run this operation with these settings.",
   AI_VISIBILITY_ERROR:
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()

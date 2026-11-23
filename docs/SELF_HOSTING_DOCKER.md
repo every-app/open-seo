@@ -15,6 +15,8 @@ export COMPOSE_FILE=deploy/standalone/compose.yaml
 cp deploy/standalone/.env.example deploy/standalone/.env
 ```
 
+If you use AgentRouter, set [`AGENTROUTER_API_KEY`](./DATAFORSEO_API_KEY.md#use-agentrouter) in place of `DATAFORSEO_API_KEY` in the next step.
+
 In `deploy/standalone/.env`, set `STORAGE_SECRET_KEY` to a unique random value (for example the output of `openssl rand -hex 32`) and `DATAFORSEO_API_KEY` to your key. Leave `BETTER_AUTH_URL=http://localhost:3001` for use on this machine. Then start OpenSEO:
 
 ```sh

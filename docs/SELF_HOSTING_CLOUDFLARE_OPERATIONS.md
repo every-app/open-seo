@@ -65,6 +65,8 @@ Everyone shares the `shared-workspace` organization; the command makes the user 
 
 AI Visibility uses your `DATAFORSEO_API_KEY` (or `TREG_API_TOKEN`); tracked questions are sent to DataForSEO and billed directly by the provider. Set `OPENROUTER_API_KEY` for setup research, Prompt Research, and generated prompt suggestions. Deployment configures background collection and a five-minute cron that dispatches due daily, weekly, or monthly checks. The app shows the collection cost before a check or schedule starts. See the [AI Visibility guide](https://openseo.so/docs/ai-visibility).
 
+If you configure [AgentRouter](./DATAFORSEO_API_KEY.md#use-agentrouter) as your SEO data source, AI Visibility charges go to your AgentRouter wallet.
+
 ## Render JavaScript in site audits
 
 Site Audit can load pages in a browser before analyzing them. Turn on **Render JavaScript** when starting an audit if the site builds its content or links client-side (React and other single-page apps). Rendered audits take longer.

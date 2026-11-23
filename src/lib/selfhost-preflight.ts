@@ -189,6 +189,16 @@ function checkDataForSeo(env: EnvRecord, items: PreflightItem[]): void {
     return;
   }
 
+  if (!key && get(env, "AGENTROUTER_API_KEY")) {
+    items.push({
+      key: "dataforseo",
+      name: "AGENTROUTER_API_KEY",
+      level: "ok",
+      message: "Configured to use AgentRouter for supported SEO tools.",
+    });
+    return;
+  }
+
   if (!key) {
     items.push({
       key: "dataforseo",
