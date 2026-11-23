@@ -429,6 +429,15 @@ const dataEnv = {
 
 const requireDataForSeoCredentials = (prod: boolean) =>
   Effect.gen(function* () {
+    if ((yield* Alchemy.Stage) === "selfhost") {
+      const key = yield* optionalSecret("AGENTROUTER_API_KEY");
+      if (Redacted.value(key)) {
+        return {
+          AGENTROUTER_API_KEY: key,
+          AGENTROUTER_BASE_URL: yield* optionalVar("AGENTROUTER_BASE_URL"),
+        };
+      }
+    }
     const dataforseoApiKey = Redacted.value(yield* dataEnv.DATAFORSEO_API_KEY);
     const tregApiToken = Redacted.value(yield* dataEnv.TREG_API_TOKEN);
     if (prod && !dataforseoApiKey) {
@@ -473,7 +482,7 @@ export default Alchemy.Stack(
         ),
       );
     }
-    yield* requireDataForSeoCredentials(prod);
+    const agentRouterEnv = yield* requireDataForSeoCredentials(prod);
     const workersSubdomain = yield* readWorkersSubdomain({ required: false });
     const customDomain = yield* readCustomDomain(prod);
 
@@ -580,6 +589,7 @@ export default Alchemy.Stack(
         CONTEXT_API_KEY: dataEnv.CONTEXT_API_KEY,
         DATAFORSEO_API_KEY: dataEnv.DATAFORSEO_API_KEY,
         TREG_API_TOKEN: dataEnv.TREG_API_TOKEN,
+        ...agentRouterEnv,
         AUTUMN_SECRET_KEY: dataEnv.AUTUMN_SECRET_KEY,
         POSTHOG_PUBLIC_KEY: dataEnv.POSTHOG_PUBLIC_KEY,
         POSTHOG_HOST: dataEnv.POSTHOG_HOST,
@@ -645,6 +655,7 @@ export default Alchemy.Stack(
       env: {
         ...resources,
         ...dataEnv,
+        ...agentRouterEnv,
         AUTH_MODE: authMode,
         DATABASE_PROVIDER: databaseProvider || "d1",
         BETTER_AUTH_URL: authUrl,
