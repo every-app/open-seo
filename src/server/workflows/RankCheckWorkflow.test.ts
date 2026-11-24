@@ -38,6 +38,7 @@ vi.mock("@/server/features/rank-tracking/services/rankCheckRunGuards", () => ({
 }));
 vi.mock("@/server/workflows/rankCheckPaths", () => ({
   runQueuedCheck: mocks.runQueuedCheck,
+  SINGLE_ATTEMPT_STEP_CONFIG: {},
 }));
 vi.mock("@/server/workflows/rankCheckRetries", () => ({
   READ_WINDOW_MS: 0,
@@ -64,7 +65,6 @@ vi.mock("@/server/workflows/pgStep", () => ({
 vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: mocks.createDataforseoClient,
   MAX_GOTO_URLS_PER_REQUEST: 2,
-  resolveGotoUrls: mocks.resolveGotoUrls,
 }));
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: mocks.captureServerEvent,
@@ -346,6 +346,9 @@ describe("rank check goto URLs", () => {
       allowed: true,
       balance: { remaining: 1_000 },
     });
+    mocks.createDataforseoClient.mockReturnValue({
+      serp: { gotoUrls: mocks.resolveGotoUrls },
+    });
     mocks.resolveGotoUrls.mockResolvedValue(new Map());
   });
 
@@ -361,7 +364,9 @@ describe("rank check goto URLs", () => {
 
     await runWorkflow({});
 
-    expect(mocks.resolveGotoUrls).toHaveBeenCalledExactlyOnceWith([gotoUrl(1)]);
+    expect(mocks.resolveGotoUrls).toHaveBeenCalledExactlyOnceWith({
+      gotoUrls: [gotoUrl(1)],
+    });
     expect(mocks.updateSnapshotUrls).toHaveBeenCalledExactlyOnceWith([
       { id: 1, url: "https://example.com/page?id=1" },
     ]);
@@ -383,8 +388,8 @@ describe("rank check goto URLs", () => {
     await runWorkflow({});
 
     expect(mocks.resolveGotoUrls.mock.calls).toEqual([
-      [[gotoUrl(1), gotoUrl(2)]],
-      [[gotoUrl(3)]],
+      [{ gotoUrls: [gotoUrl(1), gotoUrl(2)] }],
+      [{ gotoUrls: [gotoUrl(3)] }],
     ]);
   });
 

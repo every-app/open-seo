@@ -2,6 +2,8 @@ import { z } from "zod";
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 import {
   assertOk,
+  buildTaskBilling,
+  type DataforseoApiResponse,
   type DataforseoTaskLike,
 } from "@/server/lib/dataforseo/envelope";
 
@@ -15,21 +17,24 @@ export const MAX_GOTO_URLS_PER_REQUEST = 100;
 /**
  * The real page behind each google.com/goto URL, keyed by that URL. A URL
  * DataForSEO couldn't resolve is left out. POST /v3/appendix/goto_url_converter
- * is free, so like fetchUserData this is deliberately not metered.
+ * is billed per request, whatever the number of URLs.
  */
-export async function resolveGotoUrls(
-  gotoUrls: string[],
-): Promise<Map<string, string>> {
+export async function resolveGotoUrls(input: {
+  gotoUrls: string[];
+}): Promise<DataforseoApiResponse<Map<string, string>>> {
   const task = assertOk(
     await dataforseoPost("/v3/appendix/goto_url_converter", [
-      { goto_urls: gotoUrls },
+      { goto_urls: input.gotoUrls },
     ]),
   );
-  return new Map(
-    gotoConversionsSchema
-      .parse(task.result ?? [])
-      .flatMap(({ goto, url }) => (url ? [[goto, url] as const] : [])),
-  );
+  return {
+    data: new Map(
+      gotoConversionsSchema
+        .parse(task.result ?? [])
+        .flatMap(({ goto, url }) => (url ? [[goto, url] as const] : [])),
+    ),
+    billing: buildTaskBilling(task),
+  };
 }
 
 /**

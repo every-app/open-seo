@@ -49,6 +49,7 @@ import {
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
+import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
   fetchLlmAggregatedMetrics,
   fetchLlmCrossAggregatedMetrics,
@@ -239,6 +240,14 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         customer,
         postRankCheckTasks,
         dataforseoPricing.serp.rankCheckTaskPost,
+        "rank_tracking",
+      ),
+      // Replaces a rank check's google.com/goto result URLs with the pages
+      // they lead to; billed per request of up to 100 URLs.
+      gotoUrls: meter(
+        customer,
+        resolveGotoUrls,
+        dataforseoPricing.serp.gotoUrls,
         "rank_tracking",
       ),
       local: meter(

@@ -37,6 +37,7 @@ import {
   SERP_READS_PER_QUERY,
 } from "@/server/lib/dataforseo/serp";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
+import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
   fetchLlmAggregatedMetrics,
   fetchLlmCrossAggregatedMetrics,
@@ -112,6 +113,10 @@ const UPDATES_PRIORITY_PER_10_USD = 0.0015;
 // OnPage Lighthouse, live (dataforseo.com/pricing/on-page/lighthouse-api);
 // fixtures show $0.00425 billed.
 const LIGHTHOUSE_LIVE_USD = 0.005;
+
+// Appendix goto URL converter: $0.001 per request of up to 100 URLs, from
+// DataForSEO's Nov 30, 2026 pricing notice (free before then).
+const GOTO_URL_CONVERTER_USD = 0.001;
 
 // AI Optimization (dataforseo.com/pricing/ai-optimization/llm-mentions):
 // $0.1 per request + $0.001 per row on every llm_mentions endpoint.
@@ -281,6 +286,7 @@ export const dataforseoPricing = {
         ? LOCAL_SERP_PAGE_USD
         : Math.ceil(input.depth / 10) * LOCAL_SERP_PAGE_USD,
     ),
+    gotoUrls: priced(resolveGotoUrls, () => GOTO_URL_CONVERTER_USD),
     localTaskPost: priced(
       postLocalSerpTasks,
       (input) => input.locationCoordinates.length * LOCAL_SERP_TASK_USD,
