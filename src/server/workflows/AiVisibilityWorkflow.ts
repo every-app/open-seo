@@ -36,10 +36,12 @@ type AiVisibilityPayload = (
   customer: BillingCustomerContext;
 };
 
-// Metered and paid steps run once: a retry could post (and bill) twice.
+// Metered and paid steps run once: a retry could post (and bill) twice. The
+// timeout leaves room for a credit hold and settle that each wait out an
+// Autumn outage (untilAutumnAnswers).
 const SINGLE_ATTEMPT = {
   retries: { limit: 0, delay: "1 second" as const },
-  timeout: "2 minutes" as const,
+  timeout: "5 minutes" as const,
 };
 // Steps that only read and write our own rows are free and safe to repeat, so
 // an engine failure on one attempt does not fail the run.

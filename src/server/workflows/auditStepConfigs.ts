@@ -44,10 +44,12 @@ export const LIGHTHOUSE_FETCH_STEP: WorkflowStepConfig = {
 /**
  * Confirms a rendered audit's credit lock. Finalizing a lock twice is refused,
  * so a replay must not run it again; a failed settlement expires on its own.
+ * Each of its (up to two) finalizes can wait out an Autumn outage of about 90
+ * seconds.
  */
 export const SETTLE_RENDERING_STEP: WorkflowStepConfig = {
   retries: { limit: 0, delay: "1 second" },
-  timeout: "1 minute",
+  timeout: "5 minutes",
 };
 
 /** R2 + DB persistence is idempotent and safe to retry after the paid step. */

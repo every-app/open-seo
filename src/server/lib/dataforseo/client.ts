@@ -435,8 +435,8 @@ async function meterDataforseoCalls<T>(
         }
       }),
     ),
-    // Both holds of a split batch at once, so two finalizes that each retry
-    // after a timeout still fit the time a Worker gets after its response.
+    // Both holds of a split batch at once, so their finalizes share the time
+    // a Worker gets after its response.
     async () => {
       await Promise.all(
         holds.map((hold) =>

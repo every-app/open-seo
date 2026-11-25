@@ -192,8 +192,14 @@ describe("rank check workflow credit ceiling", () => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(5));
     // The SDK's response to a timed-out check.
     mocks.autumnCheck.mockResolvedValue({ allowed: true, balance: null });
+    vi.useFakeTimers();
 
-    await expect(runWorkflow({})).rejects.toThrow("no usage_credits balance");
+    const run = expect(runWorkflow({})).rejects.toThrow(
+      "no usage_credits balance",
+    );
+    await vi.runAllTimersAsync();
+    await run;
+    vi.useRealTimers();
 
     expect(mocks.failRunIfActive).not.toHaveBeenCalledWith(
       "run_1",
