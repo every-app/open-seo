@@ -8,7 +8,11 @@ import type { BillingCustomerStatusSnapshot } from "./customer-status-model";
 // (annual plans on an invoice) need no code change.
 
 export type BillingLifecycleEvent = {
-  name: "subscription_started" | "payment_failed" | "subscription_canceled";
+  name:
+    | "subscription_started"
+    | "plan_changed"
+    | "payment_failed"
+    | "subscription_canceled";
   planId: string;
 };
 
@@ -27,9 +31,12 @@ type LifecycleSnapshot = Pick<
  * is now and names the transitions worth an email. A retried webhook compares
  * identical snapshots and yields nothing, which is the dedup.
  *
- * Silent on purpose: upgrades between priced plans, un-cancelling, and a
- * past-due subscription finally expiring (they already got the payment email
- * and did not choose to leave).
+ * A move between priced plans is `plan_changed`, not a new subscription, so
+ * an upgrade gets what its new plan sends (the Max welcome) without a
+ * second thank-you for subscribing.
+ *
+ * Silent on purpose: un-cancelling, and a past-due subscription finally
+ * expiring (they already got the payment email and did not choose to leave).
  */
 export function deriveBillingLifecycleEvents(
   stored: LifecycleSnapshot,
@@ -40,6 +47,14 @@ export function deriveBillingLifecycleEvents(
 
   if (isPricedSubscriber(next) && !isPricedSubscriber(previous)) {
     events.push({ name: "subscription_started", planId: next.paidPlanId! });
+  }
+
+  if (
+    isPricedSubscriber(next) &&
+    isPricedSubscriber(previous) &&
+    next.paidPlanId !== previous.paidPlanId
+  ) {
+    events.push({ name: "plan_changed", planId: next.paidPlanId! });
   }
 
   if (next.pastDue && next.paidPlanPriced === true && !previous.pastDue) {
