@@ -168,7 +168,7 @@ const PLANS: Plan[] = [
     priceUsd: 100,
     annualPriceUsd: 1000,
     includedUsageUsd: 120,
-    audience: "For agencies and teams running SEO at scale.",
+    audience: "For teams running SEO at scale.",
     features: [
       "Everything in Pro",
       "20% more usage than you pay for",

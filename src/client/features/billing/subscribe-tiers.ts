@@ -39,7 +39,7 @@ export const TIERS = {
   max: {
     offer: MAX_PLAN_OFFER,
     annual: { planId: AUTUMN_MAX_ANNUAL_PLAN_ID, priceUsd: 1000 },
-    description: "For agencies and teams running SEO at scale.",
+    description: "For teams running SEO at scale.",
     features: [
       "Everything in Pro",
       "20% more usage than you pay for",
