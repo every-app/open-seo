@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
   AUTUMN_CHECKOUT_SESSION_PARAMS,
   AUTUMN_PAID_PLAN_ID,
   AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
@@ -63,7 +63,7 @@ describe("billing checkout links", () => {
 
     await expect(
       createPlanCheckoutUrl(owner, {
-        planId: AUTUMN_AGENCY_PLAN_ID,
+        planId: AUTUMN_MAX_PLAN_ID,
         redirectTo: "/billing",
         origin,
       }),

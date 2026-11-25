@@ -850,7 +850,7 @@ export const featurePages = {
     contextSections: [
       {
         title: "Schedules, limits and what a check costs",
-        body: "Each tracker checks on the schedule you pick: daily, weekly, monthly, or only when you click. It holds up to 1,000 keywords (2,500 on the Pro plan, 5,000 on the Agency plan), on desktop, mobile or both, and reads 1 to 10 pages of results (top 40 by default). Before you save, the app shows what the tracker will cost per month. Every check catches the incomplete results Google serves some rank trackers and replaces them with the real ones, and reads a keyword a second time when it seems to have dropped out. The app shows the most a check can cost. 100 keywords on one device, checked weekly, costs about $1.30 to $2.60 a month; on both devices, about $2.60 to $5.20. Rank tracking runs on the paid plans; the free plan shows the setup but doesn't check positions.",
+        body: "Each tracker checks on the schedule you pick: daily, weekly, monthly, or only when you click. It holds up to 1,000 keywords (2,500 on the Pro plan, 5,000 on the Max plan), on desktop, mobile or both, and reads 1 to 10 pages of results (top 40 by default). Before you save, the app shows what the tracker will cost per month. Every check catches the incomplete results Google serves some rank trackers and replaces them with the real ones, and reads a keyword a second time when it seems to have dropped out. The app shows the most a check can cost. 100 keywords on one device, checked weekly, costs about $1.30 to $2.60 a month; on both devices, about $2.60 to $5.20. Rank tracking runs on the paid plans; the free plan shows the setup but doesn't check positions.",
       },
       {
         title: "Track a city, not just a country",

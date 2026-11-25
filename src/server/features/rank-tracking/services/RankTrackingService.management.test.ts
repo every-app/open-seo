@@ -407,8 +407,8 @@ describe("RankTrackingService keyword limit", () => {
     ["the base plan", true, "base-plan", 1000],
     ["a plan granted by hand", true, null, 1000],
     ["the annual Pro plan", true, "pro-plan-annual", 2500],
-    ["the Agency plan", true, "agency-plan", 5000],
-    ["the annual Agency plan", true, "agency-plan-annual", 5000],
+    ["the Max plan", true, "agency-plan", 5000],
+    ["the annual Max plan", true, "agency-plan-annual", 5000],
     ["a deployment without billing", false, null, 5000],
   ])(
     "fills a tracker to its limit on %s and reports what did not fit",

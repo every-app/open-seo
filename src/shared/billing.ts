@@ -17,19 +17,20 @@ export type PlanStatus = "free" | "paid";
 export const AUTUMN_PAID_PLAN_ID = "base-plan";
 // Base Plan entitlements with 20% more monthly credits than the price.
 export const AUTUMN_PRO_PLAN_ID = "pro-plan";
-export const AUTUMN_AGENCY_PLAN_ID = "agency-plan";
+// The Max plan was called Agency, and Autumn keeps the old id.
+export const AUTUMN_MAX_PLAN_ID = "agency-plan";
 // The tiers billed yearly, at ten months' price. Credits still refill monthly.
 export const AUTUMN_PAID_ANNUAL_PLAN_ID = "base-plan-annual";
 export const AUTUMN_PRO_ANNUAL_PLAN_ID = "pro-plan-annual";
-export const AUTUMN_AGENCY_ANNUAL_PLAN_ID = "agency-plan-annual";
+export const AUTUMN_MAX_ANNUAL_PLAN_ID = "agency-plan-annual";
 /** The plans the app sells through checkout. */
 export const CHECKOUT_PLAN_IDS = [
   AUTUMN_PAID_PLAN_ID,
   AUTUMN_PRO_PLAN_ID,
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
   AUTUMN_PAID_ANNUAL_PLAN_ID,
   AUTUMN_PRO_ANNUAL_PLAN_ID,
-  AUTUMN_AGENCY_ANNUAL_PLAN_ID,
+  AUTUMN_MAX_ANNUAL_PLAN_ID,
 ] as const;
 export type CheckoutPlanId = (typeof CHECKOUT_PLAN_IDS)[number];
 // The monthly plans by price, cheapest first. Moving up to a pricier tier is
@@ -38,11 +39,11 @@ export type CheckoutPlanId = (typeof CHECKOUT_PLAN_IDS)[number];
 const MONTHLY_PLANS_BY_PRICE: readonly string[] = [
   AUTUMN_PAID_PLAN_ID,
   AUTUMN_PRO_PLAN_ID,
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
 ];
 const UPGRADE_PLAN_IDS: readonly string[] = [
   AUTUMN_PRO_PLAN_ID,
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
 ];
 
 /** Whether the plan is one the app can upgrade from. Checkout sells annual

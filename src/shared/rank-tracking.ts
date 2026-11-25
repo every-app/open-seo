@@ -1,7 +1,7 @@
 import {
   applyBillingMarkupUsd,
-  AUTUMN_AGENCY_ANNUAL_PLAN_ID,
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_ANNUAL_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
   AUTUMN_PRO_ANNUAL_PLAN_ID,
   AUTUMN_PRO_PLAN_ID,
   creditsForProviderUsd,
@@ -62,7 +62,7 @@ export const BASE_KEYWORDS_PER_CONFIG = 1000;
 const PRO_KEYWORDS_PER_CONFIG = 2500;
 
 /**
- * The most keywords any plan lets one tracker hold: the Agency plan's limit,
+ * The most keywords any plan lets one tracker hold: the Max plan's limit,
  * and the limit of a deployment without billing. The check pipeline is sized
  * for this on both devices (see TASK_GET_BATCH_MS in rankCheckPaths.ts and
  * MAX_TASK_UNITS_IN_FLIGHT in scheduledRankChecks.ts), so raise them together.
@@ -72,8 +72,8 @@ export const MAX_KEYWORDS_PER_CONFIG = 5000;
 const KEYWORDS_PER_CONFIG_BY_PLAN: Record<string, number> = {
   [AUTUMN_PRO_PLAN_ID]: PRO_KEYWORDS_PER_CONFIG,
   [AUTUMN_PRO_ANNUAL_PLAN_ID]: PRO_KEYWORDS_PER_CONFIG,
-  [AUTUMN_AGENCY_PLAN_ID]: MAX_KEYWORDS_PER_CONFIG,
-  [AUTUMN_AGENCY_ANNUAL_PLAN_ID]: MAX_KEYWORDS_PER_CONFIG,
+  [AUTUMN_MAX_PLAN_ID]: MAX_KEYWORDS_PER_CONFIG,
+  [AUTUMN_MAX_ANNUAL_PLAN_ID]: MAX_KEYWORDS_PER_CONFIG,
 };
 
 /** How many keywords one tracker holds on the given paid plan, or on none. */
@@ -94,12 +94,12 @@ function count(keywords: number) {
  */
 export function keywordLimitMessage(limit: number): string {
   const reached = `This tracker is at its limit of ${count(limit)} keywords.`;
-  const agency = `the Agency plan ${count(MAX_KEYWORDS_PER_CONFIG)}`;
+  const max = `the Max plan ${count(MAX_KEYWORDS_PER_CONFIG)}`;
   if (limit < PRO_KEYWORDS_PER_CONFIG) {
-    return `${reached} The Pro plan allows ${count(PRO_KEYWORDS_PER_CONFIG)} per tracker and ${agency}.`;
+    return `${reached} The Pro plan allows ${count(PRO_KEYWORDS_PER_CONFIG)} per tracker and ${max}.`;
   }
   if (limit < MAX_KEYWORDS_PER_CONFIG) {
-    return `${reached} The Agency plan allows ${count(MAX_KEYWORDS_PER_CONFIG)} per tracker.`;
+    return `${reached} The Max plan allows ${count(MAX_KEYWORDS_PER_CONFIG)} per tracker.`;
   }
   return reached;
 }

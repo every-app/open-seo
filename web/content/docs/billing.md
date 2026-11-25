@@ -12,7 +12,7 @@ Hosted OpenSEO has a monthly plan that includes credits. Looking up new SEO data
 | Free   | $0         | $0.50 when you sign up; doesn't refill |
 | Base   | $10/month  | $10 each month                         |
 | Pro    | $30/month  | $36 each month                         |
-| Agency | $100/month | $120 each month                        |
+| Max    | $100/month | $120 each month                        |
 
 Signing up needs no card. A paid plan adds:
 

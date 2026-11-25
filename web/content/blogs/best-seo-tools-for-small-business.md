@@ -69,7 +69,7 @@ A business owner who researches 100 keywords, checks 20 backlink profiles, and t
 - **It works with AI agents.** Connect Claude, ChatGPT, Codex, or Cursor through [MCP](/features/mcp) and ask for the research in plain English: "find keywords my competitors rank for that I don't." The agent saves its work to your account, so you can check it in the app.
 - **It's open source.** The code is public under the MIT license, and you can [self-host it](/docs/self-hosting).
 
-**For agencies and teams:** there are no per-seat fees and no project limits. [Invite your team](/docs/teams) to share projects and credits, and send clients [reports](/docs/reports) by link or PDF. A freelancer managing 15 client sites spends up to about $41 a month. Pro ($30 a month) and Agency ($100 a month) include 20% more usage than you pay for.
+**For agencies and teams:** there are no per-seat fees and no project limits. [Invite your team](/docs/teams) to share projects and credits, and send clients [reports](/docs/reports) by link or PDF. A freelancer managing 15 client sites spends up to about $41 a month. Pro ($30 a month) and Max ($100 a month) include 20% more usage than you pay for.
 
 **Where another tool is stronger:**
 
