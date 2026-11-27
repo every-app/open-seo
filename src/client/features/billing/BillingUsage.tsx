@@ -51,7 +51,6 @@ function UsageReport({ usage }: { usage: BillingUsageData }) {
         variant="plain"
         icon={ChartColumn}
         title="No usage recorded yet"
-        description="What you spend over the last 30 days shows up here, by day, feature and project."
       />
     );
   }
