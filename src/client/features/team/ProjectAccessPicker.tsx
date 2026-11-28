@@ -56,8 +56,10 @@ export function ProjectAccessPicker({
     value?.includes(project.id),
   ).length;
 
+  // min-w-0 here and on the dialogs' forms: a fieldset and a grid item never
+  // shrink below their content, so a long project name would widen the dialog.
   return (
-    <FieldSet>
+    <FieldSet className="min-w-0">
       <FieldLegend variant="label">Role</FieldLegend>
       <RadioGroup
         value={value === null ? "admin" : "member"}

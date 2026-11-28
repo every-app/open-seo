@@ -113,7 +113,7 @@ export function InviteTeammateModal({
     >
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <form.AppForm>
-          <form.Form className="flex flex-col gap-4">
+          <form.Form className="flex min-w-0 flex-col gap-4">
             <DialogHeader>
               <DialogTitle>Invite a teammate</DialogTitle>
               {sharesLink ? (
