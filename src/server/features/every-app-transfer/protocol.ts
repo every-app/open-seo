@@ -34,6 +34,8 @@ export const EXCLUDED_TABLES = new Set([
   "organization",
   "member",
   "invitation",
+  "member_projects",
+  "invitation_projects",
   "guest_accounts",
   // Hosted-only billing, sign-up analytics and account erasure.
   "billing_customer_status",

@@ -7,7 +7,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
   createDataforseoClient: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   fetchSerpLocationsForCountry: vi.fn(),
 }));
 
@@ -33,7 +33,7 @@ vi.mock("@/server/lib/dataforseo/serp-locations", () => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -47,7 +47,7 @@ const usProjectRow = {
 
 describe("DataForSEO research MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue(usProjectRow);
+    mocks.getAccessibleProject.mockResolvedValue(usProjectRow);
     mocks.fetchSerpLocationsForCountry.mockResolvedValue([
       { locationName: "San Jose,California,United States" },
     ]);
@@ -482,7 +482,7 @@ describe("get_ranked_keywords scope handling", () => {
     >();
 
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue(usProjectRow);
+    mocks.getAccessibleProject.mockResolvedValue(usProjectRow);
     rankedKeywords.mockResolvedValue({ items: [], totalCount: 0 });
     mocks.createDataforseoClient.mockReturnValue({
       domain: { rankedKeywords },

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   fetchBusinessDataTaskResult: vi.fn(),
   fetchBusinessListingsCategories: vi.fn(),
   fetchLocalSerpTaskResult: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getDistanceUnit: vi.fn(),
   localTaskPost:
     vi.fn<
@@ -47,7 +47,7 @@ vi.mock("@/server/lib/r2-cache", () => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -58,7 +58,7 @@ vi.mock("@/server/auth/repositories/AuthRepository", () => ({
 const toolContext = makeToolContext();
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({
+  mocks.getAccessibleProject.mockResolvedValue({
     id: "project_1",
     locationCode: 2840,
     languageCode: "en",

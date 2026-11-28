@@ -372,6 +372,13 @@
       "when": 1795459053945,
       "tag": "0052_user_distance_unit",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795840230864,
+      "tag": "0053_member_projects",
+      "breakpoints": true
     }
   ]
 }

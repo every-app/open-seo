@@ -4,7 +4,7 @@ import { saveKeywordsTool } from "./save-keywords";
 import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getSavedKeywords: vi.fn(),
   saveKeywords: vi.fn(),
   getRankTrackers: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -31,7 +31,7 @@ const toolContext = makeToolContext();
 
 describe("saved keyword MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: "project_1",
       locationCode: 2840,
       languageCode: "en",

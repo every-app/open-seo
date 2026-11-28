@@ -22,7 +22,7 @@ import type * as backlinksTargetModule from "@/server/lib/dataforseoBacklinksTar
 // the wrong field, which would render a table of only "—".
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   createDataforseoClient: vi.fn(),
   fetchBusinessDataTaskResult: vi.fn(),
   profileOverview: vi.fn(),
@@ -49,7 +49,7 @@ vi.mock("@/server/lib/dataforseo", async () => {
 });
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/backlinks/services/BacklinksService", () => ({
@@ -80,7 +80,7 @@ const toolContext = makeToolContext();
 
 describe("MCP tool text output (service-backed tools)", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: "project_1",
       locationCode: 2840,
       languageCode: "en",

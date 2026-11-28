@@ -6,7 +6,7 @@ import { deleteSiteAuditTool } from "./site-audit-cleanup-tools";
 import { makeToolContext } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   deleteReport: vi.fn(),
   removeSavedKeywords: vi.fn(),
   deleteTemplate: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock("cloudflare:workers", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock(
@@ -50,7 +50,7 @@ vi.mock("@/server/lib/posthog", () => ({ captureServerEvent: vi.fn() }));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.deleteReport.mockResolvedValue(true);
   mocks.deleteTemplate.mockResolvedValue(true);
   mocks.removeSavedKeywords.mockResolvedValue(1);
@@ -111,8 +111,8 @@ describe.each(deletes)("$name", ({ call, storage, scopedArgs }) => {
   });
 
   it("refuses an inaccessible project before deleting anything", async () => {
-    mocks.getProjectForOrganization.mockResolvedValue(null);
-    await expect(call()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    mocks.getAccessibleProject.mockResolvedValue(null);
+    await expect(call()).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(storage).not.toHaveBeenCalled();
   });
 });

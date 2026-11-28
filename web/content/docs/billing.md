@@ -60,7 +60,7 @@ On the **Billing** page, click **Buy credits** to buy $10 to $99 of credits at a
 
 ## Manage your plan
 
-Open **Billing** from the menu under your email at the bottom of the sidebar. Only the organization's owner can change the plan or buy credits; teammates see the Usage tab. See [Teams](/docs/teams).
+Open **Billing** from the menu under your email at the bottom of the sidebar. Only the organization's owner can change the plan or buy credits; admins see the Usage tab. See [Teams](/docs/teams).
 
 - **Upgrade:** click **Change plan**, then **Upgrade** on the plan you want. You pay the new plan's full price today, and your billing cycle starts over. Credits you haven't used carry over until the new plan renews.
 - **Downgrade:** choose **Email us to switch** on the cheaper plan.

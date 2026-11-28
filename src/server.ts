@@ -7,7 +7,7 @@ import { env as workerEnv } from "cloudflare:workers";
 import { everyApp } from "@every-app/sdk/server";
 import { serveEveryAppRequest } from "@/server/lib/gateway-attribution";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
-import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { runScheduledRankChecks } from "@/server/features/rank-tracking/services/scheduledRankChecks";
 import { reconcileStaleAudits } from "@/server/features/audit/services/auditReconciler";
@@ -114,10 +114,7 @@ async function authorizeSamChat(
     context.userId,
   );
   const project = session
-    ? await ProjectRepository.getProjectForOrganization(
-        session.projectId,
-        context.organizationId,
-      )
+    ? await ProjectService.getAccessibleProject(context, session.projectId)
     : null;
   if (!session || !project) {
     return new Response("Forbidden", { status: 403 });

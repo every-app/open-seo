@@ -23,7 +23,7 @@ const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 export const getProjects = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) =>
-    ProjectService.listProjectsEnsuringOne(context.organizationId),
+    ProjectService.listProjectsEnsuringOne(context),
   );
 
 export const createProject = createServerFn({ method: "POST" })
@@ -111,10 +111,14 @@ export const archiveProject = createServerFn({ method: "POST" })
     return ProjectService.archiveProject(context.organizationId, data);
   });
 
+// The list names every archived project in the organization, so a member
+// limited to picked projects gets none.
 export const getArchivedProjects = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) =>
-    ProjectService.listArchivedProjects(context.organizationId),
+    (await ProjectService.isLimitedToPickedProjects(context.role))
+      ? []
+      : ProjectService.listArchivedProjects(context.organizationId),
   );
 
 export const restoreProject = createServerFn({ method: "POST" })

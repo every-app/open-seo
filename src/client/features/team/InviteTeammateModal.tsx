@@ -12,6 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import {
+  ProjectAccessPicker,
+  projectAccessSchema,
+} from "@/client/features/team/ProjectAccessPicker";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
@@ -19,6 +23,7 @@ import { sendTeamInvitation } from "@/serverFunctions/organization";
 
 const inviteSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
+  projectIds: projectAccessSchema,
 });
 
 export function inviteErrorMessage(error: Error) {
@@ -65,8 +70,8 @@ export function InviteTeammateModal({
   // Server function (not authClient.inviteMember): it enforces the daily send
   // limits and fails visibly when the invite email doesn't send.
   const inviteMutation = useMutation({
-    mutationFn: (inviteeEmail: string) =>
-      sendTeamInvitation({ data: { email: inviteeEmail } }),
+    mutationFn: (data: { email: string; projectIds: string[] | null }) =>
+      sendTeamInvitation({ data }),
     onSuccess: (result) => {
       captureClientEvent("team:invitation_send");
       announceInvitation(result, "Invitation sent");
@@ -89,10 +94,14 @@ export function InviteTeammateModal({
   const sharesLink = usesBetterAuthClient() && !isHostedClientAuthMode();
 
   const form = useAppForm({
-    defaultValues: { email: "" },
+    defaultValues: { email: "", projectIds: null as string[] | null },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: inviteSchema },
-    onSubmit: ({ value }) => inviteMutation.mutateAsync(value.email.trim()),
+    onSubmit: ({ value }) =>
+      inviteMutation.mutateAsync({
+        email: value.email.trim(),
+        projectIds: value.projectIds,
+      }),
   });
 
   return (
@@ -107,11 +116,11 @@ export function InviteTeammateModal({
           <form.Form className="flex flex-col gap-4">
             <DialogHeader>
               <DialogTitle>Invite a teammate</DialogTitle>
-              <DialogDescription>
-                {sharesLink
-                  ? "They'll join as an Admin with full access to each project. Share the invitation link with them; they create their account from it. It expires in 7 days."
-                  : "They'll join as an Admin with full access to each project except for billing. The invitation link expires in 7 days."}
-              </DialogDescription>
+              {sharesLink ? (
+                <DialogDescription>
+                  You'll get a link to share with them.
+                </DialogDescription>
+              ) : null}
             </DialogHeader>
             <form.AppField name="email">
               {(field) => (
@@ -124,6 +133,14 @@ export function InviteTeammateModal({
                 />
               )}
             </form.AppField>
+            <form.Field name="projectIds">
+              {(field) => (
+                <ProjectAccessPicker
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
             <DialogFooter>
               <Button
                 variant="ghost"
@@ -132,7 +149,15 @@ export function InviteTeammateModal({
               >
                 Cancel
               </Button>
-              <form.SubmitButton>Send invite</form.SubmitButton>
+              <form.Subscribe
+                selector={(state) => state.values.projectIds?.length === 0}
+              >
+                {(noProjectsPicked) => (
+                  <form.SubmitButton disabled={noProjectsPicked}>
+                    Send invite
+                  </form.SubmitButton>
+                )}
+              </form.Subscribe>
             </DialogFooter>
           </form.Form>
         </form.AppForm>

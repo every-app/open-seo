@@ -47,7 +47,7 @@ vi.mock("@/server/billing/subscription", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: vi.fn().mockResolvedValue({ id: "project-1" }),
+    getAccessibleProject: vi.fn().mockResolvedValue({ id: "project-1" }),
   },
 }));
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({

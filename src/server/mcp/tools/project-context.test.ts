@@ -9,7 +9,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 // MCP write reaches storage attributed to MCP and reads back as the same digest
 // the read tool returns, and only the real service proves both.
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getBrandName: vi.fn(),
   listSections: vi.fn(),
   upsertSection: vi.fn(),
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/db/runBatch", () => ({
@@ -45,7 +45,7 @@ vi.mock(
 );
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getBrandName.mockResolvedValue(null);
   mocks.listSections.mockResolvedValue([]);
   mocks.listCompetitors.mockResolvedValue([]);

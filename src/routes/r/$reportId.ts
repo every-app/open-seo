@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { usesBetterAuth } from "@/lib/auth-mode";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 import { asAppError } from "@/server/lib/errors";
 import { createReportMapGrants } from "@/server/features/reports/reportMapGrant";
@@ -57,18 +58,21 @@ async function handleReportRequest(
   const projectId = await ReportRepository.getReportProjectId(reportId);
   if (!projectId) return reportNotFound();
 
-  // The canonical project-access check — org ownership plus "not archived" —
-  // the same one ensureUserMiddleware uses for server functions. Org ids are
-  // never compared by hand.
-  const project = await ProjectRepository.getProjectForOrganization(
-    projectId,
-    context.organizationId,
-  );
+  // The canonical project-access check — org ownership, a member's picked
+  // projects, and "not archived" — the same one ensureUserMiddleware uses for
+  // server functions. Org ids are never compared by hand.
+  const project = await ProjectService.getAccessibleProject(context, projectId);
   if (!project) {
-    const archived = await ProjectRepository.getArchivedProjectForOrganization(
-      projectId,
-      context.organizationId,
-    );
+    // A member limited to picked projects never learns an archived
+    // project's name.
+    const archived = (await ProjectService.isLimitedToPickedProjects(
+      context.role,
+    ))
+      ? null
+      : await ProjectRepository.getArchivedProjectForOrganization(
+          projectId,
+          context.organizationId,
+        );
     if (!archived) return reportNotFound();
     return textResponse(
       `This project is archived, so its reports are hidden. Restore ${archived.name} to read them.`,

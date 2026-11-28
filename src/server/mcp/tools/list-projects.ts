@@ -34,8 +34,8 @@ export const listProjectsTool = {
     },
   },
   handler: async (_args: Record<string, never>, context: ToolContext) => {
-    const { baseUrl, organizationId } = context.auth;
-    const projects = await ProjectService.listProjects(organizationId);
+    const { baseUrl } = context.auth;
+    const projects = await ProjectService.listProjects(context.auth);
     const lines =
       projects.length === 0
         ? [

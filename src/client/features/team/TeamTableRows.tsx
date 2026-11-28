@@ -1,4 +1,4 @@
-import { Crown, Send, Trash2 } from "lucide-react";
+import { Crown, FolderLock, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { RowActionsMenu } from "@/client/components/RowActionsMenu";
@@ -20,10 +20,12 @@ function formatRole(role: string) {
     .join(", ");
 }
 
+// projectIds: the projects a Member was picked for; null opens every project.
 export type Member = {
   id: string;
   userId: string;
   role: string;
+  projectIds: string[] | null;
   user: { name?: string | null; email: string };
 };
 
@@ -31,24 +33,56 @@ type Invitation = {
   id: string;
   email: string;
   role?: string | null;
+  projectIds: string[] | null;
   expiresAt: Date | string;
 };
+
+// Past this many, the rest of a member's projects are counted, not named.
+const NAMED_PROJECTS = 3;
+
+/** The projects a Member was picked for, under their name. */
+function PickedProjects({
+  projectIds,
+  projectNames,
+}: {
+  projectIds: string[] | null;
+  projectNames: Map<string, string>;
+}) {
+  if (!projectIds) return null;
+  const names = projectIds.flatMap((id) => {
+    const name = projectNames.get(id);
+    return name ? [name] : [];
+  });
+  const hidden = names.length - NAMED_PROJECTS;
+  return (
+    <p className="truncate text-xs text-muted-foreground">
+      {names.length === 0
+        ? "No projects"
+        : names.slice(0, NAMED_PROJECTS).join(", ") +
+          (hidden > 0 ? ` +${hidden} more` : "")}
+    </p>
+  );
+}
 
 export function MemberRow({
   member,
   isSelf,
   canManageTeam,
   isOwner,
+  projectNames,
   isRemoving,
   onRemove,
+  onEditAccess,
   onTransferOwnership,
 }: {
   member: Member;
   isSelf: boolean;
   canManageTeam: boolean;
   isOwner: boolean;
+  projectNames: Map<string, string>;
   isRemoving: boolean;
   onRemove: () => void;
+  onEditAccess: () => void;
   onTransferOwnership: () => void;
 }) {
   const memberIsOwner = hasOrgPermission(member.role, {
@@ -57,8 +91,9 @@ export function MemberRow({
   // Owners are protected server-side (only an owner can touch an owner; the
   // last owner can't be removed) — don't render controls that would just 403.
   const canRemove = canManageTeam && !isSelf && (!memberIsOwner || isOwner);
-  // Owners can always remove, so this only ever adds to the remove menu.
+  // Owners can always remove, so these only ever add to the remove menu.
   const canTransferOwnership = isOwner && !isSelf && !memberIsOwner;
+  const canEditAccess = canManageTeam && !isSelf && !memberIsOwner;
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
 
   return (
@@ -73,6 +108,10 @@ export function MemberRow({
         <p className="truncate text-xs text-muted-foreground" data-ph-mask>
           {member.user.email}
         </p>
+        <PickedProjects
+          projectIds={member.projectIds}
+          projectNames={projectNames}
+        />
       </TableCell>
       <TableCell>
         <Badge variant="secondary">{formatRole(member.role)}</Badge>
@@ -81,6 +120,12 @@ export function MemberRow({
       <TableCell>
         {canRemove ? (
           <RowActionsMenu label={`Actions for ${member.user.email}`}>
+            {canEditAccess ? (
+              <DropdownMenuItem onClick={onEditAccess}>
+                <FolderLock />
+                Edit access
+              </DropdownMenuItem>
+            ) : null}
             {canTransferOwnership ? (
               <DropdownMenuItem onClick={onTransferOwnership}>
                 <Crown />
@@ -120,6 +165,7 @@ export function MemberRow({
 export function InvitationRow({
   invitation,
   canManageTeam,
+  projectNames,
   isResending,
   isCanceling,
   onResend,
@@ -127,6 +173,7 @@ export function InvitationRow({
 }: {
   invitation: Invitation;
   canManageTeam: boolean;
+  projectNames: Map<string, string>;
   isResending: boolean;
   isCanceling: boolean;
   onResend: () => void;
@@ -138,6 +185,10 @@ export function InvitationRow({
         <p className="truncate font-medium" data-ph-mask>
           {invitation.email}
         </p>
+        <PickedProjects
+          projectIds={invitation.projectIds}
+          projectNames={projectNames}
+        />
       </TableCell>
       <TableCell>
         <Badge variant="secondary">

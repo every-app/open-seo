@@ -7,7 +7,7 @@ import { getSearchConsolePerformanceTool } from "./search-console-tools";
 import { makeToolContext } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   profileBacklinksPage: vi.fn(),
 }));
 
@@ -20,7 +20,7 @@ vi.mock("cloudflare:workers", () => ({
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -77,7 +77,7 @@ const backlinkPage = {
 };
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({
+  mocks.getAccessibleProject.mockResolvedValue({
     id: "project_123",
     locationCode: 2840,
     languageCode: "en",

@@ -69,7 +69,7 @@ If something fails, see Troubleshooting below.
 
 ## Giving teammates access
 
-Invite them from Team settings. The app copies an invitation link; the invited address creates its own account from that link and joins your workspace. There is no email delivery, so send the link yourself. Everyone works in one shared workspace and sees the same projects.
+Invite them from Team settings. The app copies an invitation link; the invited address creates its own account from that link and joins your workspace. There is no email delivery, so send the link yourself. Everyone works in one shared workspace and sees every project, unless you invite them to specific ones.
 
 ## Connecting MCP clients
 

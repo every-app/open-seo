@@ -7,7 +7,7 @@ import type * as r2CacheModule from "@/server/lib/r2-cache";
 const mocks = vi.hoisted(() => ({
   createDataforseoClient: vi.fn(),
   fetchSerpTaskResult: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   cache: new Map<string, unknown>(),
 }));
 
@@ -27,7 +27,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -82,7 +82,7 @@ function itemsOf(result: { structuredContent?: unknown }) {
 describe("get_serp_results", () => {
   beforeEach(() => {
     mocks.cache.clear();
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: "project_1",
       locationCode: 2840,
       languageCode: "en",

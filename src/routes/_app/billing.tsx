@@ -25,7 +25,10 @@ import {
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { queryClient } from "@/client/tanstack-db";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { useCanManageBilling } from "@/client/features/team/organizationQueries";
+import {
+  useCanManageBilling,
+  useIsLimitedToPickedProjects,
+} from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { prefetchBillingAccount } from "@/client/features/billing/billingAccountQuery";
 import { AutoReloadSettings } from "@/client/features/billing/AutoReloadSettings";
@@ -98,6 +101,7 @@ function BillingPage() {
   // Subscription changes are owner-only; other members see balances but are
   // pointed at the owner instead of checkout (the server enforces this too).
   const canManageBilling = useCanManageBilling();
+  const isLimitedToPickedProjects = useIsLimitedToPickedProjects();
 
   const { isValid: isValidTopUp, parsed: parsedTopUpAmount } =
     parseTopUpAmount(topUpAmount);
@@ -347,20 +351,23 @@ function BillingPage() {
         </>
       )}
 
-      <BillingTabs
-        tab={tab ?? "usage"}
-        onTabChange={(next) =>
-          void navigate({
-            to: BILLING_ROUTE,
-            // Like other tabbed pages, Back leaves the page.
-            replace: true,
-            search: { tab: next === "usage" ? undefined : next },
-          })
-        }
-        invoiceEmailsEnabled={
-          canManageBilling && account ? account.invoiceEmailsEnabled : null
-        }
-      />
+      {/* Usage names every project in the organization. */}
+      {!isLimitedToPickedProjects ? (
+        <BillingTabs
+          tab={tab ?? "usage"}
+          onTabChange={(next) =>
+            void navigate({
+              to: BILLING_ROUTE,
+              // Like other tabbed pages, Back leaves the page.
+              replace: true,
+              search: { tab: next === "usage" ? undefined : next },
+            })
+          }
+          invoiceEmailsEnabled={
+            canManageBilling && account ? account.invoiceEmailsEnabled : null
+          }
+        />
+      ) : null}
 
       <p className="text-xs text-muted-foreground">
         Billing is powered by Stripe.

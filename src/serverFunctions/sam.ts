@@ -8,7 +8,7 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
-import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
 
 // The ensure-user middleware authorizes `projectId` against the caller's org
 // (ADR 0001); requireProjectContext exposes the verified project.
@@ -65,10 +65,7 @@ export const archiveSamSession = createServerFn({ method: "POST" })
       context.userId,
     );
     const project = session
-      ? await ProjectRepository.getProjectForOrganization(
-          session.projectId,
-          context.organizationId,
-        )
+      ? await ProjectService.getAccessibleProject(context, session.projectId)
       : null;
     if (!session || !project) {
       throw new AppError("NOT_FOUND", "Chat session not found");

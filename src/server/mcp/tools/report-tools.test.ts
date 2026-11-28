@@ -12,7 +12,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 // save reaches storage with the right attribution and reads back through the
 // real caps and the real refusal copy.
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   listReports: vi.fn(),
   getReport: vi.fn(),
   getReportWithHtml: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
@@ -76,7 +76,7 @@ beforeEach(() => {
   mocks.isHostedServerAuthMode.mockResolvedValue(true);
   mocks.usesBetterAuthServer.mockResolvedValue(true);
   mocks.setShareToken.mockResolvedValue(true);
-  mocks.getProjectForOrganization.mockResolvedValue({ id: projectId });
+  mocks.getAccessibleProject.mockResolvedValue({ id: projectId });
   mocks.countReports.mockResolvedValue(3);
   mocks.sumReportBytesForOrganization.mockResolvedValue(0);
   mocks.findReportByTitle.mockResolvedValue(null);
@@ -336,9 +336,7 @@ describe("public report sharing", () => {
   });
 
   it("authorizes the project before changing sharing", async () => {
-    mocks.getProjectForOrganization.mockRejectedValueOnce(
-      new AppError("FORBIDDEN"),
-    );
+    mocks.getAccessibleProject.mockRejectedValueOnce(new AppError("FORBIDDEN"));
     await expect(
       setReportSharingTool.handler(
         { projectId, reportId, public: true },
