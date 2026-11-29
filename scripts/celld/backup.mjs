@@ -17,13 +17,16 @@ const docker = (...args) =>
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   }).trim();
-// The stack is defined in deploy/standalone; COMPOSE_FILE overrides it.
-const composeFile =
-  process.env.COMPOSE_FILE ??
-  fileURLToPath(
-    new URL("../../deploy/standalone/compose.yaml", import.meta.url),
-  );
-const compose = (...args) => docker("compose", "-f", composeFile, ...args);
+// Let Compose parse COMPOSE_FILE, including lists and custom separators.
+const composeFileArgs = process.env.COMPOSE_FILE
+  ? []
+  : [
+      "-f",
+      fileURLToPath(
+        new URL("../../deploy/standalone/compose.yaml", import.meta.url),
+      ),
+    ];
+const compose = (...args) => docker("compose", ...composeFileArgs, ...args);
 const id = (service) => compose("ps", "-aq", service);
 // The named volume behind a service mount. Restore binds it directly:
 // --volumes-from would inherit runtime's read-only /config.
