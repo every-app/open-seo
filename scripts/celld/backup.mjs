@@ -2,7 +2,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
 
@@ -86,6 +86,7 @@ async function archive(service, path, file, restore = false) {
 }
 let image;
 if (command === "backup") {
+  await mkdir(dirname(root), { recursive: true, mode: 0o700 });
   await mkdir(root, { mode: 0o700 }); // refuse overwriting an existing backup
   if (!id("runtime") || !id("storage"))
     throw new Error("Create the Compose deployment first");
