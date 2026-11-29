@@ -110,7 +110,8 @@ function ForgotPasswordPage() {
                 <Alert variant="success">
                   <AlertDescription>
                     If an account exists for {submittedEmail}, you'll receive
-                    password reset instructions shortly.
+                    password reset instructions shortly. Don't see it? Check
+                    your spam folder.
                   </AlertDescription>
                 </Alert>
               ) : (
