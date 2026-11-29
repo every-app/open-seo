@@ -31,6 +31,10 @@
     "src/server/lib/chatAgent.ts": {
       "name": "Kosten Chat",
       "description": "Liest die Kosten des Chat-Modells; bei fehlender Angabe wird nicht abgerechnet."
+    },
+    "src/server/features/sam/samScrapeTools.ts": {
+      "name": "Werkzeuge Seiten lesen",
+      "description": "Kostenlose Werkzeuge für Sam: Seiten einer Website finden und gezielt lesen."
     }
   }
 }

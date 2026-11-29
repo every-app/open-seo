@@ -1,0 +1,24 @@
+{
+  "files": {
+    "src/routes/api/csp-report.ts": {
+      "name": "Meldungen Sicherheitsregeln",
+      "description": "Nimmt Meldungen des Browsers an, was die Sicherheitsregeln der Seite blockiert hätten."
+    },
+    "src/routes/e/$token/$widget.ts": {
+      "name": "Einzelnes Widget einbetten",
+      "description": "Zeigt ein einzelnes Widget über einen Einbett-Link, passend für eine Dashboard-Kachel."
+    },
+    "src/routes/e/$token/data.ts": {
+      "name": "Daten für Einbettungen",
+      "description": "Liefert die Daten, die eingebettete Widgets abrufen."
+    },
+    "src/routes/e/$token/index.ts": {
+      "name": "Einbett-Seite",
+      "description": "Die ganze Einbett-Seite mit allen Widgets untereinander."
+    },
+    "src/routes/stripe-projects.login.tsx": {
+      "name": "Anmeldung über Stripe Projects",
+      "description": "Landeseite, wenn jemand OpenSEO über Stripe Projects öffnet."
+    }
+  }
+}

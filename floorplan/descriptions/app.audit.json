@@ -99,6 +99,14 @@
     "src/client/features/lighthouse/issues/utils.tsx": {
       "name": "Hilfen Lighthouse",
       "description": "Macht Probleme zu Tabellenzeilen und übersetzt Kategorienamen."
+    },
+    "src/client/features/audit/launch/ExcludePathsField.tsx": {
+      "name": "Pfade ausschließen",
+      "description": "Aufklappbares Feld im Startformular der Prüfung, um Bereiche der Website auszulassen."
+    },
+    "src/client/features/audit/results/useRerunAudit.ts": {
+      "name": "Prüfung wiederholen",
+      "description": "Startet eine Prüfung mit denselben Einstellungen neu und öffnet das neue Ergebnis."
     }
   }
 }

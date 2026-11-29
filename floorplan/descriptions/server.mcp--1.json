@@ -42,7 +42,7 @@
     },
     "src/server/mcp/oauth-provider.ts": {
       "name": "Anmelde-Anbieter Assistenten",
-      "description": "Der OAuth-Anbieter: Registrierung, Freigabe und Token für Assistenten."
+      "description": "Der Anmelde-Anbieter für Assistenten: Registrierung, Freigabe, Token und was der Freigabe-Dialog zeigt."
     },
     "src/server/mcp/oauth-registration.ts": {
       "name": "Registrierung Assistenten",

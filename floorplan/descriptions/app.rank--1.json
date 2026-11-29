@@ -8,10 +8,6 @@
       "name": "Stil Ortskarte",
       "description": "Gestaltung der Karte mit Ranking-Punkten."
     },
-    "src/client/features/local-seo/LocalKeywordFields.tsx": {
-      "name": "Suchbegriff-Felder lokal",
-      "description": "Eingabe der Suchbegriffe für das lokale Ranking, ohne Leerzeilen und Doppelte."
-    },
     "src/client/features/local-seo/LocalKeywordMap.tsx": {
       "name": "Karte der Suchbegriffe",
       "description": "Zeigt auf einer Karte, wo ein Suchbegriff wie gut gefunden wird."

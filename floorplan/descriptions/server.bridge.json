@@ -1,0 +1,36 @@
+{
+  "files": {
+    "src/serverFunctions/ai-visibility.ts": {
+      "name": "Anfragen KI-Sichtbarkeit",
+      "description": "Fragen erzeugen und recherchieren, Einrichtung starten, Begriffe und Verfolgung verwalten."
+    },
+    "src/serverFunctions/distance-unit.ts": {
+      "name": "Anfragen Entfernungseinheit",
+      "description": "Liest und setzt die Entfernungseinheit für die Oberfläche."
+    },
+    "src/serverFunctions/embeds.ts": {
+      "name": "Anfragen Einbett-Link",
+      "description": "Liest und setzt den Einbett-Link eines Projekts."
+    },
+    "src/serverFunctions/everyAppTransfer.ts": {
+      "name": "Anfragen Umzug",
+      "description": "Erzeugt Umzugscodes, prüft und startet den Umzug und schickt die Daten."
+    },
+    "src/serverFunctions/local-seo.ts": {
+      "name": "Anfragen lokale Rankings",
+      "description": "Verfolgungen anlegen, ändern und löschen, Firmen suchen, Gebiet und Begriffe ändern, Prüfungen starten."
+    },
+    "src/serverFunctions/mcp-connections.ts": {
+      "name": "Anfragen Assistenten-Verbindungen",
+      "description": "Zeigt die Freigabe-Anfrage, listet verbundene Assistenten und trennt sie."
+    },
+    "src/serverFunctions/searchPerformance.ts": {
+      "name": "Anfragen Suchleistung",
+      "description": "Liefert Summen, Chancen, Tabellen, Veränderungen und Details der Suchleistung."
+    },
+    "src/serverFunctions/stripe-projects.ts": {
+      "name": "Anfrage Stripe-Konto",
+      "description": "Zeigt vor der Anmeldung, zu welchem Konto ein Stripe-Projects-Login gehört."
+    }
+  }
+}

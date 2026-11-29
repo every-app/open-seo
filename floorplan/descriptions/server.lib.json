@@ -50,7 +50,7 @@
     },
     "src/server/lib/r2-cache.ts": {
       "name": "Zwischenspeicher R2",
-      "description": "Hält Antworten im Cloudflare-Speicher mit Ablaufzeiten."
+      "description": "Hält Antworten im Cloudflare-Speicher mit Ablaufzeiten, auch mit strenger Fehlermeldung."
     },
     "src/server/lib/r2.ts": {
       "name": "Speicher R2",
@@ -79,6 +79,14 @@
     "src/server/lib/workers-ai-provider-stub.ts": {
       "name": "Platzhalter Workers AI",
       "description": "Ersetzt ein ungenutztes KI-Paket durch einen leeren Stand-in."
+    },
+    "src/server/lib/background.ts": {
+      "name": "Nach der Antwort erledigen",
+      "description": "Erledigt Nebenarbeiten wie Statistik oder Kontakt-Abgleich erst, nachdem die Antwort raus ist."
+    },
+    "src/server/lib/csp.ts": {
+      "name": "Sicherheitsregeln der Seiten",
+      "description": "Legt fest, was Seiten laden dürfen, und verbietet fremden Seiten, die App einzurahmen."
     }
   }
 }

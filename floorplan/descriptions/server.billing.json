@@ -18,7 +18,7 @@
     },
     "src/server/account-deletion/vendors.ts": {
       "name": "Löschen bei Anbietern",
-      "description": "Löscht Kontakte bei Loops und Personen bei PostHog."
+      "description": "Löscht beim Kontolöschen die Daten bei Loops, PostHog, Autumn und Trustpilot."
     },
     "src/server/billing/auto-reload-status.ts": {
       "name": "Status Auto-Aufladung",

@@ -1,0 +1,28 @@
+{
+  "files": {
+    "src/db/embeds.schema.ts": {
+      "name": "Tabelle Einbett-Links",
+      "description": "Speichert die Einbett-Links der Projekte."
+    },
+    "src/db/every-app-transfer.schema.ts": {
+      "name": "Tabellen Umzug",
+      "description": "Speichert Umzüge aus selbst gehosteten Installationen und ordnet deren Nutzer zu."
+    },
+    "src/db/pg/embeds.schema.ts": {
+      "name": "Tabelle Einbett-Links (Postgres)",
+      "description": "Dieselbe Tabelle für Einbett-Links in der Postgres-Datenbank."
+    },
+    "src/db/pg/every-app-transfer.schema.ts": {
+      "name": "Tabellen Umzug (Postgres)",
+      "description": "Dieselben Umzugs-Tabellen in der Postgres-Datenbank."
+    },
+    "src/db/pg/stripe-projects.schema.ts": {
+      "name": "Tabellen Stripe Projects (Postgres)",
+      "description": "Speichert Zugänge und bereitgestellte Ressourcen für Stripe Projects in Postgres."
+    },
+    "src/db/stripe-projects.schema.ts": {
+      "name": "Tabellen Stripe Projects",
+      "description": "Speichert Zugänge und bereitgestellte Ressourcen für Stripe Projects."
+    }
+  }
+}

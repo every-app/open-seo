@@ -14,11 +14,11 @@
     },
     "src/server/features/audit/repositories/auditResultsQueries.ts": {
       "name": "Abfragen Prüfergebnisse",
-      "description": "Zählt Probleme und liefert Seiten und Probleme gefiltert aus der Datenbank."
+      "description": "Zählt Probleme und liefert Seiten, Probleme und Lighthouse-Werte gefiltert aus der Datenbank."
     },
     "src/server/features/audit/repositories/auditSummaryQueries.ts": {
       "name": "Abfragen Zusammenfassung",
-      "description": "Zählt, auf wie vielen Seiten welches Problem auftritt."
+      "description": "Zählt, auf wie vielen Seiten welches Problem auftritt, und welche Prüfungen seit wann fertig sind."
     },
     "src/server/features/audit/repositories/CrawlerCredentialRepository.ts": {
       "name": "Speicher Crawler-Zugang",
@@ -26,7 +26,7 @@
     },
     "src/server/features/audit/scratchpad-sql.ts": {
       "name": "Tabellen des Notizblocks",
-      "description": "Legt die Tabellen für den Notizblock der Prüfung an."
+      "description": "Legt die Tabellen für den Notizblock der Prüfung an und holt die nächsten Adressen zum Abarbeiten."
     },
     "src/server/features/audit/services/audit-capacity.ts": {
       "name": "Grenzen Prüfung",

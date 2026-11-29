@@ -22,7 +22,7 @@
     },
     "src/serverFunctions/searchPerformance.ts": {
       "name": "Anfragen Suchleistung",
-      "description": "Liefert Summen, Chancen und Tabellen der Suchleistung im Vergleich zum Vorzeitraum."
+      "description": "Liefert Summen, Chancen, Tabellen, Veränderungen und Details der Suchleistung."
     },
     "src/serverFunctions/serp-locations.ts": {
       "name": "Anfragen Orte",

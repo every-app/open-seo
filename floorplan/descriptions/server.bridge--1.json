@@ -62,7 +62,7 @@
     },
     "src/serverFunctions/ai-visibility.ts": {
       "name": "Anfragen KI-Sichtbarkeit",
-      "description": "Fragen erzeugen, recherchieren, Einrichtung starten und Fragen verwalten."
+      "description": "Fragen erzeugen und recherchieren, Einrichtung starten, Begriffe und Verfolgung verwalten."
     },
     "src/serverFunctions/audit.ts": {
       "name": "Anfragen Prüfung",
@@ -126,11 +126,11 @@
     },
     "src/serverFunctions/local-seo.ts": {
       "name": "Anfragen lokale Rankings",
-      "description": "Verfolgungen anlegen, Firmen suchen, Begriffe ändern und Prüfungen starten."
+      "description": "Verfolgungen anlegen, ändern und löschen, Firmen suchen, Gebiet und Begriffe ändern, Prüfungen starten."
     },
     "src/serverFunctions/mcp-connections.ts": {
       "name": "Anfragen Assistenten-Verbindungen",
-      "description": "Listet verbundene Assistenten und trennt sie."
+      "description": "Zeigt die Freigabe-Anfrage, listet verbundene Assistenten und trennt sie."
     },
     "src/serverFunctions/middleware.ts": {
       "name": "Prüfung der Anfragen",

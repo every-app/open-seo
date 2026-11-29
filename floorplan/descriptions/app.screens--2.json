@@ -44,10 +44,6 @@
       "name": "Rahmen angemeldet",
       "description": "Gemeinsamer Rahmen der Seiten, die eine Anmeldung brauchen."
     },
-    "src/routes/_authenticated.yc.tsx": {
-      "name": "Seite YC-Angebot",
-      "description": "Bezahlseite für das Sonderangebot."
-    },
     "src/routes/[.well-known]/http-message-signatures-directory.ts": {
       "name": "Schlüsselverzeichnis",
       "description": "Veröffentlicht den öffentlichen Schlüssel, mit dem man die Anfragen des Prüf-Roboters als echt erkennt."

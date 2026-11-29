@@ -14,7 +14,7 @@
     },
     "src/shared/ai-visibility.ts": {
       "name": "KI-Modelle",
-      "description": "Legt fest, welche KI-Modelle es gibt, wie sie heißen und wie sie abgefragt werden."
+      "description": "Legt fest, welche KI-Modelle es gibt, wie sie abgefragt werden, was eine Antwort kostet und wie viele Fragen gehen."
     },
     "src/shared/audit-fetch-class.ts": {
       "name": "Abrufarten",
@@ -22,7 +22,7 @@
     },
     "src/shared/audit-issues.ts": {
       "name": "Prüf-Probleme",
-      "description": "Alle Arten von Problemen mit Schweregrad, Text und Erklärung."
+      "description": "Alle Arten von Problemen mit Schweregrad, Text und Erklärung, auch für abgebrochene Prüfungen."
     },
     "src/shared/audit-limits.ts": {
       "name": "Grenzen Prüfung",
@@ -38,7 +38,7 @@
     },
     "src/shared/billing.ts": {
       "name": "Abrechnung Festlegungen",
-      "description": "Adressen, Reiter und weitere gemeinsame Festlegungen der Abrechnung."
+      "description": "Adressen, Reiter und Tarif-Kennungen der Abrechnung, auch für Jahrestarife."
     },
     "src/shared/crawler-access.ts": {
       "name": "Zugang Crawler",
@@ -70,7 +70,7 @@
     },
     "src/shared/gsc.ts": {
       "name": "Kennungen Search Console",
-      "description": "Feste Namen der Search-Console-Freigabe."
+      "description": "Feste Namen der Search-Console-Freigabe und die Einteilung in Marken- und andere Suchanfragen."
     },
     "src/shared/guest-account.ts": {
       "name": "Gast-Konten",
@@ -82,7 +82,7 @@
     },
     "src/shared/keyword-locations.ts": {
       "name": "Länder und Orte",
-      "description": "Die unterstützten Länder für Begriffsdaten mit Anbieter und Ortskennung."
+      "description": "Die unterstützten Länder für Begriffsdaten mit Anbieter, Ortskennung und Ländercode."
     },
     "src/shared/keyword-suggestions.ts": {
       "name": "Gründe Vorschläge",
@@ -98,11 +98,11 @@
     },
     "src/shared/local-seo.ts": {
       "name": "Lokales SEO gemeinsam",
-      "description": "Status, Tiefe, Raster und Zoomstufe der lokalen Rankings."
+      "description": "Status, Tiefe, Raster, Zoomstufe und Abstände der Messpunkte lokaler Rankings."
     },
     "src/shared/mcp-contracts.ts": {
       "name": "Verträge Assistenten",
-      "description": "Gemeinsame Beschreibung der Widgets und ihrer Daten für Assistenten."
+      "description": "Gemeinsame Beschreibung der Widgets und ihrer Daten für Assistenten, auch für Rankings."
     },
     "src/shared/privacy-choices.ts": {
       "name": "Datenschutz-Wahl",
@@ -118,7 +118,7 @@
     },
     "src/shared/rank-tracking.ts": {
       "name": "Ranking-Verfolgung gemeinsam",
-      "description": "Grenzen und Festlegungen der Ranking-Prüfung, etwa Abfragen je Begriff."
+      "description": "Grenzen und Festlegungen der Ranking-Prüfung: Abfragen je Begriff, Begriffe je Tarif, Kosten, Verzögerungen."
     },
     "src/shared/report-map.ts": {
       "name": "Karte Bericht",

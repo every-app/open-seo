@@ -6,11 +6,29 @@ DataForSEO) für die Kunden-Websites des Studios. Die übrigen Dateien stammen v
 
 ## Stand
 
-Stand: 2026-11-20 · Status: **pausiert** (läuft derzeit nicht)
+Stand: 2026-11-29 · Status: **aktiv** (läuft auf brainlap unter http://localhost:3001)
 
 - Fertig: eigener Commit auf `chore/ignore-backups-compose-dataforseo-env` – Backups beim Selbsthosten ignoriert,
   DataForSEO-Key wird an die Laufzeit durchgereicht (Key nur aus dem Tresor).
-- Offen: eigenen Branch mit `upstream/main` abgleichen, bevor es wieder genutzt wird.
+- Fertig: Branch mit `upstream/main` (v0.1.32) abgeglichen; die Standalone-Container laufen mit
+  `restart: unless-stopped` und starten mit Docker beim Hochfahren von selbst.
+- Offen: OpenRouter-Key (KI-Funktionen) ist nicht hinterlegt; erst eintragen, wenn sie gebraucht werden.
+
+## Betrieb
+
+Start (einmalig bzw. nach einem Update):
+
+```sh
+cd /home/agenticengineering/dev/OpenSEO
+COMPOSE_FILE=deploy/standalone/compose.yaml secret-run DATAFORSEO_API_KEY=api/dataforseo -- docker compose up -d
+```
+
+- Der Key steckt danach in der Container-Konfiguration und bleibt über Neustarts erhalten; `.env` bleibt ohne Key.
+- Anmeldung: Passwort-Modus (`AUTH_MODE=password` in `.env`), Port 3001.
+- Daten liegen in den Docker-Volumes `openseo-standalone_*`.
+- Fallstrick: `docker compose pull` lädt alle Images gleichzeitig und scheitert dann an der Namensauflösung
+  („lookup ghcr.io: no such host“). Die Images nacheinander mit `docker pull <image>` holen, dann
+  `docker compose up -d --pull never`.
 
 ## Floorplan
 
@@ -20,7 +38,7 @@ mit committen; `floorplan/.cache/` bleibt draußen.
 
 ## Prüfen
 
-Prüflauf: 2026-11-28 – ./pruefen.sh   (285 Testdateien, 1973 Tests, alle grün; 19 s)
+Prüflauf: 2026-11-29 – ./pruefen.sh   (299 Testdateien, 2130 Tests, alle grün; 53 s. Ein Worker wurde bei Speicherknappheit abgebrochen, `QueryState.test.ts` lief einzeln grün)
 
 Start: `pnpm install --frozen-lockfile`, dann `pnpm dev`; Anleitung für Agenten: `AGENTS.md`.
 

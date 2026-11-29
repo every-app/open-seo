@@ -20,10 +20,6 @@
       "name": "Roboter-Prüfung",
       "description": "Zeigt die Turnstile-Prüfung, die Roboter bei Anmeldeformularen abhält."
     },
-    "src/client/features/auth/useGoogleAuth.ts": {
-      "name": "Anmeldung mit Google",
-      "description": "Startet die Anmeldung über ein Google-Konto."
-    },
     "src/client/features/auth/useHostedAuthRouteGuard.ts": {
       "name": "Wächter für Online-Anmeldeseiten",
       "description": "Leitet angemeldete Nutzer von den Anmeldeseiten der Online-Version weiter."
@@ -83,6 +79,34 @@
     "src/client/features/team/TransferOwnershipModal.tsx": {
       "name": "Eigentum übertragen",
       "description": "Dialog zum Übergeben der Organisation an ein anderes Mitglied."
+    },
+    "src/client/features/auth/useSocialAuth.ts": {
+      "name": "Anmeldung mit Google oder ChatGPT",
+      "description": "Startet die Anmeldung über Google oder ChatGPT und leitet dazu die ganze Seite zum Anbieter um."
+    },
+    "src/client/features/every-app/ImportFromSelfHosted.tsx": {
+      "name": "Aus selbst gehosteter Version holen",
+      "description": "Zeigt Besitzern im gehosteten Dienst den Umzugscode, den eine selbst gehostete OpenSEO-Installation zum Umziehen braucht."
+    },
+    "src/client/features/every-app/MoveToEveryAppSettings.tsx": {
+      "name": "Umzug zu Every App",
+      "description": "Einstellung in selbst gehosteten Installationen: Besitzer ziehen ihre Daten mit einem Code in den gehosteten Dienst um."
+    },
+    "src/client/features/every-app/runEveryAppMove.ts": {
+      "name": "Umzug Schritt für Schritt",
+      "description": "Schickt die Daten beim Umzug in Etappen und meldet dabei den Fortschritt."
+    },
+    "src/client/features/every-app/Step.tsx": {
+      "name": "Nummerierter Schritt",
+      "description": "Ein nummerierter Schritt in den Umzugs-Dialogen."
+    },
+    "src/client/features/settings/distanceUnitQueries.ts": {
+      "name": "Abfrage Entfernungseinheit",
+      "description": "Lädt die gewählte Entfernungseinheit (km oder Meilen) des Nutzers."
+    },
+    "src/client/features/settings/DistanceUnitSetting.tsx": {
+      "name": "Einstellung Entfernungseinheit",
+      "description": "Auswahl in den Einstellungen, ob Entfernungen in Kilometern oder Meilen erscheinen."
     }
   }
 }

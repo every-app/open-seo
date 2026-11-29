@@ -54,7 +54,7 @@
     },
     "src/client/features/dashboard/dashboardSteps.ts": {
       "name": "Einrichtungsschritte",
-      "description": "Liste der Schritte der Einrichtung und ihr Status."
+      "description": "Liste der Einrichtungsschritte, ihr Status und welche sichtbar sind, etwa ob ein Assistent verbunden ist."
     },
     "src/client/features/dashboard/Ga4Card.tsx": {
       "name": "Karte Analytics",

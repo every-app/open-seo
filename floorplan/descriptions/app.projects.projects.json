@@ -83,6 +83,10 @@
     "src/client/features/projects/WebsiteSetupReview.tsx": {
       "name": "Prüfung der Einrichtung",
       "description": "Zeigt das Ergebnis der Website-Analyse zum Prüfen und Übernehmen."
+    },
+    "src/client/features/projects/SuggestedSites.tsx": {
+      "name": "Vorgeschlagene Websites",
+      "description": "Bietet die eigene Website und gespeicherte Mitbewerber mit einem Klick zur Suche an."
     }
   }
 }

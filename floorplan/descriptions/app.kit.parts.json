@@ -1,0 +1,12 @@
+{
+  "files": {
+    "src/client/components/EmptyIllustrations.tsx": {
+      "name": "Bilder für leere Seiten",
+      "description": "Kleine Illustrationen, die leere Seiten erklären, etwa Backlinks oder Antworten mehrerer KI-Modelle."
+    },
+    "src/client/components/KeywordFields.tsx": {
+      "name": "Eingabe für Begriffe",
+      "description": "Ein Eingabefeld pro Suchbegriff; leere Zeilen und Doppelte fallen weg."
+    }
+  }
+}

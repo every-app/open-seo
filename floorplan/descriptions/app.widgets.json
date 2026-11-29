@@ -1,34 +1,30 @@
 {
   "files": {
-    "src/client/mcp-widgets/main.tsx": {
+    "src/client/widgets/main.tsx": {
       "name": "Start der Widgets",
       "description": "Startet die kleinen Ansichten, die ein KI-Assistent im Chat anzeigt."
     },
-    "src/client/mcp-widgets/SearchConsoleConnection.tsx": {
+    "src/client/widgets/SearchConsoleConnection.tsx": {
       "name": "Widget Verbindung",
       "description": "Zeigt im Widget, ob die Search Console verbunden ist."
     },
-    "src/client/mcp-widgets/SearchConsoleDateRange.tsx": {
+    "src/client/widgets/SearchConsoleDateRange.tsx": {
       "name": "Widget Zeitraum",
       "description": "Zeitraum-Auswahl im Search-Console-Widget."
     },
-    "src/client/mcp-widgets/SearchConsoleTable.tsx": {
+    "src/client/widgets/SearchConsoleTable.tsx": {
       "name": "Widget Tabelle",
       "description": "Tabelle der Search-Console-Daten im Widget."
     },
-    "src/client/mcp-widgets/SearchConsoleWidget.tsx": {
+    "src/client/widgets/SearchConsoleWidget.tsx": {
       "name": "Widget Search Console",
       "description": "Ansicht der Suchleistung für den Chat eines KI-Assistenten."
     },
-    "src/client/mcp-widgets/SerpWidget.tsx": {
+    "src/client/widgets/SerpWidget.tsx": {
       "name": "Widget Suchergebnisse",
       "description": "Ansicht der Google-Ergebnisse für den Chat eines KI-Assistenten."
     },
-    "src/client/mcp-widgets/useWidgetHost.ts": {
-      "name": "Verbindung zum Chat",
-      "description": "Spricht mit dem Chat-Programm, in dem das Widget läuft."
-    },
-    "src/client/mcp-widgets/widgets.css": {
+    "src/client/widgets/widgets.css": {
       "name": "Stil der Widgets",
       "description": "Gestaltung der Widgets."
     },

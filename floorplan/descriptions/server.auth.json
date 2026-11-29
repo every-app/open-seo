@@ -58,7 +58,7 @@
     },
     "src/server/auth/disposable-email.ts": {
       "name": "Wegwerf-Adressen",
-      "description": "Erkennt E-Mail-Adressen von Wegwerf-Diensten."
+      "description": "Lehnt Registrierungen im gehosteten Dienst mit Adressen von Wegwerf-Mail-Diensten ab."
     },
     "src/server/auth/guest-accounts.ts": {
       "name": "Gastkonten",
@@ -111,6 +111,18 @@
     "src/server/auth/workspace-merge.ts": {
       "name": "Arbeitsbereiche zusammenführen",
       "description": "Führt getrennte Arbeitsbereiche zu einem gemeinsamen zusammen."
+    },
+    "src/server/auth/auth-rate-limit.ts": {
+      "name": "Bremse für Anmeldungen",
+      "description": "Bremst Passwort-Anmeldungen und Bestätigungs-Mails, damit niemand Passwörter rät oder Postfächer flutet."
+    },
+    "src/server/auth/chatgpt-sign-in.ts": {
+      "name": "Anmeldung mit ChatGPT",
+      "description": "Schaltet die Anmeldung mit ChatGPT ein oder aus und lässt sie nur zu, wenn sie angeboten wird."
+    },
+    "src/server/auth/distance-unit.ts": {
+      "name": "Dienst Entfernungseinheit",
+      "description": "Liest und speichert die Entfernungseinheit des Nutzers."
     }
   }
 }

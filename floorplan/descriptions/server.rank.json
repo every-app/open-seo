@@ -10,7 +10,7 @@
     },
     "src/server/features/rank-tracking/repositories/runQueries.ts": {
       "name": "Abfragen Läufe",
-      "description": "Legt Läufe an und aktualisiert sie, solange sie offen sind."
+      "description": "Legt Läufe an, aktualisiert sie, solange sie offen sind, und zählt laufende Aufgaben."
     },
     "src/server/features/rank-tracking/repositories/snapshotQueries.ts": {
       "name": "Abfragen Momentaufnahmen",

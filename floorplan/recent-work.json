@@ -1,1 +1,10 @@
-{"tasks": []}
+{
+  "updated": "2026-11-29",
+  "tasks": [
+    {
+      "title": "Abgleich mit dem Hersteller (v0.1.32) und Betrieb auf brainlap",
+      "summary": "Der Fork ist auf dem Stand des Herstellers. Die Standalone-Container laufen auf brainlap unter localhost:3001 und starten mit Docker von selbst; der DataForSEO-Key kommt beim Start aus dem Tresor.",
+      "files": ["deploy/standalone/compose.yaml", "STAND.md", "pruefen.sh"]
+    }
+  ]
+}

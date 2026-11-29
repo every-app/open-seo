@@ -70,7 +70,7 @@
     },
     "src/client/features/search-performance/SearchPerformanceColumns.tsx": {
       "name": "Spalten Suchleistung",
-      "description": "Spalten und Formate für Klicks, Anzeigen, Klickrate und Position."
+      "description": "Spalten und Formate für Klicks, Anzeigen, Klickrate und Position, dazu farbige Klick-Veränderungen."
     },
     "src/client/features/search-performance/SearchPerformanceDimensionSection.tsx": {
       "name": "Bereich Abfragen und Seiten",
@@ -86,23 +86,43 @@
     },
     "src/client/features/search-performance/SearchPerformanceParts.tsx": {
       "name": "Teile Suchleistung",
-      "description": "Exportiert die vollständigen Daten und Chancen-Listen der Suchleistung."
+      "description": "Tabellen und vollständige Exporte der Suchleistung; Suchanfragen lassen sich als Begriffe speichern."
     },
     "src/client/features/search-performance/searchPerformanceQueries.ts": {
       "name": "Abfragen Suchleistung",
-      "description": "Gemeinsame Abfrage für Tabelle und Vorladen, damit beide dasselbe laden."
+      "description": "Gemeinsame Abfragen für Tabelle, Veränderungen und Detailansicht, damit alle dieselben Daten laden."
     },
     "src/client/features/search-performance/SearchPerformanceSelects.tsx": {
-      "name": "Auswahl Suchleistung",
-      "description": "Auswahl für Suchart, Gerät, Land und Zeitraum."
+      "name": "Zeitraum-Auswahl",
+      "description": "Auswahl des Zeitraums samt Beschriftungen, auch für die Startseite."
     },
     "src/client/features/search-performance/SearchPerformanceTextFilters.tsx": {
       "name": "Textfilter Suchleistung",
-      "description": "Filter nach Text in Suchanfragen und Seiten."
+      "description": "Filter nach Text in Suchanfragen und Seiten, die in der Adresse der Seite gespeichert werden."
     },
     "src/client/features/search-performance/TrackRankingsMenu.tsx": {
       "name": "Rankings verfolgen",
       "description": "Fügt ausgewählte Suchanfragen einer Ranking-Verfolgung des Projekts hinzu."
+    },
+    "src/client/features/search-performance/SearchPerformanceChanges.tsx": {
+      "name": "Größte Veränderungen",
+      "description": "Zeigt die Suchanfragen oder Seiten, die gegenüber dem Vorzeitraum am meisten Klicks gewonnen oder verloren haben."
+    },
+    "src/client/features/search-performance/SearchPerformanceChart.tsx": {
+      "name": "Diagramm Suchleistung",
+      "description": "Ein Diagramm für Klicks, Anzeigen, Klickrate und Position, umschaltbar über die Kennzahlen."
+    },
+    "src/client/features/search-performance/SearchPerformanceDetailSheet.tsx": {
+      "name": "Detailansicht Suchleistung",
+      "description": "Öffnet eine Suchanfrage oder Seite einzeln: Verlauf gegenüber dem Vorzeitraum und die zugehörigen Seiten bzw. Anfragen."
+    },
+    "src/client/features/search-performance/SearchPerformanceFilters.tsx": {
+      "name": "Filterleiste Suchleistung",
+      "description": "Filterknopf und Zeitraum über dem Bericht, dazu das Feld mit allen Filtern."
+    },
+    "src/client/features/search-performance/SearchPerformanceOverview.tsx": {
+      "name": "Übersicht Suchleistung",
+      "description": "Der obere Teil der Seite: Kennzahl-Diagramm und größte Veränderungen."
     }
   }
 }

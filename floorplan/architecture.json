@@ -366,6 +366,7 @@
     "vite*.ts",
     "cloudflare.config.ts",
     "everyapp.config.ts",
+    "pruefen.sh",
     "drizzle"
    ]
   },

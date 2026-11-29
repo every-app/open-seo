@@ -1,0 +1,24 @@
+{
+  "files": {
+    "src/client/features/embeds/EmbedSettings.tsx": {
+      "name": "Einbett-Link",
+      "description": "Einstellung für einen Link, über den andere Dashboards Ansichten des Projekts nur lesend einbinden."
+    },
+    "src/client/widgets/host.ts": {
+      "name": "Widget-Umgebung",
+      "description": "Beschreibt, was ein Widget von der Seite braucht, auf der es erscheint."
+    },
+    "src/client/widgets/RankTrackerWidget.tsx": {
+      "name": "Widget Rankings",
+      "description": "Zeigt die letzten Positionen einer Ranking-Verfolgung als Tabelle, nur lesend."
+    },
+    "src/client/widgets/useEmbedHost.ts": {
+      "name": "Widget im Einbett-Link",
+      "description": "Lässt ein Widget im Einbett-Link seine Daten über den Link selbst holen."
+    },
+    "src/client/widgets/useMcpHost.ts": {
+      "name": "Widget im KI-Assistenten",
+      "description": "Verbindet ein Widget mit dem KI-Assistenten, in dem es angezeigt wird."
+    }
+  }
+}

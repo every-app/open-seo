@@ -1,0 +1,64 @@
+{
+  "files": {
+    "src/server/features/embeds/EmbedRepository.ts": {
+      "name": "Speicher Einbett-Links",
+      "description": "Liest und speichert Einbett-Links in der Datenbank."
+    },
+    "src/server/features/embeds/embedRoutes.ts": {
+      "name": "Einbett-Seiten ausliefern",
+      "description": "Baut die Einbett-Seite und beantwortet die Datenabrufe ihrer Widgets."
+    },
+    "src/server/features/embeds/EmbedService.ts": {
+      "name": "Dienst Einbett-Links",
+      "description": "Legt Einbett-Links an, ändert sie und prüft sie beim Aufruf."
+    },
+    "src/server/features/every-app-transfer/EveryAppMoveSender.ts": {
+      "name": "Umzug senden",
+      "description": "Schickt Daten und Dateien einer selbst gehosteten Installation in den gehosteten Dienst."
+    },
+    "src/server/features/every-app-transfer/EveryAppTransferReceiver.ts": {
+      "name": "Umzug empfangen",
+      "description": "Nimmt im gehosteten Dienst einen Umzug entgegen und ordnet Nutzer zu."
+    },
+    "src/server/features/every-app-transfer/protocol.ts": {
+      "name": "Umzugs-Protokoll",
+      "description": "Gemeinsame Festlegungen für Sender und Empfänger des Umzugs, etwa Datenbankstand und Adresse."
+    },
+    "src/server/stripe-projects/handler-test-support.ts": {
+      "name": "Testhilfe Stripe Projects",
+      "description": "Spielt in Tests die Seite von Stripe beim Bereitstellen."
+    },
+    "src/server/stripe-projects/handler.ts": {
+      "name": "Schnittstelle Stripe Projects",
+      "description": "Beantwortet die Anfragen von Stripe Projects zum Bereitstellen von OpenSEO-Zugängen."
+    },
+    "src/server/stripe-projects/login-plugin.ts": {
+      "name": "Login-Link Stripe Projects",
+      "description": "Erzeugt einmalige Login-Links für Stripe Projects und speichert nur deren Prüfwert."
+    },
+    "src/server/stripe-projects/repository.ts": {
+      "name": "Speicher Stripe Projects",
+      "description": "Liest und speichert Zugänge und Ressourcen von Stripe Projects."
+    },
+    "src/server/stripe-projects/service.ts": {
+      "name": "Dienst Stripe Projects",
+      "description": "Verknüpft Konten, tauscht Codes gegen Zugänge und erneuert sie."
+    },
+    "src/server/stripe-projects/signature.ts": {
+      "name": "Signatur prüfen",
+      "description": "Prüft, dass eine Anfrage wirklich von Stripe kommt."
+    },
+    "src/server/trustpilot/client.ts": {
+      "name": "Trustpilot-Anbindung",
+      "description": "Holt Zugang bei Trustpilot, lässt Bewertungs-Einladungen verschicken und löscht sie wieder."
+    },
+    "src/server/trustpilot/config.ts": {
+      "name": "Trustpilot-Einstellungen",
+      "description": "Liest die Trustpilot-Zugangsdaten aus der Umgebung, sonst bleibt Trustpilot aus."
+    },
+    "src/server/trustpilot/invitations.ts": {
+      "name": "Bewertungs-Einladung",
+      "description": "Lädt zahlende Besitzer beim ersten Assistenten-Einsatz einmalig zu einer Trustpilot-Bewertung ein."
+    }
+  }
+}

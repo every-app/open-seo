@@ -14,7 +14,7 @@
     },
     "src/types/schemas/aiPromptResearch.ts": {
       "name": "Schema Fragen-Recherche",
-      "description": "Eingaben der Fragen-Recherche."
+      "description": "Eingaben der Fragen-Recherche und der Begriffe, mit Höchstzahl."
     },
     "src/types/schemas/aiPromptSuggestions.ts": {
       "name": "Schemata Fragen-Vorschläge",
@@ -62,7 +62,7 @@
     },
     "src/types/schemas/local-seo.ts": {
       "name": "Schemata lokales SEO",
-      "description": "Eingaben für Firmen, Verfolgungen, Prüfungen und Suchen."
+      "description": "Eingaben für Firmen, Verfolgungen, Prüfungen, Suchen und Gebiete."
     },
     "src/types/schemas/projectContext.ts": {
       "name": "Schemata Projektkontext",
@@ -98,7 +98,7 @@
     },
     "src/types/schemas/search-performance.ts": {
       "name": "Schema Suchleistung",
-      "description": "Zeiträume und Auswahl der Suchleistungs-Seite."
+      "description": "Zeiträume, Berichtsarten und Eingaben für Tabellen und Detailansicht der Suchleistung."
     },
     "src/types/vite-env.d.ts": {
       "name": "Typen Bauumgebung",

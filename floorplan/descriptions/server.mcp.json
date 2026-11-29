@@ -1,0 +1,24 @@
+{
+  "files": {
+    "src/server/mcp/connections.ts": {
+      "name": "Dienst Verbindungen",
+      "description": "Listet verbundene Assistenten und trennt sie."
+    },
+    "src/server/mcp/oauth-kv-test-support.ts": {
+      "name": "Testhilfe Schlüsselspeicher",
+      "description": "Nachbau des Cloudflare-Schlüsselspeichers für Tests, mit Ablaufzeiten."
+    },
+    "src/server/mcp/oauth-provider.ts": {
+      "name": "Anmelde-Anbieter Assistenten",
+      "description": "Der Anmelde-Anbieter für Assistenten: Registrierung, Freigabe, Token und was der Freigabe-Dialog zeigt."
+    },
+    "src/server/mcp/tools/site-audit-tools.ts": {
+      "name": "Werkzeuge Website-Prüfung",
+      "description": "Startet Prüfungen und liefert Stand, Probleme, Seiten und Lighthouse-Werte an Assistenten."
+    },
+    "src/server/mcp/tools/update-ai-research-keywords.ts": {
+      "name": "Werkzeug Begriffe ändern",
+      "description": "Lässt Assistenten die relevanten Begriffe der KI-Sichtbarkeit ändern."
+    }
+  }
+}

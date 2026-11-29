@@ -2,7 +2,7 @@
   "files": {
     "src/client/features/ai-mcp/AgentIcons.tsx": {
       "name": "Symbole der KI-Assistenten",
-      "description": "Logos von Claude, OpenAI, Grok, OpenClaw und Hermes."
+      "description": "Logos von Claude, OpenAI, Grok, OpenClaw und Hermes für Listen und Anleitungen."
     },
     "src/client/features/ai-mcp/agentInstalls.ts": {
       "name": "Ein-Klick-Installation",

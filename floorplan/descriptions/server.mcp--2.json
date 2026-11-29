@@ -62,7 +62,7 @@
     },
     "src/server/mcp/tools/site-audit-tools.ts": {
       "name": "Werkzeuge Website-Prüfung",
-      "description": "Startet Prüfungen und liefert Stand, Probleme und Seiten."
+      "description": "Startet Prüfungen und liefert Stand, Probleme, Seiten und Lighthouse-Werte an Assistenten."
     },
     "src/server/mcp/tools/submit-indexnow-urls.ts": {
       "name": "Werkzeug IndexNow",

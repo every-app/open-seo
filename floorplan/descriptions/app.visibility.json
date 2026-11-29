@@ -155,6 +155,10 @@
     "src/client/features/ai-visibility/VisibilityTrendChart.tsx": {
       "name": "Diagramm Sichtbarkeit",
       "description": "Ein Punkt je Kalendertag, aus dem letzten Lauf des gewählten Zeitraums."
+    },
+    "src/client/features/ai-visibility/EditResearchKeywords.tsx": {
+      "name": "Begriffe bearbeiten",
+      "description": "Knopf und Dialog, um die relevanten Begriffe der KI-Sichtbarkeit zu ändern."
     }
   }
 }

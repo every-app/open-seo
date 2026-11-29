@@ -34,7 +34,7 @@
     },
     "src/client/features/billing/checkout.ts": {
       "name": "Kasse vorbereiten",
-      "description": "Startet den Bezahllink schon vor dem Klick und schickt den Browser zur Kasse."
+      "description": "Erstellt den Bezahllink für ein Upgrade schon vor dem Klick und schickt den Browser dann zur Kasse."
     },
     "src/client/features/billing/CreditsCard.tsx": {
       "name": "Guthaben-Karte",
@@ -62,7 +62,7 @@
     },
     "src/client/features/billing/plan-offers.ts": {
       "name": "Tarif-Angebote",
-      "description": "Legt Texte und Preise der Tarife fest, die auf den Bezahlseiten beworben werden."
+      "description": "Legt fest, was die Bezahlseiten für Basis-, Pro- und Agentur-Tarif bewerben, samt monatlichem Guthaben."
     },
     "src/client/features/billing/PlanChange.tsx": {
       "name": "Tarif wechseln",

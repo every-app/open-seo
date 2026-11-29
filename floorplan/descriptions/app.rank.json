@@ -1,0 +1,24 @@
+{
+  "files": {
+    "src/client/features/local-seo/LocalAreaDialog.tsx": {
+      "name": "Gebiet ändern",
+      "description": "Dialog, um Mittelpunkt und Größe des Gebiets einer lokalen Ranking-Verfolgung zu ändern."
+    },
+    "src/client/features/local-seo/localAreas.ts": {
+      "name": "Gebietsgrößen",
+      "description": "Vorgaben für Rastergröße und Abstand als verständliche Gebiete, etwa „Stadt · 4 km · 9 Punkte“."
+    },
+    "src/client/features/local-seo/LocalCenterField.tsx": {
+      "name": "Mittelpunkt wählen",
+      "description": "Feld mit Karte, auf der man den Mittelpunkt des Rasters verschiebt oder anklickt."
+    },
+    "src/client/features/local-seo/LocalCenterMap.tsx": {
+      "name": "Karte mit Messpunkten",
+      "description": "Zeigt die Punkte, an denen gesucht wird, mit verschiebbarem Mittelpunkt."
+    },
+    "src/client/features/local-seo/useDistanceUnit.ts": {
+      "name": "Entfernungseinheit lokal",
+      "description": "Liefert die Einheit, in der lokales SEO Entfernungen zeigt."
+    }
+  }
+}

@@ -90,7 +90,7 @@
     },
     "src/server/features/gsc/searchPerformanceReport.ts": {
       "name": "Bericht Suchleistung",
-      "description": "Rechnet Summen, Zeilen und beste Chancen der Suchleistung aus."
+      "description": "Rechnet Summen, Zeilen, beste Chancen und Klick-Veränderungen der Suchleistung aus."
     },
     "src/server/features/gsc/services/GscService.ts": {
       "name": "Dienst Search Console",
@@ -111,6 +111,10 @@
     "src/server/lib/gscErrors.ts": {
       "name": "Fehler Search Console",
       "description": "Fehlerarten bei der Search Console."
+    },
+    "src/server/features/google/connectorIsMember.ts": {
+      "name": "Google-Verbindung gültig",
+      "description": "Eine Search-Console- oder GA4-Verbindung zählt nur, solange ihr Ersteller noch zur Organisation gehört."
     }
   }
 }

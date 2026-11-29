@@ -10,7 +10,7 @@
     },
     "src/server/features/ai-visibility/repositories/aiVisibilityConfigurationRepository.ts": {
       "name": "Speicher Konfiguration",
-      "description": "Liest und speichert Verfolgung, Fragen, Läufe und Beobachtungen."
+      "description": "Liest und speichert Verfolgung, Fragen, Läufe, Beobachtungen und Recherche-Begriffe."
     },
     "src/server/features/ai-visibility/repositories/AiVisibilityRepository.ts": {
       "name": "Speicher KI-Sichtbarkeit",
@@ -26,7 +26,7 @@
     },
     "src/server/features/ai-visibility/services/aiPromptResearch.ts": {
       "name": "Recherche Fragen",
-      "description": "Recherchiert mögliche Fragen, zuerst zu den Begriffen der Website-Einrichtung."
+      "description": "Recherchiert mögliche Fragen zu den gespeicherten Begriffen und lässt diese bearbeiten."
     },
     "src/server/features/ai-visibility/services/aiPromptSuggestions.ts": {
       "name": "Vorschläge Fragen",

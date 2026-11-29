@@ -70,7 +70,7 @@
     },
     "src/server/lib/dataforseo/request-slots.ts": {
       "name": "Anfrage-Plätze",
-      "description": "Begrenzt, wie viele DataForSEO-Anfragen gleichzeitig laufen."
+      "description": "Begrenzt, wie viele DataForSEO-Anfragen gleichzeitig laufen, und wartet am Ende auf alle."
     },
     "src/server/lib/dataforseo/researchScopeFilters.ts": {
       "name": "Filter Recherche-Umfang",
@@ -103,6 +103,10 @@
     "src/server/lib/dataforseoLlmSchemas.ts": {
       "name": "Schemata KI-Daten",
       "description": "Beschreibt, wie die KI-Antworten von DataForSEO aussehen müssen."
+    },
+    "src/server/lib/dataforseo/treg.ts": {
+      "name": "DataForSEO über treg",
+      "description": "Leitet DataForSEO-Anfragen über den Dienst treg mit dessen Zugangsschlüssel."
     }
   }
 }
