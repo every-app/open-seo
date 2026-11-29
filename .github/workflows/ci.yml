@@ -12,7 +12,35 @@ concurrency:
 
 jobs:
   ci:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: checks
+            run: pnpm run ci:check
+          - name: test (1/2)
+            run: pnpm run test:ci --shard=1/2
+          - name: test (2/2)
+            run: pnpm run test:ci --shard=2/2
+          # `vite build` runs the leanWorkerBundle generateBundle assertion:
+          # fails if a denylisted package (dataforseo-client, autumn-js, ...)
+          # re-enters the worker's eager startup graph. See
+          # vite-plugin-lean-worker-bundle.ts. The standalone Docker edition is
+          # one server module for celld; building it keeps the single-module
+          # build and the crawl gateway honest without Docker.
+          - name: build
+            run: |
+              pnpm vite build
+              pnpm build:standalone
+              pnpm test:standalone:gateway
+          - name: website
+            run: |
+              pnpm --dir web install --frozen-lockfile
+              pnpm --dir web run test:protection
+              pnpm --dir web run types:check
+              pnpm --dir web run build
 
     steps:
       - name: Checkout
@@ -38,37 +66,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run CI checks
-        run: pnpm run ci:check
-
-      - name: Run tests
-        run: pnpm run test:ci
-
-      # Runs the leanWorkerBundle generateBundle assertion: fails if a
-      # denylisted package (dataforseo-client, autumn-js, ...) re-enters the
-      # worker's eager startup graph. See vite-plugin-lean-worker-bundle.ts.
-      - name: Build worker (eager-bundle guard)
-        run: pnpm vite build
-
-      # The standalone Docker edition: one server module for celld. Keeps the
-      # single-module build and the crawl gateway honest without Docker.
-      - name: Build standalone server
-        run: pnpm build:standalone
-
-      - name: Test standalone crawl gateway
-        run: pnpm test:standalone:gateway
-
-      - name: Install website dependencies
-        run: pnpm --dir web install --frozen-lockfile
-
-      - name: Test free-tool abuse and spend protection
-        run: pnpm --dir web run test:protection
-
-      - name: Run website type checks
-        run: pnpm --dir web run types:check
-
-      - name: Build website
-        run: pnpm --dir web run build
+      - name: Run ${{ matrix.name }}
+        run: ${{ matrix.run }}
 
   docker-build:
     runs-on: ubuntu-latest

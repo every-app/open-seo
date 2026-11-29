@@ -3,8 +3,6 @@
     // Alchemy deploy stack (run by the alchemy CLI, not imported by the app)
     "deploy/alchemy/alchemy.run.ts",
     "deploy/alchemy/alchemy.preview-access.run.ts",
-    // Site-audit aux worker entry (wrangler.audit.jsonc)
-    "src/audit-worker.ts",
     // Docker self-hosting entry (wrangler.standalone.json)
     "src/standalone-server.ts",
     // Separately bundled MCP App, served as an inline HTML resource.
@@ -14,13 +12,8 @@
     "everyapp.config.ts",
     "cloudflare.config.ts",
     // Detect Tanstack Start Routes
-    "src/start.ts",
-    "src/router.tsx",
     "src/routes/**/*.ts",
     "src/routes/**/*.tsx",
-    // Drizzle config (plugin disabled due to cloudflare:workers import issues)
-    "drizzle/sqlite.config.ts",
-    "drizzle/pg.config.ts",
     // DB schema — exports consumed via `import * as schema` / drizzle()
     "src/db/index.ts",
     "src/db/schema.ts",
@@ -46,8 +39,9 @@
     "!.claude/**",
   ],
   "ignore": ["drizzle/remote-d1.config.ts"],
-  // GitHub CLI, used by deploy:prod; installed system-wide, not via npm
-  "ignoreBinaries": ["gh"],
+  // An export also used in its own file, like a zod schema beside its
+  // z.infer type, is not dead code.
+  "ignoreExportsUsedInFile": true,
   // Disable Drizzle plugin - it tries to load drizzle/sqlite.config.ts which imports cloudflare:workers
   "drizzle": false,
   "ignoreDependencies": [

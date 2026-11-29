@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import ts from "typescript";
+import { parse } from "jsonc-parser";
 import { expect, test } from "vitest";
 import { z } from "zod";
 
@@ -11,10 +11,8 @@ const configSchema = z.object({
 });
 type Config = z.infer<typeof configSchema>;
 
-// typescript's JSON reader accepts the comments and trailing commas in .jsonc.
 function readConfig(path: string): Config {
-  const parsed = ts.parseConfigFileTextToJson(path, readFileSync(path, "utf8"));
-  return configSchema.parse(parsed.config);
+  return configSchema.parse(parse(readFileSync(path, "utf8")));
 }
 
 function bindings(config: Config) {
