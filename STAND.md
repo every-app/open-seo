@@ -6,12 +6,16 @@ DataForSEO) für die Kunden-Websites des Studios. Die übrigen Dateien stammen v
 
 ## Stand
 
-Stand: 2026-11-29 · Status: **aktiv** (läuft auf brainlap unter http://localhost:3001)
+Stand: 2026-11-30 · Status: **aktiv** (läuft auf brainlap unter http://localhost:3001)
 
 - Fertig: eigener Commit auf `chore/ignore-backups-compose-dataforseo-env` – Backups beim Selbsthosten ignoriert,
   DataForSEO-Key wird an die Laufzeit durchgereicht (Key nur aus dem Tresor).
 - Fertig: Branch mit `upstream/main` (v0.1.32) abgeglichen; die Standalone-Container laufen mit
   `restart: unless-stopped` und starten mit Docker beim Hochfahren von selbst.
+- Funktionstest 2026-11-30: über die MCP-Schnittstelle (Key `api/openseo-mcp`) echte DataForSEO-Abfragen für
+  Deutschland (`locationCode` 2276, `languageCode` de): Keyword-Kennzahlen in 3 s, Google-Ergebnisseite in 23 s,
+  beides mit Daten. Die Projekte stehen standardmäßig auf USA/Englisch; für deutsche Kunden das Land im Projekt
+  umstellen oder bei jeder Abfrage mitgeben.
 - Offen: `offen liste --projekt OpenSEO`
 
 ## Betrieb
