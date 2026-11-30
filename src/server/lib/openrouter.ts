@@ -103,7 +103,7 @@ const DEFAULT_CHAT_AGENT_MODEL = "openai/gpt-5.6-luna";
 export function buildChatAgentModel(
   access: OpenRouterAccess,
   modelId?: string,
-  reasoningEffort: "max" | "low" = "max",
+  reasoningEffort: "max" | "high" | "low" = "max",
 ): LanguageModelV3 {
   const model = modelId ?? DEFAULT_CHAT_AGENT_MODEL;
   const openrouter =
