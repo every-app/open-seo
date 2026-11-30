@@ -16,6 +16,10 @@ Stand: 2026-11-30 · Status: **aktiv** (läuft auf brainlap unter http://localho
   Deutschland (`locationCode` 2276, `languageCode` de): Keyword-Kennzahlen in 3 s, Google-Ergebnisseite in 23 s,
   beides mit Daten. Die Projekte stehen standardmäßig auf USA/Englisch; für deutsche Kunden das Land im Projekt
   umstellen oder bei jeder Abfrage mitgeben.
+- Browser-Test 2026-11-30: Anmeldung und Keyword Research in der Oberfläche auf brainlap
+  („webdesign hamburg“, Deutschland): Kennzahlen, Trend, 17 Google-Treffer und 122 Keyword-Ideen. Die Oberfläche ist
+  nur auf brainlap selbst erreichbar; von einem anderen Rechner aus per SSH-Tunnel
+  (`ssh -N -L 3001:127.0.0.1:3001 brainlap`).
 - Offen: `offen liste --projekt OpenSEO`
 
 ## Betrieb
