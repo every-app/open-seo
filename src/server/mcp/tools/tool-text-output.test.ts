@@ -393,13 +393,18 @@ describe("MCP tool text output (service-backed tools)", () => {
     );
 
     const result = await getGoogleAnalyticsOrganicLandingPagesTool.handler(
-      { projectId: "project_1", limit: 16, offset: 0 },
+      {
+        projectId: "project_1",
+        channel: "organic_search",
+        limit: 16,
+        offset: 0,
+      },
       toolContext,
     );
 
     expect(textContent(result)).toEqual(
       [
-        "Organic landing pages: 16 of 40 rows for 2026-07-09 through 2026-08-05. More rows are available; call again with offset to page through them.",
+        "Landing pages: 16 of 40 rows for 2026-07-09 through 2026-08-05. More rows are available; call again with offset to page through them.",
         "hostName | landingPage | sessions",
         ...rows.map(
           (row) => `${row.hostName} | ${row.landingPage} | ${row.sessions}`,
@@ -437,30 +442,41 @@ describe("MCP tool text output (service-backed tools)", () => {
       "Page performance: 0 of 0 rows for 2026-07-09 through 2026-08-05. This report is filtered to Organic Search. Pass channel=all to include every channel.",
     ],
     [
-      "organic_landing_pages names Organic Search without a channel argument",
+      "organic_landing_pages names the AI referral filter when empty",
       () =>
         getGoogleAnalyticsOrganicLandingPagesTool.handler(
-          { projectId: "project_1", limit: 100, offset: 0 },
+          {
+            projectId: "project_1",
+            channel: "ai_referral",
+            limit: 100,
+            offset: 0,
+          },
           toolContext,
         ),
-      makeGa4ReportResult(),
-      "Organic landing pages: 0 of 0 rows for 2026-07-09 through 2026-08-05. This report is limited to Organic Search.",
+      makeGa4ReportResult({ request: { channel: "ai_referral" } }),
+      "Landing pages: 0 of 0 rows for 2026-07-09 through 2026-08-05. This report is filtered to AI assistant referrals. Pass channel=all to include every channel.",
     ],
     [
       "organic_landing_pages states an end-date clamp",
       () =>
         getGoogleAnalyticsOrganicLandingPagesTool.handler(
-          { projectId: "project_1", limit: 100, offset: 0 },
+          {
+            projectId: "project_1",
+            channel: "organic_search",
+            limit: 100,
+            offset: 0,
+          },
           toolContext,
         ),
       makeGa4ReportResult({ warnings: ["end_date_clamped"] }),
-      "Organic landing pages: 0 of 0 rows for 2026-07-09 through 2026-08-05. The requested endDate was moved back to 2026-08-05, the last complete Analytics day. This report is limited to Organic Search.",
+      "Landing pages: 0 of 0 rows for 2026-07-09 through 2026-08-05. The requested endDate was moved back to 2026-08-05, the last complete Analytics day. This report is filtered to Organic Search. Pass channel=all to include every channel.",
     ],
     [
       "traffic_acquisition does not mention Organic Search when empty",
       () =>
         getGoogleAnalyticsTrafficAcquisitionTool.handler(
           {
+            channel: "all",
             projectId: "project_1",
             breakdown: "channel_group",
             comparePreviousPeriod: false,

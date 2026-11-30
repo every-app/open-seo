@@ -146,13 +146,16 @@ formats, reversed dates, and a single date without its pair return
 
 Only these tool-specific inputs are accepted:
 
-- `get_google_analytics_organic_landing_pages` has no additional report input.
+- `get_google_analytics_organic_landing_pages` accepts `channel`
+  (`organic_search | ai_referral | all`, default `organic_search`).
 - `get_google_analytics_page_performance` accepts `includeDate` (boolean,
-  default `false`) and `channel` (`organic_search | all`, default
-  `organic_search`).
+  default `false`) and the same `channel` enum
+  and default.
 - `get_google_analytics_key_events` accepts `breakdown`
   (`event | event_and_landing_page`, default `event`) and the same `channel`
   enum and default.
+- `get_google_analytics_traffic_acquisition` accepts the same `channel` enum
+  with default `all`. Attribution diagnostics are only returned for `all`.
 - `get_search_opportunities` accepts the shared date pair and `limit` from 1
   through 100, default 50. It does not expose source offsets or report-builder
   inputs.
@@ -166,11 +169,19 @@ or arbitrary GA4 request JSON.
 The first three tools call Data API v1beta `properties.runReport`. Every
 request sets `keepEmptyRows: false` and `returnPropertyQuota: true`.
 
-| Tool                                         | Fixed request                                                                                                                                                                                                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_google_analytics_organic_landing_pages` | Dimensions `hostName`, `landingPage`; metrics `sessions`, `activeUsers`, `engagedSessions`, `engagementRate`, `keyEvents`, `sessionKeyEventRate`, `transactions`, `purchaseRevenue`; exact `sessionDefaultChannelGroup = Organic Search` filter; order by `sessions` descending |
-| `get_google_analytics_page_performance`      | Dimensions `hostName`, `pagePath`, plus `date` only when requested; metrics `screenPageViews`, `activeUsers`, `userEngagementDuration`, `keyEvents`; exact organic channel filter unless `channel = all`; order by `screenPageViews` descending                                 |
-| `get_google_analytics_key_events`            | Dimension `eventName`, plus `hostName`, `landingPage` only for the requested breakdown; metrics `keyEvents`, `totalUsers`; exact organic channel filter unless `channel = all`; order by `keyEvents` descending                                                                 |
+| Tool                                         | Fixed request                                                                                                                                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `get_google_analytics_organic_landing_pages` | Dimensions `hostName`, `landingPage`; metrics `sessions`, `activeUsers`, `engagedSessions`, `engagementRate`, `keyEvents`, `sessionKeyEventRate`, `transactions`, `purchaseRevenue`; the selected channel filter; order by `sessions` descending |
+| `get_google_analytics_page_performance`      | Dimensions `hostName`, `pagePath`, plus `date` only when requested; metrics `screenPageViews`, `activeUsers`, `userEngagementDuration`, `keyEvents`; the selected channel filter; order by `screenPageViews` descending                          |
+| `get_google_analytics_key_events`            | Dimension `eventName`, plus `hostName`, `landingPage` only for the requested breakdown; metrics `keyEvents`, `totalUsers`; the selected channel filter; order by `keyEvents` descending                                                          |
+
+`organic_search` is an exact `sessionDefaultChannelGroup = Organic Search`
+filter. `ai_referral` matches Google's `AI Assistant` channel or a fixed list of
+assistant session sources, and excludes paid mediums. The channel alone was
+rejected because it requires the `ai-assistant` medium, so it misses older
+sessions and sessions tagged with a UTM source. The source list alone was
+rejected because Google recognizes assistants the list may not name. `all`
+applies no channel filter.
 
 The service owns these arrays and builders. `getMetadata` and
 `checkCompatibility` may validate the key-event landing-page combination. An

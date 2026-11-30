@@ -61,10 +61,10 @@ describe("Google Analytics MCP tools", () => {
       "landing_pages",
       () =>
         tools.getGoogleAnalyticsOrganicLandingPagesTool.handler(
-          page,
+          { ...page, channel: "ai_referral" },
           toolContext,
         ),
-      { kind: "landing_pages", channel: "organic_search" },
+      { kind: "landing_pages", channel: "ai_referral" },
     ],
     [
       "page_performance",
@@ -98,7 +98,12 @@ describe("Google Analytics MCP tools", () => {
       "traffic_acquisition",
       () =>
         tools.getGoogleAnalyticsTrafficAcquisitionTool.handler(
-          { ...page, breakdown: "campaign", comparePreviousPeriod: false },
+          {
+            ...page,
+            breakdown: "campaign",
+            channel: "all",
+            comparePreviousPeriod: false,
+          },
           toolContext,
         ),
       {
@@ -398,6 +403,7 @@ describe("Google Analytics MCP tools", () => {
       {
         projectId: "project_1",
         breakdown: "channel_group",
+        channel: "all",
         comparePreviousPeriod: true,
         limit: 100,
         offset: 0,

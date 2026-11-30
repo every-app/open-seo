@@ -63,7 +63,7 @@ The **Google Analytics** card on the project dashboard shows organic search over
 With [OpenSEO MCP](/docs/mcp) connected, your agent can read both, with no credits:
 
 - **Search Console:** performance by query, page, country, device or date, for web, image, video, news and Discover search, up to 16 months back. It can also check whether specific URLs are indexed, up to 10 at a time.
-- **Analytics:** organic overview, landing pages, page performance, key events, traffic acquisition, ecommerce, site search, audience and measurement health.
+- **Analytics:** organic overview, landing pages, page performance, key events, traffic acquisition, ecommerce, site search, audience and measurement health. Ask for AI referrals to see the sessions, landing pages and key events that came from assistants such as ChatGPT, Perplexity, Gemini, Copilot and Claude. Visits that arrive without a source can't be identified, and Google counts clicks from AI Overviews and AI Mode as organic search.
 - **Both together:** pages ranking 4th to 20th in Search Console, with what their visitors did in Analytics.
 
 Your agent can list the sites and properties your Google accounts can see and choose one for a project. Linking a Google account still happens in the app.

@@ -77,6 +77,7 @@ describe("GA4 report enhancements", () => {
         projectId: "project_1",
         kind: "traffic_acquisition",
         acquisitionBreakdown: "source_medium",
+        channel: "all",
       }),
     ).toBe(false);
     expect(
@@ -102,6 +103,7 @@ describe("GA4 report enhancements", () => {
         projectId: "project_1",
         kind: "traffic_acquisition",
         acquisitionBreakdown: "source_medium",
+        channel: "all",
       },
       { startDate: "2026-07-09", endDate: "2026-08-05" },
     );
@@ -126,6 +128,7 @@ describe("GA4 report enhancements", () => {
         projectId: "project_1",
         kind: "traffic_acquisition",
         acquisitionBreakdown: "source_medium",
+        channel: "all",
       },
       { startDate: "2026-07-09", endDate: "2026-08-05" },
     );

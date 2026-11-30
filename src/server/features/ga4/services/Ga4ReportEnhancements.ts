@@ -313,7 +313,9 @@ export function buildReportSpecificEnhancements(
 ) {
   if (
     input.kind === "traffic_acquisition" &&
-    input.acquisitionBreakdown === "source_medium"
+    input.acquisitionBreakdown === "source_medium" &&
+    // Diagnostics describe all traffic, so a filtered report cannot support them.
+    input.channel === "all"
   ) {
     return buildAttributionDiagnostics(report);
   }
