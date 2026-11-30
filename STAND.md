@@ -12,7 +12,7 @@ Stand: 2026-11-29 · Status: **aktiv** (läuft auf brainlap unter http://localho
   DataForSEO-Key wird an die Laufzeit durchgereicht (Key nur aus dem Tresor).
 - Fertig: Branch mit `upstream/main` (v0.1.32) abgeglichen; die Standalone-Container laufen mit
   `restart: unless-stopped` und starten mit Docker beim Hochfahren von selbst.
-- Offen: OpenRouter-Key (KI-Funktionen) ist nicht hinterlegt; erst eintragen, wenn sie gebraucht werden.
+- Offen: `offen liste --projekt OpenSEO`
 
 ## Betrieb
 
