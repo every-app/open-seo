@@ -537,10 +537,12 @@
   display: inline-flex;
   gap: 6px;
 }
+/* The cell is only as tall as its mark, so clipping would cut the cited ring. */
 .o-area-ai-visibility .av-mcell {
   display: grid;
   place-items: center;
   padding: 0;
+  overflow: visible;
 }
 .o-area-ai-visibility .av-ghost-dot {
   width: 10px;
