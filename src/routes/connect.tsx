@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { z } from "zod";
-import { Spinner } from "@/client/components/Spinner";
+import { Spinner } from "@/client/components/optic";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import {
   TURNSTILE_SITE_KEY,
@@ -71,16 +71,16 @@ function ConnectPage() {
         title="Connecting OpenSEO"
         helperText="This takes a few seconds. You'll go back to your AI app when it's done."
         footer={
-          <p className="text-center text-sm text-muted-foreground">
+          <p>
             Already have an OpenSEO account?{" "}
-            <a href={signInHref} className="underline">
+            <a href={signInHref} className="o-auth-link">
               Sign in
             </a>
           </p>
         }
       >
         <div className="flex flex-col items-center gap-4">
-          <Spinner />
+          <Spinner label="Loading" />
           <TurnstileWidget
             onToken={(token) => {
               if (token) connect(token);

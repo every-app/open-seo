@@ -3,37 +3,37 @@
    tooltips it portals out carry the class too. */
 
 /* ═══════════════ Tokens ═══════════════ */
-/* Position bands: one hue, darker is better, so the chart, the table's pips
-   and the history cells read as one scale. Below 20 is neutral; not checked
-   is hatched, because it is missing data, not a ranking. */
+/* Position bands: the distribution chart, the table's pips and the history
+   cells share one scale. Not checked is hatched, because it is missing data,
+   not a ranking. */
 .o-area-rank-tracking {
-  --rt-c1: light-dark(#1a5fd8, #6ea6ff);
-  --rt-c2: light-dark(#79a0ea, #3f6dc2);
-  --rt-c3: light-dark(#c3d5f5, #2a4a80);
-  --rt-c4: var(--o-bar-out);
+  --rt-top3: #1e40af;
+  --rt-top10: #56b4e9;
+  --rt-top20: #e69f00;
+  --rt-below20: #6b7280;
   --rt-hatch: repeating-linear-gradient(
     135deg,
     var(--o-line-2) 0 1.5px,
     transparent 1.5px 4px
   );
   --rt-star: light-dark(#c48606, #f0b43c);
-  --rt-desktop: var(--o-accent-line);
-  --rt-mobile: light-dark(#0e8aa4, #45c2da);
+  --rt-desktop: #2563eb;
+  --rt-mobile: #e69f00;
 }
 .o-area-rank-tracking.rt-root {
   height: 100%;
 }
 .o-area-rank-tracking :is(i, span)[data-b="top3"] {
-  background: var(--rt-c1);
+  background: var(--rt-top3);
 }
 .o-area-rank-tracking :is(i, span)[data-b="top4to10"] {
-  background: var(--rt-c2);
+  background: var(--rt-top10);
 }
 .o-area-rank-tracking :is(i, span)[data-b="top11to20"] {
-  background: var(--rt-c3);
+  background: var(--rt-top20);
 }
 .o-area-rank-tracking :is(i, span)[data-b="notRanking"] {
-  background: var(--rt-c4);
+  background: var(--rt-below20);
 }
 .o-area-rank-tracking :is(i, span)[data-b="notChecked"] {
   background: var(--rt-hatch);
@@ -770,16 +770,16 @@
   box-shadow: inset 0 0 0 1px var(--o-line-2);
 }
 .o-area-rank-tracking .rt-pos[data-bucket="top3"] i {
-  background: var(--rt-c1);
-  box-shadow: none;
+  background: var(--rt-top3);
 }
 .o-area-rank-tracking .rt-pos[data-bucket="top10"] i {
-  background: var(--rt-c2);
-  box-shadow: none;
+  background: var(--rt-top10);
 }
 .o-area-rank-tracking .rt-pos[data-bucket="top20"] i {
-  background: var(--rt-c3);
-  box-shadow: none;
+  background: var(--rt-top20);
+}
+.o-area-rank-tracking .rt-pos[data-bucket="beyond"] i {
+  background: var(--rt-below20);
 }
 .o-area-rank-tracking .rt-pos-note {
   color: var(--o-ink-3);
@@ -988,14 +988,20 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.o-area-rank-tracking .rt-mx[data-bucket] {
+  background: color-mix(in oklab, var(--rt-band) 40%, transparent);
+}
 .o-area-rank-tracking .rt-mx[data-bucket="top3"] {
-  background: color-mix(in oklab, var(--rt-c1) 52%, transparent);
+  --rt-band: var(--rt-top3);
 }
 .o-area-rank-tracking .rt-mx[data-bucket="top10"] {
-  background: color-mix(in oklab, var(--rt-c1) 24%, transparent);
+  --rt-band: var(--rt-top10);
 }
 .o-area-rank-tracking .rt-mx[data-bucket="top20"] {
-  background: color-mix(in oklab, var(--rt-c1) 9%, transparent);
+  --rt-band: var(--rt-top20);
+}
+.o-area-rank-tracking .rt-mx[data-bucket="beyond"] {
+  --rt-band: var(--rt-below20);
 }
 .o-area-rank-tracking .rt-mx.rt-mx-nil {
   color: var(--o-ink-3);

@@ -70,6 +70,7 @@ export function Switch({
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   id?: string;
+  "aria-label"?: string;
   "aria-describedby"?: string;
   "aria-labelledby"?: string;
 }) {

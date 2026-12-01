@@ -1,5 +1,7 @@
 import { cn } from "cn";
+import { Spinner as OpticSpinner } from "@/client/components/optic";
 import { Spinner as SpinnerIcon } from "@/client/components/ui/spinner";
+import { OpticFinish } from "@/client/features/optic/OpticFinish";
 
 /** A loading indicator with an optional visible label, e.g. "Checking…". */
 export function Spinner({
@@ -35,7 +37,8 @@ export function Spinner({
 export function PageLoading() {
   return (
     <div className="flex min-h-dvh items-center justify-center">
-      <Spinner />
+      <OpticFinish />
+      <OpticSpinner label="Loading" />
     </div>
   );
 }

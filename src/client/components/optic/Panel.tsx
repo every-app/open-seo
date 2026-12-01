@@ -11,7 +11,7 @@ export function Panel({
   children: ReactNode;
   className?: string;
   labelledBy?: string;
-  as?: "section" | "div" | "article";
+  as?: "section" | "div" | "article" | "main";
 }) {
   return (
     <Tag

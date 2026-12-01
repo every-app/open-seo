@@ -126,7 +126,7 @@ describe("onboarding connection actions", () => {
     expect(html).not.toContain("check your Google connection.");
     expect(html.match(/Save and continue/g)).toHaveLength(1);
     expect(html.match(/Skip for now/g)).toHaveLength(1);
-    expect(html.match(/ Back<\/button>/g)).toHaveLength(1);
+    expect(html.match(/>Back<\/button>/g)).toHaveLength(1);
   });
 
   it("keeps a saved connection usable after a failed refetch", () => {
@@ -143,7 +143,7 @@ describe("onboarding connection actions", () => {
       connectionError: "initial",
     });
     expect(html).toContain("Couldn&#x27;t check your Google connection.");
-    expect(html).toContain("Try again");
+    expect(html).toContain(">Retry</button>");
     expect(html).not.toContain("Choose property");
     expect(html).toMatch(/disabled=""[^>]*>Save and continue/);
   });

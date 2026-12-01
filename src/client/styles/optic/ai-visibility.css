@@ -4,8 +4,8 @@
    dialogs), which use the av- prefix. */
 
 .o-area-ai-visibility {
-  --av-mention: var(--o-accent-line);
-  --av-citation: var(--o-intent-commercial);
+  --av-mention: #2563eb;
+  --av-citation: #e69f00;
   display: flex;
   flex-direction: column;
   height: 100%;

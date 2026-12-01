@@ -6,9 +6,9 @@
 .o-area-dashboard {
   /* Not a box: the page frame keeps its full height. */
   display: contents;
-  --o-dash-c1: var(--o-accent-line);
-  /* A second series, set apart from the first. */
-  --o-dash-c2: light-dark(#0e7490, #67d0e6);
+  /* The app's chart colours: blue, then orange for a second series. */
+  --o-dash-c1: var(--chart-1);
+  --o-dash-c2: var(--chart-2);
 }
 .o-area-dashboard .o-dash-tabs button[aria-selected="true"] {
   color: var(--o-ink);
@@ -888,6 +888,7 @@
 .o-area-dashboard .o-dash-agent-icons {
   display: flex;
   flex: none;
+  gap: 6px;
 }
 .o-area-dashboard .o-dash-agent-icons > span {
   display: grid;
@@ -899,9 +900,6 @@
   box-shadow:
     inset 0 1px 0 var(--o-edge-hi),
     inset 0 0 0 1px var(--o-line-2);
-}
-.o-area-dashboard .o-dash-agent-icons > span + span {
-  margin-left: -8px;
 }
 .o-area-dashboard .o-dash-agent-text {
   flex: 1 1 320px;

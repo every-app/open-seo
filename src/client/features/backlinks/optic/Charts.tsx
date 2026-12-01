@@ -146,6 +146,7 @@ export function GrowthChart({
   return (
     <div
       className="o-chart"
+      data-metric={metric}
       tabIndex={0}
       role="img"
       aria-label={`${label}, ${monthYearOf(points[0].date)} to ${last ? monthYearOf(last.date) : ""}. Now ${fmtInt(last?.value)}.`}

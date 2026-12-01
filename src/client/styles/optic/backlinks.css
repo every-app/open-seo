@@ -7,6 +7,23 @@
   display: contents;
 }
 
+/* Chart colours, one per series: links and domains blue and orange, won and
+   lost blue and vermilion. Bars at rest show the colour at half strength. */
+.o-area-backlinks {
+  --bl-backlinks: #2563eb;
+  --bl-domains: #e69f00;
+  --bl-won: #2563eb;
+  --bl-lost: #d55e00;
+}
+.o-area-backlinks .o-chart[data-metric="backlinks"] {
+  --o-bar: color-mix(in oklab, var(--bl-backlinks) 50%, transparent);
+  --o-bar-on: var(--bl-backlinks);
+}
+.o-area-backlinks .o-chart[data-metric="referringDomains"] {
+  --o-bar: color-mix(in oklab, var(--bl-domains) 50%, transparent);
+  --o-bar-on: var(--bl-domains);
+}
+
 /* ═══ Lookup bar: a one-line input with the search bar's type ═══ */
 .o-area-backlinks .bl-q-input {
   flex: 1;
@@ -207,10 +224,10 @@
   vertical-align: 0;
 }
 .o-area-backlinks .bl-key.bl-won {
-  background: var(--o-bar-on);
+  background: var(--bl-won);
 }
 .o-area-backlinks .bl-key.bl-lost {
-  background: var(--o-bad);
+  background: var(--bl-lost);
 }
 .o-area-backlinks .bl-nl-plot {
   border-bottom: 0;
@@ -241,17 +258,17 @@
 }
 .o-area-backlinks .bl-nl-col .bl-won {
   border-radius: var(--o-r-xs) var(--o-r-xs) 0 0;
-  background: var(--o-bar);
+  background: color-mix(in oklab, var(--bl-won) 50%, transparent);
 }
 .o-area-backlinks .bl-nl-col .bl-lost {
   border-radius: 0 0 var(--o-r-xs) var(--o-r-xs);
-  background: color-mix(in oklab, var(--o-bad) 50%, transparent);
+  background: color-mix(in oklab, var(--bl-lost) 50%, transparent);
 }
 .o-area-backlinks .bl-nl-col.o-on .bl-won {
-  background: var(--o-bar-on);
+  background: var(--bl-won);
 }
 .o-area-backlinks .bl-nl-col.o-on .bl-lost {
-  background: var(--o-bad);
+  background: var(--bl-lost);
 }
 .o-area-backlinks.bl-tip .bl-t-won,
 .o-area-backlinks.bl-tip .bl-t-lost {

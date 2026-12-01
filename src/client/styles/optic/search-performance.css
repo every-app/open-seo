@@ -3,13 +3,13 @@
    (chart tooltip, filter sheet, country list, detail drawer) carries the class too. */
 
 /* ═══════════════ Tokens ═══════════════ */
-/* One colour per metric, as Search Console users know them, and the good/bad
+/* One colour per metric, from the app's chart colours, and the good/bad
    colours for changes (position is lower-is-better: its "good" is a fall). */
 .o-area-search-performance {
-  --sp-clicks: var(--o-accent-line);
-  --sp-impressions: var(--o-intent-navigational);
-  --sp-ctr: var(--o-intent-informational);
-  --sp-position: var(--o-intent-commercial);
+  --sp-clicks: var(--chart-1);
+  --sp-impressions: var(--chart-2);
+  --sp-ctr: var(--chart-3);
+  --sp-position: var(--chart-4);
 }
 /* The page root wraps PageFrame without adding a box. */
 .o-area-search-performance.sp-root {
