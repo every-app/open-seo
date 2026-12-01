@@ -35,7 +35,7 @@ import {
   BRAND_LOOKUP_MAX_INPUT_LENGTH,
   PROMPT_EXPLORER_MAX_PROMPT_LENGTH,
 } from "@/types/schemas/ai-search";
-import { PlanGate } from "./components/PlanGate";
+import { PlanGate } from "@/client/features/billing/PlanGate";
 import { PromptExplorerLoadingState } from "./components/PromptExplorerLoadingState";
 import { PromptExplorerResults } from "./components/PromptExplorerResults";
 import { PromptSearchBar } from "./components/PromptSearchBar";

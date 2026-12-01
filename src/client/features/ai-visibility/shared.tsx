@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { Spinner as OpticSpinner } from "@/client/components/optic";
-import { Button } from "@/client/components/ui/button";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import {
   getErrorCode,
@@ -313,22 +311,4 @@ export function aiMoney(value: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
   }).format(value);
-}
-
-/** The paid-plan gate's way out on AI pages: tracking needs only credits. */
-export function PromptTrackingWithoutUpgradeButton({
-  projectId,
-}: {
-  projectId: string;
-}) {
-  return (
-    <Button
-      size="lg"
-      variant="outline"
-      nativeButton={false}
-      render={<Link to="/p/$projectId/ai-visibility" params={{ projectId }} />}
-    >
-      Use Prompt Tracking without upgrading
-    </Button>
-  );
 }

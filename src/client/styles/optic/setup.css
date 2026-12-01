@@ -1,0 +1,113 @@
+/* Optic styles for the setup cards that stand in for a page until it can
+   run: the website step (ProjectWebsiteSetup), the brand and competitor
+   review (WebsiteSetupReview) and the OpenRouter key gate. They render in the
+   AI Visibility and Prompt Explorer areas, so nothing here is under an area
+   class. */
+
+.o-setup {
+  width: 100%;
+  max-width: 672px;
+  padding: 32px;
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-setup.o-setup-wide {
+  max-width: 768px;
+}
+.o-setup-ic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 16px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+}
+.o-setup-ic.o-warn {
+  background: var(--o-warn-tint);
+  color: var(--o-warn);
+}
+.o-setup-ic svg {
+  width: 20px;
+  height: 20px;
+}
+.o-setup-title {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+/* The smaller title of a gate inside a page, such as the OpenRouter key gate. */
+.o-setup-heading {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.o-setup-lede {
+  margin-top: 12px;
+  color: var(--o-ink-2);
+}
+.o-setup-lede + .o-setup-lede {
+  margin-top: 12px;
+}
+.o-setup-hint {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-setup a:not(.o-btn) {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.o-setup code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.o-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The competitor list in the review step. */
+.o-setup-table {
+  overflow: hidden;
+  border-radius: var(--o-r-ctl);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-setup-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.o-setup-table th {
+  height: 40px;
+  padding: 0 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  text-align: left;
+}
+.o-setup-table td {
+  padding: 8px 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-setup-table .o-setup-muted {
+  color: var(--o-ink-2);
+}
+
+@media (max-width: 767px) {
+  .o-setup {
+    padding: 24px;
+  }
+}

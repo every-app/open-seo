@@ -2721,6 +2721,15 @@ a.o-serp-row:focus-visible .o-ext {
   flex-direction: column;
   gap: 6px;
 }
+/* Centred on the title's first line; a title with an icon sets its height. */
+.o-dialog .o-dialog-x {
+  position: absolute;
+  top: calc(24px + (var(--o-dialog-title-h, 20px) - var(--o-h-sm)) / 2);
+  right: 20px;
+}
+.o-dialog-closable .o-dialog-head {
+  padding-right: 32px;
+}
 .o-dialog .o-dialog-title {
   font-size: var(--o-t-md);
   line-height: 20px;

@@ -278,6 +278,18 @@
   flex: none;
   margin: -4px 0;
 }
+/* On a phone a button beside the text leaves the text too narrow: it goes
+   under the text, lined up with it. */
+@media (max-width: 599px) {
+  .o-ws-note {
+    flex-wrap: wrap;
+  }
+  .o-ws-note-action {
+    flex-basis: 100%;
+    margin: 0;
+    padding-left: 26px;
+  }
+}
 .o-ws-note-warn {
   background: var(--o-warn-tint);
 }

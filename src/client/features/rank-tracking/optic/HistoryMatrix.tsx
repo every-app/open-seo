@@ -146,6 +146,14 @@ export function HistoryMatrix({
           </b>{" "}
           11–20
         </span>
+        {depth > 20 ? (
+          <span>
+            <b className="rt-mx" data-bucket="beyond">
+              34
+            </b>{" "}
+            Below 20
+          </span>
+        ) : null}
         <span>
           <b className="rt-mx rt-mx-nil">–</b> Not in top {depth}
         </span>

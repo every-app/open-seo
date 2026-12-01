@@ -1,7 +1,7 @@
 import { useEffect, type ReactElement } from "react";
 import { Link } from "@tanstack/react-router";
 import { ErrorState } from "@/client/components/ErrorState";
-import { Button } from "@/client/components/ui/button";
+import { btnClass } from "@/client/components/optic";
 import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
@@ -9,6 +9,8 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { queryClient } from "@/client/tanstack-db";
 import { BILLING_ROUTE, SUBSCRIBE_ROUTE } from "@/shared/billing";
+
+const CREDITS_BUTTON = btnClass("secondary", "sm");
 
 /**
  * An out-of-credits failure that says how to get more: a free plan upgrades,
@@ -71,15 +73,20 @@ function useCreditsOffer(surface: "card" | "button") {
   if (!accountQuery.data) {
     message = getStandardErrorMessage(new Error("INSUFFICIENT_CREDITS"));
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Go to Billing" />
+      <Link to={BILLING_ROUTE} className={CREDITS_BUTTON}>
+        Go to Billing
+      </Link>
     );
   } else if (isFreePlan) {
     message = `You don't have enough credits for this. Upgrade to get $${BASE_PLAN_OFFER.monthlyCreditsUsd} of credits every month.`;
     action = (
-      <CreditsButton
-        link={<Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />}
-        label="Upgrade plan"
-      />
+      <Link
+        to={SUBSCRIBE_ROUTE}
+        search={{ upgrade: true }}
+        className={CREDITS_BUTTON}
+      >
+        Upgrade plan
+      </Link>
     );
   } else if (autoReloadState === "on" && isOutOfCredits && autoReload) {
     // The refused call is what told Autumn to reload; the credits are coming.
@@ -87,49 +94,44 @@ function useCreditsOffer(surface: "card" | "button") {
     // run's stored skip reason), so it gets the general copy below.
     message = `You're out of credits. Auto-reload is adding $${autoReload.amountUsd} now, so try again in a moment.`;
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Go to Billing" />
+      <Link to={BILLING_ROUTE} className={CREDITS_BUTTON}>
+        Go to Billing
+      </Link>
     );
   } else if (autoReloadState === "card_failed") {
     message =
       "You're out of credits and auto-reload couldn't charge your card. Update your card to keep going.";
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Update card" />
+      <Link to={BILLING_ROUTE} className={CREDITS_BUTTON}>
+        Update card
+      </Link>
     );
   } else if (autoReloadState === "failed") {
     message =
       "You're out of credits and auto-reload couldn't buy more. Buy credits to keep going.";
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Buy credits" />
+      <Link to={BILLING_ROUTE} className={CREDITS_BUTTON}>
+        Buy credits
+      </Link>
     );
   } else if (autoReloadState === "budget_spent" && autoReload) {
     // Buying credits would not help: the budget counts those too.
     message = `You've hit your $${autoReload.monthlyLimitUsd} monthly auto-reload budget, so credits are paused${refillDate ? ` until ${refillDate}` : ""}. Raise it to keep going.`;
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Raise budget" />
+      <Link to={BILLING_ROUTE} className={CREDITS_BUTTON}>
+        Raise budget
+      </Link>
     );
   } else {
     message = refillDate
       ? `You don't have enough credits for this. Buy more, or wait for your monthly refill on ${refillDate}. Auto-reload can buy them for you next time.`
       : "You don't have enough credits for this. Buy more to keep going. Auto-reload can buy them for you next time.";
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Buy credits" />
+      <Link to={BILLING_ROUTE} className={CREDITS_BUTTON}>
+        Buy credits
+      </Link>
     );
   }
 
   return { message, action };
-}
-
-function CreditsButton({ link, label }: { link: ReactElement; label: string }) {
-  return (
-    // Its own text color: a red error around it would otherwise tint it.
-    <Button
-      variant="outline"
-      size="sm"
-      className="text-foreground"
-      nativeButton={false}
-      render={link}
-    >
-      {label}
-    </Button>
-  );
 }

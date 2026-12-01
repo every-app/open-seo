@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
+import { XIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/client/components/ui/dialog";
-import { Btn } from "./Button";
+import { Btn, btnClass } from "./Button";
 
 /**
  * The glass dialog: a title, an optional line under it, then the body. Render
@@ -16,7 +18,8 @@ import { Btn } from "./Button";
  * A form puts its own `o-dialog-actions` row at the end of the body, so the
  * submit button sits inside the form. Otherwise pass `actions`, and the
  * dialog adds a footer: an optional `note` on the left (a cost, a count, a
- * hint), the buttons on the right.
+ * hint), the buttons on the right. `closeButton` adds a corner ×, for a
+ * dialog whose actions don't include a way out.
  */
 export function GlassDialog({
   title,
@@ -26,6 +29,7 @@ export function GlassDialog({
   size = "md",
   actions,
   note,
+  closeButton = false,
   className,
   children,
 }: {
@@ -37,6 +41,7 @@ export function GlassDialog({
   size?: "sm" | "md" | "lg" | "wide";
   actions?: ReactNode;
   note?: ReactNode;
+  closeButton?: boolean;
   /** An area class, for a body that uses that area's styles. */
   className?: string;
   children?: ReactNode;
@@ -50,7 +55,12 @@ export function GlassDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className={cn("o-dialog", `o-dialog-${size}`, className)}
+        className={cn(
+          "o-dialog",
+          `o-dialog-${size}`,
+          closeButton && "o-dialog-closable",
+          className,
+        )}
       >
         <div className="o-dialog-head">
           <DialogTitle className="o-dialog-title">{title}</DialogTitle>
@@ -71,6 +81,16 @@ export function GlassDialog({
         ) : (
           children
         )}
+        {/* After the content, so opening the dialog focuses its first action. */}
+        {closeButton ? (
+          <DialogClose
+            disabled={busy}
+            aria-label="Close"
+            className={cn(btnClass("quiet", "sm"), "o-icon-btn o-dialog-x")}
+          >
+            <XIcon aria-hidden />
+          </DialogClose>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

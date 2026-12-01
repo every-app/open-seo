@@ -29,11 +29,11 @@ export function PlanGate({
     <PageFrame head={<PageHead title={feature} />}>
       {planStatus === "loading" ? null : (
         <section
-          className="o-panel pe-gate o-thick o-cast"
+          className="o-panel o-plan-gate o-thick o-cast"
           aria-labelledby="gate-title"
         >
-          <div className="pe-gate-main">
-            <span className="pe-gate-ic">
+          <div className="o-plan-gate-main">
+            <span className="o-plan-gate-ic">
               <LockIcon aria-hidden />
             </span>
             <h2 id="gate-title">Unlock {feature}</h2>
@@ -43,7 +43,7 @@ export function PlanGate({
               {BASE_PLAN_OFFER.name}: ${BASE_PLAN_OFFER.priceUsd} a month, with
               ${BASE_PLAN_OFFER.monthlyCreditsUsd} of usage credits included.
             </p>
-            <div className="pe-gate-actions">
+            <div className="o-plan-gate-actions">
               <Link
                 className="o-btn o-btn-primary"
                 to={SUBSCRIBE_ROUTE}
@@ -60,7 +60,7 @@ export function PlanGate({
               </Link>
             </div>
           </div>
-          <ul className="pe-gate-list">
+          <ul className="o-plan-gate-list">
             {features.map(({ icon: Icon, title, body }) => (
               <li key={title}>
                 <Icon aria-hidden />

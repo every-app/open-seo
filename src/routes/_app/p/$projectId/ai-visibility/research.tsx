@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LinkIcon, ListPlusIcon, ChatsIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 import { PromptResearchPage } from "@/client/features/ai-visibility/PromptResearchPage";
-import { PromptTrackingWithoutUpgradeButton } from "@/client/features/ai-visibility/shared";
-import { PaidPlanGate } from "@/client/features/billing/PaidPlanGate";
+import { PlanGate } from "@/client/features/billing/PlanGate";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute(
@@ -36,13 +35,13 @@ function AiResearchRoute() {
   const { projectId } = Route.useParams();
   const { q } = Route.useSearch();
   return (
-    <PaidPlanGate
+    <PlanGate
+      projectId={projectId}
       feature="Prompt Research"
       description="Find questions people ask about your market, see how ChatGPT answers them, and check which sites the answers cite."
       features={PROMPT_RESEARCH_FEATURES}
-      alternative={<PromptTrackingWithoutUpgradeButton projectId={projectId} />}
     >
       <PromptResearchPage key={projectId} projectId={projectId} keyword={q} />
-    </PaidPlanGate>
+    </PlanGate>
   );
 }

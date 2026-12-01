@@ -15,6 +15,9 @@
 @import "./optic/reports.css";
 @import "./optic/workspace.css";
 @import "./optic/auth.css";
+@import "./optic/status.css";
+@import "./optic/plan-gate.css";
+@import "./optic/setup.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

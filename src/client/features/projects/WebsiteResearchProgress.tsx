@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  CircleIcon,
-  CheckCircleIcon,
-  CircleNotchIcon,
-} from "@phosphor-icons/react";
+import { CircleIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 
 // Research reports no progress, so steps advance on a timer. The last step
 // stays in progress until the run finishes.
@@ -54,7 +51,9 @@ export function WebsiteResearchProgress({
             {index < current ? (
               <CheckCircleIcon className="size-4 text-success" aria-hidden />
             ) : index === current ? (
-              <CircleNotchIcon className="size-4 animate-spin" aria-hidden />
+              <span className="grid size-4 place-items-center">
+                <Spinner />
+              </span>
             ) : (
               <CircleIcon className="size-4 opacity-40" aria-hidden />
             )}

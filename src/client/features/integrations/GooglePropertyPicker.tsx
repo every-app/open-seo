@@ -1,8 +1,8 @@
 import { GscPropertySetupHelp, hasNoGscWebsites } from "./GscPropertySetupHelp";
 import { GoogleAccounts, accountLabel, accountStatus } from "./GoogleAccounts";
 import { GoogleAccountRemovalDialog } from "@/client/features/integrations/GoogleAccountRemovalDialog";
+import { Spinner } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { Spinner } from "@/client/components/Spinner";
 import { Button } from "@/client/components/ui/button";
 import {
   Combobox,
@@ -146,7 +146,10 @@ export function GooglePropertyPicker({
             <div>
               <p className="mb-2 text-sm font-medium">Choose property</p>
               {loading ? (
-                <Spinner size="sm" label="Loading properties…" />
+                <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                  <Spinner label="Loading properties…" />
+                  <span aria-hidden>Loading properties…</span>
+                </span>
               ) : error ? (
                 <QueryError
                   fallback="Couldn't load properties."

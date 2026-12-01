@@ -36,7 +36,7 @@ import {
   type BrandLookupError,
 } from "./components/BrandSearchBar";
 import { BrandStartPanels } from "./components/BrandStartPanels";
-import { PlanGate } from "./components/PlanGate";
+import { PlanGate } from "@/client/features/billing/PlanGate";
 import { SearchError } from "./components/SearchError";
 import { useSearchLifecycle } from "./useSearchLifecycle";
 
