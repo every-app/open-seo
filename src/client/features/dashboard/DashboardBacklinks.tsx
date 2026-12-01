@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon } from "@phosphor-icons/react";
-import { fmtInt, Seg } from "@/client/components/optic";
+import { Favicon, fmtInt, Seg } from "@/client/components/optic";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import { getDashboardBacklinks } from "@/serverFunctions/dashboard";
@@ -61,6 +61,7 @@ export function DashboardBacklinks({
       width: "minmax(160px, 1.2fr)",
       cell: (row) => (
         <span className="o-kw">
+          <Favicon domain={row.domainFrom ?? row.urlFrom ?? ""} />
           <ExternalPage url={row.urlFrom} label={row.domainFrom} />
         </span>
       ),

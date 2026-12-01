@@ -981,6 +981,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.o-area-dashboard .o-dash-table .o-kw > .o-favi {
+  flex: none;
+  color: var(--o-ink-2);
+  font-weight: 600;
+}
 .o-area-dashboard .o-dash-body > .o-dash-chart-head:first-child {
   margin-top: -4px;
 }
