@@ -44,8 +44,8 @@ import {
 import {
   fetchLocalSerp,
   postLocalSerpTasks,
-  postSerpReadTasks,
-  type SerpReadsQuery,
+  postSerpTask,
+  type SerpTaskQuery,
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
@@ -220,16 +220,16 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       ),
     },
     serp: {
-      // Posts each query's reads; one credit hold covers the batch, and each
+      // Posts each query's search; one credit hold covers the batch, and each
       // query is placed and refused as its own hold would be (see
       // meterDataforseoCalls). DataForSEO bills task_post, collection is free.
       // Resolves per query, in order.
-      readsTaskPostBatch: (inputs: SerpReadsQuery[]) =>
+      taskPostBatch: (inputs: SerpTaskQuery[]) =>
         meterDataforseoCalls(
           customer,
-          inputs.map((input) => () => postSerpReadTasks(input)),
+          inputs.map((input) => () => postSerpTask(input)),
           inputs.map((input) =>
-            creditsForProviderUsd(dataforseoPricing.serp.readsTaskPost(input)),
+            creditsForProviderUsd(dataforseoPricing.serp.taskPost(input)),
           ),
           "keyword_research",
         ),

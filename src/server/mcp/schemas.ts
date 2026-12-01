@@ -14,9 +14,9 @@ export const projectIdSchema = z
   );
 
 // Country codes only. DataForSEO rejects an unknown location_code with a 40501
-// "Invalid Field" on every task it was sent with; agents guess codes, and the
-// merged SERP read posts each guess three times. Cities and regions go through
-// locationName, which the tools that take it validate separately.
+// "Invalid Field" on every task it was sent with, and agents guess codes.
+// Cities and regions go through locationName, which the tools that take it
+// validate separately.
 export const locationCodeSchema = z
   .number()
   .int()

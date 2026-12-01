@@ -201,7 +201,7 @@ export function reportTools(apiKey: string | null, run: Run): ToolSet {
     ),
     get_serp_results: limited(
       "get_serp_results",
-      `Get page one of Google for up to ${TOOL_LIMITS.get_serp_results.keywords} keywords. Each is read 3 times and merged into one row per site: quote \`best position\` as a site's position, and treat a site seen in 1 read as weak evidence. Plain keywords only: one with a search operator such as site: is dropped.`,
+      `Get page one of Google for up to ${TOOL_LIMITS.get_serp_results.keywords} keywords, in page order: quote \`position\` as a site's organic position. Plain keywords only: one with a search operator such as site: is dropped.`,
       z.object({ keywords: z.array(z.string()).min(1) }),
       async ({ keywords }) => {
         const plain = phrases(

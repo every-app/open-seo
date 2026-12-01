@@ -14,10 +14,11 @@ import { TOOL_LIMITS } from "../src/lib/seo-report/tools";
 // says the reservation has to be looked at again.
 
 // DataForSEO's list prices, in dollars: a Labs task and each row it returns,
-// and one live read of a results page.
+// and one live read of a results page with the poisoned-page check, which
+// adds the price of a page.
 const LABS_TASK = 0.01;
 const LABS_ROW = 0.0001;
-const SERP_READ = 0.002;
+const SERP_READ = 0.004;
 
 it("reserves at least what one report can spend at its limits", () => {
   const labs = (rows: number) => LABS_TASK + rows * LABS_ROW;
@@ -31,7 +32,6 @@ it("reserves at least what one report can spend at its limits", () => {
       labs(150) +
     TOOL_LIMITS.get_serp_results.calls *
       TOOL_LIMITS.get_serp_results.keywords *
-      3 *
       SERP_READ;
   // The model's dollars are a true ceiling: a run stops before a call that
   // could pass it (seo-report-write.test.ts). Search operators, the one thing

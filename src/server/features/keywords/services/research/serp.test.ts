@@ -4,7 +4,7 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 const mocks = vi.hoisted(() => ({
   assertLocalResearchLocation: vi.fn(async () => {}),
   buildCacheKey: vi.fn(async () => "serp:analysis:key"),
-  readMergedSerps:
+  readSerps:
     vi.fn<
       (
         billing: unknown,
@@ -28,7 +28,7 @@ vi.mock("./local-volume", () => ({
 }));
 
 vi.mock("./serpReads", () => ({
-  readMergedSerps: mocks.readMergedSerps,
+  readSerps: mocks.readSerps,
 }));
 
 vi.mock("@/server/lib/dataforseo", () => ({
@@ -72,28 +72,14 @@ function cachedSnapshot(depth: number) {
   };
 }
 
-function mockMergedSerp() {
-  mocks.readMergedSerps.mockResolvedValue([
+function mockSerp() {
+  mocks.readSerps.mockResolvedValue([
     {
       status: "completed",
       items: [
-        {
-          type: "organic",
-          rank_group: 4,
-          seenIn: 3,
-          title: "Agreed",
-          url: "https://agreed.example",
-          domain: "agreed.example",
-        },
-        {
-          type: "organic",
-          rank_group: 1,
-          seenIn: 1,
-          title: "One read",
-          url: "https://one-read.example",
-          domain: "one-read.example",
-        },
-        { type: "people_also_ask", rank_absolute: 3, seenIn: 2 },
+        { type: "organic", title: "First", url: "https://first.example" },
+        { type: "people_also_ask" },
+        { type: "organic", title: "Second", url: "https://second.example" },
       ],
     },
   ]);
@@ -102,9 +88,7 @@ function mockMergedSerp() {
 describe("getSerpAnalysis cache depth", () => {
   it("keeps a good snapshot when the deeper crawl comes back empty", async () => {
     mocks.getCached.mockResolvedValue(cachedSnapshot(10));
-    mocks.readMergedSerps.mockResolvedValue([
-      { status: "completed", items: [] },
-    ]);
+    mocks.readSerps.mockResolvedValue([{ status: "completed", items: [] }]);
 
     const result = await getSerpAnalysis(
       { ...input, depth: 100 },
@@ -125,28 +109,27 @@ describe("getSerpAnalysis cache depth", () => {
       billingCustomer,
     );
 
-    expect(mocks.readMergedSerps).not.toHaveBeenCalled();
+    expect(mocks.readSerps).not.toHaveBeenCalled();
     expect(result.depth).toBe(100);
     expect(result.items[0]?.title).toBe("Cached");
   });
 
   it("refetches at depth 100 when only a page 1 snapshot is cached", async () => {
     mocks.getCached.mockResolvedValue(cachedSnapshot(10));
-    mockMergedSerp();
+    mockSerp();
 
     const result = await getSerpAnalysis(
       { ...input, depth: 100 },
       billingCustomer,
     );
 
-    expect(mocks.readMergedSerps.mock.lastCall?.[1][0].query).toMatchObject({
+    expect(mocks.readSerps.mock.lastCall?.[1][0].query).toMatchObject({
       depth: 100,
     });
-    // Numbered in merged order, organic rows only: the panel doesn't surface
-    // the separate reads.
+    // Organic rows only, numbered in page order.
     expect(result.items.map(({ rank, title }) => [rank, title])).toEqual([
-      [1, "Agreed"],
-      [2, "One read"],
+      [1, "First"],
+      [2, "Second"],
     ]);
     // The deeper snapshot replaces the shallow entry under the same key.
     expect(mocks.setCached).toHaveBeenCalledWith(
@@ -158,7 +141,7 @@ describe("getSerpAnalysis cache depth", () => {
 
   it("fetches and caches the SERP for the selected area", async () => {
     mocks.getCached.mockResolvedValue(null);
-    mockMergedSerp();
+    mockSerp();
     const locationName = "Austin,Texas,United States";
 
     await getSerpAnalysis(
@@ -170,7 +153,7 @@ describe("getSerpAnalysis cache depth", () => {
       2840,
       locationName,
     );
-    expect(mocks.readMergedSerps.mock.lastCall?.[1][0].query).toMatchObject({
+    expect(mocks.readSerps.mock.lastCall?.[1][0].query).toMatchObject({
       locationName,
     });
     // A national snapshot must never answer a local request.
@@ -180,9 +163,9 @@ describe("getSerpAnalysis cache depth", () => {
     );
   });
 
-  it("says to retry, and caches nothing, while the reads are still running", async () => {
+  it("says to retry, and caches nothing, while the search is still running", async () => {
     mocks.getCached.mockResolvedValue(null);
-    mocks.readMergedSerps.mockResolvedValue([{ status: "processing" }]);
+    mocks.readSerps.mockResolvedValue([{ status: "processing" }]);
 
     await expect(
       getSerpAnalysis({ ...input, depth: 10 }, billingCustomer),

@@ -29,52 +29,52 @@ describe("dataforseoPricing", () => {
       credits: 39,
     },
     {
-      name: "merged SERP reads at the default depth (page 1)",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search at the default depth (page 1), poisoned-page check included",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
       }),
-      rawUsd: 0.0036,
-      credits: 5,
+      rawUsd: 0.0024,
+      credits: 4,
     },
     {
-      name: "merged SERP reads with final URLs (standard queue, half the rate)",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search with final URLs (standard queue, half the rate)",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         finalUrls: true,
       }),
-      rawUsd: 0.0018,
-      credits: 3,
+      rawUsd: 0.0012,
+      credits: 2,
     },
     {
-      name: "merged SERP reads at depth 20",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search at depth 20",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         depth: 20,
       }),
-      rawUsd: 0.0063,
-      credits: 9,
+      rawUsd: 0.0033,
+      credits: 5,
     },
     {
-      name: "merged SERP reads at depth 100",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search at depth 100",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         depth: 100,
       }),
-      rawUsd: 0.0279,
-      credits: 36,
+      rawUsd: 0.0105,
+      credits: 14,
     },
     {
-      name: "merged SERP reads for a keyword with a search operator (billed 5x)",
-      estimateUsd: dataforseoPricing.serp.readsTaskPost({
+      name: "SERP search for a keyword with a search operator (billed 5x)",
+      estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "site:example.com seo",
         ...location,
       }),
-      rawUsd: 0.018,
-      credits: 24,
+      rawUsd: 0.012,
+      credits: 16,
     },
     {
       name: "Lighthouse run",

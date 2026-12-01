@@ -101,7 +101,7 @@ export const reservedMicroDollarsPerCall = {
   "competitor-analysis": 15_000,
   "spam-score-checker": 25_000,
   // One whole report: $1 of model, which a run can't pass (it stops before a
-  // call that could, SEO_REPORT_MODEL_USD), and $0.27 of search data at the
+  // call that could, SEO_REPORT_MODEL_USD), and $0.24 of search data at the
   // call counts and sizes in seo-report/tools.ts. The rest is room for a
   // change in DataForSEO's prices. A test recomputes the sum.
   "seo-report": 1_500_000,

@@ -124,18 +124,15 @@ export const rankCheckCostApprovalError = (
 // Cost estimation
 // ---------------------------------------------------------------------------
 
-/** DataForSEO cost for a single standard-queue SERP read at the given depth. */
-export function costPerSerpAtDepth(depth: number): number {
-  const pages = depth / 10;
-  return QUEUED_BASE_PAGE_COST_USD + (pages - 1) * QUEUED_EXTRA_PAGE_COST_USD;
-}
-
 /**
- * DataForSEO cost for one rank check read: a standard-queue SERP plus the
- * first-page price resolve_poisoned_results adds to every task.
+ * DataForSEO cost for one standard-queue organic SERP read at the given depth,
+ * plus the first-page price resolve_poisoned_results adds to every task.
  */
-export function costPerRankCheckRead(depth: number): number {
-  return costPerSerpAtDepth(depth) + QUEUED_BASE_PAGE_COST_USD;
+export function costPerSerpRead(depth: number): number {
+  const pages = depth / 10;
+  return (
+    2 * QUEUED_BASE_PAGE_COST_USD + (pages - 1) * QUEUED_EXTRA_PAGE_COST_USD
+  );
 }
 
 export function pagesToDepth(pages: number): number {
@@ -190,7 +187,7 @@ function meteredCost(checkMultipliers: number[], depth: number) {
     const callMultiplier = checkMultipliers
       .slice(offset, offset + MAX_TASKS_PER_POST)
       .reduce((sum, multiplier) => sum + multiplier, 0);
-    const callRawUsd = callMultiplier * costPerRankCheckRead(depth);
+    const callRawUsd = callMultiplier * costPerSerpRead(depth);
     costUsd += applyBillingMarkupUsd(callRawUsd);
     costCredits += creditsForProviderUsd(callRawUsd);
   }

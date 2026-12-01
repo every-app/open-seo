@@ -34,34 +34,26 @@ vi.mock("@/server/features/projects/services/ProjectService", () => ({
 const toolContext = makeToolContext();
 const args = { projectId: "project_1", queries: [{ keyword: "seo tools" }] };
 
-function organic(position: number, domain: string | null, title = "Page") {
-  return {
-    type: "organic",
-    rank_group: position,
-    rank_absolute: position + 1,
-    title,
-    url: `https://${domain}/`,
-    domain,
-    description: "desc",
-  };
+function organic(position: number, domain: string) {
+  return { type: "organic", rank_group: position, domain };
 }
 
-/** Each query posts reads "t1".."t3"; `reads` answers them by task id. */
-function mockReads(reads: Record<string, unknown>) {
-  const post = vi.fn<(input: unknown) => Promise<string[]>>(async () =>
-    Object.keys(reads),
-  );
+/** Each query posts search "t1", which polls answer with `search.outcome`. */
+function mockSearch(outcome: unknown) {
+  const search = { outcome };
+  const post = vi.fn<(input: unknown) => Promise<string>>(async () => "t1");
   mocks.createDataforseoClient.mockReturnValue({
     serp: {
-      readsTaskPostBatch: (inputs: unknown[]) =>
+      taskPostBatch: (inputs: unknown[]) =>
         Promise.allSettled(inputs.map((input) => post(input))),
     },
   });
-  mocks.fetchSerpTaskResult.mockImplementation(async (id: string) => reads[id]);
-  return post;
+  mocks.fetchSerpTaskResult.mockImplementation(async () => search.outcome);
+  return { post, search };
 }
 
 const completed = (...items: unknown[]) => ({ status: "completed", items });
+const pending = { status: "pending" };
 
 /** Runs fake time forward until a call that's polling has answered. */
 async function untilAnswered<T>(call: Promise<T>) {
@@ -93,69 +85,40 @@ describe("get_serp_results", () => {
     vi.useRealTimers();
   });
 
-  it("merges the reads: sites they agree on first, each at its best position", async () => {
-    mockReads({
-      t1: completed(organic(1, "poisoned.example"), organic(4, "agreed.com")),
-      // A goto row's breadcrumb host has no www, but it's the same site.
-      t2: completed(organic(2, "www.agreed.com"), organic(3, "second.com")),
-      t3: completed(organic(5, "agreed.com"), organic(6, "second.com")),
-    });
-
-    const result = await getSerpResultsTool.handler(args, toolContext);
-
-    expect(
-      itemsOf(result).map(({ rank, domain, bestPosition, seenIn }) => [
-        rank,
-        domain,
-        bestPosition,
-        seenIn,
-      ]),
-    ).toEqual([
-      [1, "www.agreed.com", 2, 3],
-      [2, "second.com", 3, 2],
-      [3, "poisoned.example", 1, 1],
-    ]);
-  });
-
-  it("counts a site once per read and lists SERP features after the organic rows", async () => {
-    const feature = { type: "people_also_ask", rank_absolute: 2 };
-    mockReads({
-      t1: completed(feature, organic(1, "a.com"), organic(2, "a.com")),
-      t2: completed(organic(1, "a.com"), feature),
-    });
-
-    const result = await getSerpResultsTool.handler(args, toolContext);
-
-    expect(
-      itemsOf(result).map(({ type, rank, bestPosition, seenIn }) => [
-        type,
-        rank,
-        bestPosition,
-        seenIn,
-      ]),
-    ).toEqual([
-      ["organic", 1, 1, 2],
-      ["people_also_ask", null, null, 2],
-    ]);
-  });
-
-  it("reads to the requested depth and returns every merged site", async () => {
-    const post = mockReads({
-      t1: completed(organic(1, "a.com"), organic(2, "b.com")),
-      t2: completed(organic(1, "c.com"), organic(2, "d.com")),
-    });
-
-    const result = await getSerpResultsTool.handler(
-      { ...args, depth: 30 },
-      toolContext,
+  it("returns the page in order, with each organic row's position", async () => {
+    mockSearch(
+      completed(
+        { type: "people_also_ask", rank_absolute: 1 },
+        organic(1, "a.com"),
+        organic(2, "b.com"),
+      ),
     );
 
+    const result = await getSerpResultsTool.handler(args, toolContext);
+
+    expect(
+      itemsOf(result).map(({ type, position, domain }) => [
+        type,
+        position,
+        domain,
+      ]),
+    ).toEqual([
+      ["people_also_ask", null, null],
+      ["organic", 1, "a.com"],
+      ["organic", 2, "b.com"],
+    ]);
+  });
+
+  it("searches to the requested depth", async () => {
+    const { post } = mockSearch(completed(organic(1, "a.com")));
+
+    await getSerpResultsTool.handler({ ...args, depth: 30 }, toolContext);
+
     expect(post).toHaveBeenCalledWith(expect.objectContaining({ depth: 30 }));
-    expect(textContent(result)).toContain('"seo tools" (4 results)');
   });
 
   it("answers a repeat of a finished search from the cache instead of paying or polling again", async () => {
-    const post = mockReads({ t1: completed(organic(1, "a.com")) });
+    const { post } = mockSearch(completed(organic(1, "a.com")));
 
     const first = await getSerpResultsTool.handler(args, toolContext);
     const repeat = await getSerpResultsTool.handler(args, toolContext);
@@ -165,9 +128,9 @@ describe("get_serp_results", () => {
     expect(repeat.structuredContent).toEqual(first.structuredContent);
   });
 
-  it("checks a still-running read once on a repeat instead of polling it", async () => {
+  it("checks a still-running search once on a repeat instead of polling it", async () => {
     vi.useFakeTimers();
-    mockReads({ t1: { status: "pending" } });
+    mockSearch(pending);
     await untilAnswered(getSerpResultsTool.handler(args, toolContext));
     const polls = mocks.fetchSerpTaskResult.mock.calls.length;
 
@@ -179,7 +142,7 @@ describe("get_serp_results", () => {
   });
 
   it("posts a mobile SERP separately from a desktop one", async () => {
-    const post = mockReads({ t1: completed(organic(1, "a.com")) });
+    const { post } = mockSearch(completed(organic(1, "a.com")));
 
     await getSerpResultsTool.handler(args, toolContext);
     await getSerpResultsTool.handler(
@@ -193,12 +156,8 @@ describe("get_serp_results", () => {
     );
   });
 
-  it("starts a finalUrls search of its own without waiting on it, and a repeat collects it once every read is in", async () => {
-    const reads: Record<string, object> = {
-      t1: completed(organic(1, "a.com")),
-      t2: completed(organic(1, "a.com")),
-    };
-    const post = mockReads(reads);
+  it("starts a finalUrls search of its own without waiting on it, and a repeat collects it once it's in", async () => {
+    const { post, search } = mockSearch(completed(organic(1, "a.com")));
     // A finished default search must not answer for it: its URLs are wrapped.
     await getSerpResultsTool.handler(args, toolContext);
     const polls = mocks.fetchSerpTaskResult.mock.calls.length;
@@ -211,49 +170,26 @@ describe("get_serp_results", () => {
     expect(textContent(first)).toContain("2-3 minutes");
     expect(mocks.fetchSerpTaskResult).toHaveBeenCalledTimes(polls);
 
-    reads.t2 = { status: "pending" };
+    search.outcome = pending;
     const early = await getSerpResultsTool.handler(finalUrls, toolContext);
     expect(textContent(early)).toContain("2-3 minutes");
 
-    reads.t2 = completed(organic(1, "a.com"));
+    search.outcome = completed(organic(1, "a.com"));
     const repeat = await getSerpResultsTool.handler(finalUrls, toolContext);
     expect(post).toHaveBeenCalledTimes(2);
-    expect(itemsOf(repeat)[0]).toMatchObject({ seenIn: 2 });
+    expect(itemsOf(repeat)).toHaveLength(1);
   });
 
-  it("answers with the reads that are back, and a repeat merges in the late one", async () => {
+  it("says to call again when the search isn't back, without charging for the repeat", async () => {
     vi.useFakeTimers();
-    const reads = {
-      t1: completed(organic(1, "a.com")),
-      t2: { status: "pending" } as object,
-    };
-    const post = mockReads(reads);
-
-    const first = await untilAnswered(
-      getSerpResultsTool.handler(args, toolContext),
-    );
-    expect(itemsOf(first)[0]).toMatchObject({ seenIn: 1 });
-
-    reads.t2 = completed(organic(1, "a.com"));
-    const repeat = await untilAnswered(
-      getSerpResultsTool.handler(args, toolContext),
-    );
-
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(itemsOf(repeat)[0]).toMatchObject({ seenIn: 2 });
-  });
-
-  it("says to call again when no read is back, without charging for the repeat", async () => {
-    vi.useFakeTimers();
-    const reads: Record<string, object> = { t1: { status: "pending" } };
-    const post = mockReads(reads);
+    const { post, search } = mockSearch(pending);
 
     const first = await untilAnswered(
       getSerpResultsTool.handler(args, toolContext),
     );
     expect(textContent(first)).toContain("at no extra charge");
 
-    reads.t1 = completed(organic(1, "a.com"));
+    search.outcome = completed(organic(1, "a.com"));
     const repeat = await untilAnswered(
       getSerpResultsTool.handler(args, toolContext),
     );
@@ -262,20 +198,20 @@ describe("get_serp_results", () => {
     expect(itemsOf(repeat)).toHaveLength(1);
   });
 
-  it("buys fresh reads after every read failed or came back empty", async () => {
-    const reads: Record<string, object> = {
-      t1: { status: "failed", message: "Internal Error." },
-    };
-    const post = mockReads(reads);
+  it("buys a fresh search after one failed or came back empty", async () => {
+    const { post, search } = mockSearch({
+      status: "failed",
+      message: "Internal Error.",
+    });
 
     const failed = await getSerpResultsTool.handler(args, toolContext);
     expect(textContent(failed)).toContain("Internal Error.");
 
-    reads.t1 = completed();
+    search.outcome = completed();
     const empty = await getSerpResultsTool.handler(args, toolContext);
     expect(textContent(empty)).toContain("(0 results)");
 
-    reads.t1 = completed(organic(1, "a.com"));
+    search.outcome = completed(organic(1, "a.com"));
     await getSerpResultsTool.handler(args, toolContext);
 
     expect(post).toHaveBeenCalledTimes(3);

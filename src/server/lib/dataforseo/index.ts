@@ -59,7 +59,7 @@ export type { AdsKeywordIdeaItem } from "@/server/lib/dataforseo/google-ads";
 export type {
   LocalSerpTaskOutcome,
   SerpLiveItem,
-  SerpReadsQuery,
+  SerpTaskQuery,
   RankCheckResult,
   RankCheckTaskInput,
   PostedRankCheckTask,

@@ -4,16 +4,13 @@ import { fetchDataforseoTask } from "@/lib/free-tools/server";
 // The search data a report is written from, asked of DataForSEO directly.
 // These are the five lookups the customer-keywords skill names, answered in
 // the same columns OpenSEO's own tools answer in, because the skill reads
-// them by name: `intent` on a keyword, and `best position` and `seen in` on a
-// results page.
+// them by name: `intent` on a keyword, and `position` on a results page.
 //
 // Every report is for one market: the United States, in English.
 
 const MARKET = { location_code: 2840, language_code: "en" };
 const DOMAIN_KEYWORDS = 100;
 const SEED_KEYWORDS = 150;
-/** Google serves automated readers pages that vary, so each results page is read this many times and merged. */
-const SERP_READS = 3;
 const SERP_ROWS = 20;
 
 /** What a lookup was charged, added to the report's running total. */
@@ -238,7 +235,6 @@ export async function keywordIdeas(lookup: Lookup, seeds: string[]) {
 const serpItemSchema = z.looseObject({
   type: z.string(),
   rank_group: z.number().nullish(),
-  rank_absolute: z.number().nullish(),
   domain: z.string().nullish(),
   title: z.string().nullish(),
   url: z.string().nullish(),
@@ -270,111 +266,45 @@ function siteOf(item: SerpItem): string | null {
   return /^https?:\/\//i.test(first) ? hostOf(first) : null;
 }
 
-// Reciprocal rank fusion's usual constant. It is large enough that a site on
-// another read beats any move up the page, so one odd read can't put its
-// sites above the ones the reads agree on.
-const FUSION_K = 60;
-const position = (item: SerpItem) =>
-  item.rank_group ?? item.rank_absolute ?? Number.MAX_SAFE_INTEGER;
-
-type Merged = {
-  item: SerpItem;
-  site: string | null;
-  seenIn: number;
-  score: number;
-};
-
-/**
- * Several reads of one results page as one list. Organic rows come first,
- * the sites the reads agree on at the top, each at the best position any
- * read gave it. Other kinds of result follow in page order.
- */
-function mergeReads(reads: SerpItem[][]): Merged[] {
-  const rows = new Map<string, Merged>();
-  for (const read of reads) {
-    const seenOnRead = new Set<string>();
-    for (const item of read) {
-      const site = siteOf(item);
-      const key = `${item.type}|${site ?? item.title ?? ""}`;
-      // Rows arrive in page order, so a site's first row on a read is its best.
-      if (seenOnRead.has(key)) continue;
-      seenOnRead.add(key);
-      const score = 1 / (FUSION_K + position(item));
-      const row = rows.get(key);
-      if (!row) {
-        rows.set(key, { item, site, seenIn: 1, score });
-        continue;
-      }
-      row.seenIn += 1;
-      row.score += score;
-      if (position(item) < position(row.item)) row.item = item;
-    }
-  }
-  const all = [...rows.values()];
-  const organic = all
-    .filter((row) => row.item.type === "organic")
-    .sort((a, b) => b.score - a.score);
-  const features = all
-    .filter((row) => row.item.type !== "organic")
-    .sort(
-      (a, b) =>
-        (a.item.rank_absolute ?? Number.MAX_SAFE_INTEGER) -
-        (b.item.rank_absolute ?? Number.MAX_SAFE_INTEGER),
-    );
-  return [...organic, ...features];
-}
-
 async function resultsFor(lookup: Lookup, keyword: string) {
-  const reads = await Promise.all(
-    Array.from({ length: SERP_READS }, async () => {
-      const result = await ask(
-        lookup,
-        "/v3/serp/google/organic/live/advanced",
-        { keyword, ...MARKET, device: "desktop", depth: 10 },
-      ).catch(() => null);
-      return result === null
-        ? null
-        : itemsOf(result).flatMap((input) => {
-            const item = serpItemSchema.safeParse(input);
-            return item.success ? [item.data] : [];
-          });
-    }),
-  );
-  const read = reads.filter((items) => items !== null);
-  if (!read.length)
+  const result = await ask(lookup, "/v3/serp/google/organic/live/advanced", {
+    keyword,
+    ...MARKET,
+    device: "desktop",
+    depth: 10,
+    // Google serves automated searches pages that leave out sites that really
+    // rank; DataForSEO checks the page and repairs it when it was poisoned.
+    resolve_poisoned_results: true,
+  }).catch(() => null);
+  if (result === null)
     return {
       text: `## ${keyword}\nThis results page couldn't be read.`,
       hosts: [],
     };
-  const merged = mergeReads(read).slice(0, SERP_ROWS);
-  const rows = merged.map((row, index) => [
-    index + 1,
-    row.item.type,
-    row.item.type === "organic" ? position(row.item) : null,
-    row.seenIn,
-    row.site,
-    row.item.title,
-    row.item.url,
-    row.item.description?.slice(0, 120),
+  const items = itemsOf(result)
+    .flatMap((input) => {
+      const item = serpItemSchema.safeParse(input);
+      return item.success ? [item.data] : [];
+    })
+    .slice(0, SERP_ROWS)
+    .map((item) => ({ item, site: siteOf(item) }));
+  const rows = items.map(({ item, site }) => [
+    item.type === "organic" ? item.rank_group : null,
+    item.type,
+    site,
+    item.title,
+    item.url,
+    item.description?.slice(0, 120),
   ]);
   return {
     text: `## ${keyword}\n${table(
-      [
-        "rank",
-        "type",
-        "best position",
-        `seen in (of ${read.length} reads)`,
-        "domain",
-        "title",
-        "url",
-        "description",
-      ],
+      ["position", "type", "domain", "title", "url", "description"],
       rows,
     )}`,
     // Only what the provider put in a result's own domain field, so a report
     // can't earn a link by asking about a host.
-    hosts: merged.flatMap((row) =>
-      row.item.type === "organic" && row.site ? [row.site] : [],
+    hosts: items.flatMap(({ item, site }) =>
+      item.type === "organic" && site ? [site] : [],
     ),
   };
 }
@@ -385,7 +315,7 @@ export async function searchResults(lookup: Lookup, keywords: string[]) {
     keywords.map((keyword) => resultsFor(lookup, keyword)),
   );
   return {
-    text: `Sites the reads agree on come first, so read the top rows as who ranks. \`rank\` is only a row's place in this list; quote \`best position\` as a site's position. A null \`domain\` is usually a forum thread: name it by its title.\n\n${pages.map((page) => page.text).join("\n\n")}`,
+    text: `Rows are in page order, and \`position\` is a site's organic position. A null \`domain\` is usually a forum thread: name it by its title.\n\n${pages.map((page) => page.text).join("\n\n")}`,
     hosts: pages.flatMap((page) => page.hosts),
   };
 }
