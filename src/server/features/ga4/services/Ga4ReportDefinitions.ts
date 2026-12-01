@@ -1,6 +1,7 @@
 import type { Ga4RunReportRequest } from "@/server/lib/ga4Client";
 
-export type Ga4Channel = "organic_search" | "all";
+export const GA4_CHANNELS = ["organic_search", "ai_referral", "all"] as const;
+export type Ga4Channel = (typeof GA4_CHANNELS)[number];
 export type Ga4ReportKind =
   | "landing_pages"
   | "page_performance"
@@ -115,6 +116,58 @@ function organicFilter() {
   };
 }
 
+// Google's AI Assistant channel only matches sessions whose medium is
+// "ai-assistant", so it misses older sessions and UTM-tagged ones such as
+// "chatgpt.com / (not set)". Match known assistant sources as well.
+const AI_ASSISTANT_SOURCES = String.raw`(.*\.)?(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|bard\.google\.com|copilot\.microsoft\.com|copilot\.com|deepseek\.com|grok\.com|meta\.ai|chat\.mistral\.ai)|chatgpt|perplexity`;
+
+// Google's own paid-medium rule: assistant ads are not referrals.
+const PAID_MEDIUMS = "(.*cp.*|ppc|retargeting|paid.*)";
+
+function aiReferralFilter() {
+  return {
+    andGroup: {
+      expressions: [
+        {
+          orGroup: {
+            expressions: [
+              {
+                filter: {
+                  fieldName: "sessionDefaultChannelGroup",
+                  stringFilter: { matchType: "EXACT", value: "AI Assistant" },
+                },
+              },
+              {
+                filter: {
+                  fieldName: "sessionSource",
+                  stringFilter: {
+                    matchType: "FULL_REGEXP",
+                    value: AI_ASSISTANT_SOURCES,
+                  },
+                },
+              },
+            ],
+          },
+        },
+        {
+          notExpression: {
+            filter: {
+              fieldName: "sessionMedium",
+              stringFilter: { matchType: "FULL_REGEXP", value: PAID_MEDIUMS },
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
+function channelFilter(channel: Ga4Channel) {
+  if (channel === "organic_search") return organicFilter();
+  if (channel === "ai_referral") return aiReferralFilter();
+  return undefined;
+}
+
 function reportDefinition(input: Ga4ReportRequestInput) {
   if (
     input.kind === "ecommerce_performance" &&
@@ -190,7 +243,7 @@ function reportFilter(input: Ga4ReportRequestInput): unknown {
       },
     };
   }
-  return input.channel === "organic_search" ? organicFilter() : undefined;
+  return channelFilter(input.channel);
 }
 
 function metricFilter(input: Ga4ReportRequestInput): unknown {

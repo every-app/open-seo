@@ -2,7 +2,10 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
-import { OVERVIEW_METRICS } from "@/server/features/ga4/services/Ga4ReportDefinitions";
+import {
+  GA4_CHANNELS,
+  OVERVIEW_METRICS,
+} from "@/server/features/ga4/services/Ga4ReportDefinitions";
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import {
   GSC_API_DISABLED_MESSAGE,
@@ -37,6 +40,12 @@ const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .describe("Inclusive YYYY-MM-DD date. Provide both startDate and endDate.");
+
+const channelSchema = z
+  .enum(GA4_CHANNELS)
+  .describe(
+    "ai_referral covers unpaid sessions from AI assistants such as ChatGPT, Perplexity, Gemini, Copilot, and Claude. It misses visits that arrive without a source, and Google counts AI Overviews and AI Mode clicks as organic_search.",
+  );
 
 const commonAnalyticsInputSchema = {
   projectId: projectIdSchema,
@@ -322,17 +331,6 @@ function comparisonSection(comparison: Ga4ReportResult["comparison"]): string {
   );
 }
 
-// These four MCP tools accept channel=all. landing_pages is Organic Search
-// only and has no channel argument.
-const CHANNEL_SELECTABLE_REPORTS = new Set<
-  Ga4ReportResult["request"]["reportKind"]
->([
-  "page_performance",
-  "key_events",
-  "ecommerce_performance",
-  "audience_breakdown",
-]);
-
 function reportTableColumns(
   result: Ga4ReportResult,
 ): McpTableColumn<Ga4ReportRow>[] {
@@ -344,16 +342,12 @@ function reportTableColumns(
   );
 }
 
-function emptyOrganicHint(result: Ga4ReportResult): string {
-  if (
-    result.totalRowCount !== 0 ||
-    result.request.channel !== "organic_search"
-  ) {
-    return "";
-  }
-  return CHANNEL_SELECTABLE_REPORTS.has(result.request.reportKind)
-    ? " This report is filtered to Organic Search. Pass channel=all to include every channel."
-    : " This report is limited to Organic Search.";
+function emptyChannelHint(result: Ga4ReportResult): string {
+  const { channel } = result.request;
+  if (result.totalRowCount !== 0 || channel === "all") return "";
+  const label =
+    channel === "ai_referral" ? "AI assistant referrals" : "Organic Search";
+  return ` This report is filtered to ${label}. Pass channel=all to include every channel.`;
 }
 
 function endDateClampNote(result: {
@@ -373,7 +367,7 @@ function reportText(label: string, result: Ga4ReportResult) {
   const paginate = result.pageInfo.hasMore
     ? " More rows are available; call again with offset to page through them."
     : "";
-  const summary = `${label}: ${result.rowCount} of ${result.totalRowCount} rows for ${range.startDate} through ${range.endDate}.${endDateClampNote(result)}${limited}${emptyOrganicHint(result)}${paginate}`;
+  const summary = `${label}: ${result.rowCount} of ${result.totalRowCount} rows for ${range.startDate} through ${range.endDate}.${endDateClampNote(result)}${limited}${emptyChannelHint(result)}${paginate}`;
   const rows =
     result.rows.length === 0
       ? ""
@@ -522,7 +516,10 @@ function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
   });
 }
 
-const landingPageInputSchema = z.strictObject(commonAnalyticsInputSchema);
+const landingPageInputSchema = z.strictObject({
+  ...commonAnalyticsInputSchema,
+  channel: channelSchema.default("organic_search"),
+});
 type LandingPageArgs = z.infer<typeof landingPageInputSchema>;
 
 export const getGoogleAnalyticsOrganicLandingPagesTool = {
@@ -530,7 +527,7 @@ export const getGoogleAnalyticsOrganicLandingPagesTool = {
   config: {
     title: "Get Google Analytics organic landing pages",
     description:
-      "Get the landing pages that receive organic search traffic, with each page's sessions, engagement, key events, transactions, and revenue. Defaults to the last 28 complete property days. Reads only the project's connected GA4 property. Uses no credits. For page views on any channel, use get_google_analytics_page_performance; for these pages joined with Search Console rankings, use get_search_opportunities.",
+      "Get the landing pages that receive traffic from organic search (the default) or, with channel set to ai_referral, from AI assistants, with each page's sessions, engagement, key events, transactions, and revenue. Defaults to the last 28 complete property days. Reads only the project's connected GA4 property. Uses no credits. For page views on any channel, use get_google_analytics_page_performance; for these pages joined with Search Console rankings, use get_search_opportunities.",
     inputSchema: landingPageInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -540,11 +537,10 @@ export const getGoogleAnalyticsOrganicLandingPagesTool = {
     },
   },
   handler: createAnalyticsReportHandler<LandingPageArgs>(
-    "Organic landing pages",
+    "Landing pages",
     (args) => ({
       ...args,
       kind: "landing_pages",
-      channel: "organic_search",
     }),
   ),
 };
@@ -552,10 +548,7 @@ export const getGoogleAnalyticsOrganicLandingPagesTool = {
 const pagePerformanceInputSchema = z.strictObject({
   ...commonAnalyticsInputSchema,
   includeDate: z.boolean().optional().default(false),
-  channel: z
-    .enum(["organic_search", "all"])
-    .optional()
-    .default("organic_search"),
+  channel: channelSchema.default("organic_search"),
 });
 type PagePerformanceArgs = z.infer<typeof pagePerformanceInputSchema>;
 
@@ -564,7 +557,7 @@ export const getGoogleAnalyticsPagePerformanceTool = {
   config: {
     title: "Get Google Analytics page performance",
     description:
-      "Get page views, users, engagement duration, and key events for each page. Organic Search is the default channel; set channel to all to include every channel. Reads only the project's connected GA4 property. Uses no credits. For the pages visitors land on from search, with transactions and revenue, use get_google_analytics_organic_landing_pages.",
+      "Get page views, users, engagement duration, and key events for each page. Organic Search is the default channel; set channel to ai_referral for AI assistants or all for every channel. Reads only the project's connected GA4 property. Uses no credits. For the pages visitors land on from search, with transactions and revenue, use get_google_analytics_organic_landing_pages.",
     inputSchema: pagePerformanceInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -588,10 +581,7 @@ const keyEventsInputSchema = z.strictObject({
     .enum(["event", "event_and_landing_page"])
     .optional()
     .default("event"),
-  channel: z
-    .enum(["organic_search", "all"])
-    .optional()
-    .default("organic_search"),
+  channel: channelSchema.default("organic_search"),
   comparePreviousPeriod: z.boolean().optional().default(false),
 });
 type KeyEventsArgs = z.infer<typeof keyEventsInputSchema>;
@@ -601,7 +591,7 @@ export const getGoogleAnalyticsKeyEventsTool = {
   config: {
     title: "Get Google Analytics key events",
     description:
-      "Get the active GA4 key events (conversions), with counts and users by event or by organic landing page. A previous-period comparison is available for the event breakdown. Organic Search is the default channel. Reads only the project's connected GA4 property. Uses no credits. To check how key events are set up, use get_google_analytics_measurement_health.",
+      "Get the active GA4 key events (conversions), with counts and users by event or by landing page. A previous-period comparison is available for the event breakdown. Organic Search is the default channel; ai_referral covers AI assistants. Reads only the project's connected GA4 property. Uses no credits. To check how key events are set up, use get_google_analytics_measurement_health.",
     inputSchema: keyEventsInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -697,6 +687,7 @@ const trafficAcquisitionInputSchema = z.strictObject({
     .enum(["channel_group", "source_medium", "campaign"])
     .optional()
     .default("channel_group"),
+  channel: channelSchema.default("all"),
   comparePreviousPeriod: z.boolean().optional().default(false),
 });
 type TrafficAcquisitionArgs = z.infer<typeof trafficAcquisitionInputSchema>;
@@ -706,7 +697,7 @@ export const getGoogleAnalyticsTrafficAcquisitionTool = {
   config: {
     title: "Get Google Analytics traffic acquisition",
     description:
-      "Compare where a site's traffic comes from, by channel group, source/medium, or campaign, with sessions, users, engagement, key events, transactions, and revenue. A previous-period comparison is available for channel group; source/medium also reports attribution-quality diagnostics. Reads only the project's connected GA4 property. Uses no credits. For organic search alone, use get_google_analytics_organic_overview.",
+      "Compare where a site's traffic comes from, by channel group, source/medium, or campaign, with sessions, users, engagement, key events, transactions, and revenue. A previous-period comparison is available for channel group; source/medium across all channels also reports attribution-quality diagnostics. Reads only the project's connected GA4 property. Uses no credits. To see which AI assistants send traffic, set breakdown to source_medium and channel to ai_referral. For organic search alone, use get_google_analytics_organic_overview.",
     inputSchema: trafficAcquisitionInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -720,7 +711,6 @@ export const getGoogleAnalyticsTrafficAcquisitionTool = {
     (args) => ({
       ...args,
       kind: "traffic_acquisition",
-      channel: "all",
       acquisitionBreakdown: args.breakdown,
       breakdown: undefined,
     }),
@@ -731,10 +721,7 @@ const ecommerceInputSchema = z.strictObject({
   ...commonAnalyticsInputSchema,
   breakdown: z.enum(["item", "landing_page"]).optional().default("item"),
   onlyWithTransactions: z.boolean().optional().default(false),
-  channel: z
-    .enum(["organic_search", "all"])
-    .optional()
-    .default("organic_search"),
+  channel: channelSchema.default("organic_search"),
 });
 type EcommerceArgs = z.infer<typeof ecommerceInputSchema>;
 
@@ -743,7 +730,7 @@ export const getGoogleAnalyticsEcommercePerformanceTool = {
   config: {
     title: "Get Google Analytics ecommerce performance",
     description:
-      "Get ecommerce results from GA4: item views, add-to-cart units, purchases, and item revenue by item, or transactions and purchase revenue by landing page. Returns a detected, none, or unknown activity state; landing pages can be limited to those with transactions. Organic Search is the default channel. Reads only the project's connected GA4 property. Uses no credits.",
+      "Get ecommerce results from GA4: item views, add-to-cart units, purchases, and item revenue by item, or transactions and purchase revenue by landing page. Returns a detected, none, or unknown activity state; landing pages can be limited to those with transactions. Organic Search is the default channel; ai_referral covers AI assistants. Reads only the project's connected GA4 property. Uses no credits.",
     inputSchema: ecommerceInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -797,10 +784,7 @@ const audienceInputSchema = z.strictObject({
     .enum(["device", "country", "new_vs_returning"])
     .optional()
     .default("device"),
-  channel: z
-    .enum(["organic_search", "all"])
-    .optional()
-    .default("organic_search"),
+  channel: channelSchema.default("organic_search"),
   comparePreviousPeriod: z.boolean().optional().default(false),
 });
 type AudienceArgs = z.infer<typeof audienceInputSchema>;
@@ -810,7 +794,7 @@ export const getGoogleAnalyticsAudienceBreakdownTool = {
   config: {
     title: "Get Google Analytics audience breakdown",
     description:
-      "Break down a site's visitors by device, country, or new versus returning, with users, sessions, engagement, and key events. A previous-period comparison is available for the device and new-versus-returning breakdowns. Organic Search is the default channel. There are no demographic or user-level dimensions. Reads only the project's connected GA4 property. Uses no credits.",
+      "Break down a site's visitors by device, country, or new versus returning, with users, sessions, engagement, and key events. A previous-period comparison is available for the device and new-versus-returning breakdowns. Organic Search is the default channel; ai_referral covers AI assistants. There are no demographic or user-level dimensions. Reads only the project's connected GA4 property. Uses no credits.",
     inputSchema: audienceInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
