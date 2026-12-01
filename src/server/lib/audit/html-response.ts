@@ -1,6 +1,6 @@
 import type { Response as BrowserResponse } from "@cloudflare/workers-types";
 
-export const MAX_HTML_BYTES = 1024 * 1024;
+export const MAX_HTML_BYTES = 3 * 1024 * 1024;
 
 export async function readTextUpTo(
   response: Response | BrowserResponse,

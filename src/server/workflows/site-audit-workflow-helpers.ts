@@ -175,8 +175,8 @@ export async function crawlPage(
 
     const contentType = response.headers.get("content-type") ?? "";
     let isHtml = contentType.includes("text/html");
-    // Cap what we read: the first 1 MiB still contains the SEO metadata and
-    // navigation needed by the audit in normal documents.
+    // Cap what we read while allowing content-heavy pages with large inline
+    // stylesheets to reach the body sections used by the audit.
     let body = isHtml ? await readTextUpTo(response, MAX_HTML_BYTES) : "";
     let fetchClass = classifyFetch(
       statusCode,
