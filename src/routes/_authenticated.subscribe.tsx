@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
 import { StatusScreen } from "@/client/components/StatusScreen";
@@ -296,7 +296,7 @@ function SubscribePage() {
             variant="ghost"
             onClick={() => void navigate({ to: "/", replace: true })}
           >
-            <ChevronLeft />
+            <CaretLeftIcon />
             Back to app
           </Button>
         </div>

@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-import { useForm, useStore } from "@tanstack/react-form";
+import { useEffect, useState } from "react";
 import {
   EMPTY_QUERIES_FILTERS,
   EMPTY_TOP_PAGES_FILTERS,
   type QueriesFilterValues,
   type TopPagesFilterValues,
 } from "./brandLookupFilterTypes";
-import { countActiveFilters } from "./brandLookupFiltering";
 
 // v3: the pages tab returned to provider page-level metrics after a brief
 // sampled-prompt scale. Bump the prefix so local min/max filters do not carry
@@ -19,86 +17,49 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function storageKey(projectId: string, tab: string) {
-  return `${STORAGE_KEY_PREFIX}${projectId}:${tab}`;
-}
-
-function loadFromStorage<T extends FilterValues>(
-  storageItem: string,
-  fallback: T,
-): T {
-  const fallbackClone = { ...fallback };
-
+function loadFromStorage<T extends FilterValues>(key: string, fallback: T): T {
+  const result = { ...fallback };
   try {
-    const raw = localStorage.getItem(storageItem);
-    if (!raw) return fallbackClone;
-
+    const raw = localStorage.getItem(key);
+    if (!raw) return result;
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return fallbackClone;
-
-    const result = { ...fallbackClone };
-    for (const key in fallback) {
-      const value = parsed[key];
-      if (typeof value === "string") {
-        Object.assign(result, { [key]: value });
-      }
+    if (!isRecord(parsed)) return result;
+    for (const name in fallback) {
+      const value = parsed[name];
+      if (typeof value === "string") Object.assign(result, { [name]: value });
     }
-
     return result;
   } catch {
-    return fallbackClone;
+    return result;
   }
 }
 
-function saveToStorage(key: string, values: FilterValues) {
-  try {
-    localStorage.setItem(key, JSON.stringify(values));
-  } catch {
-    // storage full - silently ignore
-  }
-}
-
-function useTabFilters<T extends FilterValues>(key: string, emptyValues: T) {
-  const [defaultValues] = useState<T>(() =>
-    loadFromStorage(key, { ...emptyValues }),
-  );
-  const form = useForm({ defaultValues });
-  const values = useStore(form.store, (state) => state.values);
-
+/** One tab's applied filters, remembered per project. */
+function useStoredFilters<T extends FilterValues>(key: string, empty: T) {
+  const [values, setValues] = useState<T>(() => loadFromStorage(key, empty));
   useEffect(() => {
-    saveToStorage(key, values);
+    try {
+      localStorage.setItem(key, JSON.stringify(values));
+    } catch {
+      // Storage full or blocked: the filters still apply for this visit.
+    }
   }, [key, values]);
-
-  const reset = useCallback(() => {
-    form.reset({ ...emptyValues }, { keepDefaultValues: true });
-  }, [emptyValues, form]);
-
-  return {
-    form,
-    values,
-    reset,
-    activeFilterCount: countActiveFilters(values),
-  };
+  return { values, set: setValues };
 }
 
+/**
+ * The applied filters of each citations tab. The filter sheet edits a draft
+ * and hands it here when it closes, so the table never shifts mid-edit.
+ */
 export function useBrandLookupFilters(projectId: string) {
-  const [showFilters, setShowFilters] = useState(false);
-
-  const pages = useTabFilters<TopPagesFilterValues>(
-    storageKey(projectId, "pages"),
-    EMPTY_TOP_PAGES_FILTERS,
-  );
-  const queries = useTabFilters<QueriesFilterValues>(
-    storageKey(projectId, "queries"),
-    EMPTY_QUERIES_FILTERS,
-  );
-
   return {
-    pages,
-    queries,
-    showFilters,
-    setShowFilters,
+    pages: useStoredFilters<TopPagesFilterValues>(
+      `${STORAGE_KEY_PREFIX}${projectId}:pages`,
+      EMPTY_TOP_PAGES_FILTERS,
+    ),
+    queries: useStoredFilters<QueriesFilterValues>(
+      `${STORAGE_KEY_PREFIX}${projectId}:queries`,
+      EMPTY_QUERIES_FILTERS,
+    ),
   };
 }
-
-export type BrandLookupFiltersState = ReturnType<typeof useBrandLookupFilters>;

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import * as React from "react";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";
@@ -120,7 +120,7 @@ export function AnalyticsOnboardingStep({
             }
           >
             Continue
-            <ArrowRight className="size-4" />
+            <ArrowRightIcon className="size-4" />
           </Button>
         }
       />

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { QueryError } from "@/client/components/QueryState";
 import { Spinner } from "@/client/components/Spinner";
@@ -172,7 +172,7 @@ function GscConnect({
       ) : connected ? (
         <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success/10 p-3.5 text-sm">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success/20 text-success">
-            <Check className="size-3.5" />
+            <CheckIcon className="size-3.5" />
           </span>
           <span className="min-w-0 text-foreground/80">
             Connected to{" "}

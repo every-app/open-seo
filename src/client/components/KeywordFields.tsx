@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Field,
@@ -39,7 +39,6 @@ export function KeywordFields({
   return (
     <Field>
       <FieldLabel htmlFor={`${id}-0`}>{label}</FieldLabel>
-      {description && <FieldDescription>{description}</FieldDescription>}
       {/* A long list scrolls here, so the buttons below stay in view. The
           padding leaves room for the focus ring. */}
       <div className="-m-1 max-h-[50vh] space-y-2 overflow-y-auto p-1">
@@ -80,12 +79,13 @@ export function KeywordFields({
               type="button"
               variant="ghost"
               size="icon-sm"
+              className="text-muted-foreground hover:text-foreground"
               aria-label={`Remove keyword ${index + 1}`}
               onClick={() =>
                 setRows(value.filter((_, position) => position !== index))
               }
             >
-              <X />
+              <XIcon className="size-3.5" />
             </Button>
           </div>
         ))}
@@ -101,8 +101,10 @@ export function KeywordFields({
           onChange([...value, ""]);
         }}
       >
-        <Plus /> Add keyword
+        <PlusIcon /> Add keyword
       </Button>
+      {/* Under the list, where the theme puts every field's hint. */}
+      {description && <FieldDescription>{description}</FieldDescription>}
     </Field>
   );
 }

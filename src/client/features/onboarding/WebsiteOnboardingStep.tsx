@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { cn } from "cn";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
@@ -156,7 +156,7 @@ function WebsiteForm({
         </form.AppField>
         <Collapsible>
           <CollapsibleTrigger className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-            <ChevronDown className="size-4 transition-transform group-data-panel-open:rotate-180" />
+            <CaretDownIcon className="size-4 transition-transform group-data-panel-open:rotate-180" />
             Choose default country &amp; language
           </CollapsibleTrigger>
           <CollapsibleContent keepMounted className="pt-4">
@@ -195,7 +195,7 @@ function WebsiteForm({
                       submitting && "invisible",
                     )}
                   >
-                    Save and continue <ArrowRight className="size-4" />
+                    Save and continue <ArrowRightIcon className="size-4" />
                   </span>
                   {submitting ? (
                     <SpinnerIcon className="absolute inset-0 m-auto text-muted-foreground" />

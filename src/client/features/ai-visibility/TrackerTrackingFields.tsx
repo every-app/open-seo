@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Info, TriangleAlert } from "lucide-react";
+import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
 import { EngineLabel } from "./EngineLabel";
 import { Checkbox } from "@/client/components/ui/checkbox";
 import {
@@ -56,7 +56,7 @@ export function TrackerTrackingFields({
               />
             }
           >
-            <Info className="size-3.5" />
+            <InfoIcon className="size-3.5" />
           </TooltipTrigger>
           <TooltipContent>{help}</TooltipContent>
         </Tooltip>
@@ -101,7 +101,7 @@ export function TrackerTrackingFields({
                   />
                 </span>
                 {unavailable && (
-                  <TriangleAlert className="ml-auto size-4 text-muted-foreground" />
+                  <WarningIcon className="ml-auto size-4 text-muted-foreground" />
                 )}
               </TooltipTrigger>
               <TooltipContent>

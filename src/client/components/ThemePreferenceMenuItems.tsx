@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import {
   DropdownMenuLabel,
@@ -14,9 +14,9 @@ const THEME_OPTIONS: {
   label: string;
   icon: ReactNode;
 }[] = [
-  { value: "system", label: "System", icon: <Monitor /> },
-  { value: "light", label: "Light", icon: <Sun /> },
-  { value: "dark", label: "Dark", icon: <Moon /> },
+  { value: "system", label: "System", icon: <MonitorIcon /> },
+  { value: "light", label: "Light", icon: <SunIcon /> },
+  { value: "dark", label: "Dark", icon: <MoonIcon /> },
 ];
 
 /** System / Light / Dark segmented radio, shared by Settings and account menus. */

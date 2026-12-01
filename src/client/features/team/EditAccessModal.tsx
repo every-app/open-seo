@@ -3,15 +3,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   ProjectAccessPicker,
   projectAccessSchema,
@@ -48,50 +40,52 @@ export function EditAccessModal({
   });
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !saveMutation.isPending) onClose();
-      }}
+    <GlassDialog
+      title="Edit access"
+      description={
+        <span data-ph-mask>{member.user.name || member.user.email}</span>
+      }
+      busy={saveMutation.isPending}
+      onClose={onClose}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
-        <form.AppForm>
-          <form.Form className="flex min-w-0 flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>Edit access</DialogTitle>
-              <DialogDescription data-ph-mask>
-                {member.user.name || member.user.email}
-              </DialogDescription>
-            </DialogHeader>
-            <form.Field name="projectIds">
-              {(field) => (
-                <ProjectAccessPicker
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                />
+      <form.AppForm>
+        <form.Form>
+          <form.Field name="projectIds">
+            {(field) => (
+              <ProjectAccessPicker
+                value={field.state.value}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+          <div className="o-dialog-actions">
+            <Btn
+              variant="quiet"
+              onClick={onClose}
+              disabled={saveMutation.isPending}
+            >
+              Cancel
+            </Btn>
+            <form.Subscribe
+              selector={(state) => [
+                state.values.projectIds?.length === 0,
+                state.isSubmitting,
+              ]}
+            >
+              {([noProjectsPicked, isSubmitting]) => (
+                <Btn
+                  type="submit"
+                  variant="primary"
+                  disabled={noProjectsPicked}
+                  pending={isSubmitting}
+                >
+                  Save
+                </Btn>
               )}
-            </form.Field>
-            <DialogFooter>
-              <Button
-                variant="ghost"
-                onClick={onClose}
-                disabled={saveMutation.isPending}
-              >
-                Cancel
-              </Button>
-              <form.Subscribe
-                selector={(state) => state.values.projectIds?.length === 0}
-              >
-                {(noProjectsPicked) => (
-                  <form.SubmitButton disabled={noProjectsPicked}>
-                    Save
-                  </form.SubmitButton>
-                )}
-              </form.Subscribe>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
-      </DialogContent>
-    </Dialog>
+            </form.Subscribe>
+          </div>
+        </form.Form>
+      </form.AppForm>
+    </GlassDialog>
   );
 }

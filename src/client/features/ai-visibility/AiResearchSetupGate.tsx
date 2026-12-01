@@ -1,9 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AiMentionIllustration } from "@/client/components/EmptyIllustrations";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
-import { Card, CardContent } from "@/client/components/ui/card";
+import { WarningIcon, SparkleIcon } from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Textarea } from "@/client/components/ui/textarea";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
@@ -18,7 +16,6 @@ import { updateProjectContext } from "@/serverFunctions/projectContext";
 import { saveProjectWebsiteSetup } from "@/serverFunctions/projectWebsite";
 import { PROSE_MAX_CHARS } from "@/types/schemas/projectContext";
 import type { SaveProjectWebsiteSetup } from "@/types/schemas/projectWebsite";
-import { SkeletonPageContent } from "@/client/components/SkeletonPresets";
 import {
   AiQueryError,
   aiResearchKeywordsQueryOptions,
@@ -126,7 +123,7 @@ export function AiResearchSetupGate({
     // loadSetupResults only reads projectId, which keys this gate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishing]);
-  if (setup.isPending) return <SkeletonPageContent />;
+  if (setup.isPending) return null;
   if (setup.isError)
     return (
       <AiQueryError
@@ -162,7 +159,7 @@ export function AiResearchSetupGate({
           <WebsiteResearchProgress
             missingOverview={data.missingOverview}
             missingCompetitors={data.missingCompetitors}
-            note="You can leave this page; setup keeps running."
+            note="You can leave the page."
           />
         </div>
       );
@@ -170,75 +167,77 @@ export function AiResearchSetupGate({
     const unreadable = !start.isError && data.failure === "website_unreadable";
     return (
       <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
-        <Card className="w-full max-w-2xl py-6 md:py-8">
-          <CardContent className="space-y-6 px-6 md:px-8">
-            <div>
-              <div className="mb-4">
-                <AiMentionIllustration />
-              </div>
-              <h1 className="text-2xl font-semibold tracking-tight">
-                See when AI recommends you
-              </h1>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                We’ll research your brand, suggest the questions your customers
-                ask AI, and track which answers mention or cite you.
-              </p>
-            </div>
-            {getErrorCode(start.error) === "INSUFFICIENT_CREDITS" ? (
+        <section
+          className="o-panel o-thick o-cast w-full max-w-xl p-8 font-(family-name:--o-font) text-(length:--o-t-sm) leading-5 text-(--o-ink) max-sm:p-5"
+          aria-labelledby="ai-setup-title"
+        >
+          <span className="mb-4 grid size-10 place-items-center rounded-(--o-r-ctl) bg-(--o-accent-tint) text-(--o-accent-text)">
+            <SparkleIcon className="size-5" aria-hidden />
+          </span>
+          <h1
+            id="ai-setup-title"
+            className="text-(length:--o-t-lg) leading-7 font-semibold tracking-tight"
+          >
+            See when AI recommends you
+          </h1>
+          <p className="mt-2 text-(length:--o-t-md) leading-[22px] text-(--o-ink-2)">
+            We’ll research your brand, suggest the questions your customers ask
+            AI, and track which answers mention or cite you.
+          </p>
+          {getErrorCode(start.error) === "INSUFFICIENT_CREDITS" ? (
+            <div className="mt-5">
               <InsufficientCreditsError title="We couldn’t set up AI visibility" />
-            ) : (
-              failed && (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {unreadable
-                      ? "We couldn’t read this website. Its bot protection may be blocking us. Describe your business below and try again, or check the URL in project settings."
-                      : !start.isError && data.failure === "subrequest_limit"
-                        ? "Setup needs more outgoing requests than Cloudflare Workers Free allows (50). Upgrade to Workers Paid or run the Docker edition, then try again."
-                        : isEveryAppClientAuthMode()
-                          ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (or TREG_API_TOKEN in place of DATAFORSEO_API_KEY). Then try again."
-                          : "We couldn’t finish setting up AI visibility. Try again."}
-                  </AlertDescription>
-                </Alert>
-              )
-            )}
-            {unreadable && (
-              <Field>
-                <FieldLabel htmlFor="business-overview">
-                  What you sell, who buys it, and where
-                </FieldLabel>
-                <Textarea
-                  id="business-overview"
-                  value={overview}
-                  onChange={(event) => setOverview(event.target.value)}
-                  maxLength={PROSE_MAX_CHARS}
-                  rows={4}
-                />
-                {saveOverview.isError && (
-                  <p className="text-sm text-destructive">
-                    We couldn’t save your description. Try again.
-                  </p>
-                )}
-              </Field>
-            )}
-            <div className="space-y-3">
-              <Button
-                size="lg"
-                className="w-full"
-                pending={saveOverview.isPending}
-                onClick={() =>
-                  overview.trim() ? saveOverview.mutate() : start.mutate()
-                }
-              >
-                {failed ? "Try again" : "Start research"}
-              </Button>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {isEveryAppClientAuthMode()
-                  ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-                  : "Research and a first run of your prompts use a small amount of usage credits."}
-              </p>
             </div>
-          </CardContent>
-        </Card>
+          ) : failed ? (
+            <div className="o-error-strip av-error mt-5" role="alert">
+              <WarningIcon aria-hidden />
+              <span>
+                {unreadable
+                  ? "We couldn’t read this website. Its bot protection may be blocking us. Describe your business below and try again, or check the URL in project settings."
+                  : !start.isError && data.failure === "subrequest_limit"
+                    ? "Setup needs more outgoing requests than Cloudflare Workers Free allows (50). Upgrade to Workers Paid or run the Docker edition, then try again."
+                    : isEveryAppClientAuthMode()
+                      ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (or TREG_API_TOKEN in place of DATAFORSEO_API_KEY). Then try again."
+                      : "We couldn’t finish setting up AI visibility. Try again."}
+              </span>
+            </div>
+          ) : null}
+          {unreadable && (
+            <Field className="mt-5">
+              <FieldLabel htmlFor="business-overview">
+                What you sell, who buys it, and where
+              </FieldLabel>
+              <Textarea
+                id="business-overview"
+                value={overview}
+                onChange={(event) => setOverview(event.target.value)}
+                maxLength={PROSE_MAX_CHARS}
+                rows={4}
+              />
+              {saveOverview.isError && (
+                <p className="text-sm text-(--o-bad)">
+                  We couldn’t save your description. Try again.
+                </p>
+              )}
+            </Field>
+          )}
+          <button
+            type="button"
+            className="o-btn o-btn-primary o-lg mt-6 w-full"
+            disabled={saveOverview.isPending || start.isPending}
+            onClick={() =>
+              overview.trim() ? saveOverview.mutate() : start.mutate()
+            }
+          >
+            {saveOverview.isPending ? <Spinner size="xs" /> : null}
+            {failed ? "Try again" : "Start research"}
+          </button>
+          <p className="mt-2.5 text-(length:--o-t-xs) leading-[18px] text-(--o-ink-2)">
+            {isEveryAppClientAuthMode()
+              ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
+              : "Research and a first run of your prompts use a small amount of usage credits."}
+          </p>
+        </section>
       </div>
     );
   }

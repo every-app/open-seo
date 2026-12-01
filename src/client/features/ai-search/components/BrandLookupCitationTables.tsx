@@ -1,61 +1,36 @@
-import { createColumnHelper } from "@tanstack/react-table";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, Sparkles } from "lucide-react";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import { HelpLabel } from "@/client/components/HelpLabel";
-import { ExpandableList } from "@/client/components/ExpandableList";
-import { Badge } from "@/client/components/ui/badge";
-import { buttonVariants } from "@/client/components/ui/button";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { fmtInt, type GridColumn, Favicon } from "@/client/components/optic";
+import { safeHttpUrl } from "@/shared/safe-url";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/client/components/ui/tooltip";
-import { numericNullsLast } from "@/client/components/table/nullSafeSort";
-import {
-  formatCount,
-  PLATFORM_DOT_CLASS,
+  formatPlatformLabel,
   PLATFORM_SHORT_LABEL,
 } from "@/client/features/ai-search/platformLabels";
-import { formatUrlForDisplay } from "@/client/components/table/url";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
+import { ModelIcon } from "./marks";
 
-type TopPageRow = BrandLookupResult["topPages"][number];
-type TopQueryRow = BrandLookupResult["topQueries"][number];
-type PlatformKey = TopPageRow["platform"];
+export type TopPageRow = BrandLookupResult["topPages"][number];
+export type TopQueryRow = BrandLookupResult["topQueries"][number];
+type Platform = TopPageRow["platform"];
 
-/** Uppercase column header with a hover/focus popover explaining the column. */
-function HeaderWithHelp({
-  label,
-  helpText,
-}: {
-  label: string;
-  helpText: string;
-}) {
-  return (
-    <span className="tracking-wider uppercase">
-      <HelpLabel label={label} helpText={helpText} />
-    </span>
-  );
+function platformColumn<T extends { platform: Platform }>(): GridColumn<T> {
+  return {
+    id: "platform",
+    header: "Platform",
+    width: "112px",
+    hideBelow: 640,
+    cell: (row) => (
+      <span className="bl-platform" title={formatPlatformLabel(row.platform)}>
+        <ModelIcon k={row.platform} />
+        {PLATFORM_SHORT_LABEL[row.platform]}
+      </span>
+    ),
+  };
 }
 
-const PLATFORM_HELP =
-  "Which AI surface produced the answer — ChatGPT or Google AI Overview.";
-
-/**
- * Platform indicator used only when a table actually spans >1 platform. A dot +
- * short label replaces the old full-width pill that repeated identically on
- * every row.
- */
-function PlatformCell({ platform }: { platform: PlatformKey }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-      <span
-        className={`size-1.5 rounded-full ${PLATFORM_DOT_CLASS[platform]}`}
-      />
-      {PLATFORM_SHORT_LABEL[platform]}
-    </span>
-  );
+function count(value: number | null) {
+  return value == null ? <span className="o-nil">–</span> : fmtInt(value);
 }
 
 function urlPath(rawUrl: string): string {
@@ -74,8 +49,8 @@ function normalizeDomain(value: string): string {
 
 /**
  * The lookup targets a domain with include_subdomains, so the target's own
- * pages can surface under any subdomain (docs.acme.com for acme.com) — those
- * must get the "You" badge too.
+ * pages can surface under any subdomain (docs.acme.com for acme.com): those
+ * are marked as yours too.
  */
 function isTargetDomain(domain: string, targetDomain: string): boolean {
   const candidate = normalizeDomain(domain);
@@ -83,49 +58,57 @@ function isTargetDomain(domain: string, targetDomain: string): boolean {
   return candidate === target || candidate.endsWith(`.${target}`);
 }
 
-/** Domain-led cited page: bold domain + truncated path, links out. */
-function PageUrlCell({
+/** A cited page: site first, then its path, linking out. */
+function PageCell({
   row,
   targetDomain,
 }: {
   row: TopPageRow;
   targetDomain: string | null;
 }) {
+  // Provider URLs are untrusted: only http(s) links become clickable.
+  const href = safeHttpUrl(row.url);
+  const domain = normalizeDomain(row.domain ?? "");
   const path = urlPath(row.url);
-  const isOwn =
+  const own =
     targetDomain != null &&
     row.domain != null &&
     isTargetDomain(row.domain, targetDomain);
-
-  return (
-    <a
-      href={row.url}
-      target="_blank"
-      rel="noreferrer"
-      className="group block max-w-xl"
-    >
-      <span className="inline-flex items-center gap-1.5">
-        <span className="font-medium text-foreground group-hover:underline">
-          {row.domain ?? formatUrlForDisplay(row.url)}
-        </span>
-        {isOwn ? <Badge size="sm">You</Badge> : null}
-        <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+  const body = (
+    <>
+      <span className="bl-page-top">
+        <Favicon domain={domain} />
+        <b>{domain || row.url}</b>
+        {own ? <span className="bl-you">You</span> : null}
+        {href ? <ArrowSquareOutIcon className="bl-ext" aria-hidden /> : null}
       </span>
-      {path ? (
-        <span className="block truncate text-xs text-muted-foreground">
-          {path}
-        </span>
-      ) : null}
+      {path ? <span className="bl-page-path">{path}</span> : null}
+    </>
+  );
+  return href ? (
+    <a
+      className="bl-page"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={row.url}
+    >
+      {body}
     </a>
+  ) : (
+    <span className="bl-page" title={row.url}>
+      {body}
+    </span>
   );
 }
 
+const SHOWN_PROMPTS = 2;
+
 /**
- * The prompts (keywords) whose answers cited this page. Shows the top 3 inline;
- * if there are more, a "+N more" toggle reveals the rest. Each prompt links into
- * Prompt Explorer prefilled with it.
+ * The sampled prompts whose answers cited this page, each one click from
+ * Prompt Explorer. Two show; the rest open in place.
  */
-function KeywordsCell({
+function CitedForCell({
   keywords,
   projectId,
   brand,
@@ -134,46 +117,49 @@ function KeywordsCell({
   projectId: string;
   brand: string;
 }) {
-  if (keywords.length === 0) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-
+  const [open, setOpen] = useState(false);
+  if (keywords.length === 0) return <span className="o-nil">–</span>;
+  const shown = open ? keywords : keywords.slice(0, SHOWN_PROMPTS);
+  const hidden = keywords.length - shown.length;
   return (
-    <ExpandableList
-      items={keywords}
-      className="space-y-0.5"
-      renderItem={(keyword) => (
+    <ul className="bl-cited">
+      {shown.map((keyword) => (
         <li key={keyword.question}>
           <Link
             to="/p/$projectId/prompt-explorer"
             params={{ projectId }}
             search={{ q: keyword.question, hb: brand || undefined }}
-            className="group/kw inline-flex items-baseline gap-2 text-xs"
-            title="Run this prompt in Prompt Explorer"
+            title="Ask this prompt in Prompt Explorer"
           >
-            <span className="text-foreground/80 group-hover/kw:underline">
-              {keyword.question}
-            </span>
-            <span
-              className="shrink-0 text-muted-foreground tabular-nums"
-              title="Prompt volume in the fetched sample"
-            >
-              {formatCount(keyword.aiSearchVolume)} vol.
-            </span>
+            {keyword.question}
           </Link>
+          {keyword.aiSearchVolume != null ? (
+            <span
+              className="bl-cited-vol"
+              title="AI search volume of this prompt"
+            >
+              {fmtInt(keyword.aiSearchVolume)}
+            </span>
+          ) : null}
         </li>
-      )}
-    />
+      ))}
+      {hidden > 0 || open ? (
+        <li>
+          <button
+            type="button"
+            className="bl-more"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? "Show fewer" : `${hidden} more`}
+          </button>
+        </li>
+      ) : null}
+    </ul>
   );
 }
 
-const TEXT_CELL = "min-w-80 max-w-2xl align-top";
-const NUMBER_CELL = "whitespace-nowrap text-right align-top";
-
-const pagesHelper = createColumnHelper<TopPageRow>();
-const queriesHelper = createColumnHelper<TopQueryRow>();
-
-export function buildTopPagesColumns({
+export function pageColumns({
   showPlatform,
   targetDomain,
   projectId,
@@ -183,73 +169,53 @@ export function buildTopPagesColumns({
   targetDomain: string | null;
   projectId: string;
   brand: string;
-}) {
+}): GridColumn<TopPageRow>[] {
   return [
-    pagesHelper.accessor("url", {
+    {
       id: "url",
-      meta: { cellClassName: TEXT_CELL },
-      header: () => (
-        <HeaderWithHelp
-          label="Source"
-          helpText="A page cited as a source in AI answers where the searched brand or domain appears."
-        />
-      ),
-      enableSorting: false,
-      cell: ({ row }) => (
-        <PageUrlCell row={row.original} targetDomain={targetDomain} />
-      ),
-    }),
-    ...(showPlatform
-      ? [
-          pagesHelper.accessor("platform", {
-            id: "platform",
-            meta: { cellClassName: "whitespace-nowrap align-top" },
-            header: () => (
-              <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
-            ),
-            enableSorting: false,
-            cell: ({ getValue }) => <PlatformCell platform={getValue()} />,
-          }),
-        ]
-      : []),
-    pagesHelper.display({
+      header: "Cited page",
+      width: "minmax(200px, 1.1fr)",
+      help: "A page cited as a source in AI answers where the searched brand or domain appears.",
+      cell: (row) => <PageCell row={row} targetDomain={targetDomain} />,
+    },
+    ...(showPlatform ? [platformColumn<TopPageRow>()] : []),
+    {
       id: "keywords",
-      meta: { cellClassName: "max-w-lg align-top" },
-      header: () => (
-        <HeaderWithHelp
-          label="Cited for"
-          helpText="Example prompts from the fetched sample where this page was cited."
-        />
-      ),
-      cell: ({ row }) => (
-        <KeywordsCell
-          keywords={row.original.keywords}
+      header: "Cited for",
+      width: "minmax(200px, 1fr)",
+      help: "Example prompts from the fetched sample where this page was cited.",
+      hideBelow: 720,
+      cell: (row) => (
+        <CitedForCell
+          keywords={row.keywords}
           projectId={projectId}
           brand={brand}
         />
       ),
-    }),
-    pagesHelper.accessor("capturedVolume", {
+    },
+    {
+      id: "mentions",
+      header: "Mentions",
+      width: "100px",
+      align: "end",
+      sortable: true,
+      help: "How many AI answers cite this page, as the provider reports it.",
+      hideBelow: 520,
+      cell: (row) => count(row.mentions),
+    },
+    {
       id: "capturedVolume",
-      meta: { cellClassName: NUMBER_CELL },
-      header: ({ column }) => (
-        <SortableHeader
-          column={column}
-          label="Source vol."
-          helpText="Estimated monthly prompt demand DataForSEO reports for this cited source, across prompts where the searched brand or domain appears."
-          align="right"
-        />
-      ),
-      cell: ({ getValue }) => (
-        <span className="tabular-nums">{formatCount(getValue())}</span>
-      ),
-      sortingFn: numericNullsLast,
-      sortDescFirst: true,
-    }),
+      header: "AI search volume",
+      width: "144px",
+      align: "end",
+      sortable: true,
+      help: "Estimated monthly prompt demand the provider reports for this cited page, across prompts where the searched brand or domain appears.",
+      cell: (row) => count(row.capturedVolume),
+    },
   ];
 }
 
-export function buildTopQueriesColumns({
+export function queryColumns({
   showPlatform,
   projectId,
   brand,
@@ -257,88 +223,41 @@ export function buildTopQueriesColumns({
   showPlatform: boolean;
   projectId: string;
   brand: string;
-}) {
+}): GridColumn<TopQueryRow>[] {
   return [
-    queriesHelper.accessor("question", {
+    {
       id: "question",
-      meta: { cellClassName: TEXT_CELL },
-      header: () => (
-        <HeaderWithHelp
-          label="Query"
-          helpText="A sampled user prompt whose AI answer cited the searched brand or domain in its text or sources. The prompt itself may not name the brand."
-        />
-      ),
-      enableSorting: false,
-      cell: ({ row }) => (
-        <>
-          <p className="break-words font-medium">{row.original.question}</p>
-          {row.original.brandsMentioned.length > 0 ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Brands: {row.original.brandsMentioned.slice(0, 5).join(", ")}
-            </p>
-          ) : null}
-        </>
-      ),
-    }),
-    ...(showPlatform
-      ? [
-          queriesHelper.accessor("platform", {
-            id: "platform",
-            meta: { cellClassName: "whitespace-nowrap align-top" },
-            header: () => (
-              <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
-            ),
-            enableSorting: false,
-            cell: ({ getValue }) => <PlatformCell platform={getValue()} />,
-          }),
-        ]
-      : []),
-    queriesHelper.accessor("aiSearchVolume", {
-      id: "aiSearchVolume",
-      meta: { cellClassName: NUMBER_CELL },
-      header: ({ column }) => (
-        <SortableHeader
-          column={column}
-          label="AI search vol."
-          helpText="Estimated monthly search demand for this prompt's topic. This is prompt demand, not the number of brand mentions."
-          align="right"
-        />
-      ),
-      cell: ({ getValue }) => (
-        <span className="tabular-nums">{formatCount(getValue())}</span>
-      ),
-      sortingFn: numericNullsLast,
-      sortDescFirst: true,
-    }),
-    queriesHelper.display({
-      id: "action",
-      header: () => <span className="sr-only">Actions</span>,
-      meta: { cellClassName: "w-px whitespace-nowrap text-right align-top" },
-      cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger
-            delay={150}
-            render={
-              <Link
-                to="/p/$projectId/prompt-explorer"
-                params={{ projectId }}
-                search={{ q: row.original.question, hb: brand || undefined }}
-                className={buttonVariants({
-                  variant: "ghost",
-                  size: "icon-xs",
-                  className: "text-muted-foreground",
-                })}
-                aria-label="Run this prompt in Prompt Explorer"
-              />
-            }
+      header: "Prompt",
+      width: "minmax(220px, 1fr)",
+      help: "A sampled prompt whose AI answer cited the searched brand or domain in its text or sources. The prompt itself may not name the brand.",
+      cell: (row) => (
+        <span className="bl-q">
+          <Link
+            className="bl-q-text"
+            to="/p/$projectId/prompt-explorer"
+            params={{ projectId }}
+            search={{ q: row.question, hb: brand || undefined }}
+            title="Ask this prompt in Prompt Explorer"
           >
-            <Sparkles />
-          </TooltipTrigger>
-          <TooltipContent side="left">
-            Run this prompt in Prompt Explorer
-          </TooltipContent>
-        </Tooltip>
+            {row.question}
+          </Link>
+          {row.brandsMentioned.length > 0 ? (
+            <span className="bl-q-sub">
+              Brands named: {row.brandsMentioned.slice(0, 5).join(", ")}
+            </span>
+          ) : null}
+        </span>
       ),
-    }),
+    },
+    ...(showPlatform ? [platformColumn<TopQueryRow>()] : []),
+    {
+      id: "aiSearchVolume",
+      header: "AI search volume",
+      width: "144px",
+      align: "end",
+      sortable: true,
+      help: "Estimated monthly search demand for this prompt's topic. This is prompt demand, not the number of brand mentions.",
+      cell: (row) => count(row.aiSearchVolume),
+    },
   ];
 }

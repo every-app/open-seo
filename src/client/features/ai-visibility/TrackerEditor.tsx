@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, X } from "lucide-react";
+import { CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
@@ -163,7 +163,7 @@ export function TrackerEditor({
             disabled={save.isPending || generating}
             onClick={onClose}
           >
-            <X />
+            <XIcon />
           </Button>
         </DialogHeader>
         {!adding && !review && (
@@ -267,7 +267,7 @@ export function TrackerEditor({
             <DialogFooter>
               <Button type="submit" disabled={prepare.isPending || generating}>
                 {prepare.isPending && (
-                  <Loader2 className="size-4 animate-spin" />
+                  <CircleNotchIcon className="size-4 animate-spin" />
                 )}
                 {adding ? "Review prompts" : "Review changes"}
               </Button>

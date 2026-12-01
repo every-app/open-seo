@@ -1,23 +1,18 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
-import { Download, ReceiptText } from "lucide-react";
-import { EmptyState } from "@/client/components/EmptyState";
-import { QueryError } from "@/client/components/QueryState";
-import { buttonVariants } from "@/client/components/ui/button";
+import { useId } from "react";
+import { DownloadSimpleIcon, ReceiptIcon } from "@phosphor-icons/react";
 import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@/client/components/ui/field";
-import { Skeleton } from "@/client/components/ui/skeleton";
-import { Switch } from "@/client/components/ui/switch";
+  btnClass,
+  DataGrid,
+  type GridColumn,
+  SectionMessage,
+  Switch,
+} from "@/client/components/optic";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  GhostRows,
+  LoadError,
+  Row,
+} from "@/client/features/settings/optic/layout";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { queryClient } from "@/client/tanstack-db";
@@ -48,6 +43,68 @@ const invoicesQueryOptions = queryOptions({
   queryFn: () => listBillingInvoices(),
 });
 
+type Invoice = Awaited<
+  ReturnType<typeof listBillingInvoices>
+>["invoices"][number];
+
+const COLUMNS: GridColumn<Invoice>[] = [
+  {
+    id: "number",
+    header: "Invoice",
+    width: "minmax(130px, 1fr)",
+    cell: (invoice) => (
+      <span className="o-ws-strong">{invoice.number ?? "—"}</span>
+    ),
+  },
+  {
+    id: "date",
+    header: "Date",
+    width: "120px",
+    cell: (invoice) => (
+      <span className="o-ws-muted">{formatDate(invoice.createdAt)}</span>
+    ),
+  },
+  {
+    id: "period",
+    header: "Billing period",
+    width: "minmax(200px, 1.2fr)",
+    hideBelow: 700,
+    cell: (invoice) => (
+      <span className="o-ws-muted">
+        {invoice.periodStart !== null && invoice.periodEnd !== null
+          ? `${formatDate(invoice.periodStart)} – ${formatDate(invoice.periodEnd)}`
+          : "—"}
+      </span>
+    ),
+  },
+  {
+    id: "amount",
+    header: "Amount",
+    width: "110px",
+    align: "end",
+    cell: (invoice) => formatAmount(invoice.total, invoice.currency),
+  },
+  {
+    id: "status",
+    header: "Status",
+    width: "100px",
+    cell: (invoice) => (
+      <span
+        className="o-ws-status o-ws-cap"
+        data-tone={
+          invoice.status === "paid"
+            ? "ok"
+            : invoice.status === "open"
+              ? "warn"
+              : undefined
+        }
+      >
+        {invoice.status}
+      </span>
+    ),
+  },
+];
+
 /** Invoice emails and the newest invoices, the billing Invoices tab.
  *  Owner-only at the call site, as the server enforces: invoices show the
  *  billing address. */
@@ -57,10 +114,10 @@ export function BillingInvoices({
   invoiceEmailsEnabled: boolean;
 }) {
   return (
-    <div className="space-y-4">
+    <>
       <InvoiceEmailsToggle invoiceEmailsEnabled={invoiceEmailsEnabled} />
       <InvoiceTable />
-    </div>
+    </>
   );
 }
 
@@ -69,6 +126,7 @@ function InvoiceEmailsToggle({
 }: {
   invoiceEmailsEnabled: boolean;
 }) {
+  const switchId = useId();
   const mutation = useMutation({
     mutationFn: (enabled: boolean) => setInvoiceEmails({ data: { enabled } }),
     // The error shows inline under the switch.
@@ -85,31 +143,28 @@ function InvoiceEmailsToggle({
     : invoiceEmailsEnabled;
 
   return (
-    <Field>
-      <div className="flex items-center gap-2">
+    <div className="o-ws-invoice-emails">
+      <Row
+        label="Email me a receipt for each invoice"
+        htmlFor={switchId}
+        description="Stripe sends the receipt to the billing email on your account after each payment."
+        error={
+          mutation.isError
+            ? getStandardErrorMessage(
+                mutation.error,
+                "We couldn't save this setting. Please try again.",
+              )
+            : undefined
+        }
+      >
         <Switch
-          id="billing-invoice-emails"
+          id={switchId}
           checked={checked}
           disabled={mutation.isPending}
           onCheckedChange={(enabled) => mutation.mutate(enabled)}
         />
-        <FieldLabel htmlFor="billing-invoice-emails">
-          Email me a receipt for each invoice
-        </FieldLabel>
-      </div>
-      <FieldDescription>
-        Stripe sends the receipt to the billing email on your account after each
-        payment.
-      </FieldDescription>
-      {mutation.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {getStandardErrorMessage(
-            mutation.error,
-            "We couldn't save this setting. Please try again.",
-          )}
-        </p>
-      ) : null}
-    </Field>
+      </Row>
+    </div>
   );
 }
 
@@ -117,22 +172,16 @@ function InvoiceTable() {
   const invoicesQuery = useQuery(invoicesQueryOptions);
 
   if (invoicesQuery.isPending) {
-    return (
-      <div aria-busy className="space-y-2">
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
-      </div>
-    );
+    return <GhostRows rows={3} label="Loading invoices" />;
   }
 
   if (invoicesQuery.isError) {
     return (
-      <QueryError
+      <LoadError
         error={invoicesQuery.error}
         fallback="We couldn't load your invoices. Please try again."
         onRetry={() => void invoicesQuery.refetch()}
-        isRetrying={invoicesQuery.isFetching}
+        retrying={invoicesQuery.isFetching}
       />
     );
   }
@@ -141,75 +190,42 @@ function InvoiceTable() {
 
   if (invoices.length === 0) {
     return (
-      <EmptyState
-        variant="plain"
-        icon={ReceiptText}
-        title="No invoices yet"
-        description="Invoices for your plan and credit purchases show up here."
-      />
+      <SectionMessage compact icon={ReceiptIcon} title="No invoices yet">
+        Invoices for your plan and credit purchases show up here.
+      </SectionMessage>
     );
   }
 
   return (
-    <div className="space-y-2">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Invoice</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Billing period</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>
-              <span className="sr-only">Download</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {invoices.map((invoice) => (
-            <TableRow key={invoice.id}>
-              <TableCell className="font-medium">
-                {invoice.number ?? "—"}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatDate(invoice.createdAt)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {invoice.periodStart !== null && invoice.periodEnd !== null
-                  ? `${formatDate(invoice.periodStart)} – ${formatDate(invoice.periodEnd)}`
-                  : "—"}
-              </TableCell>
-              <TableCell className="tabular-nums">
-                {formatAmount(invoice.total, invoice.currency)}
-              </TableCell>
-              <TableCell className="capitalize">{invoice.status}</TableCell>
-              <TableCell className="text-right">
-                {invoice.pdfUrl ? (
-                  <a
-                    href={invoice.pdfUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                    aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
-                  >
-                    <Download />
-                    PDF
-                  </a>
-                ) : null}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <>
+      <DataGrid
+        label="Invoices"
+        columns={COLUMNS}
+        rows={invoices}
+        getRowId={(invoice) => invoice.id}
+        actionsWidth="84px"
+        actionsVisible
+        rowActions={(invoice) =>
+          invoice.pdfUrl ? (
+            <a
+              href={invoice.pdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={btnClass("quiet", "sm")}
+              aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
+            >
+              <DownloadSimpleIcon aria-hidden />
+              PDF
+            </a>
+          ) : null
+        }
+      />
       {hasMore ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="o-ws-table-foot">
           Showing your newest invoices. Find older invoices under Manage
           subscription.
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

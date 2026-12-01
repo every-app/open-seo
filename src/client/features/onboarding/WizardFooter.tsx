@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
 
@@ -38,7 +38,7 @@ export function WizardFooter({
           className="gap-1.5 px-0 text-xs font-normal text-muted-foreground hover:bg-transparent"
           onClick={onBack}
         >
-          <ArrowLeft className="size-3.5" /> Back
+          <ArrowLeftIcon className="size-3.5" /> Back
         </Button>
       ) : (
         <span />
@@ -63,7 +63,7 @@ export function WizardFooter({
             disabled={continueDisabled || !onContinue}
           >
             {continueLabel}
-            <ArrowRight className="size-4" />
+            <ArrowRightIcon className="size-4" />
           </Button>
         )}
       </div>

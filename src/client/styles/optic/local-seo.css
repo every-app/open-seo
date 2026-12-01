@@ -1,0 +1,1395 @@
+/* Optic styles for the Local SEO pages. Every rule is scoped under
+   .o-area-local-seo: the area's route wrapper, and the class on its dialogs
+   (they render in a portal). */
+
+/* ═══════════════ Tokens ═══════════════ */
+.o-area-local-seo {
+  /* Rank bands on glass: dots, table and history. */
+  --ls-top: var(--o-kd-1);
+  --ls-mid: var(--o-kd-2);
+  --ls-low: var(--o-kd-4);
+  --ls-none: var(--o-ink-4);
+  --ls-top-text: var(--o-kd-1-text);
+  --ls-mid-text: var(--o-kd-2-text);
+  --ls-low-text: var(--o-kd-4-text);
+  /* Pins sit on the map, which is light in both themes, so they keep one set
+     of colours. Each is dark enough to carry white numerals. */
+  --ls-pin-top: #1d8048;
+  --ls-pin-mid: #ad6300;
+  --ls-pin-low: #c4362c;
+  --ls-pin-none: #5d6875;
+  --ls-pin-ring: #fff;
+  --ls-pin-sel: #1a5fd8;
+}
+
+/* ═══════════════ Grid glyph: one dot per search point ═══════════════ */
+.o-area-local-seo .o-ls-glyph {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--n, 3), 4px);
+  gap: 3px;
+  flex: none;
+}
+.o-area-local-seo .o-ls-glyph[data-size="5"] {
+  --n: 5;
+  gap: 2px;
+}
+.o-area-local-seo .o-ls-glyph i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--o-ink-3);
+}
+/* The centre point, where the business is. */
+.o-area-local-seo .o-ls-glyph[data-size="3"] i:nth-child(5),
+.o-area-local-seo .o-ls-glyph[data-size="5"] i:nth-child(13) {
+  background: var(--o-accent-line);
+}
+
+/* ═══════════════ Index: tracked businesses ═══════════════ */
+.o-area-local-seo .o-ls-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-biz {
+  position: relative;
+}
+.o-area-local-seo .o-ls-biz + .o-ls-biz {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-biz-link {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 220px) 28px 16px;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px var(--o-pad);
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  transition: background-color 100ms;
+}
+.o-area-local-seo a.o-ls-biz-link:hover {
+  background: var(--o-hover);
+}
+.o-area-local-seo .o-ls-biz:last-child .o-ls-biz-link {
+  border-radius: 0 0 var(--o-r-panel) var(--o-r-panel);
+}
+.o-area-local-seo a.o-ls-biz-link:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--o-focus);
+  border-radius: var(--o-r-xs);
+}
+.o-area-local-seo .o-ls-biz-art {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line);
+}
+.o-area-local-seo .o-ls-biz-main,
+.o-area-local-seo .o-ls-biz-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-biz-main b,
+.o-area-local-seo .o-ls-biz-area b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-biz-area b {
+  color: var(--o-ink-2);
+}
+.o-area-local-seo .o-ls-biz-main small,
+.o-area-local-seo .o-ls-biz-area small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-chev {
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-4);
+  transition:
+    color 100ms,
+    transform 120ms;
+}
+.o-area-local-seo .o-ls-biz-link:hover .o-ls-chev {
+  color: var(--o-ink-2);
+  transform: translateX(2px);
+}
+/* Delete sits over the room the link keeps for it, left of the chevron. */
+.o-area-local-seo .o-ls-biz-del {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--o-pad) + 32px);
+  transform: translateY(-50%);
+  opacity: 0;
+  transition:
+    opacity 100ms,
+    background-color 120ms,
+    color 120ms;
+}
+.o-area-local-seo .o-ls-biz:hover .o-ls-biz-del,
+.o-area-local-seo .o-ls-biz:focus-within .o-ls-biz-del {
+  opacity: 1;
+}
+.o-area-local-seo .o-ls-biz-del:hover:not(:disabled) {
+  color: var(--o-bad);
+}
+.o-area-local-seo .o-ls-biz-del:hover:not(:disabled) svg {
+  color: var(--o-bad);
+}
+/* Touch screens have no hover, so delete stays in view. */
+@media (hover: none) {
+  .o-area-local-seo .o-ls-biz-del {
+    opacity: 1;
+  }
+}
+.o-area-local-seo .o-ls-biz-ghost .o-ls-biz-link {
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+
+/* First visit */
+/* First visit, centred like the other start panels: the sample map, the
+   title and the action, then the three steps in a row. */
+.o-area-local-seo .o-ls-start {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 32px 0 0;
+  text-align: center;
+}
+.o-area-local-seo .o-ls-start-art {
+  display: grid;
+  place-items: center;
+  width: min(100% - 48px, 320px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow:
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -2px) 4px var(--o-well-shade),
+    inset calc(var(--lx) * 1px) calc(var(--ly) * 1px) 0 var(--o-well-lip);
+}
+/* Street lines run through the pin centres, out to the well's edges. */
+.o-area-local-seo .o-ls-sample {
+  --pitch: 54px;
+  --mid: 18px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(5, 36px);
+  gap: 18px;
+}
+.o-area-local-seo .o-ls-sample::before {
+  content: "";
+  position: absolute;
+  inset: -400px;
+  z-index: -1;
+  background:
+    linear-gradient(var(--o-line-2) 1px, transparent 1px) 0
+      calc(400px + var(--mid) - 0.5px) / 100% var(--pitch),
+    linear-gradient(90deg, var(--o-line-2) 1px, transparent 1px)
+      calc(400px + var(--mid) - 0.5px) 0 / var(--pitch) 100%;
+}
+.o-area-local-seo .o-ls-sample i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-local-seo .o-ls-start-head {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 0 24px 12px;
+}
+.o-area-local-seo .o-ls-start-head h2 {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.o-area-local-seo .o-ls-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  box-shadow: inset 0 1px 0 var(--o-line);
+  counter-reset: ls-step;
+}
+.o-area-local-seo .o-ls-steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 20px var(--o-pad) 22px;
+  counter-increment: ls-step;
+}
+.o-area-local-seo .o-ls-steps li + li {
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-steps li::before {
+  content: counter(ls-step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+}
+.o-area-local-seo .o-ls-steps b {
+  font-weight: 600;
+  line-height: 24px;
+}
+.o-area-local-seo .o-ls-steps small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+
+/* ═══════════════ Pins and rank dots ═══════════════ */
+/* The sample grid and the map pins share the pin colours. */
+.o-area-local-seo [data-band] {
+  --pin: var(--ls-pin-none);
+}
+.o-area-local-seo [data-band="top"] {
+  --pin: var(--ls-pin-top);
+}
+.o-area-local-seo [data-band="mid"] {
+  --pin: var(--ls-pin-mid);
+}
+.o-area-local-seo [data-band="low"] {
+  --pin: var(--ls-pin-low);
+}
+.o-area-local-seo .o-ls-sample i {
+  background: var(--pin);
+  color: #fff;
+  box-shadow:
+    0 0 0 2px var(--ls-pin-ring),
+    0 2px 6px rgba(10, 20, 30, 0.28);
+}
+
+/* ═══════════════ Dialogs ═══════════════ */
+/* The shared credits button, sized like the Optic buttons beside it. */
+.o-area-local-seo .o-dialog-actions [data-slot="button"] {
+  height: var(--o-h-md);
+  padding: 0 12px;
+  border-radius: var(--o-r-ctl);
+  font-size: var(--o-t-sm);
+}
+
+/* ═══════════════ Detail: head ═══════════════ */
+.o-area-local-seo .o-ls-nowrap {
+  white-space: nowrap;
+}
+.o-area-local-seo .o-ls-sep {
+  margin: 0 8px;
+  color: var(--o-ink-3);
+}
+
+/* ═══════════════ Detail: overview ═══════════════ */
+.o-area-local-seo .o-ls-ov .o-ov-head .o-tag {
+  gap: 6px;
+}
+.o-area-local-seo .o-ls-tag-ic {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+}
+.o-area-local-seo .o-ls-strip {
+  margin: 12px 0 0;
+}
+.o-area-local-seo .o-ls-strip .o-btn {
+  flex: none;
+}
+.o-area-local-seo .o-ls-map-sec {
+  padding: 0 var(--o-pad) var(--o-pad);
+}
+.o-area-local-seo .o-ls-map-sec > .o-sub-head {
+  height: auto;
+  min-height: var(--o-h-md);
+  margin-bottom: 12px;
+}
+
+/* The map well: a window cut into the slab. The basemap sits below the
+   panel's face, so the top-left edge falls into shade and the bottom-right
+   lip catches the key light. Without tiles, a faint survey grid shows. */
+.o-area-local-seo .o-ls-well {
+  position: relative;
+  isolation: isolate;
+  height: clamp(380px, 32vw, 560px);
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle, var(--o-line-2) 1px, transparent 1.5px) center /
+      24px 24px,
+    var(--o-well);
+}
+.o-area-local-seo .o-ls-well::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1100;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--ls-well-edge),
+    inset calc(var(--lx) * -2px) calc(var(--ly) * -3px) 6px -2px
+      var(--o-well-shade),
+    inset calc(var(--lx) * 1px) calc(var(--ly) * 1px) 0 var(--o-well-lip);
+}
+.o-area-local-seo .o-ls-well-sm {
+  height: 260px;
+}
+.o-area-local-seo .o-ls-leaflet {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+  font-family: var(--o-font);
+  outline: none;
+}
+/* A map at a sub-pixel offset (a dialog centred with a 50% translate) draws
+   hairline seams between tiles, which Leaflet's plus-lighter blend can't
+   close. Each tile overlaps the next by half a pixel instead. */
+.o-area-local-seo .o-ls-leaflet .leaflet-tile {
+  width: 256.5px !important;
+  height: 256.5px !important;
+  mix-blend-mode: normal;
+}
+.o-area-local-seo .o-ls-leaflet-edit {
+  cursor: crosshair;
+}
+.o-area-local-seo {
+  --ls-well-edge: light-dark(rgba(20, 36, 52, 0.16), rgba(0, 0, 0, 0.55));
+}
+
+/* Google's attribution, kept legible and inside the well's corners. */
+.o-area-local-seo .leaflet-control.o-ls-gmaps-logo {
+  margin: 0 0 6px 8px;
+  line-height: 0;
+}
+.o-area-local-seo .o-ls-gmaps-logo img {
+  height: 16px;
+  width: auto;
+  max-width: none;
+}
+.o-area-local-seo .o-ls-gmaps-attribution {
+  max-width: calc(100% - 130px);
+}
+.o-area-local-seo .leaflet-control.o-ls-gmaps-copyright {
+  margin: 0 8px 6px 0;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: var(--o-r-xs);
+  background: rgba(255, 255, 255, 0.82);
+  color: #3c4043;
+  font:
+    11px/16px Roboto,
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+/* No tiles: a one-line glass note where Google's logo would sit, so the pins
+   stay clear. */
+.o-area-local-seo .o-ls-map-note {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  height: 28px;
+  padding: 0 2px 0 10px;
+  border-radius: var(--o-r-sm);
+  background: var(--o-float-face);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    0 0 0 0.5px var(--o-outline),
+    inset 0 1px 0 var(--o-edge-hi),
+    0 4px 14px -6px var(--o-shade-1);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-map-note > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-local-seo .o-ls-map-note > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-local-seo .o-ls-map-note b {
+  margin-right: 4px;
+  color: var(--o-ink);
+  font-weight: 600;
+}
+
+/* Leaflet's zoom buttons as small glass keys. */
+.o-area-local-seo .leaflet-control-zoom.leaflet-bar {
+  margin: 8px 0 0 8px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  overflow: hidden;
+  background: var(--o-float-face);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    0 0 0 0.5px var(--o-outline),
+    inset 0 1px 0 var(--o-edge-hi),
+    0 4px 12px -6px var(--o-shade-1);
+}
+.o-area-local-seo .leaflet-control-zoom a {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: var(--o-ink);
+  font: 500 16px/28px var(--o-font);
+}
+.o-area-local-seo .leaflet-control-zoom a + a {
+  box-shadow: inset 0 1px 0 var(--o-line-2);
+}
+.o-area-local-seo .leaflet-control-zoom a:hover {
+  background: var(--o-hover);
+}
+.o-area-local-seo .leaflet-control-zoom a.leaflet-disabled {
+  color: var(--o-ink-3);
+  background: none;
+}
+
+/* Pins: solid beads with a white rim, on a light map in both themes. */
+.o-area-local-seo .leaflet-marker-icon.o-ls-pin-wrap {
+  border: 0;
+  background: none;
+  outline: none;
+}
+.o-area-local-seo .o-ls-pin {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--pin);
+  color: #fff;
+  font-family: var(--o-font);
+  font-size: var(--o-t-sm);
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 0 0 2px var(--ls-pin-ring),
+    0 2px 6px rgba(10, 20, 30, 0.35);
+  transition:
+    transform 140ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    box-shadow 140ms;
+}
+.o-area-local-seo .o-ls-pin-wrap.leaflet-interactive {
+  cursor: pointer;
+}
+.o-area-local-seo .o-ls-pin-wrap.leaflet-interactive:hover .o-ls-pin {
+  transform: scale(1.1);
+}
+.o-area-local-seo .o-ls-pin-wrap[data-on] .o-ls-pin {
+  transform: scale(1.16);
+  box-shadow:
+    0 0 0 2px var(--ls-pin-ring),
+    0 0 0 5px var(--ls-pin-sel),
+    0 6px 14px rgba(10, 20, 30, 0.4);
+}
+.o-area-local-seo .o-ls-pin-wrap:focus-visible .o-ls-pin {
+  box-shadow:
+    0 0 0 2px var(--ls-pin-ring),
+    0 0 0 5px var(--o-focus),
+    0 2px 6px rgba(10, 20, 30, 0.35);
+}
+/* Not searched yet: a small hollow dot, quiet so the ranked pins that pop in
+   around it are what the eye follows. */
+.o-area-local-seo .o-ls-pin[data-state="pending"] {
+  width: 12px;
+  height: 12px;
+  margin: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 0 0 1.5px #8d97a2,
+    0 1px 3px rgba(10, 20, 30, 0.25);
+}
+.o-area-local-seo .o-ls-pin-wrap[data-on] .o-ls-pin[data-state="pending"] {
+  box-shadow:
+    inset 0 0 0 1.5px #8d97a2,
+    0 0 0 3px var(--ls-pin-ring),
+    0 0 0 6px var(--ls-pin-sel);
+}
+.o-area-local-seo .o-ls-pin[data-pop] {
+  animation: o-ls-pop 360ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.o-area-local-seo .o-ls-pin[data-state="failed"] {
+  background: #fff;
+  color: var(--ls-pin-low);
+  box-shadow:
+    inset 0 0 0 2px var(--ls-pin-low),
+    0 2px 6px rgba(10, 20, 30, 0.22);
+}
+.o-area-local-seo .o-ls-pin[data-state="preview"] {
+  background: var(--ls-pin-sel);
+  box-shadow:
+    0 0 0 2px var(--ls-pin-ring),
+    0 1px 4px rgba(10, 20, 30, 0.35);
+}
+.o-area-local-seo .o-ls-pin[data-state="listing"] {
+  background: var(--ls-pin-none);
+  font-size: var(--o-t-xs);
+}
+.o-area-local-seo .o-ls-pin[data-state="listing"][data-on] {
+  background: var(--ls-pin-sel);
+  box-shadow:
+    0 0 0 2px var(--ls-pin-ring),
+    0 0 0 4px rgba(26, 95, 216, 0.35),
+    0 4px 10px rgba(10, 20, 30, 0.4);
+}
+.o-area-local-seo .o-ls-center-pin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 3px, transparent 3.5px), #0e1318;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 3px 10px rgba(10, 20, 30, 0.45);
+  cursor: grab;
+}
+@keyframes o-ls-pop {
+  from {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .o-area-local-seo .o-ls-pin[data-pop] {
+    animation: none;
+  }
+}
+
+/* The pins' key */
+.o-area-local-seo .o-ls-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-local-seo .o-ls-swatch {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pin);
+  box-shadow: 0 0 0 1.5px light-dark(rgba(20, 36, 52, 0.08), #fff);
+}
+.o-area-local-seo .o-ls-swatch[data-state="pending"] {
+  width: 8px;
+  height: 8px;
+  margin: 1px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1.5px #8d97a2;
+}
+.o-area-local-seo .o-ls-swatch[data-state="failed"] {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--ls-pin-low);
+}
+
+/* ═══════════════ Detail: results at the picked point ═══════════════ */
+.o-area-local-seo .o-ls-point {
+  padding-bottom: 0;
+}
+.o-area-local-seo .o-ls-point .o-sub-title {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-point .o-sub-title .o-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-local-seo .o-ls-results-scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 8px calc(var(--o-pad) * -1) 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--o-line-2) transparent;
+}
+.o-area-local-seo .o-ls-results-scroll[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+}
+.o-area-local-seo .o-ls-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-local-seo .o-ls-result {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-result > :not(.o-ls-lens) {
+  position: relative;
+  z-index: 1;
+}
+.o-area-local-seo .o-ls-pos {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  text-align: right;
+}
+.o-area-local-seo .o-ls-result[aria-current] .o-ls-pos {
+  color: var(--o-accent-text);
+  font-weight: 600;
+}
+.o-area-local-seo .o-ls-result-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-result-main b,
+.o-area-local-seo .o-ls-result-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-local-seo .o-ls-result-main b {
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-result-main small {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-rating {
+  display: grid;
+  grid-template-columns: 12px auto;
+  align-items: center;
+  column-gap: 4px;
+  justify-items: end;
+  font-size: var(--o-t-sm);
+}
+.o-area-local-seo .o-ls-rating svg {
+  width: 12px;
+  height: 12px;
+  fill: var(--o-kd-2);
+  color: var(--o-kd-2);
+}
+.o-area-local-seo .o-ls-rating b {
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-rating small {
+  grid-column: 1 / -1;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+/* This business in the list: the Optic row lens, a flush glass strip. */
+.o-area-local-seo .o-ls-lens {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 2px,
+        var(--o-sel-spec) 6%,
+        var(--o-sel-rim-top) 30%,
+        var(--o-sel-rim-top) 75%,
+        transparent
+      )
+      top / 100% 1px no-repeat,
+    linear-gradient(180deg, var(--o-sel-sheen), transparent 55%),
+    var(--o-sel);
+  box-shadow:
+    inset 0 -1px 0 var(--o-sel-rim-bot),
+    inset 2px 0 0 var(--o-accent-line);
+}
+.o-area-local-seo .o-ls-results-end {
+  padding: 12px var(--o-pad) 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-2);
+}
+.o-area-local-seo .o-ls-results-end b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-point-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 0 20px;
+}
+.o-area-local-seo .o-ls-point-msg h4 {
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+}
+.o-area-local-seo .o-ls-point-msg p {
+  max-width: 360px;
+  color: var(--o-ink-2);
+}
+.o-area-local-seo .o-ls-point-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ═══════════════ Detail: keywords ═══════════════ */
+/* No footer under the table, so the last row keeps clear of the corners. */
+.o-area-local-seo .o-results > .o-tbl {
+  padding-bottom: 8px;
+}
+.o-area-local-seo .o-res-head .o-hint {
+  margin-left: 4px;
+}
+.o-area-local-seo .o-ls-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.o-area-local-seo .o-ls-of {
+  color: var(--o-ink-3);
+}
+.o-area-local-seo .o-ls-pct {
+  width: 36px;
+}
+.o-area-local-seo .o-ls-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-status[data-tone="bad"] {
+  background: var(--o-bad-tint);
+  color: var(--o-bad);
+}
+
+/* History: keywords down the side, checks across. The keyword column stays
+   put while the checks scroll under it. */
+.o-area-local-seo .o-ls-hist {
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--o-line-2) transparent;
+}
+.o-area-local-seo .o-ls-hist-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--hist-cols);
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  height: var(--o-row);
+  padding: 0 8px;
+}
+.o-area-local-seo .o-ls-hist-row + .o-ls-hist-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-hist-head {
+  height: 36px;
+  box-shadow:
+    inset 0 1px 0 var(--o-line),
+    inset 0 -1px 0 var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-hist-row > span {
+  min-width: 0;
+  padding: 0 var(--o-cell);
+}
+.o-area-local-seo .o-ls-hist-kw {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin-left: -8px;
+  padding-left: calc(var(--o-cell) + 8px) !important;
+}
+.o-area-local-seo .o-ls-hist[data-overflow] .o-ls-hist-kw {
+  background: var(--o-slab-solid);
+  box-shadow: 1px 0 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-hist-kw button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--o-ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.o-area-local-seo .o-ls-hist-kw button:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--o-ink-4);
+  text-underline-offset: 3px;
+}
+.o-area-local-seo .o-ls-hist-kw button:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+/* The keyword in the overview: the same flush strip as the latest table. */
+.o-area-local-seo .o-ls-hist-row[aria-current] {
+  background:
+    linear-gradient(
+        90deg,
+        transparent 2px,
+        var(--o-sel-spec) 6%,
+        var(--o-sel-rim-top) 30%,
+        var(--o-sel-rim-top) 75%,
+        transparent
+      )
+      top / 100% 1px no-repeat,
+    linear-gradient(180deg, var(--o-sel-sheen), transparent 55%),
+    var(--o-sel);
+  box-shadow:
+    inset 0 -1px 0 var(--o-sel-rim-bot),
+    inset 2px 0 0 var(--o-accent-line);
+}
+.o-area-local-seo .o-ls-hist-row[aria-current] + .o-ls-hist-row {
+  box-shadow: none;
+}
+.o-area-local-seo
+  .o-ls-hist[data-overflow]
+  .o-ls-hist-row[aria-current]
+  .o-ls-hist-kw {
+  background: linear-gradient(var(--o-sel), var(--o-sel)), var(--o-slab-solid);
+  box-shadow:
+    inset 2px 0 0 var(--o-accent-line),
+    1px 0 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-hist-date,
+.o-area-local-seo .o-ls-hist-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+.o-area-local-seo .o-ls-hist-cell button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 28px;
+  margin-right: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+.o-area-local-seo .o-ls-hist-cell button:hover {
+  background: var(--o-hover);
+}
+.o-area-local-seo .o-ls-hist-cell button:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-local-seo .o-ls-hist-cell button[aria-pressed="true"] {
+  background: var(--o-accent-tint);
+  box-shadow: inset 0 0 0 1px var(--o-accent-line);
+}
+.o-area-local-seo .o-ls-hist-cell button.o-ls-hist-failed {
+  color: var(--o-bad);
+}
+
+/* ═══════════════ Dialog fields ═══════════════ */
+.o-area-local-seo .o-ls-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.o-area-local-seo .o-ls-fieldblock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.o-area-local-seo .o-ls-label {
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-aside {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-local-seo .o-ls-desc {
+  margin: -4px 0 10px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-hint {
+  margin-top: 10px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-fieldblock:has(> .o-field) > .o-ls-hint {
+  padding-left: 10px;
+}
+.o-area-local-seo
+  .o-ls-fieldblock:has(> .o-field > svg:first-child)
+  > .o-ls-hint,
+.o-area-local-seo .o-ls-fieldblock:has(> .o-ls-city) > .o-ls-hint {
+  padding-left: 32px;
+}
+.o-area-local-seo .o-ls-hint.o-ls-error {
+  color: var(--o-bad);
+}
+.o-area-local-seo .o-ls-note-line {
+  display: block;
+  margin-top: 4px;
+}
+.o-area-local-seo .o-field[data-invalid] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+
+/* One field per keyword, remove button inside on the field's centre line. */
+.o-area-local-seo .o-ls-kw-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 290px;
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.o-area-local-seo .o-ls-kw-row {
+  flex: none;
+  padding-right: 4px;
+}
+.o-area-local-seo .o-ls-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+}
+.o-area-local-seo .o-ls-x:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-local-seo .o-ls-x:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-local-seo .o-ls-x svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.9;
+  color: currentColor;
+}
+.o-area-local-seo .o-ls-add {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+/* City picker as a field: the clear button replaces the chevron. */
+/* The trigger spans the field, so the list opens flush with its edge. */
+.o-area-local-seo .o-ls-city {
+  padding: 0 4px 0 0;
+}
+.o-area-local-seo .o-ls-city > div {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+.o-area-local-seo .o-ls-city-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.o-area-local-seo .o-ls-city-btn span {
+  flex: 1;
+  max-width: none;
+}
+.o-area-local-seo .o-ls-city.o-city-empty .o-ls-city-btn span {
+  color: var(--o-ink-3);
+}
+.o-area-local-seo .o-ls-city-btn > svg {
+  width: 14px !important;
+  height: 14px !important;
+  color: var(--o-ink-3);
+}
+.o-area-local-seo .o-ls-city.o-city-set .o-ls-city-btn > svg:last-child {
+  display: none;
+}
+.o-area-local-seo .o-ls-city:has(.o-ls-city-btn:focus-visible) {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+
+/* Areas: four cards, each with a picture of its grid. */
+.o-area-local-seo .o-ls-areas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.o-area-local-seo .o-ls-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow: inset 0 0 0 1px var(--o-ctl-edge);
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+.o-area-local-seo .o-ls-area:hover {
+  background: var(--o-raised-hover);
+}
+.o-area-local-seo .o-ls-area[data-checked] {
+  background: var(--o-accent-tint);
+  box-shadow:
+    inset 0 0 0 1px var(--o-accent-line),
+    inset 0 1px 0 var(--o-sel-rim-top);
+}
+.o-area-local-seo .o-ls-area:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-local-seo .o-ls-area .o-ls-glyph {
+  width: 24px;
+  justify-content: center;
+}
+.o-area-local-seo .o-ls-area[data-checked] .o-ls-glyph i {
+  background: var(--o-accent-text);
+}
+.o-area-local-seo .o-ls-area-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-area-text b {
+  font-weight: 500;
+}
+.o-area-local-seo .o-ls-area-text small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* Set up: keywords left; area and centre right. */
+.o-area-local-seo .o-ls-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 28px;
+  align-items: start;
+}
+.o-area-local-seo .o-ls-setup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-biz-name {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+
+/* Pick a listing: the list beside its map. */
+.o-area-local-seo .o-ls-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 16px;
+}
+.o-area-local-seo .o-ls-listings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 380px;
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.o-area-local-seo .o-ls-listing {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow: inset 0 0 0 1px var(--o-ctl-edge);
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+.o-area-local-seo .o-ls-listing:hover {
+  background: var(--o-raised-hover);
+}
+.o-area-local-seo .o-ls-listing[data-checked] {
+  background: var(--o-accent-tint);
+  box-shadow:
+    inset 0 0 0 1px var(--o-accent-line),
+    inset 0 1px 0 var(--o-sel-rim-top);
+}
+.o-area-local-seo .o-ls-listing:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-local-seo .o-ls-listing-n {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ls-pin-none);
+  color: #fff;
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+}
+.o-area-local-seo .o-ls-listing[data-checked] .o-ls-listing-n {
+  background: var(--ls-pin-sel);
+}
+.o-area-local-seo .o-ls-listing-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-local-seo .o-ls-listing-main b {
+  font-weight: 500;
+  line-height: 24px;
+}
+.o-area-local-seo .o-ls-listing-main small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-local-seo .o-ls-listing-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+.o-area-local-seo .o-ls-rating-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--o-ink);
+}
+.o-area-local-seo .o-ls-rating-inline svg {
+  width: 12px;
+  height: 12px;
+  fill: var(--o-kd-2);
+  color: var(--o-kd-2);
+}
+.o-area-local-seo .o-ls-rating-inline span {
+  color: var(--o-ink-3);
+}
+.o-area-local-seo .o-ls-well-pick {
+  height: 380px;
+}
+
+/* Check confirmation: what runs, how long, what it costs. */
+.o-area-local-seo .o-ls-sum {
+  display: grid;
+  margin: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-area-local-seo .o-ls-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+}
+.o-area-local-seo .o-ls-sum > div + div {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-local-seo .o-ls-sum dt {
+  color: var(--o-ink-2);
+}
+.o-area-local-seo .o-ls-sum dd {
+  margin: 0;
+  text-align: right;
+}
+.o-area-local-seo .o-ls-sum b {
+  font-weight: 600;
+}
+
+/* ═══════════════ Narrow ═══════════════ */
+@media (max-width: 860px) {
+  .o-area-local-seo .o-ls-start {
+    padding-top: 24px;
+  }
+  .o-area-local-seo .o-ls-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-local-seo .o-ls-steps li + li {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+@media (max-width: 640px) {
+  .o-area-local-seo .o-ls-biz-link {
+    grid-template-columns: 36px minmax(0, 1fr) 28px 16px;
+  }
+  .o-area-local-seo .o-ls-biz-area {
+    display: none;
+  }
+  .o-area-local-seo .o-ls-sample {
+    --pitch: 42px;
+    --mid: 15px;
+    grid-template-columns: repeat(5, 30px);
+    gap: 12px;
+  }
+  .o-area-local-seo .o-ls-sample i {
+    width: 30px;
+    height: 30px;
+    font-size: var(--o-t-xs);
+  }
+  .o-area-local-seo .o-dialog-foot {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1100px) {
+  .o-area-local-seo .o-ls-point {
+    max-height: 520px;
+    contain: none;
+  }
+}
+@media (max-width: 860px) {
+  .o-area-local-seo .o-ls-setup,
+  .o-area-local-seo .o-ls-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-local-seo .o-ls-well-pick {
+    height: 260px;
+  }
+}
+@media (max-width: 767px) {
+  .o-area-local-seo .o-ls-well {
+    height: 320px;
+  }
+  /* Edit actions keep their icons; the primary keeps its words. */
+  .o-area-local-seo .o-trail-actions .o-btn-secondary {
+    width: var(--o-h-md);
+    padding: 0;
+  }
+  .o-area-local-seo .o-trail-actions .o-ls-lbl {
+    display: none;
+  }
+  .o-area-local-seo .o-ls-map-sec > .o-sub-head {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 6px 12px;
+  }
+  .o-area-local-seo .o-ls-legend {
+    justify-content: flex-start;
+  }
+}

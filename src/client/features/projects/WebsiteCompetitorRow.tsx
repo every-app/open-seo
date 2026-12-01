@@ -1,4 +1,4 @@
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { CheckIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { DomainFavicon } from "@/client/features/ai-visibility/DomainFavicon";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
@@ -79,9 +79,9 @@ export function WebsiteCompetitorRow({
             onClick={onEdit}
           >
             {editing ? (
-              <Check className="size-4" />
+              <CheckIcon className="size-4" />
             ) : (
-              <Pencil className="size-4" />
+              <PencilSimpleIcon className="size-4" />
             )}
           </Button>
           <Button
@@ -91,7 +91,7 @@ export function WebsiteCompetitorRow({
             aria-label={`Remove ${competitor.name || `competitor ${index + 1}`}`}
             onClick={onRemove}
           >
-            <Trash2 className="size-4" />
+            <TrashIcon className="size-4" />
           </Button>
         </div>
       </TableCell>

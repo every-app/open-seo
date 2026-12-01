@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
+import { KeyIcon } from "@phosphor-icons/react";
 import { GateCard } from "@/client/components/GateCard";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonPageContent } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
 import { useSamAccess } from "@/client/features/sam/useSamAccess";
 
@@ -21,7 +20,7 @@ export function OpenRouterKeyGate({
 }) {
   const access = useSamAccess(projectId);
   if (access.status === "ready") return children;
-  if (access.status === "checking") return <SkeletonPageContent />;
+  if (access.status === "checking") return null;
   if (access.status === "error")
     return (
       <QueryError
@@ -35,7 +34,7 @@ export function OpenRouterKeyGate({
     <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
       <GateCard
         className="max-w-2xl"
-        icon={KeyRound}
+        icon={KeyIcon}
         tone="warning"
         title="Add an OpenRouter API key"
         description={

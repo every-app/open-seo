@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Settings, User } from "lucide-react";
+import { GearSixIcon, UserIcon } from "@phosphor-icons/react";
 import { ThemePreferenceDropdownItems } from "@/client/components/ThemePreferenceMenuItems";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -29,7 +29,7 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
             />
           }
         >
-          <User className="size-5" />
+          <UserIcon className="size-5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuGroup>
@@ -38,7 +38,7 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuItem render={<Link to="/settings" />}>
-            <Settings className="size-4" /> Settings
+            <GearSixIcon className="size-4" /> Settings
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <ThemePreferenceDropdownItems />

@@ -1,22 +1,22 @@
 import type { ReactNode } from "react";
 
-/** One numbered step in the Every App move dialogs. */
+/**
+ * One numbered step, inside an `<ol className="o-ws-steps">`. The list
+ * counts the steps, so the number is not passed in.
+ */
 export function Step({
-  number,
   title,
+  done = false,
   children,
 }: {
-  number: number;
-  title: string;
+  title: ReactNode;
+  done?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <li className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2">
-      <span className="flex size-6 items-center justify-center rounded-full bg-muted text-xs font-medium">
-        {number}
-      </span>
-      <div className="space-y-2">
-        <p className="pt-0.5 text-sm font-medium">{title}</p>
+    <li data-done={done ? "" : undefined}>
+      <div className="o-ws-step">
+        <p className="o-ws-step-title">{title}</p>
         {children}
       </div>
     </li>

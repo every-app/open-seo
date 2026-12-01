@@ -1,21 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { SectionHeader } from "@/client/components/PageHeader";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
-import { Input } from "@/client/components/ui/input";
-import { Label } from "@/client/components/ui/label";
-import { Progress } from "@/client/components/ui/progress";
+import { useId, useRef, useState } from "react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
+import { Btn, GlassDialog, Seg } from "@/client/components/optic";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { CommandBlock } from "@/client/features/help/SecretHelpPage";
 import { Step } from "@/client/features/every-app/Step";
+import { Note, Row, Section } from "@/client/features/settings/optic/layout";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import {
   MovePhase,
@@ -40,30 +30,31 @@ export function MoveToEveryAppSettings() {
     return null;
   }
   return (
-    <section className="space-y-3">
-      <SectionHeader title="Every App" />
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="text-sm">Move to Every App</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+    <Section title="Every App">
+      <Row
+        label="Move to Every App"
+        description={
+          <>
             Get team sign-in and all your apps in one place. Every project,
             history and chat moves over intact.{" "}
             <a
-              className="text-primary underline-offset-4 hover:underline"
+              className="o-ws-link"
               href="https://everyapp.com/docs/apps/openseo"
               target="_blank"
               rel="noreferrer"
             >
               About Every App
+              <ArrowUpRightIcon aria-hidden />
             </a>
-          </p>
-        </div>
-        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+          </>
+        }
+      >
+        <Btn size="sm" onClick={() => setOpen(true)}>
           Move to Every App
-        </Button>
-      </div>
+        </Btn>
+      </Row>
       {open ? <MoveDialog onClose={() => setOpen(false)} /> : null}
-    </section>
+    </Section>
   );
 }
 
@@ -79,90 +70,70 @@ function MoveDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog
-      open
+    <GlassDialog
+      title="Move to Every App"
+      description="Copies your projects and their history to OpenSEO on your Gateway. Nothing is removed here."
       // A click outside or Escape mustn't stop a move halfway.
-      onOpenChange={(next) => {
-        if (!next && !moving) close();
-      }}
+      busy={moving}
+      onClose={close}
+      size="lg"
     >
-      <DialogContent className="grid-cols-1 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Move to Every App</DialogTitle>
-          <DialogDescription>
-            Copies your projects and their history to OpenSEO on your Gateway.
-            Nothing is removed here.
-          </DialogDescription>
-        </DialogHeader>
-        {state.status === "moving" ? (
-          <MoveProgress state={state} />
-        ) : state.status === "done" ? (
-          <MoveDone origin={state.origin} />
-        ) : (
-          <>
-            <div className="space-y-2">
-              <p className="text-sm font-medium">
-                Do you already have an Every App Gateway?
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  aria-pressed={path === GatewayPath.SetUp}
-                  className="aria-pressed:border-primary aria-pressed:bg-primary/10"
-                  onClick={() => setPath(GatewayPath.SetUp)}
-                >
-                  Set up my Gateway
-                </Button>
-                <Button
-                  variant="outline"
-                  aria-pressed={path === GatewayPath.Existing}
-                  className="aria-pressed:border-primary aria-pressed:bg-primary/10"
-                  onClick={() => setPath(GatewayPath.Existing)}
-                >
-                  I have a Gateway
-                </Button>
-              </div>
-            </div>
-            {path === GatewayPath.SetUp ? (
-              <GatewaySetupSteps
-                onReady={() => setPath(GatewayPath.Existing)}
-              />
-            ) : (
-              <MoveSteps
-                failure={state.status === "failed" ? state.message : null}
-                onMove={(code) => {
-                  stopped.current = false;
-                  void runMove(code, setState, stopped);
-                }}
-              />
-            )}
-          </>
-        )}
-        <DialogFooter>
-          <Button
-            variant={state.status === "done" ? "default" : "ghost"}
-            onClick={close}
-          >
-            {state.status === "done" ? "Done" : moving ? "Stop" : "Cancel"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {state.status === "moving" ? (
+        <MoveProgress state={state} />
+      ) : state.status === "done" ? (
+        <MoveDone origin={state.origin} />
+      ) : (
+        <>
+          <div className="o-ws-fields">
+            <p>Do you already have an Every App Gateway?</p>
+            <Seg
+              label="Gateway"
+              block
+              value={path}
+              onChange={setPath}
+              options={[
+                { value: GatewayPath.SetUp, label: "Set up my Gateway" },
+                { value: GatewayPath.Existing, label: "I have a Gateway" },
+              ]}
+            />
+          </div>
+          {path === GatewayPath.SetUp ? (
+            <GatewaySetupSteps onReady={() => setPath(GatewayPath.Existing)} />
+          ) : (
+            <MoveSteps
+              failure={state.status === "failed" ? state.message : null}
+              onMove={(code) => {
+                stopped.current = false;
+                void runMove(code, setState, stopped);
+              }}
+            />
+          )}
+        </>
+      )}
+      <div className="o-dialog-actions">
+        <Btn
+          variant={state.status === "done" ? "primary" : "quiet"}
+          onClick={close}
+        >
+          {state.status === "done" ? "Done" : moving ? "Stop" : "Cancel"}
+        </Btn>
+      </div>
+    </GlassDialog>
   );
 }
 
 function GatewaySetupSteps({ onReady }: { onReady: () => void }) {
   return (
-    <ol className="space-y-4">
-      <Step number={1} title="Get Every App">
+    <ol className="o-ws-steps">
+      <Step title="Get Every App">
         <CommandBlock command="npm install -g everyapp@latest" />
       </Step>
-      <Step number={2} title="Create your Gateway">
+      <Step title="Create your Gateway">
         <CommandBlock command="everyapp setup" />
-        <p className="text-sm text-muted-foreground">
+        <p>
           Needs{" "}
           <a
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="o-ws-link"
             href="https://dash.cloudflare.com/"
             target="_blank"
             rel="noreferrer"
@@ -172,11 +143,11 @@ function GatewaySetupSteps({ onReady }: { onReady: () => void }) {
           and a domain on Cloudflare DNS.
         </p>
       </Step>
-      <li>
-        <Button variant="outline" onClick={onReady}>
+      <Step title="Come back here">
+        <Btn size="sm" className="o-ws-fit" onClick={onReady}>
           My Gateway is ready
-        </Button>
-      </li>
+        </Btn>
+      </Step>
     </ol>
   );
 }
@@ -188,33 +159,32 @@ function MoveSteps({
   failure: string | null;
   onMove: (code: string) => void;
 }) {
+  const inputId = useId();
   const [code, setCode] = useState("");
   const codeIsValid = parseTransferCode(code) !== null;
 
   return (
-    <ol className="space-y-4">
-      <Step number={1} title="Install OpenSEO on your Gateway">
+    <ol className="o-ws-steps">
+      <Step title="Install OpenSEO on your Gateway">
         <CommandBlock command="everyapp install https://github.com/every-app/open-seo" />
       </Step>
-      <Step number={2} title="Make a transfer code">
-        <p className="text-sm text-muted-foreground">
+      <Step title="Make a transfer code">
+        <p>
           In OpenSEO on your Gateway, open Settings and click Import from
           self-hosted OpenSEO.
         </p>
       </Step>
-      <Step number={3} title="Paste the code here">
+      <Step title={<label htmlFor={inputId}>Paste the code here</label>}>
         <form
-          className="space-y-2"
+          className="o-ws-inline-form"
           onSubmit={(event) => {
             event.preventDefault();
             if (codeIsValid) onMove(code);
           }}
         >
-          <Label htmlFor="every-app-transfer-code" className="sr-only">
-            Transfer code
-          </Label>
-          <Input
-            id="every-app-transfer-code"
+          <input
+            id={inputId}
+            className="o-input"
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder="https://openseo.yourdomain.com#…"
@@ -222,15 +192,11 @@ function MoveSteps({
             spellCheck={false}
             data-ph-mask
           />
-          {failure ? (
-            <p className="text-sm text-destructive" role="alert">
-              {failure}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={!codeIsValid}>
+          <Btn type="submit" variant="primary" disabled={!codeIsValid}>
             Move my data
-          </Button>
+          </Btn>
         </form>
+        {failure ? <Note tone="bad">{failure}</Note> : null}
       </Step>
     </ol>
   );
@@ -247,32 +213,41 @@ function MoveProgress({
 }: {
   state: Extract<MoveState, { status: "moving" }>;
 }) {
+  const files = state.phase === MovePhase.Files;
+  const share = files
+    ? null
+    : Math.min(state.done / Math.max(state.total, 1), 1) * 100;
   return (
-    <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-4 text-sm">
-        <span className="font-medium">{PHASE_LABELS[state.phase]}</span>
-        {state.phase === MovePhase.Files ? (
-          <span className="text-muted-foreground tabular-nums">
+    <div className="o-ws-progress-block">
+      <div className="o-ws-progress-head">
+        <span>{PHASE_LABELS[state.phase]}</span>
+        {files ? (
+          <span className="o-ws-faint o-tnum">
             {state.done.toLocaleString()} files
           </span>
         ) : null}
       </div>
-      <Progress
-        value={state.phase === MovePhase.Files ? null : state.done}
-        max={Math.max(state.total, 1)}
-      />
-      <p className="text-sm text-muted-foreground">
-        Keep this page open until it finishes.
-      </p>
+      <div
+        className="o-ws-meter"
+        role="progressbar"
+        aria-label={PHASE_LABELS[state.phase]}
+        aria-valuemin={0}
+        aria-valuemax={files ? undefined : 100}
+        aria-valuenow={share ?? undefined}
+        data-indeterminate={files ? "" : undefined}
+      >
+        <i style={share == null ? undefined : { width: `${share}%` }} />
+      </div>
+      <p className="o-ws-faint">Keep this page open until it finishes.</p>
     </div>
   );
 }
 
 function MoveDone({ origin }: { origin: string }) {
   return (
-    <div className="space-y-3 text-sm">
-      <p className="font-medium">Your data is on Every App.</p>
-      <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+    <div className="o-ws-fields">
+      <Note tone="ok">Your data is on Every App.</Note>
+      <ul className="o-ws-bullets">
         <li>
           Everyone connects Google again there for Search Console and Analytics.
         </li>
@@ -281,13 +256,9 @@ function MoveDone({ origin }: { origin: string }) {
           happy with the move, or they'll run twice.
         </li>
       </ul>
-      <a
-        className="inline-block font-medium text-primary underline-offset-4 hover:underline"
-        href={origin}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Open OpenSEO on your Gateway →
+      <a className="o-ws-link" href={origin} target="_blank" rel="noreferrer">
+        Open OpenSEO on your Gateway
+        <ArrowUpRightIcon aria-hidden />
       </a>
     </div>
   );

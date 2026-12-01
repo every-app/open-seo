@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, X } from "lucide-react";
+import { CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
@@ -75,7 +75,7 @@ export function TrackerPatchReview({
             onClick={onClose}
             aria-label="Close review"
           >
-            <X />
+            <XIcon />
           </Button>
         </DialogHeader>
         {children}
@@ -114,7 +114,9 @@ export function TrackerPatchReview({
                 }
                 onClick={() => save.mutate()}
               >
-                {save.isPending && <Loader2 className="size-4 animate-spin" />}
+                {save.isPending && (
+                  <CircleNotchIcon className="size-4 animate-spin" />
+                )}
                 Save change
               </Button>
             </DialogFooter>
@@ -164,7 +166,7 @@ export function PromptEditor({
             onClick={onClose}
             aria-label="Close prompt editor"
           >
-            <X />
+            <XIcon />
           </Button>
         </DialogHeader>
         <Field>
@@ -196,7 +198,7 @@ export function PromptEditor({
               else onMove(patch);
             }}
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
+            {pending && <CircleNotchIcon className="size-4 animate-spin" />}
             {reworded ? "Review change" : "Save"}
           </Button>
         </DialogFooter>

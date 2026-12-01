@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 
 /**
@@ -74,7 +74,7 @@ export function InlineConfirm({
       disabled={pending || disabled}
       onClick={() => setConfirming(true)}
     >
-      <Trash2 className="size-3.5" />
+      <TrashIcon className="size-3.5" />
     </Button>
   );
 }

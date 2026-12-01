@@ -11,11 +11,18 @@ export const LOCAL_AREAS = {
 } as const;
 export type LocalArea = keyof typeof LOCAL_AREAS;
 
-/** Picker items, e.g. "Town · 4 km wide · 9 points". */
-export function localAreaItems(unit: DistanceUnit) {
+export function isLocalArea(value: unknown): value is LocalArea {
+  return typeof value === "string" && Object.hasOwn(LOCAL_AREAS, value);
+}
+
+/** Picker options, e.g. Town: "4 km wide", 9 points. */
+export function localAreaOptions(unit: DistanceUnit) {
   return entries(LOCAL_AREAS).map(([value, area]) => ({
     value,
-    label: `${area.name} · ${formatDistance((area.gridSize - 1) * area.spacingKm, unit)} wide · ${area.gridSize * area.gridSize} points`,
+    name: area.name,
+    gridSize: area.gridSize,
+    width: `${formatDistance((area.gridSize - 1) * area.spacingKm, unit)} wide`,
+    points: area.gridSize * area.gridSize,
   }));
 }
 

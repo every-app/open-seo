@@ -1,5 +1,9 @@
 import { queryOptions, type QueryKey } from "@tanstack/react-query";
-import { ChartLine, Search, type LucideIcon } from "lucide-react";
+import {
+  ChartLineIcon,
+  MagnifyingGlassIcon,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import type {
   GooglePickerAccount,
   GooglePickerSelection,
@@ -45,7 +49,7 @@ type ProviderConfig = {
   title: string;
   name: string;
   /** What the dashboard's connect state promises. */
-  pitch: { icon: LucideIcon; title: string };
+  pitch: { icon: PhosphorIcon; title: string };
   Logo: typeof GoogleSearchConsoleLogo;
   docsUrl: string;
   getConnection: (projectId: string) => Promise<GoogleConnection>;
@@ -111,7 +115,10 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
   gsc: {
     title: "Google Search Console",
     name: "Search Console",
-    pitch: { icon: Search, title: "See how people find you on Google" },
+    pitch: {
+      icon: MagnifyingGlassIcon,
+      title: "See how people find you on Google",
+    },
     Logo: GoogleSearchConsoleLogo,
     docsUrl: GSC_SELF_HOSTED_SETUP_DOCS_URL,
     getConnection: async (projectId) => {
@@ -152,7 +159,7 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
     title: "Google Analytics",
     name: "Google Analytics",
     pitch: {
-      icon: ChartLine,
+      icon: ChartLineIcon,
       title: "See your organic traffic and conversions",
     },
     Logo: GoogleAnalyticsLogo,

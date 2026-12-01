@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -116,7 +116,7 @@ export function TablePagination<TSize extends number>({
               page: currentPage - 1,
               disabled: !canGoPrev || isLoading,
               label: "Previous page",
-              children: <ChevronLeft />,
+              children: <CaretLeftIcon />,
               onPageChange,
             })}
             {isLastPage && loadMoreLabel != null ? (
@@ -127,14 +127,14 @@ export function TablePagination<TSize extends number>({
                 onClick={() => onPageChange(currentPage + 1)}
               >
                 {loadMoreLabel}
-                <ChevronRight data-icon="inline-end" />
+                <CaretRightIcon data-icon="inline-end" />
               </Button>
             ) : (
               renderPageButton({
                 page: currentPage + 1,
                 disabled: !canGoNext || isLoading,
                 label: "Next page",
-                children: <ChevronRight />,
+                children: <CaretRightIcon />,
                 onPageChange,
               })
             )}

@@ -1,47 +1,51 @@
 import { useState } from "react";
-import { sort } from "remeda";
-import { Button } from "@/client/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/client/components/ui/select";
-import {
-  aiObservationStatusLabel,
-  type AiPrompt,
-} from "@/shared/ai-visibility";
+  ClockCounterClockwiseIcon,
+  ChatCenteredTextIcon,
+} from "@phosphor-icons/react";
+import { sort, uniqueBy } from "remeda";
+import { Favicon, Panel } from "@/client/components/optic";
+import { aiBrandLabel, type AiPrompt } from "@/shared/ai-visibility";
 import { summarizeAiBrands } from "@/shared/ai-visibility-results";
 import type { getAiVisibilityResults } from "@/serverFunctions/ai-visibility";
 import { aiEngineSchema } from "@/types/schemas/ai-visibility";
-import { EngineLabel } from "./EngineLabel";
-import { PromptAnswers } from "./PromptAnswers";
 import {
+  AnswerGrid,
+  AnswerView,
+  answered,
+  type Execution,
+} from "./AnswerPanel";
+import { pct, ResultLegend } from "./marks";
+import {
+  inPromptPeriod,
+  periodIsValid,
   PromptDateRange,
   PromptRange,
-  inPromptPeriod,
   promptPeriod,
 } from "./PromptDateRange";
-import { PromptExecutions, type PromptExecution } from "./PromptExecutions";
-import { PromptSummary } from "./PromptSummary";
-import { aiDate } from "./shared";
 
-const answered = ({ observation }: PromptExecution) =>
-  observation.status === "completed" && observation.answerStatus === "answered";
+const VISIBLE_BRANDS = 5;
 
+/**
+ * A prompt's answers over a period: how often they mention and cite you and
+ * the brands they mention, then a grid of every answer by AI model and run,
+ * with the one picked in the grid below it.
+ */
 export function PromptAnalysis({
   projectId,
   prompt,
   history,
+  canRun,
 }: {
   projectId: string;
   prompt: AiPrompt | undefined;
   history: Awaited<ReturnType<typeof getAiVisibilityResults>>;
+  canRun: boolean;
 }) {
   const [period, setPeriod] = useState(() => promptPeriod());
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const executions = sort(
+  const [allBrands, setAllBrands] = useState(false);
+  const executions: Execution[] = sort(
     history.historyRuns.flatMap((run) =>
       history.rows
         .filter(
@@ -61,138 +65,222 @@ export function PromptAnalysis({
     executions.find(({ observation }) => observation.id === selectedId) ??
     executions.find(answered) ??
     executions[0];
-  const summaries = summarizeAiBrands(
-    executions.map(({ observation }) => observation),
+  const summaries = sort(
+    summarizeAiBrands(executions.map(({ observation }) => observation)),
+    (a, b) =>
+      b.mentions - a.mentions ||
+      Number(b.own) - Number(a.own) ||
+      b.citations - a.citations,
   );
+  const own = summaries.find((brand) => brand.own);
+  const totalMentions = summaries.reduce((sum, b) => sum + b.mentions, 0);
+  // Oldest on the left, so time reads left to right like the tracking chart.
+  const runs = sort(
+    uniqueBy(
+      executions.map(({ run }) => run),
+      (run) => run.id,
+    ),
+    (a, b) => a.createdAt.localeCompare(b.createdAt),
+  );
+  const engines = aiEngineSchema.options.filter((engine) =>
+    executions.some(({ observation }) => observation.engine === engine),
+  );
+  // With one answer there is nothing to pick, so no grid.
+  const showGrid = executions.length > 1;
+  const shownBrands = allBrands
+    ? summaries
+    : summaries.slice(0, VISIBLE_BRANDS);
+
+  if (!history.rows.length)
+    return (
+      <Panel>
+        <div className="o-msg">
+          <span className="o-ic">
+            <ChatCenteredTextIcon aria-hidden />
+          </span>
+          <h3>No answers yet</h3>
+          <p>
+            {canRun
+              ? "Use Run now to collect what each AI model answers, who it names and what it cites."
+              : "This prompt has no answers. Resume it to collect them on the next run."}
+          </p>
+        </div>
+      </Panel>
+    );
+
   return (
-    <div className="space-y-4">
-      <PromptDateRange value={period} onChange={setPeriod} />
-      <PromptSummary summaries={summaries} />
+    <>
+      <section
+        className="o-panel o-thick o-cast av-psum"
+        data-empty={executions.length ? undefined : ""}
+        aria-labelledby="av-psum-title"
+      >
+        <div className="av-psum-top">
+          <div className="o-ov-head">
+            <h2 className="o-sr" id="av-psum-title">
+              Answers in this period
+            </h2>
+            <PromptDateRange value={period} onChange={setPeriod} />
+          </div>
+          {executions.length ? (
+            <dl className="o-metrics">
+              <div className="o-metric">
+                <dt>Mentioned</dt>
+                <dd>
+                  <span className="o-v">
+                    {own ? `${pct(own.mentions, own.answers) ?? 0}%` : "–"}
+                  </span>
+                  {own ? (
+                    <span className="o-u">
+                      in {own.mentions} of {own.answers} answers
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+              <div className="o-metric">
+                <dt>Cited</dt>
+                <dd>
+                  <span className="o-v">
+                    {own ? `${pct(own.citations, own.answers) ?? 0}%` : "–"}
+                  </span>
+                  {own ? (
+                    <span className="o-u">
+                      in {own.citations} of {own.answers} answers
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+              <div
+                className="o-metric"
+                title="Where answers mention you, on average (1 = mentioned first)"
+              >
+                <dt>Avg. position</dt>
+                <dd>
+                  {own?.positionCount ? (
+                    <>
+                      <span className="o-v">
+                        {(own.positionTotal / own.positionCount).toFixed(1)}
+                      </span>
+                      <span className="o-u">when mentioned</span>
+                    </>
+                  ) : (
+                    <span className="o-v o-nil">–</span>
+                  )}
+                </dd>
+              </div>
+              <div className="o-metric">
+                <dt>Share of voice</dt>
+                <dd>
+                  <span className="o-v">
+                    {own && totalMentions
+                      ? `${pct(own.mentions, totalMentions)}%`
+                      : "–"}
+                  </span>
+                  {own && totalMentions ? (
+                    <span className="o-u">of brand mentions</span>
+                  ) : null}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
+        </div>
+        {executions.length ? (
+          <div className="av-brands">
+            <h3 className="o-sub-title">Brands</h3>
+            <div role="table" aria-label="Brands in these answers">
+              <div className="av-brands-row av-brands-th" role="row">
+                <span role="columnheader">Brand</span>
+                <span role="columnheader">Mentioned in</span>
+                <span role="columnheader">Cited in</span>
+              </div>
+              {shownBrands.map((brand) => (
+                <div
+                  key={brand.domain}
+                  className="av-brands-row"
+                  role="row"
+                  title={`Mentioned in ${brand.mentions} of ${brand.answers} answers, cited in ${brand.citations}`}
+                >
+                  <span className="av-brands-name" role="cell">
+                    <Favicon domain={brand.domain} />
+                    <span>{aiBrandLabel(brand)}</span>
+                    {brand.own ? (
+                      <span className="av-pill av-pill-you">You</span>
+                    ) : null}
+                  </span>
+                  <span role="cell">
+                    {pct(brand.mentions, brand.answers) ?? 0}%
+                  </span>
+                  <span role="cell">
+                    {pct(brand.citations, brand.answers) ?? 0}%
+                  </span>
+                </div>
+              ))}
+            </div>
+            {summaries.length > VISIBLE_BRANDS ? (
+              <button
+                type="button"
+                className="o-btn o-btn-quiet o-sm av-brands-more"
+                onClick={() => setAllBrands(!allBrands)}
+              >
+                {allBrands
+                  ? "Show fewer"
+                  : `Show ${summaries.length - VISIBLE_BRANDS} more`}
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="o-msg o-msg-divider o-compact">
+            <span className="o-ic">
+              <ClockCounterClockwiseIcon aria-hidden />
+            </span>
+            <h3>No answers in this period</h3>
+            <p>
+              {periodIsValid(period)
+                ? "Choose a longer period to see this prompt's answers."
+                : "Choose a start date on or before the end date."}
+            </p>
+            <div className="o-actions">
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={() => setPeriod(promptPeriod(PromptRange.All))}
+              >
+                Show all history
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
       {selected ? (
-        <>
-          <PromptAnswers
-            projectId={projectId}
-            prompt={prompt}
-            observation={selected.observation}
-            controls={
-              <ExecutionSelects
+        <section className="o-panel o-thick o-cast" aria-label="Answers">
+          {showGrid ? (
+            <div className="av-answers-top">
+              <div className="o-sub-head">
+                <h2 className="o-sub-title">Answers</h2>
+                <ResultLegend />
+              </div>
+              <AnswerGrid
+                runs={runs}
+                engines={engines}
                 executions={executions}
-                selected={selected}
+                selectedId={selected.observation.id}
                 onSelect={setSelectedId}
               />
-            }
+            </div>
+          ) : null}
+          <AnswerView
+            projectId={projectId}
+            prompt={prompt}
+            selected={selected}
           />
-          <PromptExecutions
-            executions={executions}
-            selectedId={selected.observation.id}
-            onSelect={setSelectedId}
-          />
-        </>
-      ) : (
-        <div className="space-y-3 rounded-lg border border-border bg-card p-8 text-center">
-          <h2 className="text-sm font-medium">
-            {history.rows.length
-              ? "No executions in this period"
-              : "No answers yet"}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {history.rows.length
-              ? "Choose another date range to see this prompt’s answers."
-              : "Choose Run now to collect answers, brand mentions, and citations."}
-          </p>
-          {history.rows.length > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setPeriod(promptPeriod(PromptRange.All))}
-            >
-              Show all available history
-            </Button>
-          )}
-        </div>
-      )}
-      {history.truncated && (
-        <p className="text-xs text-muted-foreground">
-          History covers the latest 50 project runs. Older executions are not
-          included in this period’s metrics.
+        </section>
+      ) : null}
+      {history.truncated ? (
+        <p className="av-foot-note">
+          History covers the latest 50 project runs. Older answers aren't in
+          these numbers.
         </p>
-      )}
-    </div>
-  );
-}
-
-/** Pick an answer by AI provider, then by when it was collected. */
-function ExecutionSelects({
-  executions,
-  selected,
-  onSelect,
-}: {
-  executions: PromptExecution[];
-  selected: PromptExecution;
-  onSelect: (id: string) => void;
-}) {
-  const engine = selected.observation.engine;
-  const engineItems = aiEngineSchema.options
-    .filter((value) =>
-      executions.some(({ observation }) => observation.engine === value),
-    )
-    .map((value) => ({ value, label: <EngineLabel engine={value} /> }));
-  const dateItems = executions
-    .filter(({ observation }) => observation.engine === engine)
-    .map(({ observation, run }) => ({
-      value: observation.id,
-      label: `${aiDate(observation.collectedAt ?? run.createdAt)}${
-        observation.status === "completed"
-          ? ""
-          : ` · ${aiObservationStatusLabel(observation.status)}`
-      }`,
-    }));
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select
-        items={engineItems}
-        value={engine}
-        onValueChange={(next) => {
-          // Keep the same run when that provider answered it.
-          const forEngine = executions.filter(
-            ({ observation }) => observation.engine === next,
-          );
-          const match =
-            forEngine.find(({ run }) => run.id === selected.run.id) ??
-            forEngine.find(answered) ??
-            forEngine[0];
-          if (match) onSelect(match.observation.id);
-        }}
-      >
-        <SelectTrigger size="sm" aria-label="AI provider">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {engineItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select
-        items={dateItems}
-        value={selected.observation.id}
-        onValueChange={(id) => {
-          if (id) onSelect(id);
-        }}
-      >
-        <SelectTrigger size="sm" aria-label="Answer date">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {dateItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+      ) : null}
+    </>
   );
 }

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { LineChart } from "lucide-react";
+import { ChartLineIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
+import { Spinner } from "@/client/components/optic";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
@@ -23,13 +24,13 @@ export function TrackRankingsMenu({
   projectId,
   queries,
   onAdded,
-  variant = "ghost",
+  trigger = "dock",
 }: {
   projectId: string;
   queries: string[];
   onAdded?: () => void;
-  /** Ghost in the bulk action bar; outline beside other outline buttons. */
-  variant?: "ghost" | "outline";
+  /** A quiet button in the selection dock, or a secondary one in the drawer. */
+  trigger?: "dock" | "button";
 }) {
   const queryClient = useQueryClient();
   const configsQuery = useQuery({
@@ -81,12 +82,29 @@ export function TrackRankingsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant={variant} size="sm" pending={add.isPending} />}
+        disabled={add.isPending}
+        render={
+          <button
+            type="button"
+            className={
+              trigger === "dock"
+                ? "o-btn o-btn-quiet"
+                : "o-btn o-btn-secondary o-sm"
+            }
+          />
+        }
       >
-        {add.isPending ? null : <LineChart data-icon="inline-start" />}
-        Track rankings
+        {add.isPending ? <Spinner size="xs" /> : <ChartLineIcon aria-hidden />}
+        <span className={trigger === "dock" ? "o-t" : undefined}>
+          Track rankings
+        </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-72">
+      <DropdownMenuContent
+        side="top"
+        align={trigger === "dock" ? "center" : "end"}
+        sideOffset={trigger === "dock" ? 12 : 8}
+        className="w-72 p-1.5"
+      >
         {configs.length === 0 ? (
           <DropdownMenuItem
             disabled={configsQuery.isLoading}
@@ -99,7 +117,8 @@ export function TrackRankingsMenu({
               : "Set up rank tracking first"}
           </DropdownMenuItem>
         ) : (
-          <>
+          // Base UI needs a label inside a group.
+          <DropdownMenuGroup>
             <DropdownMenuLabel>Add to rank tracker</DropdownMenuLabel>
             {configs.map((config) => (
               <DropdownMenuItem
@@ -115,7 +134,7 @@ export function TrackRankingsMenu({
                 </span>
               </DropdownMenuItem>
             ))}
-          </>
+          </DropdownMenuGroup>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

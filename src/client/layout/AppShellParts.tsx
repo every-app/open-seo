@@ -1,6 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AlertTriangle, ExternalLink, Info } from "lucide-react";
+import {
+  WarningIcon,
+  ArrowSquareOutIcon,
+  InfoIcon,
+} from "@phosphor-icons/react";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
@@ -21,7 +25,7 @@ function SeoApiStatusBanners({
   shouldShowSeoApiWarning: boolean;
   seoApiKeyStatusError: boolean;
 }) {
-  const icon = <AlertTriangle className="size-4 shrink-0" />;
+  const icon = <WarningIcon className="size-4 shrink-0" />;
   const helpLink = (
     <Link
       {...dataforseoHelpLinkOptions}
@@ -75,7 +79,7 @@ function LegacyDockerBanner() {
     return null;
   }
   return (
-    <AppBanner variant="info" icon={<Info className="size-4 shrink-0" />}>
+    <AppBanner variant="info" icon={<InfoIcon className="size-4 shrink-0" />}>
       A new OpenSEO Docker setup starts in seconds and supports accounts. This
       image keeps getting updates, and moving keeps your data.{" "}
       <a
@@ -108,7 +112,7 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
       <DialogContent className="max-w-lg">
         <DialogHeader className="flex-row items-start gap-3 text-left">
           <div className="rounded-full bg-warning/20 p-2 text-warning">
-            <AlertTriangle className="size-5" />
+            <WarningIcon className="size-5" />
           </div>
           <div className="space-y-2">
             <DialogTitle>
@@ -138,7 +142,7 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
             render={<Link {...dataforseoHelpLinkOptions} onClick={onClose} />}
           >
             Open setup guide
-            <ExternalLink className="size-4" />
+            <ArrowSquareOutIcon className="size-4" />
           </Button>
         </DialogFooter>
       </DialogContent>

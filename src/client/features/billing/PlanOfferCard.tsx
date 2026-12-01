@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
   monthlyCreditsFeature,
@@ -63,7 +63,7 @@ export function PlanOfferCard({
         <ul className="flex-1 space-y-2.5">
           {features.map((item) => (
             <li key={item} className="flex gap-2.5 text-sm">
-              <Check
+              <CheckIcon
                 aria-hidden
                 className="mt-0.5 size-4 shrink-0 text-muted-foreground"
               />

@@ -49,32 +49,32 @@ function PromptExplorerRoute() {
   }, [search, market]);
 
   return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-5" key={projectId}>
-        <ProjectWebsiteGate projectId={projectId}>
-          <AiResearchSetupGate projectId={projectId}>
-            <PromptExplorerPage
-              projectId={projectId}
-              urlState={urlState}
-              onSubmit={(values) => {
-                void navigate({
-                  search: {
-                    q: values.prompt,
-                    models: values.models,
-                    web: values.webSearch ? undefined : false,
-                    cc: values.webSearchCountryCode,
-                    hb: values.highlightBrand || undefined,
-                  },
-                  replace: true,
-                });
-              }}
-              onClear={() => {
-                void navigate({ search: {}, replace: true });
-              }}
-            />
-          </AiResearchSetupGate>
-        </ProjectWebsiteGate>
-      </div>
+    // The page owns its scroll; the gates' own screens get the page gutter.
+    <div className="o-area-prompt-explorer pe-route" key={projectId}>
+      <ProjectWebsiteGate projectId={projectId}>
+        <AiResearchSetupGate projectId={projectId}>
+          <PromptExplorerPage
+            projectId={projectId}
+            urlState={urlState}
+            projectLocationCode={market?.locationCode}
+            onSubmit={(values) => {
+              void navigate({
+                search: {
+                  q: values.prompt,
+                  models: values.models,
+                  web: values.webSearch ? undefined : false,
+                  cc: values.webSearchCountryCode,
+                  hb: values.highlightBrand || undefined,
+                },
+                replace: true,
+              });
+            }}
+            onClear={() => {
+              void navigate({ search: {}, replace: true });
+            }}
+          />
+        </AiResearchSetupGate>
+      </ProjectWebsiteGate>
     </div>
   );
 }

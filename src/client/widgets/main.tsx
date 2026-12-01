@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
+import { IconContext } from "@phosphor-icons/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Skeleton } from "@/client/components/ui/skeleton";
@@ -99,7 +100,7 @@ function McpWidget() {
             onClick={() => host.open(appUrl)}
           >
             Open in OpenSEO
-            <ExternalLink />
+            <ArrowSquareOutIcon />
           </Button>
         )}
       </header>
@@ -130,7 +131,7 @@ function EmbedWidgets({ page }: { page: EmbedPage }) {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <span className="font-medium">OpenSEO</span>
         <Button variant="ghost" onClick={() => window.location.reload()}>
-          <RefreshCw />
+          <ArrowClockwiseIcon />
           Refresh
         </Button>
       </header>
@@ -146,12 +147,18 @@ const embed = document.getElementById(EMBED_PAGE_ELEMENT_ID)?.textContent;
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
 });
+// Bold weight, as in the app. Icons without a size of their own render at
+// 24px, not Phosphor's 1em.
+const ICON_DEFAULTS = { size: 24, weight: "bold" } as const;
+
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    {embed ? (
-      <EmbedWidgets page={embedPageSchema.parse(JSON.parse(embed))} />
-    ) : (
-      <McpWidget />
-    )}
+    <IconContext.Provider value={ICON_DEFAULTS}>
+      {embed ? (
+        <EmbedWidgets page={embedPageSchema.parse(JSON.parse(embed))} />
+      ) : (
+        <McpWidget />
+      )}
+    </IconContext.Provider>
   </QueryClientProvider>,
 );

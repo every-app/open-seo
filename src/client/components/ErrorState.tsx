@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/client/components/EmptyState";
 import {
   Alert,
@@ -72,7 +72,7 @@ export function ErrorState({
 
   return (
     <Alert variant="destructive">
-      <CircleAlert aria-hidden />
+      <WarningCircleIcon aria-hidden />
       <AlertTitle>{title ?? message}</AlertTitle>
       {title ? <AlertDescription>{message}</AlertDescription> : null}
       {button ? <div className="col-start-2 mt-2">{button}</div> : null}

@@ -6,7 +6,7 @@ import {
   useQuery,
   type QueryClient,
 } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { FormDialog } from "@/client/components/FormDialog";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -183,7 +183,9 @@ export function TrackingCostReview({
             }
             onClick={() => start.mutate()}
           >
-            {start.isPending && <Loader2 className="size-4 animate-spin" />}
+            {start.isPending && (
+              <CircleNotchIcon className="size-4 animate-spin" />
+            )}
             {mode === "check"
               ? "Run now"
               : tracker.enabled

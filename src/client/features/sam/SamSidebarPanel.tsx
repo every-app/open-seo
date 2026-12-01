@@ -1,7 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Archive, Plus, X } from "lucide-react";
+import { ArchiveIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { archiveSamSession } from "@/serverFunctions/sam";
 import {
   invalidateSamSessions,
@@ -44,7 +44,7 @@ function BetaNotice() {
             setDismissed(true);
           }}
         >
-          <X />
+          <XIcon />
         </Button>
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ export function SamSidebarPanel({
           pending={createSession.isPending}
           onClick={() => createSession.mutate()}
         >
-          {createSession.isPending ? null : <Plus />}
+          {createSession.isPending ? null : <PlusIcon />}
           New chat
         </Button>
       </div>
@@ -193,7 +193,7 @@ export function SamSidebarPanel({
                         disabled={archiveSession.isPending}
                         onClick={() => archiveSession.mutate(session.id)}
                       >
-                        <Archive />
+                        <ArchiveIcon />
                       </Button>
                     </div>
                   </div>

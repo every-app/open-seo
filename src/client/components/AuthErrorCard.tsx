@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { ShieldAlert } from "lucide-react";
+import { ShieldWarningIcon } from "@phosphor-icons/react";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -67,7 +67,7 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
     <Card className="w-full max-w-2xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ShieldAlert className="size-5 text-destructive" />
+          <ShieldWarningIcon className="size-5 text-destructive" />
           Authentication setup required
         </CardTitle>
       </CardHeader>

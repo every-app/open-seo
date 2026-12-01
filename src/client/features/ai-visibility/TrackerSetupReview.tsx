@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { DialogFooter } from "@/client/components/ui/dialog";
 import { aiMarketLabel, type AiCostEstimate } from "@/shared/ai-visibility";
@@ -125,7 +125,7 @@ export function TrackerSetupReview({
           onClick={onSave}
         >
           {pending && !scheduling && (
-            <Loader2 className="size-4 animate-spin" />
+            <CircleNotchIcon className="size-4 animate-spin" />
           )}
           {enabled
             ? "Save reviewed changes"
@@ -142,7 +142,7 @@ export function TrackerSetupReview({
             onClick={onSaveAndSchedule}
           >
             {pending && scheduling && (
-              <Loader2 className="size-4 animate-spin" />
+              <CircleNotchIcon className="size-4 animate-spin" />
             )}
             Save and track weekly
           </Button>

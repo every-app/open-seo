@@ -1,18 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { z } from "zod";
-import { Checkbox } from "@/client/components/ui/checkbox";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-  FieldTitle,
-} from "@/client/components/ui/field";
-import { Input } from "@/client/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/client/components/ui/radio-group";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 
 const ROLE_CHOICES = [
@@ -33,6 +22,38 @@ const ROLE_CHOICES = [
 const SEARCH_THRESHOLD = 8;
 
 export const projectAccessSchema = z.array(z.string()).min(1).nullable();
+
+/** A checkbox drawn as the Optic box, with its label beside it. */
+function PickBox({
+  checked,
+  indeterminate = false,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <label className="o-ws-pick">
+      <span className="o-cbx">
+        <input
+          ref={ref}
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.currentTarget.checked)}
+        />
+        <span />
+      </span>
+      {children}
+    </label>
+  );
+}
 
 /** An Admin (null: every project) or a Member with the picked projects. */
 export function ProjectAccessPicker({
@@ -55,98 +76,99 @@ export function ProjectAccessPicker({
   const shownPicked = shownProjects.filter((project) =>
     value?.includes(project.id),
   ).length;
+  const role = value === null ? "admin" : "member";
 
-  // min-w-0 here and on the dialogs' forms: a fieldset and a grid item never
-  // shrink below their content, so a long project name would widen the dialog.
+  // min-width 0 on the fieldset: it never shrinks below its content, so a long
+  // project name would widen the dialog.
   return (
-    <FieldSet className="min-w-0">
-      <FieldLegend variant="label">Role</FieldLegend>
-      <RadioGroup
-        value={value === null ? "admin" : "member"}
-        onValueChange={(choice) => onChange(choice === "admin" ? null : [])}
-      >
-        {ROLE_CHOICES.map((choice) => (
-          <FieldLabel key={choice.value} className="border-border">
-            <Field orientation="horizontal">
-              <RadioGroupItem value={choice.value} />
-              <FieldContent>
-                <FieldTitle>{choice.title}</FieldTitle>
-                <FieldDescription>{choice.description}</FieldDescription>
-              </FieldContent>
-            </Field>
-          </FieldLabel>
-        ))}
-      </RadioGroup>
+    <fieldset className="o-ws-access">
+      <legend>Role</legend>
+      <div role="radiogroup" aria-label="Role" className="o-ws-choices">
+        {ROLE_CHOICES.map((choice) => {
+          const on = role === choice.value;
+          return (
+            <button
+              key={choice.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              className="o-ws-choice"
+              onClick={() => {
+                if (!on) onChange(choice.value === "admin" ? null : []);
+              }}
+            >
+              <span className="o-ws-choice-mark" aria-hidden>
+                {on ? <CheckIcon /> : null}
+              </span>
+              <span>
+                <b>{choice.title}</b>
+                <small>{choice.description}</small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
       {value === null ? null : (
-        <div className="space-y-2">
+        <div className="o-ws-picks">
           {searchable ? (
-            <Input
-              type="search"
-              aria-label="Search projects"
-              placeholder="Find project…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+            <label className="o-field">
+              <MagnifyingGlassIcon aria-hidden />
+              <input
+                type="search"
+                aria-label="Search projects"
+                placeholder="Find project…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
           ) : null}
-          <div className="max-h-48 space-y-2.5 overflow-y-auto rounded-lg border border-border p-3">
+          <div className="o-ws-picklist">
             {shownProjects.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No matching projects
-              </p>
+              <p className="o-ws-faint o-ws-pick-empty">No matching projects</p>
             ) : (
-              <Field
-                orientation="horizontal"
-                className="border-b border-border pb-2.5"
+              <PickBox
+                checked={shownPicked === shownProjects.length}
+                indeterminate={
+                  shownPicked > 0 && shownPicked < shownProjects.length
+                }
+                onChange={(checked) => {
+                  const shownIds = shownProjects.map((project) => project.id);
+                  const others = value.filter((id) => !shownIds.includes(id));
+                  onChange(checked ? [...others, ...shownIds] : others);
+                }}
               >
-                <Checkbox
-                  id="project-access-all"
-                  checked={shownPicked === shownProjects.length}
-                  indeterminate={
-                    shownPicked > 0 && shownPicked < shownProjects.length
-                  }
-                  onCheckedChange={(checked) => {
-                    const shownIds = shownProjects.map((project) => project.id);
-                    const others = value.filter((id) => !shownIds.includes(id));
-                    onChange(checked ? [...others, ...shownIds] : others);
-                  }}
-                />
-                <FieldLabel htmlFor="project-access-all">Select all</FieldLabel>
-              </Field>
+                <span className="o-ws-pick-all">
+                  Select all
+                  {query ? " shown" : ""}
+                </span>
+              </PickBox>
             )}
             {shownProjects.map((project) => (
-              <Field key={project.id} orientation="horizontal">
-                <Checkbox
-                  id={`project-access-${project.id}`}
-                  checked={value.includes(project.id)}
-                  onCheckedChange={(checked) =>
-                    onChange(
-                      checked
-                        ? [...value, project.id]
-                        : value.filter((id) => id !== project.id),
-                    )
-                  }
-                />
-                <FieldLabel
-                  htmlFor={`project-access-${project.id}`}
-                  className="min-w-0 font-normal"
-                >
-                  <span className="truncate">{project.name}</span>
-                  {project.domain ? (
-                    <span className="truncate text-muted-foreground">
-                      {project.domain}
-                    </span>
-                  ) : null}
-                </FieldLabel>
-              </Field>
+              <PickBox
+                key={project.id}
+                checked={value.includes(project.id)}
+                onChange={(checked) =>
+                  onChange(
+                    checked
+                      ? [...value, project.id]
+                      : value.filter((id) => id !== project.id),
+                  )
+                }
+              >
+                <span className="o-ws-pick-name">{project.name}</span>
+                {project.domain ? (
+                  <span className="o-ws-pick-domain">{project.domain}</span>
+                ) : null}
+              </PickBox>
             ))}
           </div>
-          {searchable ? (
-            <p className="text-sm text-muted-foreground">
-              {value.length} selected
-            </p>
-          ) : null}
+          <p className="o-ws-hint">
+            {value.length === 0
+              ? "Pick at least one project."
+              : `${value.length} of ${allProjects.length} selected`}
+          </p>
         </div>
       )}
-    </FieldSet>
+    </fieldset>
   );
 }

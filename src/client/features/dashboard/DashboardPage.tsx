@@ -1,49 +1,59 @@
-import { AuditStatus } from "@/shared/audit-status";
+import { useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { Link2, Settings } from "lucide-react";
-import { EmptyState } from "@/client/components/EmptyState";
-import { Button } from "@/client/components/ui/button";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/client/components/ui/tabs";
-import { DashboardKeywords } from "./DashboardKeywords";
-import { DashboardBacklinks } from "./DashboardBacklinks";
-import { DashboardNewQueries } from "./DashboardNewQueries";
-import { DashboardLinkActivity } from "./DashboardLinkActivity";
-import { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
-import type { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
+import { WarningIcon, LinkIcon, GearSixIcon } from "@phosphor-icons/react";
+import type { z } from "zod";
+import { AuditStatus } from "@/shared/audit-status";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  PageFrame,
+  PageHead,
+  SectionMessage,
+  useLozenge,
+} from "@/client/components/optic";
+import type { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
+import {
+  getDashboardActivation,
+  getDashboardOverview,
+} from "@/serverFunctions/dashboard";
 import { DashboardOnboarding } from "./DashboardOnboarding";
 import { isAgentConnected } from "./dashboardSteps";
 import {
   DashboardAgentCard,
   DashboardAgentPromptCard,
 } from "./DashboardAgentCard";
-import {
-  AuditHealthCard,
-  GscCard,
-} from "@/client/features/dashboard/DashboardCards";
-import { Ga4Card } from "@/client/features/dashboard/Ga4Card";
-import { WorkspaceMergeBanner } from "@/client/features/dashboard/WorkspaceMergeBanner";
-import { QueryError } from "@/client/components/QueryState";
-import {
-  getDashboardActivation,
-  getDashboardOverview,
-} from "@/serverFunctions/dashboard";
-import { Skeleton } from "@/client/components/ui/skeleton";
-import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
+import { SearchPanel } from "./SearchPanel";
+import { Ga4Card } from "./Ga4Card";
+import { RankingsPanel } from "./RankingsPanel";
+import { SiteHealthPanel } from "./SiteHealthPanel";
+import { DashboardLinkActivity } from "./DashboardLinkActivity";
+import { DashboardKeywords } from "./DashboardKeywords";
+import { DashboardBacklinks } from "./DashboardBacklinks";
+import { Ghost } from "./parts";
 
+type Tab = z.infer<typeof dashboardSiteTabSchema>;
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "overview", label: "Overview" },
+  { value: "keywords", label: "Keywords" },
+  { value: "backlinks", label: "Backlinks" },
+];
+
+/**
+ * The project dashboard: what changed on the site and what to do next. Setup
+ * steps lead while any remain; then one panel per source in a fixed order, so
+ * connecting a source fills its panel in place.
+ */
 export function DashboardPage({
   projectId,
   tab = "overview",
   onTabChange,
 }: {
   projectId: string;
-  tab?: z.infer<typeof dashboardSiteTabSchema>;
-  onTabChange: (tab: z.infer<typeof dashboardSiteTabSchema>) => void;
+  tab?: Tab;
+  onTabChange: (tab: Tab) => void;
 }) {
   const activationQuery = useQuery({
     queryKey: ["dashboardActivation", projectId],
@@ -65,26 +75,41 @@ export function DashboardPage({
 
   if (activationQuery.isError && !activation) {
     return (
-      <div className="px-4 py-4 md:px-6 md:py-6">
-        <QueryError
-          error={activationQuery.error}
-          fallback="Failed to load dashboard"
-          onRetry={() => void activationQuery.refetch()}
-          isRetrying={activationQuery.isFetching}
-        />
-      </div>
+      <DashboardFrame title="Dashboard" tab={tab} onTabChange={onTabChange}>
+        <section className="o-panel o-thick o-cast">
+          <SectionMessage
+            icon={WarningIcon}
+            tone="bad"
+            title="Couldn't load your dashboard"
+            actions={
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                disabled={activationQuery.isFetching}
+                onClick={() => void activationQuery.refetch()}
+              >
+                Try again
+              </button>
+            }
+          >
+            {getStandardErrorMessage(
+              activationQuery.error,
+              "Something went wrong.",
+            )}
+          </SectionMessage>
+        </section>
+      </DashboardFrame>
     );
   }
 
-  // Wait for the overview too: rendering cards from `overview === undefined`
+  // Wait for the overview too: rendering panels from `overview === undefined`
   // flashes their empty states once the real data lands. An overview error
-  // falls through so the page still loads, with the error in place of the
-  // audit card.
+  // falls through so the page still loads, with the error in the site health
+  // panel.
   if (!activation || overviewQuery.isPending) {
-    return <DashboardSkeleton />;
+    return <DashboardSkeleton tab={tab} />;
   }
 
-  const showBacklinks = activation.domain !== null;
   const gscConnected = activation.gsc.connected;
   const ga4Connected = activation.ga4.connected;
   const agentConnected = isAgentConnected(activation);
@@ -95,104 +120,60 @@ export function DashboardPage({
     activation.mcp.firstToolCallAt === null;
 
   return (
-    <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              {activation.domain || "Dashboard"}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Search visibility, links and site health in one place.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link to="/p/$projectId/settings" params={{ projectId }} />}
-          >
-            <Settings />
-            Project settings
-          </Button>
-        </div>
-
-        {/* The agent cards are separate from the checklist's agent step:
-            skipping the step leaves the cards, and dismissing the cards leaves
-            the step. */}
-        {usesBetterAuthClient() && !activation.mcp.cardDismissed ? (
-          !agentConnected ? (
-            <DashboardAgentCard projectId={projectId} />
-          ) : agentNeverUsed ? (
-            <DashboardAgentPromptCard
-              projectId={projectId}
-              domain={activation.domain}
-            />
-          ) : null
-        ) : null}
-
-        <WorkspaceMergeBanner />
-
-        {activationQuery.isError ? (
-          <QueryError
-            error={activationQuery.error}
-            fallback="Failed to refresh dashboard"
-            onRetry={() => void activationQuery.refetch()}
-            isRetrying={activationQuery.isFetching}
-          />
-        ) : null}
-
-        {overviewQuery.isError ? (
-          <QueryError
-            error={overviewQuery.error}
-            fallback="Failed to load site health"
-            onRetry={() => void overviewQuery.refetch()}
-            isRetrying={overviewQuery.isFetching}
-          />
-        ) : null}
-
-        <DashboardOnboarding
-          key={projectId}
-          projectId={projectId}
-          activation={activation}
-        />
-
-        <Tabs
-          value={tab}
-          onValueChange={(value) => {
-            const parsed = dashboardSiteTabSchema.safeParse(value);
-            if (parsed.success) onTabChange(parsed.data);
-          }}
-          className="gap-4"
+    <DashboardFrame
+      title={activation.domain || "Dashboard"}
+      tab={tab}
+      onTabChange={onTabChange}
+      actions={
+        <Link
+          to="/p/$projectId/settings"
+          params={{ projectId }}
+          className="o-btn o-btn-secondary o-sm"
         >
-          <TabsList aria-label="Your website dashboard" className="h-9">
-            {(
-              [
-                ["overview", "Overview"],
-                ["keywords", "Keywords"],
-                ["backlinks", "Backlinks"],
-              ] as const
-            ).map(([value, label]) => (
-              <TabsTrigger key={value} value={value} className="px-3">
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <GearSixIcon aria-hidden />
+          Project settings
+        </Link>
+      }
+    >
+      {/* The agent cards are separate from the checklist's agent step:
+          skipping the step leaves the cards, and dismissing the cards leaves
+          the step. */}
+      {usesBetterAuthClient() && !activation.mcp.cardDismissed ? (
+        !agentConnected ? (
+          <DashboardAgentCard projectId={projectId} />
+        ) : agentNeverUsed ? (
+          <DashboardAgentPromptCard
+            projectId={projectId}
+            domain={activation.domain}
+          />
+        ) : null
+      ) : null}
 
-          {/* Base UI unmounts inactive panels, so paid detail queries load only on opening their tab. */}
-          <TabsContent
-            value="overview"
-            className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2"
-            keepMounted={false}
-          >
-            {/* One fixed order for every project, so connecting or scanning
-                fills a card in place. Search Console always renders:
-                connected shows the report, otherwise the connect pitch. */}
-            <DashboardNewQueries
-              projectId={projectId}
-              connected={gscConnected}
-              siteUrl={activation.gsc.siteUrl}
-            />
-            <GscCard
+      <WorkspaceMergeBanner />
+
+      {activationQuery.isError ? (
+        <RefreshError
+          message={getStandardErrorMessage(
+            activationQuery.error,
+            "Couldn't refresh your dashboard.",
+          )}
+          retrying={activationQuery.isFetching}
+          onRetry={() => void activationQuery.refetch()}
+        />
+      ) : null}
+
+      {tab === "overview" ? (
+        <>
+          <DashboardOnboarding
+            key={projectId}
+            projectId={projectId}
+            activation={activation}
+          />
+          {/* One fixed order for every project, so connecting or scanning
+              fills a panel in place. Only the open view mounts, so the paid
+              backlink lists load only when their view opens. */}
+          <div className="o-dash-grid" role="tabpanel" aria-label="Overview">
+            <SearchPanel
               projectId={projectId}
               connected={gscConnected}
               siteUrl={activation.gsc.siteUrl}
@@ -200,78 +181,216 @@ export function DashboardPage({
             {ga4Connected || !activation.ga4.cardDismissedAt ? (
               <Ga4Card projectId={projectId} connected={ga4Connected} />
             ) : null}
-            {overview ? (
-              <AuditHealthCard
-                projectId={projectId}
-                audit={overview.audit}
-                domain={activation.domain}
-              />
-            ) : null}
-            {showBacklinks ? (
+            <RankingsPanel projectId={projectId} domain={activation.domain} />
+            <SiteHealthPanel
+              projectId={projectId}
+              domain={activation.domain}
+              audit={overview?.audit ?? null}
+              error={overviewQuery.isError ? overviewQuery.error : null}
+              retrying={overviewQuery.isFetching}
+              onRetry={() => void overviewQuery.refetch()}
+            />
+            {activation.domain ? (
               <DashboardLinkActivity
                 projectId={projectId}
-                domain={activation.domain!}
-              />
-            ) : null}
-          </TabsContent>
-
-          <TabsContent value="keywords" keepMounted={false}>
-            <DashboardKeywords
-              key={`${projectId}:${activation.domain}`}
-              projectId={projectId}
-              connected={gscConnected}
-              siteUrl={activation.gsc.siteUrl}
-            />
-          </TabsContent>
-          <TabsContent value="backlinks" keepMounted={false}>
-            {activation.domain ? (
-              <DashboardBacklinks
-                key={activation.domain}
-                projectId={projectId}
                 domain={activation.domain}
               />
-            ) : (
-              <EmptyState
-                variant="card"
-                icon={Link2}
+            ) : null}
+          </div>
+        </>
+      ) : tab === "keywords" ? (
+        <div role="tabpanel" aria-label="Keywords" className="o-dash-view">
+          <DashboardKeywords
+            key={`${projectId}:${activation.domain}`}
+            projectId={projectId}
+            connected={gscConnected}
+            siteUrl={activation.gsc.siteUrl}
+          />
+        </div>
+      ) : (
+        <div role="tabpanel" aria-label="Backlinks" className="o-dash-view">
+          {activation.domain ? (
+            <DashboardBacklinks
+              key={activation.domain}
+              projectId={projectId}
+              domain={activation.domain}
+            />
+          ) : (
+            <section className="o-panel o-thick o-cast">
+              <SectionMessage
+                icon={LinkIcon}
                 title="See who links to your website"
-                description="Add your website to track new and lost backlinks and the sites sending them."
-                action={
-                  <Button
-                    nativeButton={false}
-                    render={
-                      <Link
-                        to="/p/$projectId/settings"
-                        params={{ projectId }}
-                      />
-                    }
+                actions={
+                  <Link
+                    to="/p/$projectId/settings"
+                    params={{ projectId }}
+                    className="o-btn o-btn-primary o-sm"
                   >
                     Add your website
-                  </Button>
+                  </Link>
                 }
-              />
-            )}
-          </TabsContent>
-        </Tabs>
-      </div>
+              >
+                Add your website to track new and lost backlinks and the sites
+                sending them.
+              </SectionMessage>
+            </section>
+          )}
+        </div>
+      )}
+    </DashboardFrame>
+  );
+}
+
+function DashboardFrame({
+  title,
+  tab,
+  onTabChange,
+  actions,
+  children,
+}: {
+  title: string;
+  tab: Tab;
+  onTabChange?: (tab: Tab) => void;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="o-area-dashboard">
+      <PageFrame
+        head={<PageHead title={title} actions={actions} />}
+        band={<ViewTabs value={tab} onChange={onTabChange} />}
+      >
+        {children}
+      </PageFrame>
+    </div>
+  );
+}
+
+/**
+ * The dashboard's three views as tabs on a glass lozenge.
+ */
+function ViewTabs({
+  value,
+  onChange,
+}: {
+  value: Tab;
+  onChange?: (tab: Tab) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const lz = useRef<HTMLSpanElement>(null);
+  useLozenge(box, lz, value);
+  return (
+    <div
+      ref={box}
+      role="tablist"
+      aria-label="Your website dashboard"
+      className="o-seg o-dash-tabs"
+      onKeyDown={(event) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+        if (!step || !onChange) return;
+        event.preventDefault();
+        const index = TABS.findIndex((item) => item.value === value);
+        const next = TABS[(index + step + TABS.length) % TABS.length];
+        onChange(next.value);
+        box.current
+          ?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)
+          ?.focus();
+      }}
+    >
+      <span ref={lz} className="o-lz o-thick o-cast" aria-hidden />
+      {TABS.map((item) => {
+        const on = item.value === value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            tabIndex={on ? 0 : -1}
+            data-value={item.value}
+            data-lz-on={on ? "" : undefined}
+            disabled={!onChange}
+            onClick={() => onChange?.(item.value)}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function RefreshError({
+  message,
+  retrying,
+  onRetry,
+}: {
+  message: string;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="o-error-strip o-dash-strip" role="alert">
+      <WarningIcon aria-hidden />
+      <span>{message} What you see may be out of date.</span>
+      <button
+        type="button"
+        className="o-btn o-btn-secondary o-sm"
+        disabled={retrying}
+        onClick={onRetry}
+      >
+        Try again
+      </button>
     </div>
   );
 }
 
 /** The dashboard before its data arrives; the landing redirect shows it too. */
-export function DashboardSkeleton() {
+export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6" aria-busy>
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <Skeleton className="h-8 w-52" />
-        <Skeleton className="h-36" />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Skeleton className="h-72" />
-          <Skeleton className="h-72" />
-          <Skeleton className="h-52" />
-          <Skeleton className="h-52" />
+    <div className="o-area-dashboard" aria-busy>
+      <PageFrame
+        head={
+          <header className="o-page-head">
+            {/* Same line box as the real title, so the tabs don't move when
+                the page arrives. */}
+            <div className="o-page-head-text">
+              <h1 className="o-dash-ghost-line">
+                <Ghost width={220} height={14} />
+              </h1>
+            </div>
+          </header>
+        }
+        band={<ViewTabs value={tab} />}
+      >
+        <div className="o-dash-grid" aria-hidden>
+          {[true, false, false].map((wide, index) => (
+            <section
+              key={index}
+              className={
+                wide
+                  ? "o-panel o-thick o-cast o-dash-panel o-wide"
+                  : "o-panel o-thick o-cast o-dash-panel"
+              }
+            >
+              <header className="o-dash-head">
+                <Ghost width={140} />
+              </header>
+              <div className="o-dash-body">
+                <div className="o-dash-stats">
+                  {[64, 56, 72, 48].slice(0, wide ? 4 : 3).map((w, i) => (
+                    <div key={i} className="o-stat">
+                      <Ghost width={72} height={6} />
+                      <Ghost width={w} height={14} className="o-dash-ghost-v" />
+                    </div>
+                  ))}
+                </div>
+                <div className="o-dash-ghost-chart" />
+              </div>
+            </section>
+          ))}
         </div>
-      </div>
+      </PageFrame>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { v4 as uuidv4 } from "uuid";
 import { Link } from "@tanstack/react-router";
-import { LoaderCircle, Plus } from "lucide-react";
+import { CircleNotchIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   WebsiteCompetitorRow,
@@ -46,7 +47,7 @@ export function WebsiteSetupReview({
   const [brandName, setBrandName] = useState(research.name);
   const [competitors, setCompetitors] = useState<WebsiteCompetitor[]>(
     research.competitors.map(({ name, domain, notes }) => ({
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       name,
       domain,
       notes,
@@ -158,7 +159,7 @@ export function WebsiteSetupReview({
                           size="sm"
                           disabled={competitors.length >= 100}
                           onClick={() => {
-                            const id = crypto.randomUUID();
+                            const id = uuidv4();
                             setCompetitors([
                               ...competitors,
                               { id, name: "", domain: "", notes: "" },
@@ -166,7 +167,7 @@ export function WebsiteSetupReview({
                             setEditing(id);
                           }}
                         >
-                          <Plus className="size-4" /> Add competitor
+                          <PlusIcon className="size-4" /> Add competitor
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -199,7 +200,7 @@ export function WebsiteSetupReview({
                   )
                 }
               >
-                {saving && <LoaderCircle className="size-4 animate-spin" />}{" "}
+                {saving && <CircleNotchIcon className="size-4 animate-spin" />}{" "}
                 Continue
               </Button>
             </div>

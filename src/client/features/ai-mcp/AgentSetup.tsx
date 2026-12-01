@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { AgentList } from "./AgentList";
 import { ONE_CLICK_INSTALLS } from "./agentInstalls";
 import { AgentSetupPanel, AGENT_SETUP_DESCRIPTION } from "./AgentSetupPanel";
@@ -89,7 +89,7 @@ export function AgentSetup({
             role="status"
             className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-success"
           >
-            <Check className="size-4" aria-hidden />
+            <CheckIcon className="size-4" aria-hidden />
             Connected
           </p>
         ) : copied ? (
@@ -113,7 +113,7 @@ export function AgentSetup({
               }
               onClick={onFinish}
             >
-              Go to dashboard <ArrowRight className="size-4" />
+              Go to dashboard <ArrowRightIcon className="size-4" />
             </Button>
           }
         />

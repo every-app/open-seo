@@ -1,119 +1,130 @@
-import { cn } from "cn";
-import { SCORE_TEXT_CLASS, scoreTone } from "@/client/features/audit/shared";
+import {
+  ArrowSquareOutIcon,
+  MonitorIcon,
+  DeviceMobileIcon,
+} from "@phosphor-icons/react";
+import { ScoreRing, scoreBand } from "@/client/features/audit/display";
+import { formatStartedAt } from "@/client/features/audit/shared";
 import type { LighthouseMetrics, LighthouseScores } from "./types";
 
+const METRICS: {
+  key: keyof LighthouseMetrics;
+  label: string;
+  name: string;
+}[] = [
+  { key: "firstContentfulPaint", label: "FCP", name: "First Contentful Paint" },
+  {
+    key: "largestContentfulPaint",
+    label: "LCP",
+    name: "Largest Contentful Paint",
+  },
+  { key: "totalBlockingTime", label: "TBT", name: "Total Blocking Time" },
+  { key: "speedIndex", label: "SI", name: "Speed Index" },
+  { key: "timeToInteractive", label: "TTI", name: "Time to Interactive" },
+  {
+    key: "cumulativeLayoutShift",
+    label: "CLS",
+    name: "Cumulative Layout Shift",
+  },
+  {
+    key: "interactionToNextPaint",
+    label: "INP",
+    name: "Interaction to Next Paint",
+  },
+  { key: "serverResponseTime", label: "TTFB", name: "Time to First Byte" },
+];
+
+/** The checked page, its four scores and its speed metrics. */
 export function LighthouseIssuesSummary({
+  finalUrl,
+  strategy,
+  scannedAt,
   scores,
   metrics,
 }: {
-  scores?: LighthouseScores | null;
-  metrics?: LighthouseMetrics | null;
+  finalUrl: string;
+  strategy: "mobile" | "desktop";
+  scannedAt: string;
+  scores: LighthouseScores | null;
+  metrics: LighthouseMetrics | null;
 }) {
-  const metricItems = getMetricItems(metrics);
-
-  if (!scores && metricItems.length === 0) {
-    return null;
+  const metricItems = metrics
+    ? METRICS.filter((metric) => metrics[metric.key].displayValue != null)
+    : [];
+  let path = finalUrl;
+  try {
+    const url = new URL(finalUrl);
+    path = url.pathname + url.search;
+  } catch {
+    // Keep the raw value.
   }
 
   return (
-    <>
-      {scores ? (
-        <div className="grid grid-cols-4 gap-3">
-          <ScoreGauge label="Performance" score={scores.performance} />
-          <ScoreGauge label="Accessibility" score={scores.accessibility} />
-          <ScoreGauge label="Best Practices" score={scores["best-practices"]} />
-          <ScoreGauge label="SEO" score={scores.seo} />
+    <section
+      className="o-panel o-thick o-cast o-lh-sum"
+      aria-labelledby="lh-title"
+    >
+      <header className="o-lh-head">
+        <div className="o-idetail-meta">
+          <span className="o-device">
+            {strategy === "mobile" ? (
+              <DeviceMobileIcon aria-hidden />
+            ) : (
+              <MonitorIcon aria-hidden />
+            )}
+            {strategy === "mobile" ? "Mobile" : "Desktop"}
+          </span>
+          <span className="o-tnum">Checked {formatStartedAt(scannedAt)}</span>
         </div>
-      ) : null}
-      {metricItems.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/30 px-4 py-3">
-          {metricItems.map((metric) => (
-            <div
-              key={metric.label}
-              className="flex items-baseline justify-between gap-2 py-1"
-            >
-              <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                {metric.label}
-              </span>
-              <span className="text-sm font-semibold tabular-nums text-foreground">
-                {metric.value}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-const SCORE_STROKE_CLASS = {
-  success: "stroke-success",
-  warning: "stroke-warning",
-  destructive: "stroke-destructive",
-};
-
-function ScoreGauge({ label, score }: { label: string; score: number | null }) {
-  const displayScore = score ?? 0;
-  const tone = scoreTone(score);
-  const radius = 28;
-  const circumference = 2 * Math.PI * radius;
-  const progress = (displayScore / 100) * circumference;
-
-  return (
-    <div className="flex flex-col items-center gap-1.5 py-2">
-      <div className="relative size-16">
-        <svg viewBox="0 0 64 64" className="size-full -rotate-90">
-          <circle
-            cx="32"
-            cy="32"
-            r={radius}
-            fill="none"
-            strokeWidth="4"
-            className="stroke-border"
-          />
-          {tone != null ? (
-            <circle
-              cx="32"
-              cy="32"
-              r={radius}
-              fill="none"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeDasharray={`${progress} ${circumference}`}
-              className={SCORE_STROKE_CLASS[tone]}
-            />
-          ) : null}
-        </svg>
-        <span
-          className={cn(
-            "absolute inset-0 flex items-center justify-center text-lg font-bold",
-            tone ? SCORE_TEXT_CLASS[tone] : "text-muted-foreground",
-          )}
+        <h2 id="lh-title" title={finalUrl}>
+          {path}
+        </h2>
+        <a
+          className="o-btn o-btn-secondary o-sm o-open"
+          href={finalUrl}
+          target="_blank"
+          rel="noreferrer"
         >
-          {score ?? "-"}
-        </span>
-      </div>
-      <span className="text-[11px] text-muted-foreground text-center leading-tight">
-        {label}
-      </span>
-    </div>
-  );
-}
-
-function getMetricItems(metrics?: LighthouseMetrics | null) {
-  if (!metrics) return [];
-
-  return [
-    { label: "FCP", value: metrics.firstContentfulPaint.displayValue },
-    { label: "LCP", value: metrics.largestContentfulPaint.displayValue },
-    { label: "TBT", value: metrics.totalBlockingTime.displayValue },
-    { label: "SI", value: metrics.speedIndex.displayValue },
-    { label: "TTI", value: metrics.timeToInteractive.displayValue },
-    { label: "CLS", value: metrics.cumulativeLayoutShift.displayValue },
-    { label: "INP", value: metrics.interactionToNextPaint.displayValue },
-    { label: "TTFB", value: metrics.serverResponseTime.displayValue },
-  ].filter(
-    (metric): metric is { label: string; value: string } =>
-      metric.value != null,
+          <ArrowSquareOutIcon aria-hidden />
+          Open page
+        </a>
+      </header>
+      {scores || metricItems.length > 0 ? (
+        <div className="o-lh-body">
+          {scores ? (
+            <div className="o-rings">
+              <ScoreRing label="Performance" score={scores.performance} />
+              <ScoreRing label="Accessibility" score={scores.accessibility} />
+              <ScoreRing
+                label="Best practices"
+                score={scores["best-practices"]}
+              />
+              <ScoreRing label="SEO" score={scores.seo} />
+            </div>
+          ) : null}
+          {metricItems.length > 0 && metrics ? (
+            <dl className="o-lh-metrics">
+              {metricItems.map((metric) => {
+                const value = metrics[metric.key];
+                const band = scoreBand(
+                  value.score == null ? null : Math.round(value.score * 100),
+                );
+                return (
+                  <div key={metric.key} title={metric.name}>
+                    <dt>
+                      {metric.label}
+                      <span className="o-sr"> ({metric.name})</span>
+                    </dt>
+                    <dd data-band={band ?? undefined} className="o-tnum">
+                      {value.displayValue}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }

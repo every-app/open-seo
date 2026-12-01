@@ -1,9 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { ShieldAlert, Wrench } from "lucide-react";
-import { GateCard } from "@/client/components/GateCard";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import {
+  ArrowSquareOutIcon,
+  ShieldWarningIcon,
+  WrenchIcon,
+} from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
+import { SamGate } from "./SamScreens";
 
 export function SamSetupGate({
   errorMessage,
@@ -15,70 +18,62 @@ export function SamSetupGate({
   onRetry: () => void;
 }) {
   return (
-    <GateCard
-      icon={Wrench}
-      tone="warning"
-      title="Enable AI Features"
-      description={
-        <>
-          {isEveryAppClientAuthMode() ? (
-            <p>
-              SAM, OpenSEO&apos;s in-app AI agent, uses OpenRouter through your
-              Every App gateway. An admin creates a key on OpenRouter and sets
-              it on the gateway with{" "}
-              <code>pnpm everyapp secret set OPENROUTER_API_KEY</code>, then
-              confirm here.
-            </p>
-          ) : (
-            <p>
-              SAM, OpenSEO&apos;s in-app AI agent, needs an OpenRouter API key.
-              Create a key on OpenRouter, set it as the{" "}
-              <code>OPENROUTER_API_KEY</code> environment variable, restart
-              OpenSEO, then confirm here.
-            </p>
-          )}
-          <p className="text-xs">
-            Step-by-step instructions for every deployment are in the{" "}
-            <Link
-              className="underline underline-offset-2 hover:text-foreground"
-              to="/help/openrouter-api-key"
-            >
-              OpenRouter API key setup guide
-            </Link>
-            .
-          </p>
-        </>
-      }
+    <SamGate
+      icon={WrenchIcon}
+      tone="warn"
+      title="Turn on AI features"
       actions={
         <>
-          <Button size="lg" pending={isRefetching} onClick={onRetry}>
-            Confirm API Key
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            nativeButton={false}
-            render={
-              <a
-                href="https://openrouter.ai/settings/keys"
-                target="_blank"
-                rel="noreferrer"
-              />
-            }
+          <button
+            type="button"
+            className="o-btn o-btn-primary"
+            disabled={isRefetching}
+            onClick={onRetry}
           >
-            Open OpenRouter Keys
-          </Button>
+            {isRefetching ? <Spinner size="xs" /> : null}
+            Confirm API key
+          </button>
+          <a
+            className="o-btn o-btn-secondary"
+            href="https://openrouter.ai/settings/keys"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open OpenRouter keys
+            <ArrowSquareOutIcon aria-hidden />
+          </a>
         </>
       }
     >
+      {isEveryAppClientAuthMode() ? (
+        <p>
+          SAM, OpenSEO&apos;s in-app AI agent, uses OpenRouter through your
+          Every App gateway. An admin creates a key on OpenRouter and sets it on
+          the gateway with{" "}
+          <code>pnpm everyapp secret set OPENROUTER_API_KEY</code>, then
+          confirms here.
+        </p>
+      ) : (
+        <p>
+          SAM, OpenSEO&apos;s in-app AI agent, needs an OpenRouter API key.
+          Create a key on OpenRouter, set it as the{" "}
+          <code>OPENROUTER_API_KEY</code> environment variable, restart OpenSEO,
+          then confirm here.
+        </p>
+      )}
+      <p className="o-sam-gate-note">
+        Step-by-step instructions for every deployment are in the{" "}
+        <Link to="/help/openrouter-api-key">
+          OpenRouter API key setup guide
+        </Link>
+        .
+      </p>
       {errorMessage ? (
-        <Alert variant="warning">
-          <ShieldAlert />
-          <AlertDescription className="text-foreground">
-            {errorMessage}
-          </AlertDescription>
-        </Alert>
+        <div className="o-notice" role="alert">
+          <ShieldWarningIcon aria-hidden />
+          <span>{errorMessage}</span>
+        </div>
       ) : null}
-    </GateCard>
+    </SamGate>
   );
 }

@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { CircleAlert, Inbox, SearchX, type LucideIcon } from "lucide-react";
+import {
+  WarningCircleIcon,
+  TrayIcon,
+  MagnifyingGlassMinusIcon,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import {
   Empty,
   EmptyContent,
@@ -9,10 +14,10 @@ import {
   EmptyTitle,
 } from "@/client/components/ui/empty";
 
-const KIND_ICONS: Record<EmptyStateKind, LucideIcon> = {
-  "no-data": Inbox,
-  filtered: SearchX,
-  error: CircleAlert,
+const KIND_ICONS: Record<EmptyStateKind, PhosphorIcon> = {
+  "no-data": TrayIcon,
+  filtered: MagnifyingGlassMinusIcon,
+  error: WarningCircleIcon,
 };
 
 type EmptyStateKind = "no-data" | "filtered" | "error";
@@ -36,7 +41,7 @@ export function EmptyState({
 }: {
   kind?: EmptyStateKind;
   /** Pass `null` for a text-only empty state. */
-  icon?: LucideIcon | null;
+  icon?: PhosphorIcon | null;
   /** Takes the icon's place. */
   illustration?: ReactNode;
   title: ReactNode;

@@ -1,13 +1,21 @@
 /* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
-import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
-import { useForm, useStore } from "@tanstack/react-form";
-import { Info } from "lucide-react";
-import { BackButton, PageHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Card } from "@/client/components/ui/card";
-import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
-import { TabsTrigger } from "@/client/components/ui/tabs";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { useForm } from "@tanstack/react-form";
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import {
+  PageFrame,
+  PageHead,
+  usePageShortcuts,
+} from "@/client/components/optic";
+import { SearchTabs } from "@/client/components/optic/SearchTabs";
 import {
   DEFAULT_DOMAIN_KEYWORDS_PAGE_SIZE,
   type DomainSearchParams,
@@ -23,21 +31,20 @@ import {
   getDomainSearchValidationErrors,
 } from "@/client/features/domain/domainSearchValidation";
 import { useDomainOverviewQuery } from "@/client/features/domain/hooks/useDomainOverviewQuery";
-import { DomainOverviewLoadingState } from "@/client/features/domain/components/DomainOverviewLoadingState";
-import { DomainProfileIllustration } from "@/client/components/EmptyIllustrations";
-import { RecentSearches } from "@/client/components/RecentSearches";
-import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
-import { QueryError } from "@/client/components/QueryState";
-import { DomainSearchCard } from "@/client/features/domain/components/DomainSearchCard";
+import { DomainSearchBar } from "@/client/features/domain/components/DomainSearchBar";
+import { DomainSummary } from "@/client/features/domain/components/DomainSummary";
+import { KeywordsDock } from "@/client/features/domain/components/KeywordsDock";
 import { KeywordsTab } from "@/client/features/domain/components/KeywordsTab";
 import { PagesTab } from "@/client/features/domain/components/PagesTab";
-import { HelpLabel } from "@/client/components/HelpLabel";
-import { MetricsTable } from "@/client/components/MetricsTable";
-import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
+import { ResultTabs } from "@/client/features/domain/components/ResultTabs";
+import { StartPanels } from "@/client/features/domain/components/StartPanels";
+import {
+  FailedMessage,
+  LoadingPanels,
+} from "@/client/features/domain/components/States";
 import type { SearchTabInput } from "@/client/features/search-tabs/types";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
 import {
-  formatMetric,
   getDefaultSortOrder,
   getResearchInputPath,
   toSortOrderSearchParam,
@@ -57,6 +64,7 @@ import type { DomainOverviewRouteState } from "@/client/features/domain/domainRo
 import type {
   DomainActiveTab,
   DomainSortMode,
+  KeywordRow,
   SortOrder,
 } from "@/client/features/domain/types";
 
@@ -86,17 +94,6 @@ function getSortSearchUpdate(
   return {
     sort: toSortSearchParam(nextSort),
     order: toSortOrderSearchParam(nextSort, nextOrder),
-    page: undefined,
-  };
-}
-
-function getLocationSearchUpdate(
-  nextLocationCode: number,
-  defaultLocationCode: number,
-): DomainSearchUpdate {
-  return {
-    loc:
-      nextLocationCode === defaultLocationCode ? undefined : nextLocationCode,
     page: undefined,
   };
 }
@@ -216,25 +213,6 @@ function useDomainOverviewState({
     [navigate],
   );
 
-  const applySort = useCallback(
-    (nextSort: DomainSortMode, nextOrder: SortOrder) => {
-      setSearchParams(getSortSearchUpdate(nextSort, nextOrder));
-    },
-    [setSearchParams],
-  );
-
-  const applyLocationChange = useCallback(
-    (nextLocationCode: number) => {
-      setSearchParams(
-        getLocationSearchUpdate(
-          nextLocationCode,
-          routeState.defaultLocationCode,
-        ),
-      );
-    },
-    [routeState.defaultLocationCode, setSearchParams],
-  );
-
   const handleSortColumnClick = useCallback(
     (nextSort: DomainSortMode) => {
       const nextOrder =
@@ -243,9 +221,9 @@ function useDomainOverviewState({
             ? "desc"
             : "asc"
           : getDefaultSortOrder(nextSort);
-      applySort(nextSort, nextOrder);
+      setSearchParams(getSortSearchUpdate(nextSort, nextOrder));
     },
-    [applySort, routeState.order, routeState.sort],
+    [routeState.order, routeState.sort, setSearchParams],
   );
 
   const goToPage = useCallback(
@@ -291,7 +269,6 @@ function useDomainOverviewState({
     defaultValues: {
       domain: routeState.domain,
       scope: routeState.scope,
-      sort: routeState.sort,
       locationCode: routeState.locationCode,
     },
     validators: {
@@ -313,7 +290,7 @@ function useDomainOverviewState({
         getSearchSubmitUpdate({
           domain: target.display,
           scope: target.scope,
-          sort: value.sort,
+          sort: routeState.sort,
           locationCode: value.locationCode,
           currentOrder: routeState.order,
           activeTab: routeState.tab,
@@ -328,7 +305,6 @@ function useDomainOverviewState({
     controlsForm.reset({
       domain: routeState.domain,
       scope: routeState.scope,
-      sort: routeState.sort,
       locationCode: routeState.locationCode,
     });
   }, [
@@ -336,7 +312,6 @@ function useDomainOverviewState({
     routeState.domain,
     routeState.locationCode,
     routeState.scope,
-    routeState.sort,
   ]);
 
   const handleDomainChange = useCallback(
@@ -393,15 +368,44 @@ function useDomainOverviewState({
     lastTrackedKey.current = "";
   }, [routeState.domain]);
 
-  // Changing location updates the form before the route navigation commits,
-  // so block saves until the rendered results match the selected market.
-  const controlsLocationCode = useStore(
-    controlsForm.store,
-    (s) => s.values.locationCode,
+  // One click from the start panels: the site, with the bar's defaults.
+  const lookUpDomain = useCallback(
+    (domain: string) => {
+      setSearchParams({ domain });
+    },
+    [setSearchParams],
   );
-  const canSaveKeywords =
-    controlsLocationCode === routeState.locationCode &&
-    overview?.hasData === true;
+
+  // A row in Top pages becomes its own Exact URL lookup, in a new tab, to
+  // show the keywords that one page ranks for.
+  const lookUpPage = useCallback(
+    (url: string) => {
+      const parsed = parseResearchTarget(url, "exact_url");
+      if (!parsed.ok) return;
+      setSearchParams(
+        getSearchSubmitUpdate({
+          domain: parsed.target.display,
+          scope: "exact_url",
+          sort: routeState.sort,
+          locationCode: routeState.locationCode,
+          currentOrder: routeState.order,
+          activeTab: "keywords",
+          defaultLocationCode: routeState.defaultLocationCode,
+        }),
+      );
+    },
+    [
+      routeState.defaultLocationCode,
+      routeState.locationCode,
+      routeState.order,
+      routeState.sort,
+      setSearchParams,
+    ],
+  );
+
+  // Saved keywords carry the route's market, which is the one on screen:
+  // the country in the search bar only applies to the next lookup.
+  const canSaveKeywords = overview?.hasData === true;
 
   const handleSearchSubmit = useCallback(
     (event: FormEvent) => {
@@ -421,8 +425,6 @@ function useDomainOverviewState({
     historyLoaded,
     removeHistoryItem,
     setSearchParams,
-    applySort,
-    applyLocationChange,
     handleDomainChange,
     handleScopeChange,
     handleTabChange,
@@ -431,12 +433,16 @@ function useDomainOverviewState({
     handleSearchSubmit,
     goToPage,
     setPageSize,
+    lookUpDomain,
+    lookUpPage,
   };
 }
 
 export type DomainOverviewControlsForm = ReturnType<
   typeof useDomainOverviewState
 >["controlsForm"];
+
+const NO_SELECTION = new Map<string, KeywordRow>();
 
 export function DomainOverviewPage({
   projectId,
@@ -449,6 +455,7 @@ export function DomainOverviewPage({
     routeState,
     projectId,
   });
+  const inputRef = useRef<HTMLInputElement>(null);
   const urlTabInput = useMemo<SearchTabInput | null>(() => {
     if (routeState.domain.trim() === "") return null;
     return {
@@ -500,229 +507,195 @@ export function DomainOverviewPage({
           input.locationCode === routeState.defaultLocationCode
             ? ""
             : ` ${LOCATIONS[input.locationCode] ?? input.locationCode}`;
-        return `${input.domain}${locationSuffix}`;
+        // A scope other than the input's own (Exact URL for a path) is named,
+        // so two lookups of one URL don't share a label.
+        const scopeSuffix = toScopeSearchParam(input.domain, input.scope)
+          ? ` · ${RESEARCH_SCOPE_LABELS[input.scope]}`
+          : "";
+        return `${input.domain}${scopeSuffix}${locationSuffix}`;
       },
       [routeState.defaultLocationCode],
     ),
     navigateToInput: navigateToSearchTab,
   });
 
-  // domain_rank_overview can't be narrowed: its metrics always cover the
-  // hostname plus subdomains, so anything narrower needs a label.
-  const overviewMetricsHint =
-    state.overview && state.overview.scope !== "subdomains"
-      ? "Whole domain incl. subdomains"
-      : undefined;
-
-  const tabs = (
-    <DataTableTabs
-      value={routeState.tab}
-      onValueChange={(value) =>
-        state.handleTabChange(value === "pages" ? "pages" : "keywords")
-      }
-    >
-      <TabsTrigger value="keywords">Top Keywords</TabsTrigger>
-      <TabsTrigger value="pages">Top Pages</TabsTrigger>
-    </DataTableTabs>
+  // The selection belongs to one lookup: another site or market starts empty.
+  const lookupKey = `${routeState.domain}|${routeState.scope}|${routeState.sentLocationCode}`;
+  const [selection, setSelection] = useState({
+    key: lookupKey,
+    rows: NO_SELECTION,
+  });
+  const selected = selection.key === lookupKey ? selection.rows : NO_SELECTION;
+  const setSelected = useCallback(
+    (rows: Map<string, KeywordRow>) => setSelection({ key: lookupKey, rows }),
+    [lookupKey],
   );
 
-  // The error stays until the query for this search succeeds; editing the
-  // form doesn't clear it.
-  const overviewError = state.overviewQuery.isError ? (
-    <QueryError
-      error={state.overviewQuery.error}
-      fallback="Lookup failed."
-      onRetry={() => void state.overviewQuery.refetch()}
-      isRetrying={state.overviewQuery.isFetching}
+  usePageShortcuts({
+    "/": () => {
+      const input = inputRef.current;
+      input?.focus();
+      input?.select();
+    },
+    f: () =>
+      document
+        .querySelector<HTMLButtonElement>(
+          ".o-area-domain [data-filter-trigger]",
+        )
+        ?.click(),
+  });
+
+  const hasLookup = routeState.domain.trim() !== "";
+  const { overview, overviewQuery } = state;
+  const resultTabs = (count: number | null) => (
+    <ResultTabs
+      value={routeState.tab}
+      count={count}
+      onChange={state.handleTabChange}
     />
-  ) : null;
+  );
 
-  const tabControls = routeState.domain ? (
-    <SearchTabStrip
-      projectId={projectId}
-      activeTabId={searchTabs.activeTabId}
-      tabs={searchTabs.tabs}
-      onSelect={searchTabs.selectTab}
-      onClose={searchTabs.closeTab}
-      onViewed={searchTabs.markTabViewed}
-    />
-  ) : null;
-
-  return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <PageHeader
-          title="Domain Overview"
-          description="See what brings a site its search traffic."
-          backLink={
-            routeState.domain ? (
-              <BackButton
-                onClick={() => {
-                  searchTabs.setActiveTab(null);
-                  onShowRecentSearches();
-                }}
-              >
-                Recent searches
-              </BackButton>
-            ) : undefined
-          }
+  let content: ReactNode;
+  if (!hasLookup) {
+    content = (
+      <StartPanels
+        projectId={projectId}
+        history={state.history}
+        historyLoaded={state.historyLoaded}
+        onSelectHistory={state.handleHistorySelect}
+        onRemoveHistory={state.removeHistoryItem}
+        onLookUp={state.lookUpDomain}
+      />
+    );
+  } else if (state.isLoading) {
+    content = (
+      <LoadingPanels target={routeState.domain} tabs={resultTabs(null)} />
+    );
+  } else if (overview === null) {
+    // The error stays until the query for this lookup succeeds; editing the
+    // form doesn't clear it.
+    content = overviewQuery.isError ? (
+      <section className="o-panel o-thick o-cast">
+        <FailedMessage
+          divider={false}
+          error={overviewQuery.error}
+          title="This lookup didn't go through"
+          fallback="Lookup failed."
+          onRetry={() => void overviewQuery.refetch()}
+          retrying={overviewQuery.isFetching}
         />
-
-        <DomainSearchCard
-          controlsForm={state.controlsForm}
-          isLoading={state.isLoading}
-          onSubmit={state.handleSearchSubmit}
-          onDomainChange={state.handleDomainChange}
-          onScopeChange={state.handleScopeChange}
-          onSortChange={(sort) =>
-            state.applySort(sort, getDefaultSortOrder(sort))
-          }
-          onLocationChange={(locationCode) =>
-            state.applyLocationChange(locationCode)
-          }
-        />
-
-        {state.isLoading ? (
-          <>
-            {tabControls}
-            <DomainOverviewLoadingState />
-          </>
-        ) : state.overview === null && overviewError ? (
-          <>
-            {tabControls}
-            {overviewError}
-          </>
-        ) : state.overview === null ? (
-          <div className="pt-1">
-            <RecentSearches
-              items={state.history}
-              loaded={state.historyLoaded}
-              onRemove={state.removeHistoryItem}
-              emptyIllustration={<DomainProfileIllustration />}
-              emptyTitle="Look up your site or a competitor's"
-              emptyDescription="See how much search traffic they get, the keywords they rank for and their top pages."
-              emptyAction={
-                <SuggestedSites
-                  projectId={projectId}
-                  renderLink={(domain, props) => (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate({
-                          search: (prev) => ({ ...prev, domain }),
-                          replace: true,
-                        })
-                      }
-                      {...props}
-                    />
-                  )}
-                />
-              }
-              getTitle={(item) => item.domain}
-              getSubtitle={(item) => RESEARCH_SCOPE_LABELS[item.scope]}
-              renderLink={(item, props) => (
-                <button
-                  type="button"
-                  onClick={() => state.handleHistorySelect(item)}
-                  {...props}
-                />
-              )}
+      </section>
+    ) : null;
+  } else {
+    const tableProps = {
+      projectId,
+      target: overview.displayTarget,
+      hostname: overview.domain,
+      scope: overview.scope,
+      routeState,
+      tabs: resultTabs,
+      setSearchParams: state.setSearchParams,
+      onSortClick: state.handleSortColumnClick,
+      onPageChange: state.goToPage,
+      onPageSizeChange: state.setPageSize,
+    };
+    content = (
+      <>
+        {overviewQuery.isError ? (
+          <div className="o-panel o-thick o-cast o-dom-strip">
+            <FailedMessage
+              inline
+              error={overviewQuery.error}
+              title="This lookup didn't go through"
+              fallback="Lookup failed."
+              onRetry={() => void overviewQuery.refetch()}
+              retrying={overviewQuery.isFetching}
             />
           </div>
+        ) : null}
+        <DomainSummary
+          overview={overview}
+          locationCode={routeState.locationCode}
+        />
+        {routeState.tab === "pages" ? (
+          <PagesTab
+            {...tableProps}
+            siteTraffic={overview.hasData ? overview.organicTraffic : null}
+            onLookUpPage={state.lookUpPage}
+          />
         ) : (
-          <>
-            {tabControls}
-            {overviewError}
-            {!state.overview.hasData ? (
-              <Alert variant="info">
-                <Info />
-                <AlertDescription className="text-foreground">
-                  Not enough data for this scope yet. Try another domain or a
-                  broader scope.
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            <Card className="gap-0 py-0">
-              <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
-                <h2 className="text-lg font-semibold break-all">
-                  {state.overview.displayTarget}
-                </h2>
-                <Badge variant="outline">
-                  {RESEARCH_SCOPE_LABELS[state.overview.scope]}
-                </Badge>
-              </div>
-              <div className="px-4 pb-4">
-                <div className="w-full max-w-xl rounded-lg border border-border p-3">
-                  <MetricsTable
-                    rows={[
-                      {
-                        label: overviewMetricsHint ? (
-                          <HelpLabel
-                            label="Estimated organic traffic"
-                            helpText={overviewMetricsHint}
-                          />
-                        ) : (
-                          "Estimated organic traffic"
-                        ),
-                        value: formatMetric(
-                          state.overview.organicTraffic,
-                          state.overview.hasData,
-                        ),
-                      },
-                      {
-                        label: overviewMetricsHint ? (
-                          <HelpLabel
-                            label="Organic keywords"
-                            helpText={overviewMetricsHint}
-                          />
-                        ) : (
-                          "Organic keywords"
-                        ),
-                        value: formatMetric(
-                          state.overview.organicKeywords,
-                          state.overview.hasData,
-                        ),
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <div className="px-4 pb-4">
-                {routeState.tab === "pages" ? (
-                  <PagesTab
-                    projectId={projectId}
-                    target={state.overview.displayTarget}
-                    hostname={state.overview.domain}
-                    scope={state.overview.scope}
-                    routeState={routeState}
-                    tabs={tabs}
-                    setSearchParams={state.setSearchParams}
-                    onSortClick={state.handleSortColumnClick}
-                    onPageChange={state.goToPage}
-                    onPageSizeChange={state.setPageSize}
-                  />
-                ) : (
-                  <KeywordsTab
-                    projectId={projectId}
-                    target={state.overview.displayTarget}
-                    hostname={state.overview.domain}
-                    scope={state.overview.scope}
-                    routeState={routeState}
-                    tabs={tabs}
-                    canSaveKeywords={state.canSaveKeywords}
-                    setSearchParams={state.setSearchParams}
-                    onSortClick={state.handleSortColumnClick}
-                    onPageChange={state.goToPage}
-                    onPageSizeChange={state.setPageSize}
-                  />
-                )}
-              </div>
-            </Card>
-          </>
+          <KeywordsTab
+            {...tableProps}
+            selected={selected}
+            onSelectedChange={setSelected}
+          />
         )}
-      </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="o-area-domain contents">
+      <PageFrame
+        head={
+          hasLookup ? (
+            <PageHead
+              title="Domain Overview"
+              tabs={
+                <SearchTabs
+                  projectId={projectId}
+                  tabs={searchTabs.tabs}
+                  activeTabId={searchTabs.activeTabId}
+                  onSelect={searchTabs.selectTab}
+                  onClose={searchTabs.closeTab}
+                  onViewed={searchTabs.markTabViewed}
+                />
+              }
+              actions={
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm"
+                  onClick={() => {
+                    searchTabs.setActiveTab(null);
+                    onShowRecentSearches();
+                  }}
+                >
+                  <ClockCounterClockwiseIcon aria-hidden />
+                  Recent searches
+                </button>
+              }
+            />
+          ) : (
+            <PageHead
+              title="Domain Overview"
+              description="See what brings a site its search traffic."
+            />
+          )
+        }
+        band={
+          <DomainSearchBar
+            controlsForm={state.controlsForm}
+            inputRef={inputRef}
+            onSubmit={state.handleSearchSubmit}
+            onDomainChange={state.handleDomainChange}
+            onScopeChange={state.handleScopeChange}
+          />
+        }
+        dock={
+          overview && routeState.tab === "keywords" ? (
+            <KeywordsDock
+              projectId={projectId}
+              target={overview.displayTarget}
+              locationCode={routeState.sentLocationCode}
+              canSave={state.canSaveKeywords}
+              selected={selected}
+              onChange={setSelected}
+            />
+          ) : null
+        }
+      >
+        {content}
+      </PageFrame>
     </div>
   );
 }

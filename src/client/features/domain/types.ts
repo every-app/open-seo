@@ -60,10 +60,9 @@ export type PageFilterKey = keyof PagesFilterValues;
 export type DomainControlsValues = {
   domain: string;
   scope: ResearchScope;
-  sort: "rank" | "traffic" | "volume" | "score" | "cpc";
   locationCode: number;
 };
 
-export type DomainSortMode = DomainControlsValues["sort"];
+export type DomainSortMode = "rank" | "traffic" | "volume" | "score" | "cpc";
 export type SortOrder = "asc" | "desc";
 export type DomainActiveTab = "keywords" | "pages";

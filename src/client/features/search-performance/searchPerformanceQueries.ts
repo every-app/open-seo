@@ -3,6 +3,7 @@ import type { z } from "zod";
 import {
   getSearchPerformanceChanges,
   getSearchPerformanceDetail,
+  getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
 import type {
@@ -14,6 +15,17 @@ export type FilterInput = Omit<
   z.infer<typeof searchPerformanceInputSchema>,
   "projectId"
 >;
+
+export function reportQueryOptions(
+  projectId: string,
+  filterInput: FilterInput,
+) {
+  return queryOptions({
+    queryKey: ["searchPerformance", projectId, filterInput],
+    queryFn: () =>
+      getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
+  });
+}
 
 // Shared by the live table and prefetch so the query key and request agree.
 export function tableQueryOptions(

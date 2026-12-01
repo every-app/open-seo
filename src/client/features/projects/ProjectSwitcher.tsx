@@ -3,7 +3,7 @@ import { projectsQueryOptions } from "@/client/features/projects/projectQueries"
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { findLast } from "remeda";
-import { FolderCog, Plus, Settings } from "lucide-react";
+import { GearSixIcon, PlusIcon } from "@phosphor-icons/react";
 import { setLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import {
@@ -162,7 +162,7 @@ export function ProjectSwitcher({
               variant="ghost"
               className="h-auto self-stretch rounded-l-none border-0 border-l border-sidebar-border"
             >
-              <Settings className="size-4" />
+              <GearSixIcon className="size-4" />
             </Button>
           ) : null}
         </div>
@@ -211,7 +211,7 @@ export function ProjectSwitcher({
                       setCreating(true);
                     }}
                   >
-                    <Plus className="size-4" />
+                    <PlusIcon className="size-4" />
                     New project
                   </Button>
                 ) : null}
@@ -230,7 +230,7 @@ export function ProjectSwitcher({
                     variant="ghost"
                     className="justify-start"
                   >
-                    <FolderCog className="size-4" />
+                    <GearSixIcon className="size-4" />
                     Manage projects
                   </Button>
                 ) : null}

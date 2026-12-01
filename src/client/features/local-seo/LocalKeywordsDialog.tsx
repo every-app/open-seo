@@ -1,33 +1,37 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormDialog } from "@/client/components/FormDialog";
-import {
-  cleanKeywords,
-  KeywordFields,
-} from "@/client/components/KeywordFields";
+import { WarningIcon } from "@phosphor-icons/react";
+import { cleanKeywords } from "@/client/components/KeywordFields";
+import { useAppForm } from "@/client/components/form/useAppForm";
+import { GlassDialog, Spinner } from "@/client/components/optic";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   MAX_LOCAL_KEYWORD_LENGTH,
   MAX_LOCAL_KEYWORDS,
 } from "@/types/schemas/local-seo";
-import { useAppForm } from "@/client/components/form/useAppForm";
-import { QueryError } from "@/client/components/QueryState";
-import { Button } from "@/client/components/ui/button";
 import { updateLocalKeywords } from "@/serverFunctions/local-seo";
+import { KeywordList } from "./LocalFields";
+import { plural } from "./LocalParts";
 
 export function LocalKeywordsDialog({
   projectId,
   trackerId,
   keywords,
+  points,
   onClose,
 }: {
   projectId: string;
   trackerId: string;
   keywords: { keyword: string }[];
+  /** Grid points, to say what each check will run. */
+  points: number;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (terms: string[]) =>
       updateLocalKeywords({ data: { projectId, trackerId, keywords: terms } }),
+    // The error shows inside the dialog.
+    meta: { errorToast: false },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["localSeo", projectId],
@@ -40,47 +44,78 @@ export function LocalKeywordsDialog({
       keywords: keywords.length ? keywords.map((row) => row.keyword) : [""],
     },
     onSubmit: async ({ value }) => {
-      await save.mutateAsync(cleanKeywords(value.keywords));
+      await save
+        .mutateAsync(cleanKeywords(value.keywords))
+        .catch(() => undefined);
     },
   });
   return (
-    <FormDialog
-      title="Manage keywords"
+    <GlassDialog
+      className="o-area-local-seo"
+      title={keywords.length ? "Edit keywords" : "Add keywords"}
+      description="Each check searches every keyword at every point. Results for removed keywords are kept."
       onClose={onClose}
+      busy={save.isPending}
+      note={
+        <form.Subscribe
+          selector={(state) => cleanKeywords(state.values.keywords).length}
+        >
+          {(count) =>
+            count
+              ? `Each check: ${plural(count * points, "search", "searches")}.`
+              : null
+          }
+        </form.Subscribe>
+      }
       actions={
         <>
-          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
+          <button
+            type="button"
+            className="o-btn o-btn-quiet"
+            disabled={save.isPending}
+            onClick={onClose}
+          >
             Cancel
-          </Button>
-          <Button type="submit" form="local-keywords" pending={save.isPending}>
+          </button>
+          <button
+            type="submit"
+            form="local-keywords"
+            className="o-btn o-btn-primary"
+            disabled={save.isPending}
+          >
+            {save.isPending ? <Spinner size="xs" /> : null}
             Save keywords
-          </Button>
+          </button>
         </>
       }
     >
       <form.AppForm>
-        <form.Form id="local-keywords" className="space-y-4">
+        <form.Form id="local-keywords" className="o-ls-form">
           <form.Field name="keywords">
             {(field) => (
-              <KeywordFields
+              <KeywordList
                 label="Keywords to track"
                 placeholder="e.g. pizza delivery"
                 max={MAX_LOCAL_KEYWORDS}
                 maxLength={MAX_LOCAL_KEYWORD_LENGTH}
                 value={field.state.value}
                 onChange={field.handleChange}
-                description="Each check searches every keyword at every point. Results for removed keywords are kept."
               />
             )}
           </form.Field>
         </form.Form>
       </form.AppForm>
-      {save.isError && (
-        <QueryError
-          error={save.error}
-          fallback="Could not save these keywords."
-        />
-      )}
-    </FormDialog>
+      {save.isError ? (
+        <p className="o-error-strip o-ls-strip" role="alert">
+          <WarningIcon aria-hidden />
+          <span>
+            {getStandardErrorMessage(
+              save.error,
+              "Could not save these keywords.",
+            )}
+          </span>
+        </p>
+      ) : null}
+    </GlassDialog>
   );
 }

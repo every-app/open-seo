@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Check, ExternalLink } from "lucide-react";
+import { CheckIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
@@ -46,7 +46,7 @@ export function ExportToSheetsModal() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-8 leading-snug">
             <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-              <Check className="size-4" />
+              <CheckIcon className="size-4" />
             </span>
             Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard
           </DialogTitle>
@@ -57,7 +57,7 @@ export function ExportToSheetsModal() {
         <DialogFooter>
           <Button onClick={handleOpenSheet}>
             Open new Google Sheet
-            <ExternalLink data-icon="inline-end" />
+            <ArrowSquareOutIcon data-icon="inline-end" />
           </Button>
         </DialogFooter>
       </DialogContent>

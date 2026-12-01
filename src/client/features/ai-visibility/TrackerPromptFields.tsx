@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Papa from "papaparse";
-import { Plus, Loader2, Sparkles } from "lucide-react";
+import { PlusIcon, CircleNotchIcon, SparkleIcon } from "@phosphor-icons/react";
 import { generateAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { AiQueryError } from "./shared";
 import { toast } from "sonner";
@@ -101,9 +101,9 @@ export function TrackerPromptFields({
             onClick={() => generate.mutate()}
           >
             {generate.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <CircleNotchIcon className="size-4 animate-spin" />
             ) : (
-              <Sparkles className="size-4" />
+              <SparkleIcon className="size-4" />
             )}
             {generate.isPending ? "Generating…" : "Generate"}
           </Button>
@@ -150,7 +150,7 @@ export function TrackerPromptFields({
           disabled={group.prompts.length >= MAX_PROMPTS_PER_ADDITION}
           onClick={() => update({ prompts: [...group.prompts, ""] })}
         >
-          <Plus /> Add prompt
+          <PlusIcon /> Add prompt
         </Button>
       </Field>
       {generate.isError && <AiQueryError error={generate.error} />}

@@ -1,18 +1,18 @@
 import {
-  Bookmark,
-  Bot,
-  Brain,
-  ChartLine,
-  ClipboardCheck,
-  FileText,
-  Globe,
-  LayoutDashboard,
-  Link2,
-  MapPin,
-  MessageSquare,
-  Search,
-  TrendingUp,
-} from "lucide-react";
+  BookmarkSimpleIcon,
+  TerminalWindowIcon,
+  BrainIcon,
+  ChartLineIcon,
+  ClipboardTextIcon,
+  FileTextIcon,
+  GlobeIcon,
+  SquaresFourIcon,
+  LinkIcon,
+  MapPinIcon,
+  ChatCenteredIcon,
+  MagnifyingGlassIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 
@@ -20,7 +20,7 @@ const projectNavItems = [
   {
     to: "/p/$projectId" as const,
     label: "Dashboard",
-    icon: LayoutDashboard,
+    icon: SquaresFourIcon,
     // Without exact matching, the index path is a prefix of every project
     // route and the Dashboard item would render active everywhere.
     activeOptions: { exact: true, includeSearch: false },
@@ -28,22 +28,22 @@ const projectNavItems = [
   {
     to: "/p/$projectId/keywords" as const,
     label: "Keyword Research",
-    icon: Search,
+    icon: MagnifyingGlassIcon,
   },
   {
     to: "/p/$projectId/saved" as const,
     label: "Saved Keywords",
-    icon: Bookmark,
+    icon: BookmarkSimpleIcon,
   },
   {
     to: "/p/$projectId/rank-tracking" as const,
     label: "Rank Tracking",
-    icon: TrendingUp,
+    icon: TrendUpIcon,
   },
   {
     to: "/p/$projectId/local-seo" as const,
     label: "Local SEO",
-    icon: MapPin,
+    icon: MapPinIcon,
   },
   {
     to: "/p/$projectId/search-performance" as const,
@@ -53,43 +53,43 @@ const projectNavItems = [
   {
     to: "/p/$projectId/domain" as const,
     label: "Domain Overview",
-    icon: Globe,
+    icon: GlobeIcon,
   },
   {
     to: "/p/$projectId/backlinks" as const,
     label: "Backlinks",
-    icon: Link2,
+    icon: LinkIcon,
   },
   {
     to: "/p/$projectId/audit" as const,
     label: "Site Audit",
-    icon: ClipboardCheck,
+    icon: ClipboardTextIcon,
   },
   {
     to: "/p/$projectId/ai-visibility" as const,
     label: "Prompt Tracking",
-    icon: ChartLine,
+    icon: ChartLineIcon,
     activeOptions: { exact: true, includeSearch: false },
   },
   {
     to: "/p/$projectId/ai-visibility/research" as const,
     label: "Prompt Research",
-    icon: Search,
+    icon: MagnifyingGlassIcon,
   },
   {
     to: "/p/$projectId/prompt-explorer" as const,
     label: "Prompt Explorer",
-    icon: MessageSquare,
+    icon: ChatCenteredIcon,
   },
   {
     to: "/p/$projectId/reports" as const,
     label: "Reports",
-    icon: FileText,
+    icon: FileTextIcon,
   },
   {
     to: "/p/$projectId/context" as const,
     label: "Context",
-    icon: Brain,
+    icon: BrainIcon,
   },
 ] as const;
 
@@ -98,7 +98,7 @@ const projectNavItems = [
 const aiNavItem = linkOptions({
   to: "/ai" as const,
   label: "Agent setup",
-  icon: Bot,
+  icon: TerminalWindowIcon,
 });
 
 // Shown only when no project is selected; with a project, Agent setup lives in

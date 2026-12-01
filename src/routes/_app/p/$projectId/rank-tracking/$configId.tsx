@@ -1,13 +1,25 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  WarningIcon,
+  ArrowClockwiseIcon,
+  MagnifyingGlassMinusIcon,
+} from "@phosphor-icons/react";
+import {
+  PageFrame,
+  Panel,
+  SectionMessage,
+  Spinner,
+} from "@/client/components/optic";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getRankTrackingConfigs } from "@/serverFunctions/rank-tracking";
-import { RankTrackingDomainDetail } from "@/client/features/rank-tracking/RankTrackingDomainDetail";
-import { SkeletonCard } from "@/client/components/SkeletonPresets";
-import { QueryError } from "@/client/components/QueryState";
-import { EmptyState } from "@/client/components/EmptyState";
-import { Button } from "@/client/components/ui/button";
-import { RankTrackingConfigModal } from "@/client/features/rank-tracking/RankTrackingConfigModal";
+import {
+  TrackerHeadShell,
+  TrackerLoading,
+} from "@/client/features/rank-tracking/optic/TrackerChrome";
+import { TrackerPage } from "@/client/features/rank-tracking/optic/TrackerPage";
+import { TrackerFormDialog } from "@/client/features/rank-tracking/optic/TrackerFormDialog";
 import { rankTrackingDetailSearchSchema } from "@/types/schemas/rank-tracking-search";
 
 export const Route = createFileRoute(
@@ -22,14 +34,14 @@ function RankTrackingConfigRoute() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const queryClient = useQueryClient();
-  const [showConfigModal, setShowConfigModal] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
     queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
   });
-
-  const config = configsQuery.data?.find((c) => c.id === configId) ?? null;
+  const configs = configsQuery.data;
+  const config = configs?.find((c) => c.id === configId) ?? null;
 
   const invalidateConfigs = () => {
     void queryClient.invalidateQueries({
@@ -40,49 +52,66 @@ function RankTrackingConfigRoute() {
     });
   };
 
-  const handleBack = () => {
-    void navigate({
-      to: "/p/$projectId/rank-tracking",
-      params: { projectId },
-    });
-  };
+  if (configsQuery.isPending) return <TrackerLoading projectId={projectId} />;
 
-  // The layout already draws the page header; this fills the detail's table.
-  if (configsQuery.isPending) {
-    return <SkeletonCard />;
-  }
-
-  if (!configsQuery.data) {
+  if (!configs || !config) {
     return (
-      <QueryError
-        error={configsQuery.error}
-        fallback="Failed to load domain configuration"
-        onRetry={() => void configsQuery.refetch()}
-        isRetrying={configsQuery.isFetching}
-      />
-    );
-  }
-
-  if (!config) {
-    return (
-      <EmptyState
-        kind="no-data"
-        title="Domain configuration not found"
-        description="This domain was archived or does not exist in this project."
-        action={
-          <Button variant="outline" size="sm" onClick={handleBack}>
-            Back to domains
-          </Button>
-        }
-      />
+      <PageFrame head={<TrackerHeadShell projectId={projectId} />}>
+        <Panel>
+          {!configs ? (
+            <SectionMessage
+              icon={WarningIcon}
+              tone="bad"
+              title="Couldn't load this tracker"
+              actions={
+                <button
+                  type="button"
+                  className="o-btn o-btn-secondary o-sm"
+                  disabled={configsQuery.isFetching}
+                  onClick={() => void configsQuery.refetch()}
+                >
+                  {configsQuery.isFetching ? (
+                    <Spinner size="xs" />
+                  ) : (
+                    <ArrowClockwiseIcon aria-hidden />
+                  )}
+                  Try again
+                </button>
+              }
+            >
+              {getStandardErrorMessage(
+                configsQuery.error,
+                "Something went wrong. Try again in a moment.",
+              )}
+            </SectionMessage>
+          ) : (
+            <SectionMessage
+              icon={MagnifyingGlassMinusIcon}
+              title="This tracker isn't here"
+              actions={
+                <Link
+                  className="o-btn o-btn-secondary o-sm"
+                  to="/p/$projectId/rank-tracking"
+                  params={{ projectId }}
+                >
+                  Back to tracked domains
+                </Link>
+              }
+            >
+              It was archived, or it belongs to another project.
+            </SectionMessage>
+          )}
+        </Panel>
+      </PageFrame>
     );
   }
 
   return (
     <>
-      <RankTrackingDomainDetail
+      <TrackerPage
         key={config.id}
         config={config}
+        configs={configs}
         projectId={projectId}
         search={search}
         onSearchChange={(update) => {
@@ -92,20 +121,19 @@ function RankTrackingConfigRoute() {
             replace: true,
           });
         }}
-        onEdit={() => setShowConfigModal(true)}
+        onEdit={() => setShowSettings(true)}
       />
-
-      {showConfigModal && (
-        <RankTrackingConfigModal
+      {showSettings ? (
+        <TrackerFormDialog
           projectId={projectId}
           existingConfig={config}
-          onClose={() => setShowConfigModal(false)}
+          onClose={() => setShowSettings(false)}
           onSaved={() => {
-            setShowConfigModal(false);
+            setShowSettings(false);
             invalidateConfigs();
           }}
         />
-      )}
+      ) : null}
     </>
   );
 }

@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, RotateCcw } from "lucide-react";
+import { Accordion } from "@base-ui/react/accordion";
+import { Collapsible } from "@base-ui/react/collapsible";
+import {
+  CheckIcon,
+  CaretDownIcon,
+  CaretRightIcon,
+  ArrowCounterClockwiseIcon,
+} from "@phosphor-icons/react";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { setDashboardStepDismissed } from "@/serverFunctions/dashboard";
@@ -8,19 +15,12 @@ import type { DashboardActivation } from "@/server/features/dashboard/services/D
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 import { getStepStatus, getVisibleSteps } from "./dashboardSteps";
 import { DashboardSetupAction } from "./DashboardSetupAction";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/client/components/ui/accordion";
-import { Button } from "@/client/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/client/components/ui/collapsible";
 
+/**
+ * What to do next: the setup steps still open, each with its action inline.
+ * Skipped steps wait under "saved for later"; the panel leaves once nothing
+ * is left to do.
+ */
 export function DashboardOnboarding({
   projectId,
   activation,
@@ -47,31 +47,42 @@ export function DashboardOnboarding({
     },
   });
   const steps = getVisibleSteps(activation, usesBetterAuthClient());
-  const remaining = steps.filter(
-    (step) => getStepStatus(activation, step.id) === "todo",
-  );
-  const completed = steps.filter(
-    (step) => getStepStatus(activation, step.id) === "done",
-  );
-  const deferred = steps.filter(
-    (step) => getStepStatus(activation, step.id) === "skipped",
-  );
+  const status = (id: DashboardSetupStep) => getStepStatus(activation, id);
+  const remaining = steps.filter((step) => status(step.id) === "todo");
+  const completed = steps.filter((step) => status(step.id) === "done");
+  const deferred = steps.filter((step) => status(step.id) === "skipped");
 
   if (remaining.length === 0 && deferred.length === 0) return null;
 
   return (
     <section
       aria-label="Onboarding checklist"
-      className="overflow-hidden rounded-xl border border-border bg-card"
+      className="o-panel o-thick o-cast o-dash-steps"
     >
-      <header className="border-b border-border px-5 py-5 sm:px-6">
-        <h2 className="text-lg font-semibold">Get started</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Research competitors and keywords, audit your site, and connect your
-          tools.
-        </p>
+      <header className="o-dash-steps-head">
+        <div>
+          <h2 className="o-panel-title">Get started</h2>
+          <p>
+            Research competitors and keywords, audit your site, and connect your
+            tools.
+          </p>
+        </div>
+        <div className="o-dash-progress-sum">
+          <span className="o-tnum">
+            {completed.length} of {steps.length} done
+          </span>
+          <span className="o-dash-pips" aria-hidden>
+            {steps.map((step, index) => (
+              <i
+                key={step.id}
+                data-state={index < completed.length ? "done" : undefined}
+              />
+            ))}
+          </span>
+        </div>
       </header>
-      <Accordion
+      <Accordion.Root
+        className="o-dash-step-list"
         value={selected ? [selected] : []}
         onValueChange={(value) => {
           const next = remaining.find((step) => step.id === value[0])?.id;
@@ -83,94 +94,100 @@ export function DashboardOnboarding({
         {remaining.map((item) => {
           const Icon = item.icon;
           return (
-            <AccordionItem key={item.id} value={item.id}>
-              <AccordionTrigger className="items-center gap-3 rounded-none border-0 px-5 py-4 hover:bg-foreground/5 hover:no-underline focus-visible:ring-inset aria-expanded:bg-primary/5 sm:px-6">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5">
-                  <Icon className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block">{item.label}</span>
-                  <span className="mt-1 hidden text-xs font-normal text-muted-foreground sm:block">
-                    {item.detail}
+            <Accordion.Item
+              key={item.id}
+              value={item.id}
+              className="o-dash-step"
+            >
+              <Accordion.Header className="o-dash-step-h">
+                <Accordion.Trigger className="o-dash-step-trigger">
+                  <span className="o-dash-step-ic">
+                    <Icon aria-hidden />
                   </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-5 px-5 py-5 sm:px-6">
-                <DashboardSetupAction
-                  step={item.id}
-                  projectId={projectId}
-                  domain={activation.domain}
-                  onComplete={() => setSelected(null)}
-                />
-                <div className="border-t border-border pt-3">
-                  <Button
-                    variant="ghost"
-                    className="text-muted-foreground"
-                    disabled={dismiss.isPending}
-                    onClick={() =>
-                      dismiss.mutate({ step: item.id, dismissed: true })
-                    }
-                  >
-                    {item.skipLabel}
-                  </Button>
+                  <span className="o-dash-step-text">
+                    <b>{item.label}</b>
+                    <small>{item.detail}</small>
+                  </span>
+                  <CaretDownIcon className="o-chev" aria-hidden />
+                </Accordion.Trigger>
+              </Accordion.Header>
+              <Accordion.Panel className="o-dash-step-panel">
+                <div className="o-dash-step-body">
+                  <DashboardSetupAction
+                    step={item.id}
+                    projectId={projectId}
+                    domain={activation.domain}
+                    onComplete={() => setSelected(null)}
+                  />
+                  <div className="o-dash-step-foot">
+                    <button
+                      type="button"
+                      className="o-btn o-btn-quiet o-sm"
+                      disabled={dismiss.isPending}
+                      onClick={() =>
+                        dismiss.mutate({ step: item.id, dismissed: true })
+                      }
+                    >
+                      {item.skipLabel}
+                    </button>
+                  </div>
                 </div>
-              </AccordionContent>
-            </AccordionItem>
+              </Accordion.Panel>
+            </Accordion.Item>
           );
         })}
-      </Accordion>
-      {deferred.length > 0 && (
-        <Collapsible className="border-t border-border">
-          <CollapsibleTrigger className="group flex w-full items-center gap-2 px-5 py-4 text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6">
-            <ChevronRight className="size-4 transition-transform group-data-panel-open:rotate-90" />
-            {deferred.length} saved for later
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="space-y-1 px-5 pb-4 sm:px-6">
-              {deferred.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-foreground/5 px-3 py-2"
-                >
-                  <span className="text-sm">{item.label}</span>
-                  <Button
-                    variant="ghost"
-                    aria-label={`Restore ${item.label}`}
-                    disabled={dismiss.isPending}
-                    onClick={() =>
-                      dismiss.mutate({ step: item.id, dismissed: false })
-                    }
-                  >
-                    <RotateCcw data-icon="inline-start" /> Restore
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
-      {completed.length > 0 && (
-        <Collapsible className="border-t border-border">
-          <CollapsibleTrigger className="group flex w-full items-center gap-2 px-5 py-4 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6">
-            <Check className="size-4 text-success" />
-            {completed.length} completed
-            <ChevronRight className="ml-auto size-4 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="space-y-3 px-5 pb-5 sm:px-6">
-              {completed.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center gap-3 text-sm text-muted-foreground"
-                >
-                  <Check className="size-4 shrink-0 text-success" />
-                  {item.label}
-                </li>
-              ))}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+      </Accordion.Root>
+      {deferred.length > 0 || completed.length > 0 ? (
+        <div className="o-dash-step-more">
+          {deferred.length > 0 ? (
+            <Collapsible.Root className="o-dash-disclose">
+              <Collapsible.Trigger className="o-dash-disclose-t">
+                <CaretRightIcon className="o-chev" aria-hidden />
+                {deferred.length} saved for later
+              </Collapsible.Trigger>
+              <Collapsible.Panel>
+                <ul className="o-dash-later">
+                  {deferred.map((item) => (
+                    <li key={item.id}>
+                      <span>{item.label}</span>
+                      <button
+                        type="button"
+                        className="o-btn o-btn-quiet o-sm"
+                        aria-label={`Restore ${item.label}`}
+                        disabled={dismiss.isPending}
+                        onClick={() =>
+                          dismiss.mutate({ step: item.id, dismissed: false })
+                        }
+                      >
+                        <ArrowCounterClockwiseIcon aria-hidden />
+                        Restore
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Collapsible.Panel>
+            </Collapsible.Root>
+          ) : null}
+          {completed.length > 0 ? (
+            <Collapsible.Root className="o-dash-disclose">
+              <Collapsible.Trigger className="o-dash-disclose-t">
+                <CaretRightIcon className="o-chev" aria-hidden />
+                {completed.length} completed
+              </Collapsible.Trigger>
+              <Collapsible.Panel>
+                <ul className="o-dash-done">
+                  {completed.map((item) => (
+                    <li key={item.id}>
+                      <CheckIcon aria-hidden />
+                      {item.label}
+                    </li>
+                  ))}
+                </ul>
+              </Collapsible.Panel>
+            </Collapsible.Root>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

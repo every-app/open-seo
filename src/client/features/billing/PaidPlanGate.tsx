@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type { LucideIcon } from "lucide-react";
+import { type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { GateCard } from "@/client/components/GateCard";
-import { SkeletonCard } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
@@ -11,7 +10,7 @@ import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 export type PaidPlanGateCopy = {
   feature: string;
   description: string;
-  features: { icon: LucideIcon; title: string; body: string }[];
+  features: { icon: PhosphorIcon; title: string; body: string }[];
   /** A second action that keeps a free user moving, such as a free feature. */
   alternative?: ReactNode;
 };
@@ -29,7 +28,7 @@ export function PaidPlanGate({
   children,
 }: PaidPlanGateCopy & { children: ReactNode }) {
   const planStatus = useHostedPlanGate();
-  if (planStatus === "loading") return <SkeletonCard />;
+  if (planStatus === "loading") return null;
   if (planStatus === "paid") return children;
   return (
     <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">

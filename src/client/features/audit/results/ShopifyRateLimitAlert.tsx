@@ -1,9 +1,9 @@
-import { ShieldAlert } from "lucide-react";
-import { Alert, AlertTitle } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { ArrowClockwiseIcon, ShieldWarningIcon } from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { useAuditCapabilities } from "@/client/features/audit/shared";
+import { Notice } from "@/client/features/audit/display";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { renderingCostText } from "@/shared/audit-rendering";
 import { AuditStatus } from "@/shared/audit-status";
@@ -37,33 +37,42 @@ export function ShopifyRateLimitAlert({
   if (capabilitiesQuery.isPending) return null;
 
   return (
-    <Alert variant="warning">
-      <ShieldAlert />
-      <AlertTitle>
-        {audit.status === AuditStatus.Refused
-          ? "Shopify refused our crawler, so this audit couldn't reach any pages."
-          : `Shopify refused our crawler on ${rateLimitedCount} ${rateLimitedCount === 1 ? "page" : "pages"}.`}
-      </AlertTitle>
-      <div className="col-start-2 mt-2 flex flex-wrap items-center gap-3">
-        <Button
-          variant="outline"
-          size="sm"
-          pending={rerun.isPending}
-          onClick={() => rerun.mutate()}
-        >
-          {rerun.isPending
-            ? "Starting…"
-            : renderOnRerun && !rendered
-              ? "Re-run with Render JavaScript"
-              : "Re-run audit"}
-        </Button>
-        {/* Only hosted plans pay for rendering, so only they see a price. */}
-        {renderOnRerun && isHostedClientAuthMode() && (
-          <span className="text-muted-foreground">
-            {renderingCostText(audit.config.maxPages)}
-          </span>
-        )}
-      </div>
-    </Alert>
+    <Notice
+      icon={<ShieldWarningIcon />}
+      title={
+        audit.status === AuditStatus.Refused
+          ? "Shopify refused our crawler, so this audit couldn't reach any pages"
+          : `Shopify refused our crawler on ${rateLimitedCount} ${rateLimitedCount === 1 ? "page" : "pages"}`
+      }
+      actions={
+        <>
+          <button
+            type="button"
+            className="o-btn o-btn-secondary o-sm"
+            disabled={rerun.isPending}
+            onClick={() => rerun.mutate()}
+          >
+            {rerun.isPending ? (
+              <Spinner size="xs" />
+            ) : (
+              <ArrowClockwiseIcon aria-hidden />
+            )}
+            {renderOnRerun && !rendered
+              ? "Run again with Render JavaScript"
+              : "Run again"}
+          </button>
+          {/* Only hosted plans pay for rendering, so only they see a price. */}
+          {renderOnRerun && isHostedClientAuthMode() ? (
+            <span className="o-note-meta">
+              {renderingCostText(audit.config.maxPages)}
+            </span>
+          ) : null}
+        </>
+      }
+    >
+      {renderOnRerun && !rendered
+        ? "Shopify lets a browser through where it limits a crawler, so rendering the pages usually gets them."
+        : null}
+    </Notice>
   );
 }

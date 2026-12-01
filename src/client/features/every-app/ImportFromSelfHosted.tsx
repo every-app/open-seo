@@ -1,16 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CopyButton } from "@/client/components/CopyButton";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
 import { Step } from "@/client/features/every-app/Step";
+import { Btn, CopyButton, GlassDialog } from "@/client/components/optic";
+import { Note, Row } from "@/client/features/settings/optic/layout";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { hasOrgPermission } from "@/lib/org-permissions";
@@ -32,21 +24,15 @@ export function ImportFromSelfHosted() {
     return null;
   }
   return (
-    <>
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="text-sm">Import from self-hosted OpenSEO</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Bring over the projects, history and chats from an OpenSEO you host
-            yourself.
-          </p>
-        </div>
-        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-          Import
-        </Button>
-      </div>
+    <Row
+      label="Import from self-hosted OpenSEO"
+      description="Bring over the projects, history and chats from an OpenSEO you host yourself."
+    >
+      <Btn size="sm" onClick={() => setOpen(true)}>
+        Import
+      </Btn>
       {open ? <ImportDialog onClose={() => setOpen(false)} /> : null}
-    </>
+    </Row>
   );
 }
 
@@ -58,73 +44,58 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   // The server makes no code while another move is still sending.
   const moveRunning = createCode.data === null;
   return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="grid-cols-1 sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Import from self-hosted OpenSEO</DialogTitle>
-          <DialogDescription>
-            Copies its projects and their history here.
-          </DialogDescription>
-        </DialogHeader>
-        <ol className="space-y-4">
-          <Step
-            number={1}
-            title={`Update your self-hosted OpenSEO to v${version}`}
-          />
-          <Step number={2} title="Create a transfer code">
-            {code ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <code
-                    className="min-w-0 flex-1 overflow-x-auto rounded bg-muted px-2.5 py-2 font-mono text-xs whitespace-nowrap"
-                    data-ph-mask
-                  >
-                    {code}
-                  </code>
-                  <CopyButton
-                    value={code}
-                    successMessage="Transfer code copied"
-                    label="Copy transfer code"
-                    variant="ghost"
-                    size="icon-sm"
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Works once, for 24 hours.
-                </p>
-              </>
-            ) : (
-              <Button
-                variant="outline"
-                disabled={createCode.isPending}
-                onClick={() => createCode.mutate()}
-              >
-                Create code
-              </Button>
-            )}
-            {moveRunning ? (
-              <p className="text-sm text-destructive" role="alert">
-                A move is already running. Try again once it finishes.
-              </p>
-            ) : null}
-            {createCode.isError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {getStandardErrorMessage(createCode.error)}
-              </p>
-            ) : null}
-          </Step>
-          <Step number={3} title="Paste it in your self-hosted OpenSEO">
-            <p className="text-sm text-muted-foreground">
-              Settings → Move to Every App → I have a Gateway
-            </p>
-          </Step>
-        </ol>
-        <DialogFooter>
-          <Button variant={code ? "default" : "ghost"} onClick={onClose}>
-            {code ? "Done" : "Cancel"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <GlassDialog
+      title="Import from self-hosted OpenSEO"
+      description="Copies its projects and their history here."
+      onClose={onClose}
+    >
+      <ol className="o-ws-steps">
+        <Step title={`Update your self-hosted OpenSEO to v${version}`} />
+        <Step title="Create a transfer code" done={Boolean(code)}>
+          {code ? (
+            <>
+              <div className="o-ws-cmd">
+                <pre data-ph-mask>
+                  <code>{code}</code>
+                </pre>
+                <CopyButton
+                  value={code}
+                  successMessage="Transfer code copied"
+                  label="Copy transfer code"
+                  variant="quiet"
+                  iconOnly
+                />
+              </div>
+              <p>Works once, for 24 hours.</p>
+            </>
+          ) : (
+            <Btn
+              size="sm"
+              className="o-ws-fit"
+              pending={createCode.isPending}
+              onClick={() => createCode.mutate()}
+            >
+              Create code
+            </Btn>
+          )}
+          {moveRunning ? (
+            <Note tone="bad">
+              A move is already running. Try again once it finishes.
+            </Note>
+          ) : null}
+          {createCode.isError ? (
+            <Note tone="bad">{getStandardErrorMessage(createCode.error)}</Note>
+          ) : null}
+        </Step>
+        <Step title="Paste it in your self-hosted OpenSEO">
+          <p>Settings → Move to Every App → I have a Gateway</p>
+        </Step>
+      </ol>
+      <div className="o-dialog-actions">
+        <Btn variant={code ? "primary" : "quiet"} onClick={onClose}>
+          {code ? "Done" : "Cancel"}
+        </Btn>
+      </div>
+    </GlassDialog>
   );
 }

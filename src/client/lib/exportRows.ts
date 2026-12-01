@@ -3,6 +3,7 @@ import { buildCsv, type CsvValue } from "@/client/lib/csv";
 import { downloadFile } from "@/client/lib/download";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { copyText } from "@/client/lib/clipboard";
 
 export type ExportFormat = "csv" | "excel" | "json" | "copy-json" | "sheets";
 
@@ -43,7 +44,7 @@ export async function exportRows(args: {
 
   if (format === "copy-json") {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(records, null, 2));
+      await copyText(JSON.stringify(records, null, 2));
       toast.success("Copied data");
     } catch {
       toast.error("Could not copy to clipboard");

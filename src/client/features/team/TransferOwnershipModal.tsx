@@ -1,14 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { ConfirmAction } from "@/client/components/optic";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { transferOwnership } from "@/serverFunctions/organization";
@@ -56,43 +48,23 @@ export function TransferOwnershipModal({
   });
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !transferMutation.isPending) onClose();
-      }}
+    <ConfirmAction
+      tone="default"
+      title="Transfer ownership?"
+      confirmLabel="Transfer ownership"
+      pending={transferMutation.isPending}
+      onClose={onClose}
+      onConfirm={() => transferMutation.mutate()}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Transfer ownership?</DialogTitle>
-          <DialogDescription>
-            <span className="font-medium text-foreground" data-ph-mask>
-              {displayName}
-            </span>{" "}
-            becomes the owner of this organization and manages its billing. You
-            become an Admin and keep full access to each project.
-          </DialogDescription>
-          <DialogDescription>
-            Projects, data, and the subscription stay with the organization.
-            Only the new owner can transfer ownership again.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            disabled={transferMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => transferMutation.mutate()}
-            pending={transferMutation.isPending}
-          >
-            Transfer ownership
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <p>
+        <b data-ph-mask>{displayName}</b> becomes the owner of this organization
+        and manages its billing. You become an Admin and keep full access to
+        each project.
+      </p>
+      <p>
+        Projects, data, and the subscription stay with the organization. Only
+        the new owner can transfer ownership again.
+      </p>
+    </ConfirmAction>
   );
 }

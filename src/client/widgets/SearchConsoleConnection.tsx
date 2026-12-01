@@ -1,4 +1,8 @@
-import { ExternalLink, MessageSquare, RefreshCw } from "lucide-react";
+import {
+  ArrowSquareOutIcon,
+  ChatCenteredIcon,
+  ArrowClockwiseIcon,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SearchConsoleData } from "@/shared/mcp-contracts";
@@ -46,7 +50,7 @@ export function SearchConsoleConnection({
               : connection
                 ? "Connect in OpenSEO"
                 : "Check connection in OpenSEO"}
-            <ExternalLink />
+            <ArrowSquareOutIcon />
           </Button>
         )}
         <Button
@@ -54,7 +58,7 @@ export function SearchConsoleConnection({
           pending={busy}
           onClick={() => host.call(host.snapshot!.context)}
         >
-          <RefreshCw />
+          <ArrowClockwiseIcon />
           {connection ? "Check connection" : "Try again"}
         </Button>
       </div>
@@ -70,7 +74,7 @@ export function SearchConsoleConnection({
               )
             }
           >
-            <MessageSquare />
+            <ChatCenteredIcon />
             Research a keyword instead
           </Button>
         </div>

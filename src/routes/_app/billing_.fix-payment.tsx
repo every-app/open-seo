@@ -14,10 +14,15 @@ import {
 } from "@/client/features/billing/billingAccountQuery";
 import { createBillingPortalSession } from "@/serverFunctions/billing";
 import { BILLING_ROUTE } from "@/shared/billing";
-import { QueryError } from "@/client/components/QueryState";
-import { SkeletonPage } from "@/client/components/SkeletonPresets";
-import { Spinner } from "@/client/components/Spinner";
-import { Button } from "@/client/components/ui/button";
+import { Btn, Spinner } from "@/client/components/optic";
+import {
+  GhostRows,
+  LoadError,
+  Note,
+  Row,
+  Section,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { pageHead } from "@/client/lib/pageHead";
 
 const SUPPORT_EMAIL = "support@openseo.so";
@@ -133,18 +138,24 @@ function FixPaymentPage() {
   }
 
   if (accountQuery.isPending) {
-    return <SkeletonPage />;
+    return (
+      <Page title="Fix your payment">
+        <Section title="Payment">
+          <GhostRows rows={1} label="Loading your billing details" />
+        </Section>
+      </Page>
+    );
   }
 
   // A failed refetch keeps the loaded page; only a failed first read stops.
   if (!isLoaded) {
     return (
       <Page title="Billing unavailable">
-        <QueryError
-          cause={accountQuery.error}
+        <LoadError
+          error={accountQuery.error}
           fallback="We couldn't load your billing details right now. Please try again."
           onRetry={() => void accountQuery.refetch()}
-          isRetrying={accountQuery.isFetching}
+          retrying={accountQuery.isFetching}
         />
       </Page>
     );
@@ -152,12 +163,13 @@ function FixPaymentPage() {
 
   if (isChecking) {
     return (
-      <Page title="Checking your payment…">
-        <Spinner />
-        <p className="text-sm text-muted-foreground">
-          Stripe is retrying the charge with your updated card. This usually
-          takes a few seconds.
-        </p>
+      <Page
+        title="Checking your payment…"
+        description="Stripe is retrying the charge with your updated card. This usually takes a few seconds."
+      >
+        <div className="o-ws-checking">
+          <Spinner label="Waiting for Stripe" />
+        </div>
       </Page>
     );
   }
@@ -165,77 +177,72 @@ function FixPaymentPage() {
   if (!isPastDue) {
     return (
       <Page title={returned ? "You're all set" : "Your billing is up to date"}>
-        <p className="text-sm text-muted-foreground">
+        <Note tone="ok">
           {returned
             ? "The payment went through and your subscription is active again."
             : "There's nothing outstanding on your account."}{" "}
-          <Link
-            to={BILLING_ROUTE}
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Back to billing
-          </Link>
-        </p>
+          <Link to={BILLING_ROUTE}>Back to billing</Link>
+        </Note>
       </Page>
     );
   }
 
   if (!canManageBilling) {
     return (
-      <Page title="Fix your payment">
-        <p className="text-sm text-muted-foreground">
-          A payment for this organization didn&rsquo;t go through. Only the
-          organization owner can update the card, so please ask them to visit
-          this page.
-        </p>
-      </Page>
+      <Page
+        title="Fix your payment"
+        description="A payment for this organization didn’t go through. Only the organization owner can update the card, so please ask them to visit this page."
+      />
     );
   }
 
   return (
-    <Page title={returned ? "Still showing as unpaid" : "Fix your payment"}>
-      <p className="text-sm text-muted-foreground">
-        {returned
+    <Page
+      title={returned ? "Still showing as unpaid" : "Fix your payment"}
+      description={
+        returned
           ? "Your subscription is still marked past due. Stripe can take a few minutes to retry the charge. If you added a new card but the invoice is still listed as open in the portal, you can pay it there directly."
-          : "Your last payment didn't go through. This usually means the card expired or the bank declined the charge. Nothing has been turned off yet."}
-      </p>
-
-      <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm font-semibold">Update your payment method</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Add a working card in the billing portal. It becomes your default for
-          future renewals, and the open invoice can be paid on the same screen.
-        </p>
-        <Button
-          size="sm"
-          className="mt-3"
-          pending={isOpeningPortal}
-          onClick={() => void openPortal()}
+          : "Your last payment didn't go through. This usually means the card expired or the bank declined the charge. Nothing has been turned off yet."
+      }
+    >
+      <Section title="Payment method">
+        <Row
+          label="Card on file"
+          description="Add a working card in the billing portal. It becomes your default for future renewals, and the open invoice can be paid on the same screen."
         >
-          {isOpeningPortal ? "Opening Stripe..." : "Open billing portal"}
-        </Button>
-      </div>
-
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
+          <Btn
+            variant="primary"
+            pending={isOpeningPortal}
+            onClick={() => void openPortal()}
+          >
+            {isOpeningPortal ? "Opening Stripe…" : "Open billing portal"}
+          </Btn>
+        </Row>
+        {error ? (
+          <div className="o-ws-row-note">
+            <Note tone="bad">{error}</Note>
+          </div>
+        ) : null}
+      </Section>
     </Page>
   );
 }
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+function Page({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}) {
   return (
-    <div className="mx-auto box-content max-w-7xl space-y-5 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">Billing</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>
-      </div>
+    <WorkspacePage title={title} description={description}>
       {children}
-      <p className="text-xs text-muted-foreground">
+      <p className="o-ws-page-foot">
         Something look wrong? Email {SUPPORT_EMAIL}.
       </p>
-    </div>
+    </WorkspacePage>
   );
 }

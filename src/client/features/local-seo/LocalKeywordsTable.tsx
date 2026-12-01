@@ -1,26 +1,25 @@
 import { useMemo, useState } from "react";
-import type { ColumnDef, SortingState } from "@tanstack/react-table";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { sort } from "remeda";
-import { Button } from "@/client/components/ui/button";
-import { Badge } from "@/client/components/ui/badge";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
-import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
+import {
+  DataGrid,
+  Seg,
+  type GridColumn,
+  type GridSort,
+} from "@/client/components/optic";
+import { LocalScanStatus } from "@/shared/local-seo";
 import type { getLocalTracker } from "@/serverFunctions/local-seo";
+import { HistoryMatrix } from "./LocalHistoryMatrix";
+import { checkDay, checkTime, rankBand } from "./LocalParts";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
+type Scan = TrackerData["scans"][number];
 type KeywordRow = TrackerData["keywords"][number] & {
-  latest: TrackerData["scans"][number] | undefined;
+  latest: Scan | undefined;
 };
 
-const NO_SORTING: SortingState = [];
-
 /** A keyword's newest scan with results, or its newest scan. */
-export function latestKeywordScan(
-  scans: TrackerData["scans"],
-  keywordId: string,
-) {
+export function latestKeywordScan(scans: Scan[], keywordId: string) {
   const keywordScans = scans.filter((scan) => scan.keywordId === keywordId);
   return (
     keywordScans.find((scan) => (scan.summary?.completed ?? 0) > 0) ??
@@ -28,9 +27,34 @@ export function latestKeywordScan(
   );
 }
 
+type SortField = "keyword" | "averageRank" | "top3" | "found";
+
+function isSortField(field: string): field is SortField {
+  return (
+    field === "keyword" ||
+    field === "averageRank" ||
+    field === "top3" ||
+    field === "found"
+  );
+}
+
+const SORT_VALUE: Record<
+  Exclude<SortField, "keyword">,
+  (row: KeywordRow) => number | string | null | undefined
+> = {
+  averageRank: (row) => row.latest?.summary?.averageRank,
+  top3: (row) => row.latest?.summary?.top3Percent,
+  found: (row) => row.latest?.summary?.found,
+};
+
+/**
+ * Every tracked keyword with how it ranks across the area, latest check or
+ * history. Picking a row (or a past check) opens it in the overview above.
+ */
 export function LocalKeywordsTable({
   data,
   history,
+  onHistoryChange,
   selectedKeywordId,
   selectedScanId,
   onSelect,
@@ -38,15 +62,14 @@ export function LocalKeywordsTable({
 }: {
   data: TrackerData;
   history: boolean;
+  /** Null while there is only one finished check. */
+  onHistoryChange: ((history: boolean) => void) | null;
   selectedKeywordId?: string;
   selectedScanId?: string;
   onSelect: (keywordId: string, scanId?: string) => void;
-  onManage: () => void;
+  onManage: (() => void) | null;
 }) {
-  const { keywords, scans, checks } = data;
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "keyword", desc: false },
-  ]);
+  const { keywords, scans } = data;
   const rows = useMemo(
     () =>
       keywords.map((keyword) => ({
@@ -55,195 +78,255 @@ export function LocalKeywordsTable({
       })),
     [keywords, scans],
   );
-  const columns = useMemo<ColumnDef<KeywordRow>[]>(() => {
-    const keywordColumn: ColumnDef<KeywordRow> = {
-      id: "keyword",
-      accessorKey: "keyword",
-      header: ({ column }) =>
-        history ? (
-          "Keyword"
-        ) : (
-          <SortableHeader
-            column={column}
-            label="Keyword"
-            className={RANK_TRACKING_HEADER_CLASS}
+  // The check most rows show. A row whose results come from another check
+  // says so, since the overview's date doesn't cover it.
+  const newestCheckId = scans.find(
+    (scan) => (scan.summary?.completed ?? 0) > 0,
+  )?.checkId;
+  return (
+    <section
+      className="o-panel o-results o-thick o-cast"
+      aria-labelledby="ls-keywords-title"
+    >
+      <header className="o-res-head">
+        <h2 className="o-panel-title" id="ls-keywords-title">
+          Keywords
+          <span className="o-count">{keywords.length}</span>
+        </h2>
+        {onHistoryChange ? (
+          <Seg
+            size="sm"
+            label="Keywords view"
+            value={history ? "history" : "latest"}
+            onChange={(value) => onHistoryChange(value === "history")}
+            options={[
+              { value: "latest", label: "Latest" },
+              { value: "history", label: "History" },
+            ]}
           />
-        ),
-      meta: { headerClassName: "w-1/3 min-w-48", cellClassName: "font-medium" },
-      cell: ({ row }) => (
+        ) : null}
+        {history ? (
+          <span className="o-hint">Average rank where found, per check</span>
+        ) : null}
+        <span className="o-grow" />
+        {/* Disabled, not hidden, while a check runs, so the header stays put. */}
         <button
           type="button"
-          className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
-          aria-pressed={row.id === selectedKeywordId}
-          title="View ranking map"
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelect(row.id);
-          }}
+          className="o-btn o-btn-secondary o-sm"
+          disabled={!onManage}
+          title={onManage ? undefined : "Wait for the check to finish"}
+          onClick={() => onManage?.()}
         >
-          {row.original.keyword}
+          <PencilSimpleIcon aria-hidden />
+          Edit keywords
         </button>
-      ),
-    };
-    if (history)
-      return [
-        keywordColumn,
-        ...sort(
-          checks.filter((check) => !isLocalScanActive(check.status)),
-          (a, b) => a.createdAt.localeCompare(b.createdAt),
-        ).map(
-          (check): ColumnDef<KeywordRow> => ({
-            id: check.id,
-            header: () => (
-              <span title={new Date(check.createdAt).toLocaleString()}>
-                {new Date(check.createdAt).toLocaleString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </span>
-            ),
-            meta: {
-              headerClassName: "min-w-36 text-right",
-              cellClassName: "text-right",
-            },
-            cell: ({ row }) => {
-              const scan = scans.find(
-                (candidate) =>
-                  candidate.checkId === check.id &&
-                  candidate.keywordId === row.id,
-              );
-              if (!scan)
-                return <span className="text-muted-foreground">—</span>;
-              return (
-                <button
-                  type="button"
-                  className="font-mono text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:text-primary"
-                  aria-pressed={scan.id === selectedScanId}
-                  title={`View map for ${row.original.keyword}, ${new Date(check.createdAt).toLocaleString()}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSelect(row.id, scan.id);
-                  }}
-                >
-                  {scan.status === LocalScanStatus.Failed
-                    ? "Failed"
-                    : (scan.summary?.averageRank ?? "—")}
-                </button>
-              );
-            },
-          }),
-        ),
-      ];
-    return [
-      keywordColumn,
-      {
-        id: "averageRank",
-        accessorFn: (row) => row.latest?.summary?.averageRank ?? undefined,
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label="Avg. rank"
-            className={RANK_TRACKING_HEADER_CLASS}
-          />
-        ),
-        cell: ({ row }) => row.original.latest?.summary?.averageRank ?? "—",
-        meta: { cellClassName: "font-mono text-xs" },
-        sortUndefined: "last",
-      },
-      {
-        id: "top3Percent",
-        accessorFn: (row) => row.latest?.summary?.top3Percent ?? undefined,
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label="Top-3 coverage"
-            className={RANK_TRACKING_HEADER_CLASS}
-          />
-        ),
-        cell: ({ row }) =>
-          row.original.latest?.summary?.top3Percent == null
-            ? "—"
-            : `${row.original.latest.summary.top3Percent}%`,
-        meta: { cellClassName: "font-mono text-xs" },
-        sortUndefined: "last",
-      },
-      {
-        id: "pointsFound",
-        accessorFn: (row) => row.latest?.summary?.found,
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label="Points found"
-            className={RANK_TRACKING_HEADER_CLASS}
-          />
-        ),
-        cell: ({ row }) =>
-          row.original.latest?.summary
-            ? `${row.original.latest.summary.found}/${row.original.latest.summary.completed}`
-            : "—",
-        meta: { cellClassName: "font-mono text-xs" },
-        sortUndefined: "last",
-      },
-      {
-        id: "lastChecked",
-        accessorFn: (row) => row.latest?.createdAt,
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label="Last checked"
-            className={RANK_TRACKING_HEADER_CLASS}
-          />
-        ),
-        cell: ({ row }) => <LastChecked scan={row.original.latest} />,
-        meta: { cellClassName: "text-xs text-muted-foreground" },
-        sortUndefined: "last",
-      },
-    ];
-  }, [history, checks, scans, onSelect, selectedKeywordId, selectedScanId]);
-  const table = useDataTable({
-    data: rows,
-    columns,
-    state: { sorting: history ? NO_SORTING : sorting },
-    onSortingChange: setSorting,
-    withSorting: true,
-    enableSortingRemoval: false,
-    getRowId: (row) => row.id,
+      </header>
+      {history ? (
+        <HistoryMatrix
+          data={data}
+          rows={rows}
+          selectedKeywordId={selectedKeywordId}
+          selectedScanId={selectedScanId}
+          onSelect={onSelect}
+        />
+      ) : (
+        <LatestTable
+          rows={rows}
+          newestCheckId={newestCheckId}
+          selectedKeywordId={selectedKeywordId}
+          onSelect={onSelect}
+        />
+      )}
+    </section>
+  );
+}
+
+function LatestTable({
+  rows,
+  newestCheckId,
+  selectedKeywordId,
+  onSelect,
+}: {
+  rows: KeywordRow[];
+  newestCheckId: string | undefined;
+  selectedKeywordId?: string;
+  onSelect: (keywordId: string) => void;
+}) {
+  const [sortState, setSortState] = useState<GridSort & { field: SortField }>({
+    field: "keyword",
+    dir: "asc",
   });
-  return (
-    <DataTable
-      table={table}
-      activeRowId={selectedKeywordId}
-      onRowClick={(row) => onSelect(row.id)}
-      empty={{
-        title: "Add keywords to start tracking",
-        description:
-          "Enter the searches customers use to find this business. Then check its rankings across the map.",
-        action: (
-          <Button size="sm" onClick={onManage}>
-            Add keywords
-          </Button>
+  const sorted = useMemo(() => {
+    const { field } = sortState;
+    const direction = sortState.dir === "asc" ? 1 : -1;
+    if (field === "keyword")
+      return sort(
+        rows,
+        (a, b) => a.keyword.localeCompare(b.keyword) * direction,
+      );
+    const value = SORT_VALUE[field];
+    // Unchecked keywords stay at the bottom either way.
+    return sort(rows, (a, b) => {
+      const left = value(a);
+      const right = value(b);
+      if (left == null) return right == null ? 0 : 1;
+      if (right == null) return -1;
+      return (left < right ? -1 : left > right ? 1 : 0) * direction;
+    });
+  }, [rows, sortState]);
+
+  const columns: GridColumn<KeywordRow>[] = [
+    {
+      id: "keyword",
+      header: "Keyword",
+      // Stops growing, so the numbers sit next to the keywords on wide screens.
+      width: "minmax(200px, 440px)",
+      sortable: true,
+      cell: (row) => (
+        <span className="o-kw">
+          <span title={row.keyword}>{row.keyword}</span>
+          <ScanNote scan={row.latest} newestCheckId={newestCheckId} />
+        </span>
+      ),
+    },
+    {
+      id: "averageRank",
+      header: "Avg. rank",
+      width: "112px",
+      align: "end",
+      sortable: true,
+      help: "Average position where the business was found",
+      cell: (row) => <RankValue value={row.latest?.summary?.averageRank} />,
+    },
+    {
+      id: "top3",
+      header: "In top 3",
+      width: "128px",
+      align: "end",
+      sortable: true,
+      help: "Share of points where the business ranked 1 to 3",
+      cell: (row) =>
+        row.latest?.summary?.top3Percent == null ? (
+          <span className="o-nil">–</span>
+        ) : (
+          <Share percent={row.latest.summary.top3Percent} />
         ),
+    },
+    {
+      id: "found",
+      header: "Found at",
+      width: "120px",
+      align: "end",
+      sortable: true,
+      help: "Points where the business was in the top 20",
+      hideBelow: 520,
+      cell: (row) =>
+        row.latest?.summary ? (
+          <span>
+            {row.latest.summary.found}
+            <span className="o-ls-of"> of {row.latest.summary.completed}</span>
+          </span>
+        ) : (
+          <span className="o-nil">–</span>
+        ),
+    },
+  ];
+
+  if (rows.length === 0) return null;
+  return (
+    <DataGrid
+      label="Tracked keywords"
+      columns={columns}
+      rows={sorted}
+      getRowId={(row) => row.id}
+      sort={sortState}
+      onSort={(field) => {
+        if (!isSortField(field)) return;
+        setSortState((current) =>
+          current.field === field
+            ? { field, dir: current.dir === "asc" ? "desc" : "asc" }
+            : // Ranks read best first; the rest read biggest first.
+              {
+                field,
+                dir:
+                  field === "averageRank" || field === "keyword"
+                    ? "asc"
+                    : "desc",
+              },
+        );
       }}
+      currentRowId={selectedKeywordId}
+      onRowOpen={(row) => onSelect(row.id)}
     />
   );
 }
 
-function LastChecked({ scan }: { scan: KeywordRow["latest"] }) {
-  if (!scan) return "Not checked";
+/** An average rank with its band's dot: the same colours as the map's pins. */
+function RankValue({ value }: { value: number | null | undefined }) {
+  if (value == null) return <span className="o-nil">–</span>;
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      {new Date(scan.createdAt).toLocaleString()}
-      {scan.status !== LocalScanStatus.Completed && (
-        <Badge
-          variant={
-            scan.status === LocalScanStatus.Failed ? "destructive" : "secondary"
-          }
-        >
-          {scan.status === LocalScanStatus.Running ? "Checking" : scan.status}
-        </Badge>
-      )}
+    <span className="o-ls-rank">
+      <i className="o-ls-swatch" data-band={rankBand(value)} aria-hidden />
+      {value.toFixed(1)}
     </span>
   );
+}
+
+function Share({ percent }: { percent: number }) {
+  return (
+    <span className="o-kd">
+      <span className="o-mini" aria-hidden>
+        <i
+          style={{
+            width: `${Math.max(4, percent)}%`,
+            background: "var(--ls-top)",
+          }}
+        />
+      </span>
+      <span className="o-n o-tnum o-ls-pct">{percent}%</span>
+    </span>
+  );
+}
+
+const STATUS_LABEL: Partial<Record<LocalScanStatus, string>> = {
+  [LocalScanStatus.Queued]: "Waiting",
+  [LocalScanStatus.Running]: "Checking",
+  [LocalScanStatus.Partial]: "Partial",
+  [LocalScanStatus.Failed]: "Failed",
+};
+
+/** Only what the overview's date doesn't already say: not checked yet, a
+ *  check still running or failed, or results from an older check. */
+function ScanNote({
+  scan,
+  newestCheckId,
+}: {
+  scan: Scan | undefined;
+  newestCheckId: string | undefined;
+}) {
+  if (!scan)
+    return newestCheckId ? (
+      <span className="o-ls-status">Not checked</span>
+    ) : null;
+  const status = STATUS_LABEL[scan.status];
+  if (status)
+    return (
+      <span
+        className="o-ls-status"
+        data-tone={scan.status === LocalScanStatus.Failed ? "bad" : undefined}
+        title={checkTime(scan.createdAt)}
+      >
+        {status}
+      </span>
+    );
+  if (newestCheckId && scan.checkId !== newestCheckId)
+    return (
+      <span
+        className="o-ls-status"
+        title={`Latest results for this keyword: ${checkTime(scan.createdAt)}`}
+      >
+        {checkDay(scan.createdAt)}
+      </span>
+    );
+  return null;
 }

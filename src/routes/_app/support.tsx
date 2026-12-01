@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CopyButton } from "@/client/components/CopyButton";
-import { PageHeader } from "@/client/components/PageHeader";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+  ArrowUpRightIcon,
+  GithubLogoIcon,
+  EnvelopeSimpleIcon,
+  ChatsIcon,
+} from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { CopyButton, Panel } from "@/client/components/optic";
+import { WorkspacePage } from "@/client/features/settings/optic/layout";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { pageHead } from "@/client/lib/pageHead";
 
@@ -21,81 +21,79 @@ export const Route = createFileRoute("/_app/support")({
 
 function SupportPage() {
   return (
-    <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">
-            Help & Community
-          </p>
-          <PageHeader
-            title="We want to hear from you"
-            description="We want to talk to you! We're super open to feedback and want to learn how you work so we can make OpenSEO better."
-          />
-        </div>
-
-        <div className="space-y-3">
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Email</h2>
-              </CardTitle>
-              <CardDescription>
-                Send ideas, problems, questions, or feedback directly.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CopyButton
-                value={SUPPORT_EMAIL}
-                label={SUPPORT_EMAIL}
-                successMessage="Email copied to clipboard"
-                size="sm"
-              />
-            </CardContent>
-          </Card>
-
-          <SupportLinkCard
-            href={DISCORD_URL}
-            title="Discord"
-            description="Ask for help, share ideas and learn from the community."
-            cta="Join the Discord"
-          />
-
-          <SupportLinkCard
-            href={`${GITHUB_URL}/issues`}
-            title="GitHub Issues"
-            description="Report bugs or request features on GitHub."
-            cta="Open an issue"
-          />
-        </div>
+    <WorkspacePage
+      title="Help & Community"
+      description="We're super open to feedback and want to learn how you work, so we can make OpenSEO better."
+    >
+      <div className="o-ws-channels">
+        <Channel
+          icon={<EnvelopeSimpleIcon aria-hidden />}
+          title="Email"
+          description="Send ideas, problems, questions, or feedback directly."
+          action={
+            <CopyButton
+              value={SUPPORT_EMAIL}
+              label={SUPPORT_EMAIL}
+              successMessage="Email copied to clipboard"
+              size="md"
+            />
+          }
+        />
+        <Channel
+          icon={<ChatsIcon aria-hidden />}
+          title="Discord"
+          description="Ask for help, share ideas and learn from the community."
+          href={DISCORD_URL}
+          cta="Join the Discord"
+        />
+        <Channel
+          icon={<GithubLogoIcon aria-hidden />}
+          title="GitHub Issues"
+          description="Report bugs or request features on GitHub."
+          href={`${GITHUB_URL}/issues`}
+          cta="Open an issue"
+        />
       </div>
-    </div>
+    </WorkspacePage>
   );
 }
 
-function SupportLinkCard({
-  href,
+/** One way to reach us: what it's for, then the one action. */
+function Channel({
+  icon,
   title,
   description,
+  action,
+  href,
   cta,
 }: {
-  href: string;
+  icon: ReactNode;
   title: string;
   description: string;
-  cta: string;
+  action?: ReactNode;
+  href?: string;
+  cta?: string;
 }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="group block">
-      <Card className="transition-colors group-hover:border-foreground/20">
-        <CardHeader>
-          <CardTitle>
-            <h2>{title}</h2>
-          </CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="font-medium">
-          {cta} <span aria-hidden="true">&rarr;</span>
-        </CardContent>
-      </Card>
-    </a>
+    <Panel className="o-ws-channel" as="article">
+      <span className="o-ws-channel-ic">{icon}</span>
+      <h2 className="o-panel-title">{title}</h2>
+      <p>{description}</p>
+      <div className="o-ws-channel-act">
+        {href ? (
+          <a
+            className="o-btn o-btn-secondary"
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {cta}
+            <ArrowUpRightIcon aria-hidden />
+          </a>
+        ) : (
+          action
+        )}
+      </div>
+    </Panel>
   );
 }

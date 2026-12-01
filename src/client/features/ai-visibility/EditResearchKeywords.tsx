@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormDialog } from "@/client/components/FormDialog";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import {
@@ -26,10 +26,14 @@ export function EditResearchKeywordsButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Pencil data-icon="inline-start" />
-        Edit
-      </Button>
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm"
+        onClick={() => setOpen(true)}
+      >
+        <PencilSimpleIcon aria-hidden />
+        Edit keywords
+      </button>
       {open ? (
         <EditResearchKeywordsDialog
           projectId={projectId}

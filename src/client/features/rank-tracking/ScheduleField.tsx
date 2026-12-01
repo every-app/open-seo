@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Info } from "lucide-react";
+import { InfoIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Field,
@@ -143,7 +143,7 @@ export function ScheduleField({
       )}
       {schedule === "daily" && (
         <p className="flex items-start gap-1.5 text-xs text-warning">
-          <Info className="mt-0.5 size-3.5 shrink-0" />
+          <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
           Daily checks use 7x more credits than weekly
         </p>
       )}

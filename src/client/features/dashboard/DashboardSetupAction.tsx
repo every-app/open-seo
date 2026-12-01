@@ -5,20 +5,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ONE_CLICK_INSTALLS } from "@/client/features/ai-mcp/agentInstalls";
 import { getAgentSetupPrompt } from "@/client/features/ai-mcp/agentSetupPrompt";
 import {
-  AgentSetupPanel,
   AGENT_SETUP_DESCRIPTION,
+  AGENT_SETUP_DOCS_URL,
 } from "@/client/features/ai-mcp/AgentSetupPanel";
-import { CopyButton } from "@/client/components/CopyButton";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import { InviteTeammateModal } from "@/client/features/team/InviteTeammateModal";
-import { PermissionHint } from "@/client/components/PermissionHint";
-import { Button } from "@/client/components/ui/button";
-import { Input } from "@/client/components/ui/input";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/client/components/ui/collapsible";
+import { Collapsible } from "@base-ui/react/collapsible";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -27,6 +20,7 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 import { parseResearchTarget } from "@/shared/researchScope";
+import { CopyButton } from "@/client/components/optic";
 
 const projectPrompt = `Use OpenSEO to set up a separate project for each website below. List my existing projects first and reuse matches so you don’t create duplicates. Set the country and language for each site, and ask me about anything missing.
 
@@ -109,22 +103,33 @@ export function DashboardSetupAction({
     );
   if (step === "mcp")
     return (
-      <div className="max-w-2xl space-y-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {AGENT_SETUP_DESCRIPTION}
-        </p>
-        <AgentSetupPanel
-          prompt={getAgentSetupPrompt(
-            typeof window === "undefined"
-              ? "https://app.openseo.so"
-              : window.location.origin,
-          )}
-          onCopy={() =>
-            captureClientEvent("onboarding:setup_prompt_copy", {
-              source: "dashboard",
-            })
-          }
-        />
+      <div className="o-dash-action">
+        <p>{AGENT_SETUP_DESCRIPTION}</p>
+        <div className="o-dash-action-row">
+          <CopyButton
+            variant="primary"
+            value={getAgentSetupPrompt(
+              typeof window === "undefined"
+                ? "https://app.openseo.so"
+                : window.location.origin,
+            )}
+            label="Copy setup prompt"
+            successMessage="Setup prompt copied"
+            onCopy={() =>
+              captureClientEvent("onboarding:setup_prompt_copy", {
+                source: "dashboard",
+              })
+            }
+          />
+          <a
+            className="o-btn o-btn-quiet o-sm"
+            href={AGENT_SETUP_DOCS_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Manual setup
+          </a>
+        </div>
       </div>
     );
   if (step === "skills") return <DashboardSkillsAction domain={domain} />;
@@ -136,64 +141,76 @@ export function DashboardSetupAction({
       step === "project" ? { project: ["create"] } : { invitation: ["create"] },
     );
   if (!canManage)
-    return org.isPending ? (
-      <p className="text-sm text-muted-foreground">
-        Checking workspace permissions…
-      </p>
-    ) : org.isError ? (
-      <p className="text-sm text-muted-foreground">
-        {getStandardErrorMessage(org.error)}
-      </p>
-    ) : (
-      <PermissionHint action="help with this step" />
+    return (
+      <div className="o-dash-action">
+        <p>
+          {org.isPending
+            ? "Checking workspace permissions…"
+            : org.isError
+              ? getStandardErrorMessage(org.error)
+              : "Ask an organization owner or admin to help with this step."}
+        </p>
+      </div>
     );
   if (step === "project")
     return (
-      <div className="space-y-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
+      <div className="o-dash-action">
+        <p>
           Keep each website’s research, rankings, and connections in its own
           project. Use the project switcher in the sidebar → New project
           anytime.
         </p>
-        <Button onClick={() => setShowModal(true)}>
-          Create another project
-        </Button>
-        <Collapsible className="rounded-lg border border-border p-4">
-          <CollapsibleTrigger className="cursor-pointer text-sm font-medium">
+        <div className="o-dash-action-row">
+          <button
+            type="button"
+            className="o-btn o-btn-primary o-sm"
+            onClick={() => setShowModal(true)}
+          >
+            Create another project
+          </button>
+        </div>
+        <Collapsible.Root className="o-dash-disclose o-dash-boxed">
+          <Collapsible.Trigger className="o-dash-disclose-t">
+            <CaretRightIcon className="o-chev" aria-hidden />
             Have a list of websites? Let your agent set them up.
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-3 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              <Link
-                to="/ai"
-                className="text-primary underline-offset-4 hover:underline"
-              >
+          </Collapsible.Trigger>
+          <Collapsible.Panel className="o-dash-disclose-body">
+            <p>
+              <Link to="/ai" className="o-dash-inline-link">
                 Connect your agent
               </Link>
               , then paste this prompt with your list of websites.
             </p>
-            <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-muted-foreground">
-              {projectPrompt}
-            </pre>
-            <CopyButton
-              value={projectPrompt}
-              label="Copy project prompt"
-              successMessage="Project prompt copied"
-            />
-          </CollapsibleContent>
-        </Collapsible>
+            <pre className="o-dash-prompt">{projectPrompt}</pre>
+            <div className="o-dash-action-row">
+              <CopyButton
+                value={projectPrompt}
+                label="Copy project prompt"
+                successMessage="Project prompt copied"
+              />
+            </div>
+          </Collapsible.Panel>
+        </Collapsible.Root>
         {showModal && (
           <CreateProjectModal onClose={() => setShowModal(false)} />
         )}
       </div>
     );
   return (
-    <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">
+    <div className="o-dash-action">
+      <p>
         Bring a teammate into your workspace to share projects, research, and
         results.
       </p>
-      <Button onClick={() => setShowModal(true)}>Invite a teammate</Button>
+      <div className="o-dash-action-row">
+        <button
+          type="button"
+          className="o-btn o-btn-primary o-sm"
+          onClick={() => setShowModal(true)}
+        >
+          Invite a teammate
+        </button>
+      </div>
       {showModal && (
         <InviteTeammateModal
           onClose={() => setShowModal(false)}
@@ -229,48 +246,48 @@ function DashboardSkillsAction({ domain }: { domain: string | null }) {
   const prompt = getSkillsSetupPrompt(domain);
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">
+    <div className="o-dash-action o-wide">
+      <p>
         Skills guide your agent through complete SEO workflows and save results
         as reports.{" "}
         {chats.length > 0
           ? "Open a chat to check your skills setup and pick one to try."
           : "Paste this prompt into your agent to check your skills setup and pick one to try."}
       </p>
-      <pre className="whitespace-pre-wrap break-words rounded-lg border border-border bg-background/25 p-3.5 font-sans text-sm leading-relaxed text-muted-foreground">
-        {prompt}
-      </pre>
-      <div className="flex flex-wrap items-center gap-2">
+      <pre className="o-dash-prompt">{prompt}</pre>
+      <div className="o-dash-action-row">
         {chats.map(({ agent, name, newChatUrl, Icon }) => (
-          <Button
+          <a
             key={agent}
-            variant={chats.length === 1 ? "default" : "outline"}
-            nativeButton={false}
-            render={
-              <a href={newChatUrl(prompt)} target="_blank" rel="noreferrer" />
+            className={
+              chats.length === 1
+                ? "o-btn o-btn-primary o-sm"
+                : "o-btn o-btn-secondary o-sm"
             }
+            href={newChatUrl(prompt)}
+            target="_blank"
+            rel="noreferrer"
             onClick={() =>
               captureClientEvent("dashboard:skills_open_in_agent_click", {
                 agent,
               })
             }
           >
-            <Icon data-icon="inline-start" />
+            <Icon aria-hidden />
             Open in {name}
-          </Button>
+          </a>
         ))}
         <CopyButton
           value={prompt}
           label="Copy prompt"
           successMessage="Prompt copied"
-          variant={chats.length === 0 ? "default" : "outline"}
-          size="default"
+          variant={chats.length === 0 ? "primary" : "secondary"}
           onCopy={() => captureClientEvent("dashboard:skills_prompt_copy")}
         />
         <Link
           to="/ai"
           search={{ tab: "skills" }}
-          className="ml-1 text-sm text-muted-foreground hover:text-foreground"
+          className="o-btn o-btn-quiet o-sm"
         >
           Browse skills
         </Link>
@@ -310,18 +327,18 @@ function StepInputForm({
     defaultValues: { value: defaultValue },
     onSubmit: ({ value }) => onSubmit(value.value),
   });
+  const id = `step-${label.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <form
-      className="max-w-lg space-y-4"
+      className="o-dash-action"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
         void form.handleSubmit();
       }}
     >
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+      <p>{description}</p>
       <form.Field
         name="value"
         validators={{
@@ -333,34 +350,56 @@ function StepInputForm({
               : undefined,
         }}
       >
-        {(field) => (
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">{label}</span>
-            <Input
-              type="text"
-              maxLength={255}
-              placeholder={placeholder}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-              aria-invalid={field.state.meta.errors.length > 0}
-              className="h-12 px-4 md:text-base"
-            />
-            {field.state.meta.errors.length > 0 && (
-              <span className="text-xs text-destructive">
-                {field.state.meta.errors.join(", ")}
-              </span>
-            )}
-          </label>
-        )}
+        {(field) => {
+          const error = field.state.meta.errors.join(", ");
+          return (
+            <div className="o-dash-form">
+              <label htmlFor={id} className="o-dash-label">
+                {label}
+              </label>
+              <div className="o-dash-form-row">
+                <div className="o-dash-form-field">
+                  <span
+                    className="o-field o-dash-input"
+                    data-invalid={error ? "" : undefined}
+                  >
+                    <input
+                      id={id}
+                      type="text"
+                      maxLength={255}
+                      autoComplete="off"
+                      placeholder={placeholder}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                    />
+                  </span>
+                  {error ? (
+                    <p className="o-dash-field-error" id={`${id}-error`}>
+                      {error}
+                    </p>
+                  ) : null}
+                </div>
+                <form.Subscribe selector={(state) => state.canSubmit}>
+                  {(canSubmit) => (
+                    <button
+                      type="submit"
+                      className="o-btn o-btn-primary"
+                      disabled={!canSubmit}
+                    >
+                      {submitLabel}
+                    </button>
+                  )}
+                </form.Subscribe>
+              </div>
+            </div>
+          );
+        }}
       </form.Field>
-      <form.Subscribe selector={(state) => state.canSubmit}>
-        {(canSubmit) => (
-          <Button type="submit" size="lg" disabled={!canSubmit}>
-            {submitLabel}
-          </Button>
-        )}
-      </form.Subscribe>
     </form>
   );
 }

@@ -1,3 +1,6 @@
+import { fmtCompact, rangeText } from "@/client/components/optic";
+import type { SavedKeywordRow } from "@/types/keywords";
+
 export type SavedKeywordsFilterValues = {
   include: string;
   exclude: string;
@@ -20,7 +23,7 @@ export const EMPTY_SAVED_KEYWORDS_FILTERS: SavedKeywordsFilterValues = {
   maxKd: "",
 };
 
-export type AppliedSavedKeywordsFilters = {
+type AppliedSavedKeywordsFilters = {
   includeTerms?: string[];
   excludeTerms?: string[];
   minVolume?: number | null;
@@ -82,8 +85,83 @@ export function compileSavedKeywordsFilters(
   };
 }
 
-export function countActiveSavedKeywordsFilters(
+const GROUP_ORDER = ["include", "exclude", "volume", "kd", "cpc"] as const;
+type FilterGroup = (typeof GROUP_ORDER)[number];
+
+const FILTER_GROUPS: Record<FilterGroup, (keyof SavedKeywordsFilterValues)[]> =
+  {
+    include: ["include"],
+    exclude: ["exclude"],
+    volume: ["minVol", "maxVol"],
+    kd: ["minKd", "maxKd"],
+    cpc: ["minCpc", "maxCpc"],
+  };
+
+export function activeGroups(values: SavedKeywordsFilterValues): FilterGroup[] {
+  return GROUP_ORDER.filter((group) =>
+    FILTER_GROUPS[group].some((key) => values[key].trim() !== ""),
+  );
+}
+
+export function withoutGroup(
   values: SavedKeywordsFilterValues,
-): number {
-  return Object.values(values).filter((value) => value.trim() !== "").length;
+  group: FilterGroup,
+): SavedKeywordsFilterValues {
+  const next = { ...values };
+  for (const key of FILTER_GROUPS[group]) next[key] = "";
+  return next;
+}
+
+/** A filter as a chip reads: ["Volume", "100–1K"]. */
+export function groupSummary(
+  group: FilterGroup,
+  values: SavedKeywordsFilterValues,
+): [string, string] {
+  switch (group) {
+    case "include":
+      return ["Includes", parseTerms(values.include).join(", ")];
+    case "exclude":
+      return ["Excludes", parseTerms(values.exclude).join(", ")];
+    case "volume":
+      return ["Volume", rangeText(values.minVol, values.maxVol, fmtCompact)];
+    case "kd":
+      return ["Difficulty", rangeText(values.minKd, values.maxKd, String)];
+    case "cpc":
+      return ["CPC", rangeText(values.minCpc, values.maxCpc, (n) => `$${n}`)];
+  }
+}
+
+function inRange(
+  value: number | null,
+  min: number | null | undefined,
+  max: number | null | undefined,
+) {
+  if (min == null && max == null) return true;
+  // The server compares in SQL, where a missing metric never matches a bound.
+  if (value == null) return false;
+  return (min == null || value >= min) && (max == null || value <= max);
+}
+
+/**
+ * The server's filter, run on rows already loaded, so the filter sheet can
+ * count what a draft would show before it is applied. Tags match any of
+ * `tagIds`, as on the server.
+ */
+export function matchesSavedKeywordFilters(
+  row: SavedKeywordRow,
+  filters: AppliedSavedKeywordsFilters,
+  tagIds: string[],
+): boolean {
+  const keyword = row.keyword.toLowerCase();
+  if (filters.includeTerms?.some((term) => !keyword.includes(term)))
+    return false;
+  if (filters.excludeTerms?.some((term) => keyword.includes(term)))
+    return false;
+  if (tagIds.length > 0 && !row.tags.some((tag) => tagIds.includes(tag.id)))
+    return false;
+  return (
+    inRange(row.searchVolume, filters.minVolume, filters.maxVolume) &&
+    inRange(row.cpc, filters.minCpc, filters.maxCpc) &&
+    inRange(row.keywordDifficulty, filters.minDifficulty, filters.maxDifficulty)
+  );
 }

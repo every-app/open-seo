@@ -1,38 +1,40 @@
-import { AlertCircle } from "lucide-react";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { WarningIcon } from "@phosphor-icons/react";
+import { ConfirmAction, fmtInt } from "@/client/components/optic";
 
-export function RemoveSavedKeywordsError({ message }: { message: string }) {
-  return (
-    <Alert variant="destructive">
-      <AlertCircle />
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
-  );
-}
-
+/** Confirms deleting the selected keywords; a failure shows inside it. */
 export function DeleteSavedKeywordsModal({
   selectedCount,
   isPending,
+  error,
   onClose,
   onConfirm,
 }: {
   selectedCount: number;
   isPending: boolean;
+  error: string | null;
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const plural = selectedCount !== 1 ? "s" : "";
+  const noun = selectedCount === 1 ? "keyword" : "keywords";
   return (
-    <ConfirmDialog
-      title="Delete keywords?"
-      confirmLabel={`Delete ${selectedCount} keyword${plural}`}
-      destructive
+    <ConfirmAction
+      title={`Delete ${fmtInt(selectedCount)} ${noun}?`}
+      confirmLabel={`Delete ${fmtInt(selectedCount)} ${noun}`}
       pending={isPending}
       onClose={onClose}
       onConfirm={onConfirm}
+      extra={
+        error ? (
+          <div className="o-error-strip" role="alert">
+            <WarningIcon aria-hidden />
+            <span>{error}</span>
+          </div>
+        ) : null
+      }
     >
-      This will permanently delete {selectedCount} saved keyword{plural}.
-    </ConfirmDialog>
+      {selectedCount === 1 ? "It leaves" : "They leave"} this project’s saved
+      keywords, along with {selectedCount === 1 ? "its" : "their"} tags. You can
+      save {selectedCount === 1 ? "it" : "them"} again from Keyword Research.
+    </ConfirmAction>
   );
 }

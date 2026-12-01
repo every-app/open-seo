@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Popover,
@@ -89,7 +89,7 @@ export function GoogleAccounts({
               ? accountLabel(props.accounts[0])
               : `${props.accounts.length} Google accounts`}
           </span>
-          <ChevronDown className="size-3.5 shrink-0" />
+          <CaretDownIcon className="size-3.5 shrink-0" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80">
           <PopoverHeader>
@@ -142,7 +142,7 @@ function AddAccountButton({
         disabled={saving || linking}
         pending={linking}
       >
-        {linking ? null : <Plus className="size-4" />}
+        {linking ? null : <PlusIcon className="size-4" />}
         {linking ? "Opening Google…" : "Add Google account"}
       </Button>
     </div>

@@ -1,12 +1,12 @@
 import {
-  Bot,
-  ClipboardCheck,
-  FolderPlus,
-  Globe,
-  Lightbulb,
-  Sparkles,
-  Users,
-} from "lucide-react";
+  TerminalWindowIcon,
+  ClipboardTextIcon,
+  FolderPlusIcon,
+  GlobeIcon,
+  LightbulbIcon,
+  SparkleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
 import type { DashboardActivation } from "@/server/features/dashboard/services/DashboardService";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 
@@ -14,49 +14,49 @@ export const setupSteps: {
   id: DashboardSetupStep;
   label: string;
   detail: string;
-  icon: typeof Globe;
+  icon: typeof GlobeIcon;
   skipLabel: string;
 }[] = [
   {
     id: "competitor",
     label: "Explore a competitor",
     detail: "Find topics and links worth learning from.",
-    icon: Globe,
+    icon: GlobeIcon,
     skipLabel: "Skip for now",
   },
   {
     id: "keywords",
     label: "Get keyword ideas",
     detail: "Start from one keyword and see what people search for.",
-    icon: Lightbulb,
+    icon: LightbulbIcon,
     skipLabel: "Skip for now",
   },
   {
     id: "audit",
     label: "Audit your site",
     detail: "Crawl for broken links, missing tags, and indexability problems.",
-    icon: ClipboardCheck,
+    icon: ClipboardTextIcon,
     skipLabel: "Skip for now",
   },
   {
     id: "mcp",
     label: "Connect your AI agent",
     detail: "Use OpenSEO inside Claude or your favorite agent.",
-    icon: Bot,
+    icon: TerminalWindowIcon,
     skipLabel: "Skip for now",
   },
   {
     id: "skills",
     label: "Try OpenSEO skills",
     detail: "Give your agent repeatable SEO workflows.",
-    icon: Sparkles,
+    icon: SparkleIcon,
     skipLabel: "Dismiss",
   },
   {
     id: "team",
     label: "Invite a teammate",
     detail: "Share the work, or keep things solo for now.",
-    icon: Users,
+    icon: UsersIcon,
     skipLabel: "Skip",
   },
   {
@@ -64,7 +64,7 @@ export const setupSteps: {
     label: "Working on multiple websites?",
     detail:
       "Create another project, or let your AI agent set up a list of sites.",
-    icon: FolderPlus,
+    icon: FolderPlusIcon,
     skipLabel: "I only need one project",
   },
 ];

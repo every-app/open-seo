@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { EmptyState } from "@/client/components/EmptyState";
 import { InlineConfirm } from "@/client/components/InlineConfirm";
@@ -49,7 +49,7 @@ export function EditableListSection<T>({
             disabled={pending}
             onClick={() => setEditing("add")}
           >
-            <Plus className="size-3.5" />
+            <PlusIcon className="size-3.5" />
             {addLabel}
           </Button>
         }
@@ -86,7 +86,7 @@ export function EditableListSection<T>({
                     aria-label={`Edit ${getLabel(item)}`}
                     onClick={() => setEditing(id)}
                   >
-                    <Pencil className="size-3.5" />
+                    <PencilSimpleIcon className="size-3.5" />
                   </Button>
                   <InlineConfirm
                     label={`Remove ${getLabel(item)}`}

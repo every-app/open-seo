@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, User } from "lucide-react";
+import { CheckIcon, UserIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { clearLastProjectId } from "@/client/lib/active-project";
@@ -149,7 +149,7 @@ function ConsentRequest({
         >
           <div className="flex items-center gap-3 text-sm">
             <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted/50">
-              <User className="size-4" />
+              <UserIcon className="size-4" />
             </div>
             {/* _authenticated only renders this page with a signed-in user. */}
             <div className="min-w-0 flex-1 truncate font-medium">
@@ -225,7 +225,7 @@ function ConsentRequest({
           <ul className="space-y-2 rounded-lg border border-border bg-muted/50 px-3 py-3 text-sm text-pretty sm:px-4">
             {PERMISSIONS.map((permission) => (
               <li key={permission} className="flex gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                <CheckIcon className="mt-0.5 size-4 shrink-0 text-primary" />
                 {permission}
               </li>
             ))}

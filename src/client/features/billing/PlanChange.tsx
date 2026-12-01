@@ -13,14 +13,13 @@ import {
 export function ChangePlanButton({ planId }: { planId: string | null }) {
   if (!isMonthlyPlan(planId)) return null;
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      nativeButton={false}
-      render={<Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />}
+    <Link
+      to={SUBSCRIBE_ROUTE}
+      search={{ upgrade: true }}
+      className="o-btn o-btn-secondary"
     >
       Change plan
-    </Button>
+    </Link>
   );
 }
 

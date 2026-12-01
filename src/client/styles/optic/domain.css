@@ -1,0 +1,293 @@
+/* Optic styles for the domain pages. Scope every rule under this area's root class
+   (for example .o-area-domain) so nothing leaks into other pages. */
+
+/* ── Search bar: a one-line input where Keyword Research has a textarea ── */
+.o-area-domain .o-q input {
+  flex: 1;
+  min-width: 0;
+  height: var(--o-h-lg);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-md);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-domain .o-q input::placeholder {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-domain .o-search:has(input:focus-visible) {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .o-area-domain .o-q input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 860px) {
+  .o-area-domain .o-q input {
+    height: 46px;
+  }
+}
+
+/* Scope menu: what each scope covers, and the pattern it matches */
+.o-area-domain.o-dom-scope-menu {
+  width: 296px;
+  padding: 6px;
+}
+.o-area-domain.o-dom-scope-menu [data-slot="select-item"] {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 32px 8px 10px;
+}
+.o-area-domain.o-dom-scope-menu [data-slot="select-item"] > span > svg {
+  margin-top: 2px;
+}
+.o-area-domain .o-dom-scope-text {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+.o-area-domain .o-dom-scope-text b {
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-domain .o-dom-scope-text small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
+.o-area-domain .o-dom-scope-text code {
+  margin-top: 2px;
+  color: var(--o-ink-3);
+  font-family: var(--o-font);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
+
+/* ── Summary: the site, what the lookup covers, two numbers ── */
+.o-area-domain .o-dom-summary {
+  padding: var(--o-pad);
+}
+.o-area-domain .o-dom-summary .o-ov-head {
+  gap: 10px;
+}
+.o-area-domain .o-dom-summary .o-ov-head h2 {
+  margin-right: 2px;
+}
+.o-area-domain .o-dom-tags {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-domain .o-dom-summary .o-tag {
+  gap: 6px;
+}
+.o-area-domain .o-dom-summary .o-tag svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+}
+.o-area-domain .o-dom-summary .o-tag img {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.o-area-domain .o-dom-summary .o-ov-head .o-tag + .o-tag::before {
+  content: "";
+  width: 1px;
+  height: 14px;
+  margin-right: 4px;
+  background: var(--o-line-2);
+}
+.o-area-domain .o-dom-summary .o-favi {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+.o-area-domain .o-dom-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-domain .o-dom-note svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  flex: none;
+  color: var(--o-info);
+}
+.o-area-domain .o-dom-strip {
+  padding: 12px 0 0;
+}
+
+/* ── Results head: the tabs are the panel's title ── */
+.o-area-domain .o-dom-tabs {
+  margin-right: 8px;
+}
+.o-area-domain .o-dom-tabs button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 26px;
+}
+.o-area-domain .o-dom-tabs button[aria-selected="true"] {
+  color: var(--o-ink);
+}
+.o-area-domain .o-dom-tabs .o-count {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-domain .o-res-head > .o-spin {
+  margin-right: 4px;
+}
+
+/* Filter sheet: condition budget, unapplied note, over-limit warning */
+.o-area-domain .o-dom-budget {
+  font-variant-numeric: tabular-nums;
+}
+.o-area-domain .o-dom-budget.o-over {
+  color: var(--o-warn);
+}
+.o-area-domain .o-dom-over-note {
+  margin: 4px 16px 12px;
+}
+.o-area-domain .o-dom-unapplied {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-domain.o-filter-pop .o-filter-foot .o-grow {
+  flex: 1;
+}
+.o-area-domain .o-dom-budget-note {
+  margin: 0 var(--o-pad) 12px;
+}
+
+/* ── Tables ── */
+/* While another page, sort or filter loads, the rows on screen dim. */
+.o-area-domain .o-dom-grid {
+  transition: opacity 160ms;
+}
+.o-area-domain .o-dom-grid[data-refetching] {
+  opacity: 0.55;
+}
+.o-area-domain .o-dom-grid .o-kw > span:first-child {
+  font-weight: 500;
+}
+
+/* A result's page: a quiet link in secondary ink */
+.o-area-domain .o-dom-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--o-ink-2);
+  text-decoration: none;
+  vertical-align: middle;
+}
+.o-area-domain .o-dom-url span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-domain .o-dom-url svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--o-ink-3);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.o-area-domain .o-row:hover .o-dom-url svg,
+.o-area-domain .o-dom-url:focus-visible svg {
+  opacity: 1;
+}
+.o-area-domain .o-dom-url:hover {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-area-domain .o-dom-url:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+
+/* A page's share of the site's traffic: a quiet figure beside Traffic */
+.o-area-domain .o-dom-pct {
+  color: var(--o-ink-2);
+}
+
+/* Ghost rows match the real tables' tracks. */
+
+/* ── Start ── */
+.o-area-domain .o-dom-sub-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-domain .o-dom-sub-title svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-3);
+}
+.o-area-domain button.o-tile {
+  width: calc(100% + 16px);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o-area-domain button.o-tile:hover {
+  background: var(--o-hover);
+}
+.o-area-domain .o-tile .o-favi {
+  width: 16px;
+  height: 16px;
+}
+/* Static tiles: what a lookup shows, not links. */
+.o-area-domain .o-dom-static {
+  cursor: default;
+}
+.o-area-domain .o-dom-static:hover {
+  background: none;
+}
+
+@media (max-width: 767px) {
+  /* The favicon and name keep the first line; scope and country go under. */
+  .o-area-domain .o-dom-summary .o-ov-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .o-area-domain .o-dom-summary .o-ov-head h2 {
+    flex: 1 1 0;
+  }
+  .o-area-domain .o-dom-tags {
+    flex-basis: 100%;
+  }
+  .o-area-domain .o-dom-tabs button {
+    padding: 0 10px;
+  }
+}
