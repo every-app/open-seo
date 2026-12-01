@@ -6,12 +6,6 @@ import {
   type PlanOffer,
 } from "@/client/features/billing/plan-offers";
 import { Panel } from "@/client/components/optic";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/client/components/ui/tooltip";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
 
 // Shared card for the full-page checkout screens (/subscribe). Callers
 // pass the CTA and any extra notes as children.
@@ -60,22 +54,5 @@ export function PlanOfferCard({
 
       {children}
     </Panel>
-  );
-}
-
-export function PlanGuarantee() {
-  return (
-    <p className="o-plan-foot text-center">
-      <Tooltip>
-        <TooltipTrigger className="cursor-help">
-          30-day money-back guarantee
-        </TooltipTrigger>
-        <TooltipContent>
-          Not for you yet? Email {SUPPORT_EMAIL} within 30 days of your charge
-          and we'll refund your subscription.
-        </TooltipContent>
-      </Tooltip>
-      . Cancel anytime. Powered by Stripe.
-    </p>
   );
 }

@@ -16,10 +16,7 @@ import { AnnualPlanDialog } from "@/client/features/billing/AnnualPlanDialog";
 import { PlanChangeAction } from "@/client/features/billing/PlanChange";
 import { UpgradePlanDialog } from "@/client/features/billing/UpgradePlanDialog";
 import { PlanPageAccountMenu } from "@/client/features/billing/PlanPageAccountMenu";
-import {
-  PlanGuarantee,
-  PlanOfferCard,
-} from "@/client/features/billing/PlanOfferCard";
+import { PlanOfferCard } from "@/client/features/billing/PlanOfferCard";
 import {
   TIERS,
   isTier,
@@ -388,26 +385,24 @@ function SubscribePage() {
         </div>
       ) : null}
 
-      <div className="space-y-2">
-        <PlanGuarantee />
-        <p className="o-plan-foot flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-          <a
-            href="https://openseo.so/pricing"
-            target="_blank"
-            rel="noreferrer"
-            onClick={() =>
-              captureClientEvent("billing:pricing_estimator_click")
-            }
-          >
-            How far do usage credits go? <span aria-hidden="true">&#8599;</span>
-          </a>
-          <span aria-hidden="true">&middot;</span>
-          <span>
-            Questions? Email{" "}
-            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
-          </span>
-        </p>
-      </div>
+      <p className="o-plan-foot flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+        <a
+          href="https://openseo.so/pricing"
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => captureClientEvent("billing:pricing_estimator_click")}
+        >
+          How far do usage credits go? <span aria-hidden="true">&#8599;</span>
+        </a>
+        <span aria-hidden="true">&middot;</span>
+        <span>30-day money-back guarantee</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>Cancel anytime</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>
+          Questions? <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        </span>
+      </p>
 
       {annualPlan ? (
         <AnnualPlanDialog

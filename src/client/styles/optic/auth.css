@@ -529,19 +529,13 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
 }
-.o-plan-foot a,
-.o-plan-foot button {
-  padding: 0;
-  border: 0;
-  background: none;
+.o-plan-foot a {
   color: inherit;
-  font: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: color 120ms;
 }
-.o-plan-foot a:hover,
-.o-plan-foot button:hover {
+.o-plan-foot a:hover {
   color: var(--o-ink);
 }
 .o-plan-back {
