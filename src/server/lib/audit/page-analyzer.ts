@@ -173,8 +173,8 @@ export function analyzeHtml(
     const metaName = attribs["name"]?.toLowerCase();
     if (metaName === "description") {
       metaDescription ??= content?.trim() ?? "";
-    } else if (metaName === "robots") {
-      robotsMeta ??= content ?? null;
+    } else if ((metaName === "robots" || metaName === "googlebot") && content) {
+      robotsMeta = robotsMeta ? `${robotsMeta}, ${content}` : content;
     } else if (attribs["property"] === "og:title") {
       ogTitle ??= content ?? null;
     } else if (attribs["property"] === "og:description") {
