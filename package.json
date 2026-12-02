@@ -65,7 +65,8 @@
     "seed:projects": "tsx scripts/seed-projects.ts",
     "standalone:admin": "docker compose -f deploy/standalone/compose.yaml exec -T runtime node /opt/standalone/admin.mjs",
     "selfhost:admin": "node --env-file=.env.selfhost scripts/celld/runtime/admin.mjs",
-    "ci:check": "prettier --check . && knip && tsc --noEmit && tsc --noEmit -p tests/badseo/tsconfig.json && tsc --noEmit -p tsconfig.report-widgets.json && oxlint . --type-aware && pnpm sync-plugin-skills && test -z \"$(git status --porcelain -- plugins/openseo/skills)\""
+    "ci:check": "prettier --check . && knip && tsc --noEmit && tsc --noEmit -p tests/badseo/tsconfig.json && tsc --noEmit -p tsconfig.report-widgets.json && oxlint . --type-aware && pnpm sync-plugin-skills && test -z \"$(git status --porcelain -- plugins/openseo/skills)\"",
+    "openclaw:publish": "node scripts/publish-openclaw-plugin.mjs"
   },
   "cloudflare": {
     "bindings": {
