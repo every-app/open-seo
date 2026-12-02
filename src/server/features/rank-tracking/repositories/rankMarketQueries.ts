@@ -1,7 +1,7 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { db } from "@/db";
-import { rankTrackingConfigs } from "@/db/schema";
+import { rankCheckRuns, rankTrackingConfigs } from "@/db/schema";
 
 export async function getConfigByProjectDomainMarket(
   projectId: string,
@@ -62,11 +62,28 @@ export async function updateConfig(
     );
 }
 
-/** Old markets remain stored and addressable by run ID. Current views use this predicate. */
+/** Earlier markets remain stored and addressable by run ID. */
 export function inCurrentRankMarket() {
   return sql`exists (
     select 1 from rank_tracking_configs as current_tracker
     where current_tracker.id = rank_check_runs.config_id
-      and current_tracker.market_version = rank_check_runs.market_version
+      and (
+        (rank_check_runs.domain is null and current_tracker.market_version = rank_check_runs.market_version)
+        or (
+          current_tracker.domain = rank_check_runs.domain
+          and current_tracker.location_code = rank_check_runs.location_code
+          and current_tracker.location_name is not distinct from rank_check_runs.location_name
+          and current_tracker.language_code = rank_check_runs.language_code
+        )
+      )
   )`;
+}
+
+export function rankRunIsActive() {
+  return inArray(rankCheckRuns.status, ["pending", "running"]);
+}
+
+/** Status also includes the run that holds the tracker's active slot. */
+export function rankRunIsVisible() {
+  return or(rankRunIsActive(), inCurrentRankMarket());
 }

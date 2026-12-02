@@ -35,9 +35,10 @@ type RankCheckConfigForStart = Pick<
   | "locationCode"
   | "languageCode"
   | "locationName"
+  | "marketVersion"
   | "devices"
   | "serpDepth"
-> & { marketVersion?: number };
+>;
 
 const RANK_CHECK_STARTUP_GRACE_MS = 60 * 1000;
 
@@ -195,6 +196,15 @@ export async function beginRankCheckRun(input: {
     }
 
     return { ok: false, reason: "already_running", blockingRunId: blocker.id };
+  }
+
+  // A market edit can make both inserts ineligible without an active run.
+  const config = await RankTrackingRepository.getConfigById({
+    configId: input.config.id,
+    projectId: input.projectId,
+  });
+  if (config && config.marketVersion !== input.config.marketVersion) {
+    return { ok: false, reason: "market_changed", blockingRunId: null };
   }
 
   // Exhausted attempts (rapid churn). Report whatever's blocking now.

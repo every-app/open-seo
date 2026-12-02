@@ -1,5 +1,5 @@
-import { inCurrentRankMarket } from "./rankMarketQueries";
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { rankRunIsActive, rankRunIsVisible } from "./rankMarketQueries";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { db } from "@/db";
 import { rankCheckRuns, rankSnapshots, rankTrackingConfigs } from "@/db/schema";
@@ -12,12 +12,8 @@ import { executeInBatches } from "@/db/runBatch";
 // ---------------------------------------------------------------------------
 
 /**
- * Try to insert a new pending run. Returns true when inserted, or false if blocked
- * by the partial unique index on (config_id) WHERE status IN ('pending',
- * 'running') — i.e. another active run exists for this config.
- *
- * This is how duplicate-trigger protection is enforced: the DB rejects the
- * second insert rather than a separate lock table.
+ * Start a run only if the observed market still matches. The partial unique
+ * index on active runs rejects a second run for the tracker.
  */
 export async function tryCreateRun(data: {
   id: string;
@@ -25,11 +21,44 @@ export async function tryCreateRun(data: {
   projectId: string;
   keywordsTotal: number;
   isSubsetRun?: boolean;
-  marketVersion?: number;
+  marketVersion: number;
 }) {
   const inserted = await db
     .insert(rankCheckRuns)
-    .values({ ...data, status: "pending" })
+    .select((qb) =>
+      qb
+        .select({
+          id: sql`${data.id}`.as("id"),
+          configId: rankTrackingConfigs.id,
+          projectId: rankTrackingConfigs.projectId,
+          status: sql`'pending'`.as("status"),
+          marketVersion: rankTrackingConfigs.marketVersion,
+          keywordsTotal: sql`cast(${data.keywordsTotal} as integer)`.as(
+            "keywords_total",
+          ),
+          keywordsChecked: sql`0`.as("keywords_checked"),
+          isSubsetRun: (data.isSubsetRun ? sql`true` : sql`false`).as(
+            "is_subset_run",
+          ),
+          errorMessage: sql`null`.as("error_message"),
+          domain: rankTrackingConfigs.domain,
+          locationCode: rankTrackingConfigs.locationCode,
+          locationName: rankTrackingConfigs.locationName,
+          languageCode: rankTrackingConfigs.languageCode,
+          startedAt: sql`${toRankTrackingTimestamp(new Date())}`.as(
+            "started_at",
+          ),
+          completedAt: sql`null`.as("completed_at"),
+        })
+        .from(rankTrackingConfigs)
+        .where(
+          and(
+            eq(rankTrackingConfigs.id, data.configId),
+            eq(rankTrackingConfigs.projectId, data.projectId),
+            eq(rankTrackingConfigs.marketVersion, data.marketVersion),
+          ),
+        ),
+    )
     .onConflictDoNothing()
     .returning({ id: rankCheckRuns.id });
   return Boolean(inserted[0]);
@@ -47,12 +76,7 @@ export async function updateRun(
   const updated = await db
     .update(rankCheckRuns)
     .set(data)
-    .where(
-      and(
-        eq(rankCheckRuns.id, runId),
-        inArray(rankCheckRuns.status, ["pending", "running"]),
-      ),
-    )
+    .where(and(eq(rankCheckRuns.id, runId), rankRunIsActive()))
     .returning({ id: rankCheckRuns.id });
   return updated.length > 0;
 }
@@ -70,8 +94,8 @@ export async function getLatestRunForConfig(configId: string) {
   const rows = await db
     .select()
     .from(rankCheckRuns)
-    .where(and(eq(rankCheckRuns.configId, configId), inCurrentRankMarket()))
-    .orderBy(desc(rankCheckRuns.startedAt))
+    .where(and(eq(rankCheckRuns.configId, configId), rankRunIsVisible()))
+    .orderBy(desc(rankRunIsActive()), desc(rankCheckRuns.startedAt))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -84,12 +108,7 @@ export async function getActiveRunForConfig(configId: string) {
   const rows = await db
     .select()
     .from(rankCheckRuns)
-    .where(
-      and(
-        eq(rankCheckRuns.configId, configId),
-        inArray(rankCheckRuns.status, ["pending", "running"]),
-      ),
-    )
+    .where(and(eq(rankCheckRuns.configId, configId), rankRunIsActive()))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -112,7 +131,7 @@ export async function getTaskUnitsInFlight(since: Date) {
     )
     .where(
       and(
-        inArray(rankCheckRuns.status, ["pending", "running"]),
+        rankRunIsActive(),
         gte(rankCheckRuns.startedAt, toRankTrackingTimestamp(since)),
       ),
     );

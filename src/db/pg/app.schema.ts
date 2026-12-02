@@ -434,6 +434,11 @@ export const rankCheckRuns = pgTable(
     keywordsChecked: integer("keywords_checked").notNull().default(0),
     isSubsetRun: boolean("is_subset_run").notNull().default(false),
     errorMessage: text("error_message"),
+    // A legacy run with no saved market can only be matched by version.
+    domain: text("domain"),
+    locationCode: integer("location_code"),
+    locationName: text("location_name"),
+    languageCode: text("language_code"),
     startedAt: timestampColumn("started_at").notNull().default(isoNow),
     completedAt: timestampColumn("completed_at"),
   },

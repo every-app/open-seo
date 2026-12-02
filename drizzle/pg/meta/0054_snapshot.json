@@ -1,5 +1,5 @@
 {
-  "id": "aa81cd22-f44e-4e51-860b-c75e29203d40",
+  "id": "08cf9903-cf19-447a-8bdf-e7f0b666ae63",
   "prevId": "bb49de84-a8e9-47c4-a482-09ac8fceeb48",
   "version": "7",
   "dialect": "postgresql",
@@ -1160,6 +1160,30 @@
         },
         "error_message": {
           "name": "error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_code": {
+          "name": "location_code",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_name": {
+          "name": "location_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "language_code": {
+          "name": "language_code",
           "type": "text",
           "primaryKey": false,
           "notNull": false

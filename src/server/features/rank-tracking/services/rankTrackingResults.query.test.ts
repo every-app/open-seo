@@ -42,6 +42,7 @@ beforeAll(async () => {
       metrics_fetched_at TEXT, pinned_at TEXT, created_at TEXT
     );
     CREATE TABLE rank_check_runs (
+      domain TEXT, location_code INTEGER, location_name TEXT, language_code TEXT,
       market_version INTEGER NOT NULL DEFAULT 0,
       id TEXT PRIMARY KEY, config_id TEXT, project_id TEXT, status TEXT,
       keywords_total INTEGER, keywords_checked INTEGER, is_subset_run INTEGER,
@@ -161,7 +162,7 @@ it("keeps the old country's positions out of the new market", async () => {
       INSERT INTO rank_tracking_keywords (id, config_id, keyword)
       VALUES ('payroll', 'market-test', 'payroll software');
       INSERT INTO rank_check_runs (id, config_id, project_id, status, started_at)
-      VALUES ('uk', 'market-test', 'project', 'completed', '2026-10-02 12:00:00');
+      VALUES ('uk', 'market-test', 'project', 'running', '2026-10-02 12:00:00');
       INSERT INTO rank_snapshots (run_id, tracking_keyword_id, keyword, device, position, checked_at)
       VALUES ('uk', 'payroll', 'payroll software', 'mobile', 4, '2026-10-02 12:03:00');
     `);
@@ -169,6 +170,10 @@ it("keeps the old country's positions out of the new market", async () => {
       locationCode: 2840,
     });
     const before = await getLatestResults("market-test", "project");
+    expect(before.run).toMatchObject({ id: "uk", status: "running" });
+    await client.execute(
+      "UPDATE rank_check_runs SET status = 'completed' WHERE id = 'uk'",
+    );
     await client.executeMultiple(`
       INSERT INTO rank_check_runs (id, config_id, project_id, status, started_at, market_version)
       SELECT 'us', id, project_id, 'completed', '2026-10-30 12:00:00', market_version
@@ -185,4 +190,69 @@ it("keeps the old country's positions out of the new market", async () => {
   } finally {
     clock.mockRestore();
   }
+});
+
+it("rejects an old market when claiming or starting a due check", async () => {
+  runtime.env.DATABASE_PROVIDER = "d1";
+  const dueAt = "2026-10-31T00:00:00.000Z";
+  await runtime.client!.execute({
+    sql: `INSERT INTO rank_tracking_configs
+      (id, project_id, domain, location_code, language_code, devices, serp_depth, schedule_interval, is_active, next_check_at)
+      VALUES ('due', 'project', 'example.com', 2826, 'en', 'mobile', 50, 'daily', 1, ?)`,
+    args: [dueAt],
+  });
+  await RankTrackingService.updateConfig("due", "project", {
+    locationCode: 2840,
+  });
+  const claimed = await RankTrackingRepository.claimDueConfig({
+    configId: "due",
+    projectId: "project",
+    observedNextCheckAt: dueAt,
+    observedMarketVersion: 0,
+    nextCheckAt: "2026-11-01T00:00:00.000Z",
+  });
+  const started = await RankTrackingRepository.tryCreateRun({
+    id: "stale",
+    configId: "due",
+    projectId: "project",
+    marketVersion: 0,
+    keywordsTotal: 1,
+  });
+  expect({ claimed, started }).toEqual({ claimed: false, started: false });
+  expect(
+    await RankTrackingRepository.getConfigById({
+      configId: "due",
+      projectId: "project",
+    }),
+  ).toMatchObject({ nextCheckAt: dueAt });
+});
+
+it("restores rankings from known checks when a tracker returns to that market", async () => {
+  await runtime.client!.execute(`
+    INSERT INTO rank_tracking_configs (id, project_id, domain, location_code, language_code, devices, serp_depth, schedule_interval)
+    VALUES ('restore-market', 'project', 'example.com', 2826, 'en', 'mobile', 50, 'manual')
+  `);
+  await RankTrackingRepository.tryCreateRun({
+    id: "original-market",
+    configId: "restore-market",
+    projectId: "project",
+    marketVersion: 0,
+    keywordsTotal: 1,
+  });
+  await RankTrackingRepository.updateRun("original-market", {
+    status: "completed",
+  });
+  await RankTrackingService.updateConfig("restore-market", "project", {
+    locationCode: 2840,
+  });
+  expect(
+    await RankTrackingRepository.getLatestRunForConfig("restore-market"),
+  ).toBeNull();
+  await RankTrackingService.updateConfig("restore-market", "project", {
+    locationCode: 2826,
+  });
+
+  expect(
+    await RankTrackingRepository.getLatestRunForConfig("restore-market"),
+  ).toMatchObject({ id: "original-market", status: "completed" });
 });

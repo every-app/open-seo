@@ -74,6 +74,7 @@ beforeAll(async () => {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE rank_check_runs (
+      domain TEXT, location_code INTEGER, location_name TEXT, language_code TEXT,
       market_version INTEGER NOT NULL DEFAULT 0,
       id TEXT PRIMARY KEY,
       config_id TEXT NOT NULL,

@@ -66,7 +66,10 @@ export const runRankTrackerTool = {
 
     if (!result.ok) {
       return mcpResponse({
-        text: `A rank check is already running for tracker ${args.trackerId}${result.blockingRunId ? ` (run ${result.blockingRunId})` : ""}. No new run was created and no additional check was charged. Poll get_rank_tracker with this trackerId until its Latest run line no longer says pending or running.`,
+        text:
+          result.reason === "market_changed"
+            ? "The tracker market changed while starting the check. No check was charged. Review the current tracker settings and try again."
+            : `A rank check is already running for tracker ${args.trackerId}${result.blockingRunId ? ` (run ${result.blockingRunId})` : ""}. No new run was created and no additional check was charged. Poll get_rank_tracker with this trackerId until its Latest run line no longer says pending or running.`,
         meta: buildProjectMeta(context, args.projectId, trackerPath),
         structuredContent: {
           trackerId: args.trackerId,

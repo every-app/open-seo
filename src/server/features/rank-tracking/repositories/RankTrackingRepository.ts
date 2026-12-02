@@ -45,7 +45,7 @@ import {
 } from "./runQueries";
 import {
   getConfigByProjectDomainMarket,
-  inCurrentRankMarket,
+  rankRunIsVisible,
   updateConfig,
 } from "./rankMarketQueries";
 
@@ -153,6 +153,8 @@ async function claimDueConfig(input: {
   configId: string;
   projectId: string;
   observedNextCheckAt: string;
+  /** Required for an advance. A restore only compares the claimed timestamp. */
+  observedMarketVersion?: number;
   nextCheckAt: string;
   lastSkipReason?: RankTrackingSkipReason | null;
 }): Promise<boolean> {
@@ -170,6 +172,9 @@ async function claimDueConfig(input: {
         eq(rankTrackingConfigs.projectId, input.projectId),
         eq(rankTrackingConfigs.isActive, true),
         eq(rankTrackingConfigs.nextCheckAt, input.observedNextCheckAt),
+        input.observedMarketVersion === undefined
+          ? undefined
+          : eq(rankTrackingConfigs.marketVersion, input.observedMarketVersion),
       ),
     )
     .returning({ id: rankTrackingConfigs.id });
@@ -309,7 +314,7 @@ async function getConfigSummaries(projectId: string) {
           rankCheckRuns.configId,
           configs.map((c) => c.id),
         ),
-        inCurrentRankMarket(),
+        rankRunIsVisible(),
       ),
     )
     .groupBy(rankCheckRuns.configId)
@@ -330,7 +335,7 @@ async function getConfigSummaries(projectId: string) {
         eq(rankCheckRuns.startedAt, latestStarted.maxStartedAt),
       ),
     )
-    .where(inCurrentRankMarket());
+    .where(rankRunIsVisible());
 
   const latestRunMap = new Map<
     string,
