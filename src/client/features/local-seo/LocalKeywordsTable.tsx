@@ -204,13 +204,18 @@ function LatestTable({
       width: "128px",
       align: "end",
       sortable: true,
-      help: "Share of points where the business ranked 1 to 3",
-      cell: (row) =>
-        row.latest?.summary?.top3Percent == null ? (
-          <span className="o-nil">–</span>
+      help: "Share of grid points where the business ranked 1 to 3. Incomplete grids show the confirmed count.",
+      cell: (row) => {
+        const summary = row.latest?.summary;
+        if (!summary?.completed) return <span className="o-nil">–</span>;
+        return summary.top3Percent == null ? (
+          <span>
+            {summary.top3}/{summary.total} confirmed
+          </span>
         ) : (
-          <Share percent={row.latest.summary.top3Percent} />
-        ),
+          <Share percent={summary.top3Percent} />
+        );
+      },
     },
     {
       id: "found",
