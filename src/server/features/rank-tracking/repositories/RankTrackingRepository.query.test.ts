@@ -42,16 +42,12 @@ beforeAll(async () => {
 
   await client.executeMultiple(`
     CREATE TABLE projects (
-      id TEXT PRIMARY KEY,
-      organization_id TEXT NOT NULL,
-      name TEXT NOT NULL,
-      domain TEXT,
-      location_code INTEGER NOT NULL DEFAULT 2840,
-      language_code TEXT NOT NULL DEFAULT 'en',
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      archived_at TEXT
+      id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, name TEXT NOT NULL, domain TEXT,
+      location_code INTEGER NOT NULL DEFAULT 2840, language_code TEXT NOT NULL DEFAULT 'en',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, archived_at TEXT
     );
     CREATE TABLE rank_tracking_configs (
+      market_version INTEGER NOT NULL DEFAULT 0,
       id TEXT PRIMARY KEY,
       project_id TEXT NOT NULL,
       domain TEXT NOT NULL,
@@ -78,6 +74,7 @@ beforeAll(async () => {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE rank_check_runs (
+      market_version INTEGER NOT NULL DEFAULT 0,
       id TEXT PRIMARY KEY,
       config_id TEXT NOT NULL,
       project_id TEXT NOT NULL,
@@ -87,15 +84,9 @@ beforeAll(async () => {
       started_at TEXT NOT NULL
     );
     CREATE TABLE rank_snapshots (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      run_id TEXT NOT NULL,
-      tracking_keyword_id TEXT NOT NULL,
-      keyword TEXT NOT NULL,
-      device TEXT NOT NULL,
-      position INTEGER,
-      url TEXT,
-      serp_features TEXT,
-      checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, tracking_keyword_id TEXT NOT NULL,
+      keyword TEXT NOT NULL, device TEXT NOT NULL, position INTEGER, url TEXT,
+      serp_features TEXT, checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE UNIQUE INDEX rank_snapshots_run_keyword_device_idx
       ON rank_snapshots (run_id, tracking_keyword_id, device);
@@ -357,6 +348,7 @@ function daysAgo(days: number) {
 
 describe("getConfigTrend", () => {
   it("keeps every row of a run inside the range and drops a run that started before it", async () => {
+    await seedConfig({ id: "cfg_a" });
     // run_b started before the 30-day cutoff, but one snapshot is after it.
     for (const [runId, startedAt, snapshotTimes] of [
       ["run_a", daysAgo(10), [daysAgo(10), daysAgo(10)]],
@@ -404,6 +396,7 @@ function snapshotRow(
 
 describe("retry snapshot queries", () => {
   it("finds each keyword's best position on any device from completed runs only", async () => {
+    await seedConfig({ id: "cfg_a" });
     await seedRun("run_done", "completed");
     await seedRun("run_active", "running");
     await RankTrackingRepository.insertSnapshots([
@@ -416,12 +409,15 @@ describe("retry snapshot queries", () => {
     const best =
       await RankTrackingRepository.getBestPositionsForKeywords("cfg_a");
 
-    expect(best).toEqual(
-      expect.arrayContaining([
-        { trackingKeywordId: "kw_never", position: null },
-        { trackingKeywordId: "kw_ranked", position: 4 },
-      ]),
-    );
+    expect(best).toHaveLength(2);
+    expect(best).toContainEqual({
+      trackingKeywordId: "kw_never",
+      position: null,
+    });
+    expect(best).toContainEqual({
+      trackingKeywordId: "kw_ranked",
+      position: 4,
+    });
   });
 
   it("upserts a retry's result over the saved one, and keeps it through miss cleanup", async () => {

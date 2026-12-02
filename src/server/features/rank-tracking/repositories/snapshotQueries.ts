@@ -20,6 +20,8 @@ import {
 } from "@/db/schema";
 import { toRankTrackingTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
 
+import { inCurrentRankMarket } from "./rankMarketQueries";
+
 function completedRunIdsForConfig(configId: string) {
   return db
     .select({ id: rankCheckRuns.id })
@@ -28,6 +30,7 @@ function completedRunIdsForConfig(configId: string) {
       and(
         eq(rankCheckRuns.configId, configId),
         eq(rankCheckRuns.status, "completed"),
+        inCurrentRankMarket(),
       ),
     );
 }
@@ -106,6 +109,7 @@ export async function getConfigTrend(
       and(
         eq(rankCheckRuns.configId, configId),
         eq(rankCheckRuns.status, "completed"),
+        inCurrentRankMarket(),
         eq(rankCheckRuns.isSubsetRun, false),
         eq(rankSnapshots.device, device),
         // Filter on the run, not the snapshot: a run that spans the cutoff
@@ -140,6 +144,7 @@ export async function getPositionMatrix(
       and(
         eq(rankCheckRuns.configId, configId),
         eq(rankCheckRuns.status, "completed"),
+        inCurrentRankMarket(),
         eq(rankCheckRuns.isSubsetRun, false),
       ),
     )
@@ -200,15 +205,7 @@ export async function getSnapshotsForConfig(
   configId: string,
   opts: { beforeDate?: string; order: "latest" | "earliest" },
 ) {
-  const completedRunIds = db
-    .select({ id: rankCheckRuns.id })
-    .from(rankCheckRuns)
-    .where(
-      and(
-        eq(rankCheckRuns.configId, configId),
-        eq(rankCheckRuns.status, "completed"),
-      ),
-    );
+  const completedRunIds = completedRunIdsForConfig(configId);
 
   const aggFn = opts.order === "latest" ? max : min;
 
@@ -269,15 +266,7 @@ export async function getEarliestSnapshotsForKeywords(
 ) {
   if (keywordIds.length === 0) return [];
 
-  const completedRunIds = db
-    .select({ id: rankCheckRuns.id })
-    .from(rankCheckRuns)
-    .where(
-      and(
-        eq(rankCheckRuns.configId, configId),
-        eq(rankCheckRuns.status, "completed"),
-      ),
-    );
+  const completedRunIds = completedRunIdsForConfig(configId);
 
   // D1 caps bound parameters at 100 per statement. The query binds N keyword
   // IDs plus 4 params from the completedRunIds subquery (referenced twice).

@@ -43,6 +43,11 @@ import {
   deleteNotFoundSnapshots,
   getSnapshotsForRun,
 } from "./runQueries";
+import {
+  getConfigByProjectDomainMarket,
+  inCurrentRankMarket,
+  updateConfig,
+} from "./rankMarketQueries";
 
 // ---------------------------------------------------------------------------
 // Config CRUD
@@ -81,54 +86,10 @@ async function getConfigById({
   return rows[0] ?? null;
 }
 
-async function getConfigByProjectDomainMarket(
-  projectId: string,
-  domain: string,
-  locationCode: number,
-  languageCode: string,
-  locationName: string | null,
-) {
-  const rows = await db
-    .select()
-    .from(rankTrackingConfigs)
-    .where(
-      and(
-        eq(rankTrackingConfigs.projectId, projectId),
-        eq(rankTrackingConfigs.domain, domain),
-        eq(rankTrackingConfigs.locationCode, locationCode),
-        eq(rankTrackingConfigs.languageCode, languageCode),
-        // National (NULL) and per-city configs are distinct rows — mirrors
-        // the partial unique indexes, so a national config and any number of
-        // city configs can coexist for the same domain.
-        locationName === null
-          ? isNull(rankTrackingConfigs.locationName)
-          : eq(rankTrackingConfigs.locationName, locationName),
-      ),
-    )
-    .limit(1);
-  return rows[0] ?? null;
-}
-
 async function createConfig(
   data: InferInsertModel<typeof rankTrackingConfigs>,
 ) {
   await db.insert(rankTrackingConfigs).values(data);
-}
-
-async function updateConfig(
-  configId: string,
-  projectId: string,
-  data: Partial<InferInsertModel<typeof rankTrackingConfigs>>,
-) {
-  await db
-    .update(rankTrackingConfigs)
-    .set(data)
-    .where(
-      and(
-        eq(rankTrackingConfigs.id, configId),
-        eq(rankTrackingConfigs.projectId, projectId),
-      ),
-    );
 }
 
 // Caps per-tick loop work (claims, per-org plan checks) against the cron
@@ -143,6 +104,7 @@ async function getDueConfigsWithOrganization(nowIso: string) {
         id: rankTrackingConfigs.id,
         projectId: rankTrackingConfigs.projectId,
         domain: rankTrackingConfigs.domain,
+        marketVersion: rankTrackingConfigs.marketVersion,
         locationCode: rankTrackingConfigs.locationCode,
         languageCode: rankTrackingConfigs.languageCode,
         locationName: rankTrackingConfigs.locationName,
@@ -342,9 +304,12 @@ async function getConfigSummaries(projectId: string) {
     })
     .from(rankCheckRuns)
     .where(
-      inArray(
-        rankCheckRuns.configId,
-        configs.map((c) => c.id),
+      and(
+        inArray(
+          rankCheckRuns.configId,
+          configs.map((c) => c.id),
+        ),
+        inCurrentRankMarket(),
       ),
     )
     .groupBy(rankCheckRuns.configId)
@@ -364,7 +329,8 @@ async function getConfigSummaries(projectId: string) {
         eq(rankCheckRuns.configId, latestStarted.configId),
         eq(rankCheckRuns.startedAt, latestStarted.maxStartedAt),
       ),
-    );
+    )
+    .where(inCurrentRankMarket());
 
   const latestRunMap = new Map<
     string,

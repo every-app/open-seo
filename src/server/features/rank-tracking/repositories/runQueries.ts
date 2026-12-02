@@ -1,3 +1,4 @@
+import { inCurrentRankMarket } from "./rankMarketQueries";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { db } from "@/db";
@@ -24,6 +25,7 @@ export async function tryCreateRun(data: {
   projectId: string;
   keywordsTotal: number;
   isSubsetRun?: boolean;
+  marketVersion?: number;
 }) {
   const inserted = await db
     .insert(rankCheckRuns)
@@ -68,7 +70,7 @@ export async function getLatestRunForConfig(configId: string) {
   const rows = await db
     .select()
     .from(rankCheckRuns)
-    .where(eq(rankCheckRuns.configId, configId))
+    .where(and(eq(rankCheckRuns.configId, configId), inCurrentRankMarket()))
     .orderBy(desc(rankCheckRuns.startedAt))
     .limit(1);
   return rows[0] ?? null;

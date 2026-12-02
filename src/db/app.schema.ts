@@ -333,6 +333,7 @@ export const rankTrackingConfigs = sqliteTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     domain: text("domain").notNull(),
+    marketVersion: integer("market_version").notNull().default(0),
     locationCode: integer("location_code").notNull().default(2840),
     languageCode: text("language_code").notNull().default("en"),
     devices: text("devices", {
@@ -430,6 +431,7 @@ export const rankCheckRuns = sqliteTable(
     })
       .notNull()
       .default("pending"),
+    marketVersion: integer("market_version").notNull().default(0),
     keywordsTotal: integer("keywords_total").notNull().default(0),
     keywordsChecked: integer("keywords_checked").notNull().default(0),
     isSubsetRun: integer("is_subset_run", { mode: "boolean" })

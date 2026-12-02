@@ -37,7 +37,7 @@ type RankCheckConfigForStart = Pick<
   | "locationName"
   | "devices"
   | "serpDepth"
->;
+> & { marketVersion?: number };
 
 const RANK_CHECK_STARTUP_GRACE_MS = 60 * 1000;
 
@@ -130,6 +130,7 @@ export async function beginRankCheckRun(input: {
       configId: input.config.id,
       projectId: input.projectId,
       keywordsTotal: input.keywordsTotal,
+      marketVersion: input.config.marketVersion,
       isSubsetRun: (input.keywordIds?.length ?? 0) > 0,
     });
 

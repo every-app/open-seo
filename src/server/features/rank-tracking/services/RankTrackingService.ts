@@ -126,6 +126,7 @@ async function createConfig(input: {
   const config: RankTrackingConfig = {
     id: configId,
     projectId: input.projectId,
+    marketVersion: 0,
     domain: normalizedDomain,
     locationCode,
     languageCode,
