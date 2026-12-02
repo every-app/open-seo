@@ -22,6 +22,7 @@ vi.mock(
 const input = {
   config: {
     id: "config_1",
+    marketVersion: 0,
     domain: "example.com",
     locationCode: 2840,
     languageCode: "en",

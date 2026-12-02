@@ -35,6 +35,7 @@ type RankCheckConfigForStart = Pick<
   | "locationCode"
   | "languageCode"
   | "locationName"
+  | "marketVersion"
   | "devices"
   | "serpDepth"
 >;
@@ -130,6 +131,7 @@ export async function beginRankCheckRun(input: {
       configId: input.config.id,
       projectId: input.projectId,
       keywordsTotal: input.keywordsTotal,
+      marketVersion: input.config.marketVersion,
       isSubsetRun: (input.keywordIds?.length ?? 0) > 0,
     });
 
@@ -194,6 +196,15 @@ export async function beginRankCheckRun(input: {
     }
 
     return { ok: false, reason: "already_running", blockingRunId: blocker.id };
+  }
+
+  // A market edit can make both inserts ineligible without an active run.
+  const config = await RankTrackingRepository.getConfigById({
+    configId: input.config.id,
+    projectId: input.projectId,
+  });
+  if (config && config.marketVersion !== input.config.marketVersion) {
+    return { ok: false, reason: "market_changed", blockingRunId: null };
   }
 
   // Exhausted attempts (rapid churn). Report whatever's blocking now.

@@ -149,6 +149,7 @@ export async function runScheduledRankChecks(env: Env) {
           configId: config.id,
           projectId: config.projectId,
           observedNextCheckAt,
+          observedMarketVersion: config.marketVersion,
           nextCheckAt,
           lastSkipReason: "no_keywords",
         });
@@ -181,6 +182,7 @@ export async function runScheduledRankChecks(env: Env) {
           configId: config.id,
           projectId: config.projectId,
           observedNextCheckAt,
+          observedMarketVersion: config.marketVersion,
           nextCheckAt,
           lastSkipReason: "plan_required",
         });
@@ -196,6 +198,7 @@ export async function runScheduledRankChecks(env: Env) {
         configId: config.id,
         projectId: config.projectId,
         observedNextCheckAt,
+        observedMarketVersion: config.marketVersion,
         nextCheckAt,
         lastSkipReason: null,
       });
@@ -238,9 +241,13 @@ export async function runScheduledRankChecks(env: Env) {
         continue;
       }
 
-      alreadyRunning++;
-      if (alreadyRunningConfigIds.length < ALREADY_RUNNING_IDS_CAP) {
-        alreadyRunningConfigIds.push(config.id);
+      if (result.reason === "market_changed") {
+        concurrentChangeSkips++;
+      } else {
+        alreadyRunning++;
+        if (alreadyRunningConfigIds.length < ALREADY_RUNNING_IDS_CAP) {
+          alreadyRunningConfigIds.push(config.id);
+        }
       }
       // Nothing was started, so give the slot back and retry next tick once the
       // blocking run clears. A manual edit landing in between wins the CAS.

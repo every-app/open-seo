@@ -31,7 +31,11 @@ export function useRankCheckTrigger({
         queryKey: ["rankTrackingLatestRun", projectId, configId],
       });
       if (!result.ok) {
-        toast.info("A rank check is already running");
+        toast.info(
+          result.reason === "market_changed"
+            ? "Tracker market changed. Try the check again."
+            : "A rank check is already running",
+        );
         return;
       }
 

@@ -4,6 +4,7 @@ import { runScheduledRankChecks } from "./scheduledRankChecks";
 
 type DueConfigRow = {
   id: string;
+  marketVersion: number;
   projectId: string;
   domain: string;
   locationCode: number;
@@ -20,6 +21,7 @@ type ClaimInput = {
   configId: string;
   projectId: string;
   observedNextCheckAt: string;
+  observedMarketVersion?: number;
   nextCheckAt: string;
   lastSkipReason?: string | null;
 };
@@ -80,6 +82,7 @@ const testEnv = { RANK_CHECK_WORKFLOW: {} } as unknown as Env;
 function dueConfig(overrides: Partial<DueConfigRow> = {}): DueConfigRow {
   return {
     id: "config_1",
+    marketVersion: 0,
     projectId: "project_1",
     domain: "acme.com",
     locationCode: 2840,
@@ -343,33 +346,36 @@ describe("runScheduledRankChecks", () => {
     );
   });
 
-  it("restores the original due time when a run is already active", async () => {
-    mocks.beginRankCheckRun.mockResolvedValue({
-      ok: false,
-      reason: "already_running",
-      blockingRunId: "run_blocking",
-    });
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+  it.each([
+    [
+      { ok: false, reason: "already_running", blockingRunId: "run_blocking" },
+      { alreadyRunning: 1, alreadyRunningConfigIds: ["config_1"] },
+    ],
+    [
+      { ok: false, reason: "market_changed", blockingRunId: null },
+      { concurrentChangeSkips: 1, started: 0 },
+    ],
+  ] as const)(
+    "restores the due time when the check cannot start (%j)",
+    async (result, summary) => {
+      mocks.beginRankCheckRun.mockResolvedValue(result);
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await runScheduledRankChecks(testEnv);
+      await runScheduledRankChecks(testEnv);
 
-    expect(mocks.claimDueConfig).toHaveBeenCalledTimes(2);
-    const [advance] = mocks.claimDueConfig.mock.calls[0];
-    const [restore] = mocks.claimDueConfig.mock.calls[1];
-    expect(restore).toEqual({
-      configId: "config_1",
-      projectId: "project_1",
-      observedNextCheckAt: advance.nextCheckAt,
-      nextCheckAt: "2026-01-01T00:00:00.000Z",
-    });
-    // Blocked configs leave no durable row state, so the summary names them.
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        alreadyRunning: 1,
-        alreadyRunningConfigIds: ["config_1"],
-      }),
-    );
-  });
+      expect(mocks.claimDueConfig).toHaveBeenCalledTimes(2);
+      const [advance] = mocks.claimDueConfig.mock.calls[0];
+      const [restore] = mocks.claimDueConfig.mock.calls[1];
+      expect(restore).toEqual({
+        configId: "config_1",
+        projectId: "project_1",
+        observedNextCheckAt: advance.nextCheckAt,
+        nextCheckAt: "2026-01-01T00:00:00.000Z",
+      });
+      expect(advance.observedMarketVersion).toBe(0);
+      expect(logSpy).toHaveBeenCalledWith(expect.objectContaining(summary));
+    },
+  );
 
   it("leaves a config due when its plan check throws, and still processes other orgs", async () => {
     mocks.getDueConfigsWithOrganization.mockResolvedValue([

@@ -1,3 +1,4 @@
+import { rankMeasurementQueryKeys } from "./rankTrackerQueries";
 import { useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLatestRankRun } from "@/serverFunctions/rank-tracking";
@@ -21,18 +22,9 @@ export function useRankRunPolling(projectId: string, configId: string) {
       const terminalRunKey = `${projectId}:${configId}:${run?.id}:${run?.status}`;
       if (isTerminal && lastTerminalRunRef.current !== terminalRunKey) {
         lastTerminalRunRef.current = terminalRunKey;
-        void queryClient.invalidateQueries({
-          queryKey: ["rankTrackingResults", projectId, configId],
-        });
-        void queryClient.invalidateQueries({
-          queryKey: ["rankConfigTrend", projectId, configId],
-        });
-        void queryClient.invalidateQueries({
-          queryKey: ["rankPositionMatrix", projectId, configId],
-        });
-        void queryClient.invalidateQueries({
-          queryKey: ["rankKeywordHistory", projectId, configId],
-        });
+        for (const queryKey of rankMeasurementQueryKeys(projectId, configId)) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
       }
 
       // A stale run stays active until the next start fails it (no cron

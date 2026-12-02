@@ -61,12 +61,9 @@ export async function getLatestResults(
     throw new AppError("INTERNAL_ERROR", "Rank tracking config not found");
   }
 
-  const previousPositions = new Map<string, number | null>();
+  const previousSnapshots = new Map<string, SnapshotRow>();
   for (const snap of comparisonSnapshots) {
-    previousPositions.set(
-      `${snap.trackingKeywordId}:${snap.device}`,
-      snap.position,
-    );
+    previousSnapshots.set(`${snap.trackingKeywordId}:${snap.device}`, snap);
   }
 
   // Fallback: for keyword+device combos with no comparison snapshot before
@@ -74,7 +71,7 @@ export async function getLatestResults(
   const missingKeywordIds: string[] = [];
   for (const snap of currentSnapshots) {
     const key = `${snap.trackingKeywordId}:${snap.device}`;
-    if (!previousPositions.has(key)) {
+    if (!previousSnapshots.has(key)) {
       missingKeywordIds.push(snap.trackingKeywordId);
     }
   }
@@ -88,8 +85,8 @@ export async function getLatestResults(
       );
     for (const snap of earliestSnapshots) {
       const key = `${snap.trackingKeywordId}:${snap.device}`;
-      if (!previousPositions.has(key)) {
-        previousPositions.set(key, snap.position);
+      if (!previousSnapshots.has(key)) {
+        previousSnapshots.set(key, snap);
       }
     }
   }
@@ -107,10 +104,10 @@ export async function getLatestResults(
         keywordDifficulty: keyword.keywordDifficulty,
         cpc: keyword.cpc,
         desktop: createEmptyDeviceResult(
-          previousPositions.get(`${keyword.id}:desktop`) ?? null,
+          previousSnapshots.get(`${keyword.id}:desktop`)?.position ?? null,
         ),
         mobile: createEmptyDeviceResult(
-          previousPositions.get(`${keyword.id}:mobile`) ?? null,
+          previousSnapshots.get(`${keyword.id}:mobile`)?.position ?? null,
         ),
       },
     ]),
@@ -123,11 +120,12 @@ export async function getLatestResults(
   for (const snapshot of currentSnapshots) {
     const row = rows.get(snapshot.trackingKeywordId);
     if (!row) continue;
+    const previous = previousSnapshots.get(
+      `${snapshot.trackingKeywordId}:${snapshot.device}`,
+    );
     row[snapshot.device] = toDeviceResult(
       snapshot,
-      previousPositions.get(
-        `${snapshot.trackingKeywordId}:${snapshot.device}`,
-      ) ?? null,
+      previous?.runId === snapshot.runId ? null : (previous?.position ?? null),
     );
 
     if (!latestStartedAt || snapshot.checkedAt > latestStartedAt) {

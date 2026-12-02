@@ -29,7 +29,8 @@ export type RankCheckTriggerResult =
       ok: false;
       reason: "already_running";
       blockingRunId: string | null;
-    };
+    }
+  | { ok: false; reason: "market_changed"; blockingRunId: null };
 
 export interface RankTrackingDeviceResult {
   position: number | null;

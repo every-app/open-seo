@@ -1,3 +1,4 @@
+import { refreshSavedRankTracker } from "@/client/features/rank-tracking/rankTrackerQueries";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,15 +43,6 @@ function RankTrackingConfigRoute() {
   });
   const configs = configsQuery.data;
   const config = configs?.find((c) => c.id === configId) ?? null;
-
-  const invalidateConfigs = () => {
-    void queryClient.invalidateQueries({
-      queryKey: ["rankTrackingConfigs", projectId],
-    });
-    void queryClient.invalidateQueries({
-      queryKey: ["rankTrackingConfigSummaries", projectId],
-    });
-  };
 
   if (configsQuery.isPending) return <TrackerLoading projectId={projectId} />;
 
@@ -130,7 +122,7 @@ function RankTrackingConfigRoute() {
           onClose={() => setShowSettings(false)}
           onSaved={() => {
             setShowSettings(false);
-            invalidateConfigs();
+            refreshSavedRankTracker(queryClient, projectId, configId);
           }}
         />
       ) : null}
