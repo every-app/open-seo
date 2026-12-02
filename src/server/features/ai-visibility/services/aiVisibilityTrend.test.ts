@@ -163,3 +163,20 @@ it("keeps a full daily result when one prompt is rerun later", async () => {
   expect(trend.mentions.change).toBe(0);
   expect(trendPoints(trend).map((point) => point.mention)).toEqual([10]);
 });
+
+it("plots a same-day retry when the full run collected no answers", async () => {
+  mocks.listTrendRuns.mockResolvedValue([
+    run("before", 8),
+    run("full", 0, { createdAt: "2026-10-01T08:00:00.000Z" }),
+    run("retry", 0, { createdAt: "2026-10-01T09:00:00.000Z" }),
+  ]);
+  mocks.getTrendObservations.mockResolvedValue([
+    answer("before", "a", false),
+    failed("full", "a"),
+    failed("full", "b"),
+    answer("retry", "a", true),
+  ]);
+
+  const trend = await loadAiTrend(input);
+  expect(trendPoints(trend).map((point) => point.mention)).toEqual([100]);
+});
