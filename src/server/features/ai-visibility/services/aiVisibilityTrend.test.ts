@@ -1,3 +1,4 @@
+import { trendPoints } from "@/client/features/ai-visibility/VisibilityChart";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunRow } from "../repositories/AiVisibilityRepository";
 import type { getTrendObservations } from "../repositories/aiVisibilityTrendRepository";
@@ -9,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getTrendObservations: vi.fn(),
 }));
 vi.mock("../repositories/aiVisibilityTrendRepository", () => mocks);
+vi.mock("@/serverFunctions/ai-visibility", () => ({}));
 
 type Row = Awaited<ReturnType<typeof getTrendObservations>>[number];
 const projectId = "00000000-0000-4000-8000-000000000001";
@@ -142,4 +144,22 @@ describe("loadAiTrend", () => {
       });
     },
   );
+});
+
+it("keeps a full daily result when one prompt is rerun later", async () => {
+  mocks.listTrendRuns.mockResolvedValue([
+    run("before", 8),
+    run("full", 0, { createdAt: "2026-10-01T08:00:00.000Z" }),
+    run("one", 0, { createdAt: "2026-10-01T09:00:00.000Z" }),
+  ]);
+  const prompts = Array.from({ length: 10 }, (_, i) => `prompt-${i}`);
+  mocks.getTrendObservations.mockResolvedValue([
+    ...["before", "full"].flatMap((id) =>
+      prompts.map((prompt, i) => answer(id, prompt, i === 0)),
+    ),
+    answer("one", prompts[0], true),
+  ]);
+  const trend = await loadAiTrend(input);
+  expect(trend.mentions.change).toBe(0);
+  expect(trendPoints(trend).map((point) => point.mention)).toEqual([10]);
 });

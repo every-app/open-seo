@@ -20,18 +20,23 @@ export const SERIES = [
 ] as const;
 
 /**
- * One point per calendar day, from the latest run that day. A run without
- * eligible answers leaves a gap, not a zero.
+ * One point per day, from its broadest run. A run without eligible answers
+ * leaves a gap.
  */
 export function trendPoints(trend: AiTrend): Point[] {
   const start = Date.parse(trend.current.start);
-  const latestByDay = new Map<string, AiTrend["runs"][number]>();
-  // Runs arrive oldest first; a later run replaces that day's earlier point.
+  const widestByDay = new Map<string, AiTrend["runs"][number]>();
+  // For equal coverage, prefer the latest run. A one-prompt rerun has less scope.
   for (const run of trend.runs) {
     if (Date.parse(run.createdAt) <= start) continue;
-    latestByDay.set(new Date(run.createdAt).toDateString(), run);
+
+    const day = new Date(run.createdAt).toDateString();
+    const previous = widestByDay.get(day);
+    if (!previous || run.coverage.expected >= previous.coverage.expected) {
+      widestByDay.set(day, run);
+    }
   }
-  return [...latestByDay.values()].map((run) => ({
+  return [...widestByDay.values()].map((run) => ({
     time: Date.parse(run.createdAt),
     mention: run.mentionRate,
     citation: run.citationRate,
