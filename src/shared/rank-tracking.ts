@@ -36,6 +36,18 @@ export const RANK_CHECK_DURATION_COPY =
 export const RANK_CHECK_DELAYED_ERROR =
   "Our search data provider didn't return results in time.";
 
+/** A failed run's error when DataForSEO has no Google results for the tracker's location. */
+export function rankCheckUnsupportedLocationError(locationCode: number) {
+  return `${UNSUPPORTED_LOCATION_ERROR_START} this tracker's country (location code ${locationCode}). Edit the tracker and choose another country.`;
+}
+const UNSUPPORTED_LOCATION_ERROR_START = "Google rankings aren't available for";
+
+export function isUnsupportedLocationRunError(
+  errorMessage: string | null,
+): boolean {
+  return errorMessage?.startsWith(UNSUPPORTED_LOCATION_ERROR_START) ?? false;
+}
+
 // A check's first results normally arrive within 10 minutes. With none after
 // the hour the running banner promises, it is waiting on DataForSEO's queue.
 const RANK_CHECK_DELAYED_AFTER_MS = 60 * 60_000;

@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkflowStep } from "cloudflare:workers";
 import { AUTUMN_SEO_DATA_BALANCE_FEATURE_ID } from "@/shared/billing";
-import { RANK_CHECK_DELAYED_ERROR } from "@/shared/rank-tracking";
+import {
+  RANK_CHECK_DELAYED_ERROR,
+  rankCheckUnsupportedLocationError,
+} from "@/shared/rank-tracking";
 import { RankCheckWorkflow } from "./RankCheckWorkflow";
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   captureServerEvent: vi.fn(),
   isHostedServerAuthMode: vi.fn(),
   sendCreditsExhaustedEvent: vi.fn(),
+  isSerpLocationCodeRejected: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -65,6 +69,9 @@ vi.mock("@/server/workflows/pgStep", () => ({
 vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: mocks.createDataforseoClient,
   MAX_GOTO_URLS_PER_REQUEST: 2,
+}));
+vi.mock("@/server/lib/dataforseo/serp-location-validate", () => ({
+  isSerpLocationCodeRejected: mocks.isSerpLocationCodeRejected,
 }));
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: mocks.captureServerEvent,
@@ -227,6 +234,37 @@ describe("rank check workflow credit ceiling", () => {
       expect.objectContaining({ keywords: keywords(count) }),
       expect.any(Number),
     );
+  });
+});
+
+describe("rank check location", () => {
+  beforeEach(() => {
+    mocks.getConfigById.mockResolvedValue({ isActive: true });
+    mocks.updateRun.mockResolvedValue(true);
+    mocks.getKeywordsForConfig.mockResolvedValue(keywords(1));
+    mocks.isHostedServerAuthMode.mockResolvedValue(false);
+    mocks.getRunById.mockResolvedValue(activeRun);
+    mocks.getSnapshotsForRun.mockResolvedValue([]);
+    mocks.isSerpLocationCodeRejected.mockResolvedValue(false);
+  });
+
+  it("fails the run with the reason, and posts nothing, for a country DataForSEO rejects", async () => {
+    mocks.isSerpLocationCodeRejected.mockResolvedValueOnce(true);
+
+    await runWorkflow({ locationCode: 2643 });
+
+    expect(mocks.failRunIfActive).toHaveBeenCalledWith(
+      "run_1",
+      rankCheckUnsupportedLocationError(2643),
+    );
+    expect(mocks.createDataforseoClient).not.toHaveBeenCalled();
+    expect(mocks.runQueuedCheck).not.toHaveBeenCalled();
+  });
+
+  it("runs a check for a city code DataForSEO accepts", async () => {
+    await runWorkflow({ locationCode: 1015150 });
+
+    expect(mocks.runQueuedCheck).toHaveBeenCalled();
   });
 });
 

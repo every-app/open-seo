@@ -27,6 +27,7 @@ import {
   MAX_CONFIGS_PER_PROJECT,
   rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
+import { assertUpdatedMarketAccepted } from "./configMarket";
 import { resolveNextCheckAt } from "./configSchedule";
 import {
   getIsoCountryCode,
@@ -164,27 +165,7 @@ async function updateConfig(
   const updates: typeof fields & { nextCheckAt?: string | null } = {};
   const existing = await getValidatedConfig(configId, projectId);
 
-  // A location name is only valid together with its market, so re-check the
-  // resulting (name, language, country) whenever any of the three changes.
-  const marketChanged =
-    input.locationName !== undefined ||
-    input.locationCode !== undefined ||
-    input.languageCode !== undefined;
-  if (marketChanged) {
-    const locationName =
-      input.locationName === undefined
-        ? existing.locationName
-        : input.locationName;
-    if (locationName) {
-      await assertSerpLocationNameAccepted({
-        locationName,
-        languageCode: input.languageCode ?? existing.languageCode,
-        countryCode: getIsoCountryCode(
-          input.locationCode ?? existing.locationCode,
-        ),
-      });
-    }
-  }
+  await assertUpdatedMarketAccepted(existing, input);
 
   if (input.domain !== undefined)
     updates.domain = normalizeDomain(input.domain);

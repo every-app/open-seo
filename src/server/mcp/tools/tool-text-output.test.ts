@@ -13,6 +13,7 @@ import {
 import { getRankTrackerTool } from "./get-rank-tracker";
 import { getBusinessUpdatesTool } from "./local-seo-tools";
 import { makeToolContext, textContent } from "./tool-test-support";
+import { rankCheckUnsupportedLocationError } from "@/shared/rank-tracking";
 import { makeGa4ReportResult } from "@/server/features/ga4/services/ga4-test-fixtures";
 import type * as backlinksTargetModule from "@/server/lib/dataforseoBacklinksTarget";
 
@@ -255,6 +256,11 @@ describe("MCP tool text output (service-backed tools)", () => {
       status: "failed",
       errorMessage: "AppError: Insufficient credits for rank check",
       text: "Latest run: failed — INSUFFICIENT_CREDITS",
+    },
+    {
+      status: "failed",
+      errorMessage: rankCheckUnsupportedLocationError(2643),
+      text: `Latest run: failed — ${rankCheckUnsupportedLocationError(2643)}`,
     },
     {
       status: "completed",

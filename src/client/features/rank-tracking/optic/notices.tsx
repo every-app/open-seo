@@ -12,6 +12,7 @@ import { getScheduledRankChecksPaused } from "@/serverFunctions/rank-tracking";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 import {
   isOutOfCreditsRunError,
+  isUnsupportedLocationRunError,
   RANK_CHECK_DELAYED_ERROR,
 } from "@/shared/rank-tracking";
 import type { useRankRunPolling } from "../useRankRunPolling";
@@ -107,6 +108,20 @@ export function RunNotice({
         action={<GetCreditsButton />}
       >
         There weren't enough credits for it.
+      </Notice>
+    );
+  }
+  if (
+    run.status === "failed" &&
+    isUnsupportedLocationRunError(run.errorMessage)
+  ) {
+    return (
+      <Notice
+        tone="bad"
+        icon={WarningIcon}
+        title="Your last rank check didn't run."
+      >
+        {run.errorMessage}
       </Notice>
     );
   }

@@ -3,6 +3,7 @@ import { sortBy } from "remeda";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import {
   isOutOfCreditsRunError,
+  isUnsupportedLocationRunError,
   type RankTrackingSkipReason,
 } from "@/shared/rank-tracking";
 import { mcpResponse } from "@/server/mcp/formatters";
@@ -116,6 +117,11 @@ function formatLatestRun(
   } | null,
 ): string {
   if (!run) return "Latest run: never";
+  if (
+    run.status === "failed" &&
+    isUnsupportedLocationRunError(run.errorMessage)
+  )
+    return `Latest run: failed — ${run.errorMessage}`;
   if (run.status === "failed")
     return isOutOfCreditsRunError(run.errorMessage)
       ? "Latest run: failed — INSUFFICIENT_CREDITS"

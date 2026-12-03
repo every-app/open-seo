@@ -306,6 +306,29 @@ describe("RankTrackingService.updateConfig schedule", () => {
   });
 });
 
+describe("RankTrackingService.updateConfig country", () => {
+  // The edit form resends the saved code, and older trackers hold a city's.
+  it("saves an edit that resends a city code, but not a change to one", async () => {
+    mocks.getConfigById.mockResolvedValue({
+      ...archivedConfig,
+      locationCode: 1014091,
+    });
+
+    await RankTrackingService.updateConfig("config_archived", "project_1", {
+      locationCode: 1014091,
+      devices: "mobile",
+    });
+    expect(mocks.updateConfig).toHaveBeenCalledTimes(1);
+
+    await expect(
+      RankTrackingService.updateConfig("config_archived", "project_1", {
+        locationCode: 2643,
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    expect(mocks.updateConfig).toHaveBeenCalledTimes(1);
+  });
+});
+
 const minutesFromNow = (minutes: number) =>
   new Date(Date.now() + minutes * 60_000).toISOString();
 

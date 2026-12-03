@@ -31,6 +31,7 @@ import {
   RANK_CHECK_DELAYED_ERROR,
   rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
+import { failRunOnUnsupportedLocation } from "@/server/workflows/rankCheckLocation";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { isErrorCode } from "@/shared/error-codes";
 
@@ -362,6 +363,8 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         await failRunIfActive(runId, "Config has been archived");
         return;
       }
+
+      if (await failRunOnUnsupportedLocation(step, event.payload)) return;
 
       console.log(
         `[rank-check] ${runId} starting (trigger=${trigger}, devices=${devices})`,
