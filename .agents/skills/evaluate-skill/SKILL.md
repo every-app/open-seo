@@ -21,10 +21,12 @@ A skill edit is only as good as the reports it produces. This workflow runs the 
 node .agents/skills/evaluate-skill/scripts/run.mjs \
   --skill seo-audit \
   --site example.com --site holdout.example \
-  --brief "Evaluation brief: Acme at example.com sells <what>. The goal is relevant organic visitors who could become customers. No first-party analytics are connected." \
+  --brief "Evaluation brief: Acme at example.com sells <what>. The goal is relevant organic visitors who could become customers." \
   --brief "Evaluation brief: <the holdout business>. ..." \
   --endpoint http://<local-dev-host>/mcp
 ```
+
+Add `--ref <git ref>` to run the skill copy from a commit instead of the working tree, to test what an older install does against a server change: `--ref 8b2dd90e^` is the last copy before the plan-first report format. Pass the same site twice for two runs of it.
 
 Runs take about 10 to 14 minutes and execute in parallel. Launch the script detached, because a tool-call timeout that kills the shell kills the sessions too:
 
@@ -34,13 +36,13 @@ Runs take about 10 to 14 minutes and execute in parallel. Launch the script deta
 
 What the script does, per site:
 
-1. Copies the candidate skill and `seo-report` into a fresh temp folder. Edits during the run cannot change its instructions; the manifest records the skill hashes.
+1. Copies the candidate skill and `seo-report` (from the working tree or `--ref`) into a fresh temp folder. Edits during the run cannot change its instructions; the manifest records the ref, the commit and the skill hashes.
 2. Creates a new local project seeded only with the brief.
 3. Starts a gateway in front of the local MCP that allows a fixed tool list and rejects any call for another project id, then probes that rejection before starting.
 4. Runs `codex exec` ephemeral, ignoring user config, memories, apps, plugins, and multi-agent, with the skill's self-review as the only reviewer.
-5. Captures the saved report HTML, every MCP call and response, the event stream, and the final message under the output folder.
+5. Captures the saved report HTML, every MCP call with its start and end time and its response, the event stream, and the final message under the output folder. Calls the gateway blocks are logged and counted too.
 
-Read the reports with `node .agents/skills/evaluate-skill/scripts/report-text.mjs <out>/*-report.html`. Each session's working notes (for seo-audit, `opportunities.md` and `evidence/`) stay in its temp folder, named in `manifest.json`.
+Read the reports with `node .agents/skills/evaluate-skill/scripts/report-text.mjs <out>/*-report.html`. `node .agents/skills/evaluate-skill/scripts/metrics.mjs <out>...` writes `metrics.json` per folder: minutes to the saved report, tool calls, failed calls by code, share of calls overlapping, turns with tool calls and calls per turn, time inside tools and between calls, time from the last research call to the save, the agent's own shell commands and web searches, tokens, and mechanical report checks (verdict and plan, moves, "Do this" boxes, draft wording, plan lines opening with a vague verb). Each session's working notes (for seo-audit, `opportunities.md` and `evidence/`) stay in its temp folder, named in `manifest.json`.
 
 ## Isolation rules
 
@@ -53,6 +55,8 @@ Read the reports with `node .agents/skills/evaluate-skill/scripts/report-text.mj
 This is practical isolation, not a security boundary: sessions share the local account, provider caches, and organization limits.
 
 ## Compare
+
+To compare two versions fairly, run them in waves: one session per version at a time, the same prompt and brief, the same number of sessions at once. Keyword results are cached for 24 hours and SERPs for 12 hours per server, so a later run on a warm server spends less time inside tools; lead with what a cache cannot move (calls, failed calls, turns, calls per turn) and report tool time separately.
 
 Always run at least two sessions of the site you are tuning on and one holdout site with a different shape, so an instruction that fits one company's answer is caught. Keep every run, including failures; do not pick the best of several and call the skill fixed.
 
