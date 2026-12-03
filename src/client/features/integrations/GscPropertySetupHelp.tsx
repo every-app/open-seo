@@ -1,4 +1,5 @@
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
+import { Note } from "@/client/features/settings/optic/layout";
 import type { GooglePickerAccount } from "./GooglePropertyPicker";
 
 export function GscPropertySetupHelp({
@@ -18,9 +19,9 @@ export function GscPropertySetupHelp({
 }) {
   return (
     <>
-      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-        <h2 className="font-semibold">We couldn’t find your website</h2>
-        <p className="break-words text-muted-foreground">
+      <Note>
+        <h2 className="font-medium">We couldn’t find your website</h2>
+        <p className="break-words">
           We checked{" "}
           {accounts
             .map(
@@ -31,7 +32,7 @@ export function GscPropertySetupHelp({
             .join(", ")}
           .
         </p>
-        <p className="text-muted-foreground">
+        <p>
           Add your site to Search Console, or ask whoever manages it to give
           {accounts.length === 1
             ? " this account"
@@ -43,7 +44,7 @@ export function GscPropertySetupHelp({
             href="https://search.google.com/search-console"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-4"
+            className="o-ws-link"
           >
             Open Search Console ↗
           </a>
@@ -51,30 +52,30 @@ export function GscPropertySetupHelp({
             href="https://openseo.so/blogs/google-search-console-setup"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-4"
+            className="o-ws-link"
           >
             Setup guide
           </a>
         </div>
-      </div>
+      </Note>
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
+        <Btn
+          variant="secondary"
           size="sm"
           onClick={onRetry}
           disabled={loading || busy}
         >
           {loading ? "Refreshing…" : "Refresh"}
-        </Button>
-        <Button
-          variant="ghost"
+        </Btn>
+        <Btn
+          variant="quiet"
           size="sm"
           onClick={onReconnect}
           disabled={loading || busy}
           pending={linking}
         >
           {linking ? "Opening Google…" : "Use a different Google account"}
-        </Button>
+        </Btn>
       </div>
     </>
   );

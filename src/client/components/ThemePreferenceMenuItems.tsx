@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
-import { SegmentedToggle } from "@/client/components/SegmentedToggle";
+import { Seg } from "@/client/components/optic";
 import {
   DropdownMenuLabel,
   DropdownMenuGroup,
@@ -19,15 +19,25 @@ const THEME_OPTIONS: {
   { value: "dark", label: "Dark", icon: <MoonIcon /> },
 ];
 
-/** System / Light / Dark segmented radio, shared by Settings and account menus. */
+/** System / Light / Dark segmented radio for the account menu. */
 export function ThemePreferenceRadio() {
   const { themePreference, setThemePreference } = useThemePreference();
 
   return (
-    <SegmentedToggle
-      items={THEME_OPTIONS}
+    <Seg
+      size="sm"
+      label="Theme"
       value={themePreference}
       onChange={setThemePreference}
+      options={THEME_OPTIONS.map(({ value, label, icon }) => ({
+        value,
+        label: (
+          <span title={label} className="flex items-center [&_svg]:size-4">
+            {icon}
+            <span className="sr-only">{label}</span>
+          </span>
+        ),
+      }))}
     />
   );
 }

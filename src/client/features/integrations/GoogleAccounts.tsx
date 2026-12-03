@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import {
   Popover,
   PopoverContent,
@@ -77,10 +78,9 @@ export function GoogleAccounts({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button
-              variant="ghost"
-              size="xs"
-              className="-ml-2 max-w-full text-muted-foreground"
+            <button
+              type="button"
+              className={cn(btnClass("quiet", "sm"), "-ml-2.5 max-w-full")}
             />
           }
         >
@@ -134,17 +134,17 @@ function AddAccountButton({
 }: Pick<AccountsProps, "linking" | "saving" | "onReconnect">) {
   return (
     <div>
-      <Button
-        variant="ghost"
-        size="xs"
-        className="-ml-2"
+      <Btn
+        variant="quiet"
+        size="sm"
+        className="-ml-2.5"
         onClick={onReconnect}
         disabled={saving || linking}
         pending={linking}
+        icon={<PlusIcon aria-hidden />}
       >
-        {linking ? null : <PlusIcon className="size-4" />}
         {linking ? "Opening Google…" : "Add Google account"}
-      </Button>
+      </Btn>
     </div>
   );
 }
@@ -178,7 +178,7 @@ function AccountRow({
               href={`${GSC_SELF_HOSTED_SETUP_DOCS_URL}#troubleshooting`}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-4"
+              className="o-ws-link"
             >
               How to enable it ↗
             </a>
@@ -187,37 +187,36 @@ function AccountRow({
       </span>
       <span className="flex shrink-0 items-center">
         {account.requiresReconnect ? (
-          <Button
-            variant="ghost"
-            size="xs"
+          <Btn
+            variant="quiet"
+            size="sm"
             onClick={onReconnect}
             aria-label={`Reconnect ${label}`}
             disabled={linking}
             aria-busy={linking}
           >
             {linking ? "Opening Google…" : "Reconnect"}
-          </Button>
+          </Btn>
         ) : account.unavailable ? (
-          <Button
-            variant="ghost"
-            size="xs"
+          <Btn
+            variant="quiet"
+            size="sm"
             onClick={onRetry}
             aria-label={`Retry ${label}`}
           >
             Try again
-          </Button>
+          </Btn>
         ) : null}
         {onRemove ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground hover:text-destructive"
+          <Btn
+            variant="quiet"
+            size="sm"
             disabled={saving}
             onClick={onRemove}
             aria-label={`Remove ${label}`}
           >
             Remove
-          </Button>
+          </Btn>
         ) : null}
       </span>
     </div>

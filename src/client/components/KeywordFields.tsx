@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   Field,
   FieldDescription,
@@ -75,34 +75,33 @@ export function KeywordFields({
                 );
               }}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground hover:text-foreground"
+            <Btn
+              variant="quiet"
+              size="sm"
+              className="o-icon-btn"
               aria-label={`Remove keyword ${index + 1}`}
               onClick={() =>
                 setRows(value.filter((_, position) => position !== index))
               }
             >
-              <XIcon className="size-3.5" />
-            </Button>
+              <XIcon aria-hidden />
+            </Btn>
           </div>
         ))}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
+      <Btn
+        variant="quiet"
         size="sm"
         className="self-start w-auto!"
         disabled={value.length >= max}
+        icon={<PlusIcon aria-hidden />}
         onClick={() => {
           setAddedRow(value.length);
           onChange([...value, ""]);
         }}
       >
-        <PlusIcon /> Add keyword
-      </Button>
+        Add keyword
+      </Btn>
       {/* Under the list, where the theme puts every field's hint. */}
       {description && <FieldDescription>{description}</FieldDescription>}
     </Field>

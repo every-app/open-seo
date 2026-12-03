@@ -25,6 +25,7 @@ export function GlassDialog({
   title,
   description,
   onClose,
+  open = true,
   busy = false,
   size = "md",
   actions,
@@ -36,6 +37,8 @@ export function GlassDialog({
   title: ReactNode;
   description?: ReactNode;
   onClose: () => void;
+  /** False hides it while its owner stays mounted, keeping the owner's state. */
+  open?: boolean;
   busy?: boolean;
   /** 400, 460, 560 or 920px wide. */
   size?: "sm" | "md" | "lg" | "wide";
@@ -48,9 +51,9 @@ export function GlassDialog({
 }) {
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onClose();
       }}
     >
       <DialogContent

@@ -17,11 +17,11 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxSeparator,
   ComboboxTrigger,
 } from "@/client/components/ui/combobox";
-import { Button } from "@/client/components/ui/button";
-import { Separator } from "@/client/components/ui/separator";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import { LOCATIONS } from "@/shared/keyword-locations";
 import type { ProjectSummary } from "./types";
 
@@ -79,10 +79,10 @@ export function ProjectSwitcher({
       >
         <div className="flex min-w-0 flex-1 flex-col px-3 py-1.5">
           <span className="flex h-5 items-center">
-            <Skeleton className="h-3.5 w-28" />
+            <span className="o-ghost" style={{ width: 112, height: 10 }} />
           </span>
           <span className="flex h-4 items-center">
-            <Skeleton className="h-3 w-20" />
+            <span className="o-ghost" style={{ width: 80, height: 8 }} />
           </span>
         </div>
         <div className="w-12 border-l border-sidebar-border" />
@@ -145,25 +145,19 @@ export function ProjectSwitcher({
             </span>
           </ComboboxTrigger>
           {activeProject ? (
-            <Button
-              nativeButton={false}
-              render={
-                <Link
-                  to="/p/$projectId/settings"
-                  params={{ projectId: activeProject.id }}
-                  aria-label="Project settings"
-                  title="Project settings"
-                  onClick={() => {
-                    setOpen(false);
-                    onCloseDrawer?.();
-                  }}
-                />
-              }
-              variant="ghost"
-              className="h-auto self-stretch rounded-l-none border-0 border-l border-sidebar-border"
+            <Link
+              to="/p/$projectId/settings"
+              params={{ projectId: activeProject.id }}
+              aria-label="Project settings"
+              title="Project settings"
+              className={cn(btnClass("quiet"), "o-icon-btn o-switcher-gear")}
+              onClick={() => {
+                setOpen(false);
+                onCloseDrawer?.();
+              }}
             >
-              <GearSixIcon className="size-4" />
-            </Button>
+              <GearSixIcon aria-hidden />
+            </Link>
           ) : null}
         </div>
         <ComboboxContent className="w-(--anchor-width)">
@@ -200,39 +194,33 @@ export function ProjectSwitcher({
           </ComboboxList>
           {canCreateProject || canManageProjects ? (
             <>
-              <Separator />
+              <ComboboxSeparator className="mx-0 my-0" />
               <div className="grid gap-0.5 p-1">
                 {canCreateProject ? (
-                  <Button
-                    variant="ghost"
-                    className="justify-start"
+                  <Btn
+                    variant="quiet"
+                    className="o-switcher-action"
+                    icon={<PlusIcon aria-hidden />}
                     onClick={() => {
                       setOpen(false);
                       setCreating(true);
                     }}
                   >
-                    <PlusIcon className="size-4" />
                     New project
-                  </Button>
+                  </Btn>
                 ) : null}
                 {canManageProjects ? (
-                  <Button
-                    nativeButton={false}
-                    render={
-                      <Link
-                        to="/projects"
-                        onClick={() => {
-                          setOpen(false);
-                          onCloseDrawer?.();
-                        }}
-                      />
-                    }
-                    variant="ghost"
-                    className="justify-start"
+                  <Link
+                    to="/projects"
+                    className={cn(btnClass("quiet"), "o-switcher-action")}
+                    onClick={() => {
+                      setOpen(false);
+                      onCloseDrawer?.();
+                    }}
                   >
-                    <GearSixIcon className="size-4" />
+                    <GearSixIcon aria-hidden />
                     Manage projects
-                  </Button>
+                  </Link>
                 ) : null}
               </div>
             </>

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { updateProjectContext } from "@/serverFunctions/projectContext";
@@ -38,12 +37,4 @@ export function useContextUpdate(projectId: string) {
     // the page back onto the server's state.
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
-}
-
-export const listClass =
-  "divide-y divide-border overflow-hidden rounded-lg border border-border bg-card";
-
-/** Row actions and footer buttons shared by the inline competitor/page forms. */
-export function RowActions({ children }: { children: ReactNode }) {
-  return <div className="flex shrink-0 items-center gap-1">{children}</div>;
 }

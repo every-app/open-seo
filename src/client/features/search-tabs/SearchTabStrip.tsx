@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
-import { Spinner } from "@/client/components/ui/spinner";
+import { cssVars, Spinner } from "@/client/components/optic";
 import type { SearchTab } from "./types";
 import {
   KEYWORD_RESEARCH_STALE_TIME_MS,
@@ -78,16 +78,14 @@ function SearchTabStatusIndicator({
   status: "idle" | "loading" | "unviewed" | "error";
 }) {
   return (
-    <span
-      className="flex w-3.5 shrink-0 items-center justify-center"
-      aria-hidden
-    >
+    // Empty while idle, so the tab hides its status slot.
+    <span className="grid place-items-center" aria-hidden>
       {status === "loading" ? (
-        <Spinner className="size-3 text-muted-foreground" />
+        <Spinner size="xs" />
       ) : status === "error" ? (
-        <span className="size-2 rounded-full bg-destructive" />
+        <i className="o-dot" style={cssVars({ "--c": "var(--o-bad)" })} />
       ) : status === "unviewed" ? (
-        <span className="size-2 rounded-full bg-primary" />
+        <i className="o-dot" style={cssVars({ "--c": "var(--o-accent)" })} />
       ) : null}
     </span>
   );

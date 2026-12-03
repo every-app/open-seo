@@ -6,9 +6,7 @@ import {
   useQuery,
   type QueryClient,
 } from "@tanstack/react-query";
-import { CircleNotchIcon } from "@phosphor-icons/react";
-import { FormDialog } from "@/client/components/FormDialog";
-import { Button } from "@/client/components/ui/button";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   Field,
   FieldDescription,
@@ -156,7 +154,9 @@ export function TrackingCostReview({
   });
 
   return (
-    <FormDialog
+    <GlassDialog
+      closeButton
+      busy={start.isPending}
       title={
         mode === "check"
           ? "Run now"
@@ -164,34 +164,30 @@ export function TrackingCostReview({
             ? "Change tracking schedule"
             : "Schedule tracking"
       }
-      onClose={() => {
-        if (!start.isPending) onClose();
-      }}
+      onClose={onClose}
       actions={
         <>
-          <Button variant="ghost" disabled={start.isPending} onClick={onClose}>
+          <Btn variant="quiet" disabled={start.isPending} onClick={onClose}>
             Cancel
-          </Button>
-          <Button
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={
               !cost ||
               // Approve only the current price, not the preloaded one
               // still being refreshed.
               estimate.isFetching ||
-              start.isPending ||
               cost.observations === 0
             }
+            pending={start.isPending}
             onClick={() => start.mutate()}
           >
-            {start.isPending && (
-              <CircleNotchIcon className="size-4 animate-spin" />
-            )}
             {mode === "check"
               ? "Run now"
               : tracker.enabled
                 ? "Save schedule"
                 : "Start tracking"}
-          </Button>
+          </Btn>
         </>
       }
     >
@@ -243,6 +239,6 @@ export function TrackingCostReview({
           </>
         )
       )}
-    </FormDialog>
+    </GlassDialog>
   );
 }

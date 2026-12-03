@@ -262,7 +262,6 @@
     [data-slot="combobox-content"],
     [data-slot="select-content"],
     [data-slot="dialog-content"],
-    [data-slot="alert-dialog-content"],
     [data-slot="dropdown-menu-sub-content"]
   )::before {
   content: "";
@@ -874,6 +873,32 @@
   border-color: var(--o-line-2);
   box-shadow: inset 0 1px 0 var(--o-edge-hi);
 }
+/* The project switcher's settings button fills the box's right end, behind a
+   divider, as wide as the skeleton's slot. */
+.o-btn.o-switcher-gear {
+  align-self: stretch;
+  width: 48px;
+  height: auto;
+  border-left: 1px solid var(--o-line-2);
+  border-radius: 0 7px 7px 0;
+}
+/* The switcher list's New project and Manage projects rows. */
+.o-btn.o-switcher-action {
+  justify-content: flex-start;
+  width: 100%;
+}
+/* SAM's chat list: the New chat row and the MCP note under the list. */
+.o-btn.o-sam-new {
+  justify-content: flex-start;
+  width: 100%;
+}
+.o-sam-beta {
+  border-radius: var(--o-r-ctl);
+  background: var(--o-raised);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line-2);
+}
 :root[data-finish="optic"] [data-slot="sidebar"][data-mobile] {
   background: var(--o-float-face);
   backdrop-filter: blur(24px) saturate(1.4);
@@ -973,13 +998,11 @@
   font-family: var(--o-font);
   font-size: var(--o-t-xs);
 }
-:root[data-finish="optic"]
-  :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
+:root[data-finish="optic"] [data-slot="dialog-overlay"] {
   background: var(--o-scrim);
   backdrop-filter: blur(6px) saturate(1.2);
 }
-:root[data-finish="optic"]
-  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+:root[data-finish="optic"] [data-slot="dialog-content"] {
   --fresnel-r: 20px;
   --z: 2;
   --sheen-len: 30%;
@@ -2980,8 +3003,7 @@ a.o-serp-row:focus-visible .o-ext {
 .o-tiles .o-remove:focus-visible {
   opacity: 1;
 }
-:root[data-finish="optic"]
-  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+:root[data-finish="optic"] [data-slot="dialog-content"] {
   border: 0;
 }
 

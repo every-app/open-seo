@@ -8,15 +8,7 @@ import {
 import { AppBanner } from "@/client/layout/AppBanner";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { Btn, btnClass, GlassDialog } from "@/client/components/optic";
 
 function SeoApiStatusBanners({
   shouldShowSeoApiWarning,
@@ -27,10 +19,7 @@ function SeoApiStatusBanners({
 }) {
   const icon = <WarningIcon className="size-4 shrink-0" />;
   const helpLink = (
-    <Link
-      {...dataforseoHelpLinkOptions}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
+    <Link {...dataforseoHelpLinkOptions} className="o-ws-link">
       help page
     </Link>
   );
@@ -86,14 +75,14 @@ function LegacyDockerBanner() {
         href={DOCKER_MOVE_URL}
         target="_blank"
         rel="noreferrer"
-        className="font-medium text-primary underline-offset-4 hover:underline"
+        className="o-ws-link"
       >
         How to move
       </a>{" "}
       ·{" "}
       <button
         type="button"
-        className="font-medium text-primary underline-offset-4 hover:underline"
+        className="o-ws-link"
         onClick={() => {
           localStorage.setItem(DOCKER_MOVE_DISMISSED_KEY, "1");
           setDismissed(true);
@@ -108,45 +97,45 @@ function LegacyDockerBanner() {
 function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
   const everyApp = isEveryAppClientAuthMode();
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader className="flex-row items-start gap-3 text-left">
-          <div className="rounded-full bg-warning/20 p-2 text-warning">
-            <WarningIcon className="size-5" />
-          </div>
-          <div className="space-y-2">
-            <DialogTitle>
-              {everyApp
-                ? "DataForSEO isn't set up yet"
-                : "One quick setup step"}
-            </DialogTitle>
-            <DialogDescription>
-              {everyApp ? (
-                <>
-                  An owner or admin sets it on your Every App gateway with{" "}
-                  <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-                  <code>TREG_API_TOKEN</code> to use treg instead.
-                </>
-              ) : (
-                "Add your DataForSEO API key to start using OpenSEO."
-              )}
-            </DialogDescription>
-          </div>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+    <GlassDialog
+      closeButton
+      className="[--o-dialog-title-h:32px]"
+      onClose={onClose}
+      title={
+        <span className="flex items-center gap-2">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/20 text-warning">
+            <WarningIcon className="size-4" aria-hidden />
+          </span>
+          {everyApp ? "DataForSEO isn't set up yet" : "One quick setup step"}
+        </span>
+      }
+      description={
+        everyApp ? (
+          <>
+            An owner or admin sets it on your Every App gateway with{" "}
+            <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
+            <code>TREG_API_TOKEN</code> to use treg instead.
+          </>
+        ) : (
+          "Add your DataForSEO API key to start using OpenSEO."
+        )
+      }
+      actions={
+        <>
+          <Btn variant="quiet" onClick={onClose}>
             Dismiss
-          </Button>
-          <Button
-            nativeButton={false}
-            render={<Link {...dataforseoHelpLinkOptions} onClick={onClose} />}
+          </Btn>
+          <Link
+            {...dataforseoHelpLinkOptions}
+            onClick={onClose}
+            className={btnClass("primary")}
           >
             Open setup guide
-            <ArrowSquareOutIcon className="size-4" />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <ArrowSquareOutIcon aria-hidden />
+          </Link>
+        </>
+      }
+    />
   );
 }
 

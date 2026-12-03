@@ -46,7 +46,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
   useSidebar,
 } from "@/client/components/ui/sidebar";
 import {
@@ -383,7 +382,10 @@ function AccountFooter({ ready }: { ready: boolean }) {
         ) : (
           // The account row's slot while the session loads.
           <SidebarMenuItem>
-            <SidebarMenuSkeleton showIcon />
+            <div className="flex h-8 items-center gap-2 px-2" aria-hidden>
+              <span className="o-ghost" style={{ width: 16, height: 16 }} />
+              <span className="o-ghost" style={{ width: "60%", height: 10 }} />
+            </div>
           </SidebarMenuItem>
         )}
       </SidebarMenu>

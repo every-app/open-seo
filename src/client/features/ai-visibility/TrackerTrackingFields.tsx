@@ -1,7 +1,5 @@
-import { cn } from "cn";
 import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
 import { EngineLabel } from "./EngineLabel";
-import { Checkbox } from "@/client/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
@@ -29,13 +27,10 @@ export function TrackerTrackingFields({
   state,
   value,
   onChange,
-  disabled,
 }: {
   state: AiTrackerState;
   value: TrackerDraft;
   onChange: (value: TrackerDraft) => void;
-  // Base UI checkboxes aren't native inputs, so a disabled <fieldset> misses them.
-  disabled: boolean;
 }) {
   const country = aiCountryLabel(value.locationCode);
   const engineGroup = (
@@ -45,14 +40,14 @@ export function TrackerTrackingFields({
   ) => (
     <div className="space-y-3">
       <div className="flex items-center gap-1.5">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="font-semibold">{title}</h3>
         <Tooltip>
           <TooltipTrigger
             render={
               <button
                 type="button"
                 aria-label={`About ${title.toLowerCase()}`}
-                className="text-muted-foreground"
+                className="text-(--o-ink-2)"
               />
             }
           >
@@ -68,40 +63,33 @@ export function TrackerTrackingFields({
           ].includes(value.locationCode);
           return (
             <Tooltip key={capability.engine} disabled={!unavailable}>
-              <TooltipTrigger
-                render={
-                  <label
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg border p-3 border-border",
-                      unavailable
-                        ? "cursor-not-allowed opacity-50"
-                        : "cursor-pointer",
-                    )}
+              <TooltipTrigger render={<label className="av-engine-opt" />}>
+                <span className="o-cbx">
+                  <input
+                    type="checkbox"
+                    checked={value.engines.includes(capability.engine)}
+                    disabled={unavailable}
+                    onChange={(event) =>
+                      onChange({
+                        ...value,
+                        engines: event.target.checked
+                          ? [...value.engines, capability.engine]
+                          : value.engines.filter(
+                              (engine) => engine !== capability.engine,
+                            ),
+                      })
+                    }
                   />
-                }
-              >
-                <Checkbox
-                  checked={value.engines.includes(capability.engine)}
-                  disabled={disabled || unavailable}
-                  onCheckedChange={(checked) =>
-                    onChange({
-                      ...value,
-                      engines: checked
-                        ? [...value.engines, capability.engine]
-                        : value.engines.filter(
-                            (engine) => engine !== capability.engine,
-                          ),
-                    })
-                  }
-                />
-                <span className="text-sm font-medium">
+                  <span />
+                </span>
+                <span className="font-medium">
                   <EngineLabel
                     engine={capability.engine}
                     label={capability.label}
                   />
                 </span>
                 {unavailable && (
-                  <WarningIcon className="ml-auto size-4 text-muted-foreground" />
+                  <WarningIcon className="ml-auto size-4 text-(--o-ink-3)" />
                 )}
               </TooltipTrigger>
               <TooltipContent>

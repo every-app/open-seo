@@ -339,21 +339,24 @@
 .o-area-workspace .o-ws-faint {
   color: var(--o-ink-3);
 }
-.o-area-workspace .o-ws-link,
-.o-dialog .o-ws-link {
+/* The inline text link, anywhere under the Optic finish (a link or a button). */
+:root[data-finish="optic"] .o-ws-link {
+  padding: 0;
+  border: 0;
+  background: none;
   white-space: nowrap;
   color: var(--o-accent-text);
+  font: inherit;
   font-weight: 500;
   text-decoration: none;
   border-radius: var(--o-r-xs);
+  cursor: pointer;
 }
-.o-area-workspace .o-ws-link:hover,
-.o-dialog .o-ws-link:hover {
+:root[data-finish="optic"] .o-ws-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.o-area-workspace .o-ws-link:focus-visible,
-.o-dialog .o-ws-link:focus-visible {
+:root[data-finish="optic"] .o-ws-link:focus-visible {
   outline: 2px solid var(--o-focus);
   outline-offset: 2px;
 }
@@ -777,12 +780,6 @@ a.o-btn {
   flex-direction: column;
   gap: 16px;
   padding: 0 var(--o-pad) var(--o-pad);
-}
-.o-ws-gcard-body > [data-slot="alert"] {
-  border: 0;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-bad-tint);
-  color: var(--o-ink);
 }
 .o-ws-gcard-wait {
   display: flex;

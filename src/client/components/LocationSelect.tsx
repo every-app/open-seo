@@ -1,7 +1,6 @@
 import { useMemo, type ReactElement } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { CountryFlag } from "@/client/components/CountryFlag";
-import { Button } from "@/client/components/ui/button";
 import {
   Combobox,
   ComboboxCollection,
@@ -62,8 +61,8 @@ export function LocationChipSelect({
   onChange,
   trigger,
 }: Props & {
-  /** The trigger element. Defaults to an outline button. */
-  trigger?: ReactElement;
+  /** The trigger element. */
+  trigger: ReactElement;
 }) {
   const selected =
     LOCATION_OPTIONS.find((option) => option.code === value) ?? null;
@@ -81,10 +80,7 @@ export function LocationChipSelect({
         if (option) onChange(option.code);
       }}
     >
-      <ComboboxTrigger
-        aria-label={`Country: ${label}`}
-        render={trigger ?? <Button variant="outline" className="font-normal" />}
-      >
+      <ComboboxTrigger aria-label={`Country: ${label}`} render={trigger}>
         <CountryFlag locationCode={value} />
         {label}
       </ComboboxTrigger>

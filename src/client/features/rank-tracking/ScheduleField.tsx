@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
-import { Button } from "@/client/components/ui/button";
 import {
   Field,
   FieldDescription,
@@ -86,14 +85,13 @@ export function ScheduleField({
             <>
               {" "}
               &middot;{" "}
-              <Button
+              <button
                 type="button"
-                variant="link"
-                className="h-auto p-0 text-xs"
+                className="o-ws-link"
                 onClick={() => setShowScheduleTime(true)}
               >
                 change
-              </Button>
+              </button>
             </>
           )}
         </FieldDescription>

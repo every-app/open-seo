@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { FormDialog } from "@/client/components/FormDialog";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import {
   cleanKeywords,
   KeywordFields,
 } from "@/client/components/KeywordFields";
 import { QueryError } from "@/client/components/QueryState";
-import { Button } from "@/client/components/ui/button";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import { keywordSuggestionsQueryOptions } from "@/client/features/keywords/page/KeywordSuggestions";
 import { updateAiResearchKeywords } from "@/serverFunctions/ai-visibility";
 import { MAX_AI_RESEARCH_KEYWORDS } from "@/types/schemas/aiPromptResearch";
@@ -80,26 +79,28 @@ function EditResearchKeywordsDialog({
     },
   });
   return (
-    <FormDialog
+    <GlassDialog
       title="Edit keywords"
+      closeButton
       onClose={onClose}
       actions={
         <>
-          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
+          <Btn variant="secondary" disabled={save.isPending} onClick={onClose}>
             Cancel
-          </Button>
-          <Button
+          </Btn>
+          <Btn
             type="submit"
             form="research-keywords"
+            variant="primary"
             pending={save.isPending}
           >
             Save keywords
-          </Button>
+          </Btn>
         </>
       }
     >
       <form.AppForm>
-        <form.Form id="research-keywords" className="space-y-4">
+        <form.Form id="research-keywords">
           <form.Field name="keywords">
             {(field) => (
               <KeywordFields
@@ -121,6 +122,6 @@ function EditResearchKeywordsDialog({
           fallback="Could not save these keywords."
         />
       )}
-    </FormDialog>
+    </GlassDialog>
   );
 }

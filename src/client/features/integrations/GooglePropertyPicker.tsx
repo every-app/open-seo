@@ -1,9 +1,8 @@
 import { GscPropertySetupHelp, hasNoGscWebsites } from "./GscPropertySetupHelp";
 import { GoogleAccounts, accountLabel, accountStatus } from "./GoogleAccounts";
 import { GoogleAccountRemovalDialog } from "@/client/features/integrations/GoogleAccountRemovalDialog";
-import { Spinner } from "@/client/components/optic";
+import { Btn, Spinner } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { Button } from "@/client/components/ui/button";
 import {
   Combobox,
   ComboboxCollection,
@@ -254,7 +253,7 @@ export function GooglePropertyPicker({
                 href={GSC_SETUP_GUIDE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-4"
+                className="o-ws-link"
               >
                 Setup guide ↗
               </a>
@@ -267,19 +266,24 @@ export function GooglePropertyPicker({
       ) : (
         <div className="flex flex-wrap items-center gap-1">
           {readOnly ? null : (
-            <Button size="sm" onClick={onSave} disabled={!canSave || saving}>
+            <Btn
+              variant="primary"
+              size="sm"
+              onClick={onSave}
+              disabled={!canSave || saving}
+            >
               {saving ? "Saving…" : saveLabel}
-            </Button>
+            </Btn>
           )}
           {secondaryAction ? (
-            <Button
-              variant="ghost"
+            <Btn
+              variant="quiet"
               size="sm"
               disabled={saving || secondaryAction.disabled}
               onClick={secondaryAction.onClick}
             >
               {secondaryAction.label}
-            </Button>
+            </Btn>
           ) : null}
         </div>
       )}

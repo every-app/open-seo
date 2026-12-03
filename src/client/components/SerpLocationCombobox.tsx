@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MapPinIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
+import { MapPinIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 import {
   Combobox,
   ComboboxContent,
@@ -13,7 +12,6 @@ import {
   ComboboxTrigger,
 } from "@/client/components/ui/combobox";
 import { InputGroupAddon } from "@/client/components/ui/input-group";
-import { Spinner } from "@/client/components/ui/spinner";
 import { searchSerpLocations } from "@/serverFunctions/serp-locations";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import type { SerpLocationResult } from "@/server/lib/dataforseo/serp-locations";
@@ -79,9 +77,9 @@ function LocationResults() {
         <ComboboxItem key={item.locationName} value={item}>
           <span className="truncate">{item.displayLabel}</span>
           {item.locationType ? (
-            <Badge variant="secondary" size="sm" className="ml-auto">
+            <span className="ml-auto text-xs text-muted-foreground">
               {item.locationType}
-            </Badge>
+            </span>
           ) : null}
         </ComboboxItem>
       )}
@@ -102,10 +100,10 @@ export function SerpLocationChip({
   renderClear,
 }: Props & {
   label: string;
-  /** The trigger element. Defaults to an outline button. */
-  trigger?: ReactElement;
-  /** The clear control shown while a location is chosen. Defaults to an outline icon button. */
-  renderClear?: (props: { onClick: () => void; label: string }) => ReactNode;
+  /** The trigger element. */
+  trigger: ReactElement;
+  /** The clear control shown while a location is chosen. */
+  renderClear: (props: { onClick: () => void; label: string }) => ReactNode;
 }) {
   const { setQuery, searching, results, emptyMessage } =
     useSerpLocationSearch(countryCode);
@@ -135,14 +133,7 @@ export function SerpLocationChip({
       >
         <ComboboxTrigger
           aria-label={value ? `${label}: ${formatLocationLabel(value)}` : label}
-          render={
-            trigger ?? (
-              <Button
-                variant="outline"
-                className={`min-w-0 font-normal focus-visible:z-10 ${value ? "rounded-r-none" : ""}`}
-              />
-            )
-          }
+          render={trigger}
         >
           <MapPinIcon />
           <span className="max-w-40 truncate">
@@ -156,31 +147,23 @@ export function SerpLocationChip({
             aria-label={`Search ${label.toLowerCase()}`}
           >
             <InputGroupAddon>
-              {searching ? <Spinner /> : <MagnifyingGlassIcon />}
+              {searching ? (
+                <Spinner label="Loading" />
+              ) : (
+                <MagnifyingGlassIcon />
+              )}
             </InputGroupAddon>
           </ComboboxInput>
           <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
           <LocationResults />
         </ComboboxContent>
       </Combobox>
-      {value ? (
-        renderClear ? (
-          renderClear({
+      {value
+        ? renderClear({
             onClick: () => onChange(undefined),
             label: `Clear ${label.toLowerCase()}`,
           })
-        ) : (
-          <Button
-            variant="outline"
-            size="icon"
-            className="-ml-px rounded-l-none focus-visible:z-10"
-            aria-label={`Clear ${label.toLowerCase()}`}
-            onClick={() => onChange(undefined)}
-          >
-            <XIcon />
-          </Button>
-        )
-      ) : null}
+        : null}
     </div>
   );
 }
