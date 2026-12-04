@@ -54,8 +54,8 @@ New accounts start with free credits. Research tools spend credits; when they ru
 ## Manage
 
 - `stripe projects open openseo`: open a one-time sign-in page for the OpenSEO dashboard. The human confirms the account there.
-- `stripe projects rotate openseo-api`: replace the key. The old key stops working immediately.
-- `stripe projects remove openseo-api`: revoke the key. The OpenSEO account, its data and its credits stay.
+- `stripe projects rotate openseo/api`: replace the key. The old key stops working immediately.
+- `stripe projects remove openseo/api`: revoke the key. The OpenSEO account, its data and its credits stay.
 
 Keys also appear in OpenSEO under Settings → API keys. Disconnecting Stripe Projects under Settings → Connected agents stops Stripe creating keys and revokes the ones it created; run `stripe projects add openseo/api` again to reconnect.
 
