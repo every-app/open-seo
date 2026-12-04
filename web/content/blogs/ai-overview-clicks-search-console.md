@@ -54,7 +54,7 @@ Most of the agency and consultant sites are small, and two of the five earned fo
 
 ## Which pages get AI impressions and which get the clicks?
 
-I sorted every page into a type by its URL and pooled the results across 36 sites. I left two sites out of this cut.
+I sorted every page into a type by its URL and pooled the results across 36 sites.
 
 ![Two bar charts by page type. Blog posts got 57% of all AI impressions with a 0.7% AI click-through rate. Service and product pages got 15% of impressions with a 3.8% rate. Location pages had a 5.1% rate](/blog/ai-overview-clicks-search-console/ai-impressions-vs-ctr-by-page-type.png "AI impressions and AI click-through rate by page type")
 
