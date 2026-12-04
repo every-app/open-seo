@@ -13,8 +13,8 @@ Use this when asked for an SEO audit or review of a domain, especially for a sha
 
 ## Inputs and project context
 
-- Domain to audit and `projectId` (`list_projects`; if no project matches, `create_project`).
-- Call `get_project_context` first. This skill needs `business_overview`. If it is empty, infer what the business does from the site, confirm it with the user in one question, write it back with `update_project_context`, and continue. Suggest `seo-project-setup` at the end for the rest; never front-load the full interview.
+- Domain to audit and `projectId` (`list_projects` with that `domain`; if no project matches, `create_project`).
+- Call `get_project_context` first. Besides the project's memory, it says whether Search Console and Google Analytics are connected, and the recent reports, so do not call `list_reports` or `list_search_console_sites`. This skill needs `business_overview`. If it is empty, infer what the business does from the site, confirm it with the user in one question, write it back with `update_project_context`, and continue. Suggest `seo-project-setup` at the end for the rest; never front-load the full interview.
 - Reuse research-log results under 30 days old for discovery. A ranking claim that drives a recommendation still needs a live check made during this audit.
 - On finish, write back what is durable with `update_project_context` (a corrected `business_overview`, the pages the report names via `addKeyPages`) and append `{ appendResearchLog: { summary: "Site audit: <domain>. Verdict: <conclusion>" } }`.
 
@@ -27,7 +27,7 @@ Deliver through the `seo-report` skill, saving with `skill: "seo-audit"`. If tha
 - `get_backlinks_overview` and `get_domain_overview`: orientation only. Provider traffic and keyword counts are estimates with no single observation date; they are not measured visits.
 - `get_ranked_keywords`: which queries send which pages traffic. Start with one domain-level call with `resultTypes: ["organic"]`; use `scope: "exact_url"` for the specific pages you compare. A page missing from a limited domain sample is not proof it has no rankings. Ranking rows carry their own `last_updated_time`; keyword metric dates are not ranking dates.
 - `get_serp_results`: the live check behind every ranking claim in the report. Report `position`, the site's organic position, with its page, ten spots per page: "#10 (page 1)", "#11 (page 2)". Request depth 20; a page not seen is "not in the first 20 results". Record the exact query, country, language, date, how many organic listings came back, and the matching URL; those details go in the evidence appendix, not the tables. A failed lookup is unknown, not "not in the first 20 results".
-- `get_search_console_performance`: when connected, first-party clicks and impressions separate low visibility from low click-through. Missing access is a coverage gap, not a blocker.
+- `get_search_console_performance`: when `get_project_context` says Search Console is connected, first-party clicks and impressions separate low visibility from low click-through. Missing access is a coverage gap, not a blocker.
 - `get_keyword_metrics` and `research_keywords`: demand for the queries a candidate page targets. One focused metrics batch usually suffices; one research call with 1–3 seeds when a demand gap could change the decision.
 - Web reading (fetch, scrape, or search): the site's own pages, sitemap, the leading results for a query, and competitor pages.
 
