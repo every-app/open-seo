@@ -293,33 +293,6 @@
 }
 
 /* ═══════════════ Tracker head ═══════════════ */
-/* The tracker switcher stands in for the title: its text lines up where a
-   plain title would start, and its hover face can reach past the clip. */
-.o-area-rank-tracking .o-trail-head h1:has(.rt-crumb) {
-  display: flex;
-  overflow: visible;
-}
-.o-area-rank-tracking .rt-crumb {
-  min-width: 0;
-  height: 28px;
-  margin: 0 -8px;
-  padding: 0 8px;
-  color: var(--o-ink);
-  font-size: var(--o-t-md);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.o-area-rank-tracking .rt-crumb-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.o-area-rank-tracking .rt-crumb svg {
-  width: 14px;
-  height: 14px;
-  color: var(--o-ink-3);
-}
 .o-area-rank-tracking .rt-head-actions {
   display: flex;
   align-items: center;
@@ -336,6 +309,33 @@
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   font-weight: 400;
+}
+.o-area-rank-tracking .rt-loc-btn {
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-loc-btn:hover {
+  color: var(--o-ink);
+}
+.o-area-rank-tracking .rt-loc-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-loc-text {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-loc-add {
+  font-weight: 500;
 }
 
 /* ═══════════════ Control bar ═══════════════ */
@@ -1064,6 +1064,14 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.o-area-rank-tracking .rt-locked-market dd {
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-locked-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .o-area-rank-tracking .rt-cost p {
   margin: 2px 0 0;
   color: var(--o-ink-3);
@@ -1102,9 +1110,6 @@
 }
 .o-area-rank-tracking .rt-hint[data-tone="warn"] {
   color: var(--o-warn);
-}
-.o-area-rank-tracking .rt-hint[data-tone="info"] {
-  color: var(--o-info);
 }
 .o-area-rank-tracking .rt-hint + .rt-hint {
   margin-top: 4px;
@@ -1659,6 +1664,15 @@
   }
 }
 @media (max-width: 767px) {
+  /* Keep the location switcher reachable on narrow screens. */
+  .o-area-rank-tracking .o-trail {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .o-area-rank-tracking .o-trail-head .o-trail-meta {
+    display: flex;
+    margin-left: 0;
+  }
   .o-area-rank-tracking .rt-steps {
     grid-template-columns: minmax(0, 1fr);
   }

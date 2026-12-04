@@ -2,7 +2,6 @@ import { projectsQueryOptions } from "@/client/features/projects/projectQueries"
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
-import { GlobeIcon } from "@phosphor-icons/react";
 import { Seg, Spinner } from "@/client/components/optic";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { LocationChipSelect } from "@/client/components/LocationSelect";
@@ -14,24 +13,25 @@ import {
 } from "@/client/components/ui/dialog";
 import type { ProjectMarket } from "@/client/features/projects/types";
 import { getLanguageCode } from "@/client/features/keywords/locations";
-import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getFieldError } from "@/client/lib/forms";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { domainField, normalizeDomain } from "@/types/schemas/domain";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
-import {
-  localScheduleTimeFrom,
-  randomScheduleDate,
-  withBrowserTimeZone,
-} from "../scheduleTime";
+import { withBrowserTimeZone } from "../scheduleTime";
 import {
   useSaveConfigMutations,
   type SaveConfigInput,
 } from "../useSaveConfigMutations";
 import { SuggestionStep } from "./SuggestionStep";
 import {
+  buildTrackerFormDefaults,
+  CopyKeywordsRow,
   CostEstimate,
+  LockedMarketRow,
+} from "./TrackerFormCost";
+import {
+  DomainInputRow,
   FieldRow,
   SelectRow,
   DEPTH_ITEMS,
@@ -45,23 +45,32 @@ import {
 type Props = {
   projectId: string;
   existingConfig?: RankTrackingConfig | null;
+  /** Source tracker when adding another location for the same domain. */
+  addLocationFrom?: {
+    config: RankTrackingConfig;
+    keywordCount: number;
+  } | null;
   onClose: () => void;
   onSaved: (createdConfigId?: string) => void;
   onConfigCreated?: () => void;
+  /** Switch from edit settings into the add-location dialog for this domain. */
+  onAddLocation?: () => void;
 };
 
 /**
- * Add a domain to track, or change one. A new domain starts from the project's
- * market and then offers the keywords the site already ranks for.
+ * Add a domain to track, add another location for a domain, or change a
+ * tracker. A new domain starts from the project's market and then offers the
+ * keywords the site already ranks for.
  */
 export function TrackerFormDialog(props: Props) {
-  const { projectId, existingConfig, onClose } = props;
+  const { projectId, existingConfig, addLocationFrom, onClose } = props;
   const projectsQuery = useQuery({
     ...projectsQueryOptions(),
-    enabled: !existingConfig,
+    enabled: !existingConfig && !addLocationFrom,
   });
   const initialMarket =
     existingConfig ??
+    addLocationFrom?.config ??
     projectsQuery.data?.find((project) => project.id === projectId);
 
   if (!initialMarket) {
@@ -101,14 +110,22 @@ export function TrackerFormDialog(props: Props) {
 function TrackerForm({
   projectId,
   existingConfig,
+  addLocationFrom,
   initialMarket,
   onClose,
   onSaved,
   onConfigCreated,
+  onAddLocation,
 }: Props & { initialMarket: ProjectMarket }) {
   const id = useId();
   const isEdit = !!existingConfig;
+  const isAddLocation = !isEdit && !!addLocationFrom;
+  const sourceConfig = addLocationFrom?.config ?? null;
+  const sourceKeywordCount = addLocationFrom?.keywordCount ?? 0;
   const [createdConfigId, setCreatedConfigId] = useState<string>();
+  const [copyKeywords, setCopyKeywords] = useState(
+    isAddLocation && sourceKeywordCount > 0,
+  );
   // An untouched edit leaves the stored run time alone; anything that changes
   // the schedule sends the time on screen so it is the one that gets saved.
   const [scheduleTimeEdited, setScheduleTimeEdited] = useState(false);
@@ -117,31 +134,23 @@ function TrackerForm({
   const { createMutation, updateMutation } = useSaveConfigMutations({
     projectId,
     existingConfig,
-    onCreated: (configId) => {
-      setCreatedConfigId(configId);
+    isAddLocation,
+    onCreated: (configId, { copiedFromSource }) => {
       onConfigCreated?.();
+      if (copiedFromSource) {
+        onSaved(configId);
+      } else {
+        setCreatedConfigId(configId);
+      }
     },
     onUpdated: () => onSaved(),
   });
 
   // Built once: the schedule default is random, and new default values would
   // reset the form on every render.
-  const [defaultValues] = useState<FormValues>(() => ({
-    domain: existingConfig?.domain ?? "",
-    locationCode: existingConfig?.locationCode ?? initialMarket.locationCode,
-    languageCode: existingConfig?.languageCode ?? initialMarket.languageCode,
-    targetingMode: existingConfig?.locationName ? "local" : "national",
-    locationName: existingConfig?.locationName ?? undefined,
-    devices: existingConfig?.devices ?? "mobile",
-    schedule: existingConfig?.scheduleInterval ?? "weekly",
-    // Shown and edited in the browser's timezone; the server converts it to UTC.
-    scheduleTime: localScheduleTimeFrom(
-      existingConfig?.nextCheckAt
-        ? parseDbTimestamp(existingConfig.nextCheckAt)
-        : randomScheduleDate(),
-    ),
-    serpDepth: existingConfig?.serpDepth ?? 40,
-  }));
+  const [defaultValues] = useState<FormValues>(() =>
+    buildTrackerFormDefaults({ existingConfig, sourceConfig, initialMarket }),
+  );
 
   const form = useAppForm({
     defaultValues,
@@ -161,6 +170,10 @@ function TrackerForm({
         scheduleTime: sendScheduleTime
           ? withBrowserTimeZone(value.scheduleTime)
           : undefined,
+        copyKeywordsFromConfigId:
+          isAddLocation && copyKeywords && sourceConfig
+            ? sourceConfig.id
+            : undefined,
       };
       await (isEdit
         ? updateMutation.mutateAsync(input)
@@ -198,117 +211,112 @@ function TrackerForm({
             <form.Form className="rt-form rt-tracker-form">
               <header className="rt-form-head">
                 <DialogTitle>
-                  {isEdit ? "Tracker settings" : "Add a domain to track"}
+                  {isEdit
+                    ? "Tracker settings"
+                    : isAddLocation
+                      ? "Add a location"
+                      : "Add a domain to track"}
                 </DialogTitle>
                 <DialogDescription className="o-dialog-body">
                   {isEdit
                     ? `Changes apply from the next check of ${existingConfig.domain}.`
-                    : "You choose the keywords next."}
+                    : isAddLocation && sourceConfig
+                      ? `Track ${sourceConfig.domain} in another city or country.`
+                      : "You choose the keywords next."}
                 </DialogDescription>
               </header>
 
               <div className="rt-form-body">
-                <form.Field
-                  name="domain"
-                  listeners={{
-                    onBlur: ({ value }) => {
-                      try {
-                        form.setFieldValue("domain", normalizeDomain(value), {
-                          dontValidate: true,
-                        });
-                      } catch {
-                        // Keep invalid partial input editable; submit shows the error.
-                      }
-                    },
-                  }}
-                >
-                  {(field) => {
-                    const error = getFieldError(field.state.meta.errors);
-                    return (
-                      <FieldRow
-                        label="Domain"
-                        htmlFor={`${id}-domain`}
-                        error={error}
-                        hint="Subdomains count separately."
-                      >
-                        <span
-                          className="o-field"
-                          data-invalid={error ? "" : undefined}
-                        >
-                          <GlobeIcon aria-hidden />
-                          <input
-                            id={`${id}-domain`}
-                            name="domain"
-                            value={field.state.value}
-                            placeholder="example.com"
-                            autoComplete="off"
-                            spellCheck={false}
-                            autoFocus={!isEdit}
-                            aria-invalid={error ? true : undefined}
-                            aria-describedby={`${id}-domain-hint`}
-                            onChange={(event) =>
-                              field.handleChange(event.target.value)
-                            }
-                            onBlur={field.handleBlur}
-                          />
-                        </span>
-                      </FieldRow>
-                    );
-                  }}
-                </form.Field>
-
-                <div className="rt-form-pair">
-                  <FieldRow label="Country" htmlFor={`${id}-country`}>
-                    <LocationChipSelect
-                      value={values.locationCode}
-                      onChange={(locationCode) => {
-                        form.setFieldValue("locationCode", locationCode);
-                        form.setFieldValue(
-                          "languageCode",
-                          getLanguageCode(locationCode),
-                        );
-                        // A picked city belongs to the previous country.
-                        form.setFieldValue("locationName", undefined);
-                      }}
-                      trigger={
-                        <button
-                          type="button"
-                          id={`${id}-country`}
-                          className="rt-select-btn"
-                        />
-                      }
-                    />
-                  </FieldRow>
-                  <form.Field name="languageCode">
+                {!isAddLocation ? (
+                  <form.Field
+                    name="domain"
+                    listeners={{
+                      onBlur: ({ value }) => {
+                        try {
+                          form.setFieldValue("domain", normalizeDomain(value), {
+                            dontValidate: true,
+                          });
+                        } catch {
+                          // Keep invalid partial input editable; submit shows the error.
+                        }
+                      },
+                    }}
+                  >
                     {(field) => (
-                      <SelectRow
-                        label="Language"
-                        id={`${id}-language`}
-                        items={LANGUAGE_ITEMS}
+                      <DomainInputRow
+                        id={`${id}-domain`}
                         value={field.state.value}
+                        error={getFieldError(field.state.meta.errors)}
+                        autoFocus={!isEdit}
                         onChange={field.handleChange}
+                        onBlur={field.handleBlur}
                       />
                     )}
                   </form.Field>
-                </div>
+                ) : null}
 
-                <form.Field name="locationName">
-                  {(field) => (
-                    <TargetingField
-                      mode={values.targetingMode}
-                      onMode={(mode) => {
-                        form.setFieldValue("targetingMode", mode);
-                        if (mode === "national") field.handleChange(undefined);
-                      }}
-                      locationName={field.state.value}
-                      onLocationName={field.handleChange}
-                      countryCode={getIsoCountryCode(values.locationCode)}
-                      error={
-                        getFieldError(field.state.meta.errors) ?? undefined
-                      }
-                    />
-                  )}
-                </form.Field>
+                {isEdit ? (
+                  <LockedMarketRow
+                    config={existingConfig}
+                    onAddLocation={onAddLocation}
+                  />
+                ) : (
+                  <>
+                    <div className="rt-form-pair">
+                      <FieldRow label="Country" htmlFor={`${id}-country`}>
+                        <LocationChipSelect
+                          value={values.locationCode}
+                          onChange={(locationCode) => {
+                            form.setFieldValue("locationCode", locationCode);
+                            form.setFieldValue(
+                              "languageCode",
+                              getLanguageCode(locationCode),
+                            );
+                            // A picked city belongs to the previous country.
+                            form.setFieldValue("locationName", undefined);
+                          }}
+                          trigger={
+                            <button
+                              type="button"
+                              id={`${id}-country`}
+                              className="rt-select-btn"
+                            />
+                          }
+                        />
+                      </FieldRow>
+                      <form.Field name="languageCode">
+                        {(field) => (
+                          <SelectRow
+                            label="Language"
+                            id={`${id}-language`}
+                            items={LANGUAGE_ITEMS}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                          />
+                        )}
+                      </form.Field>
+                    </div>
+
+                    <form.Field name="locationName">
+                      {(field) => (
+                        <TargetingField
+                          mode={values.targetingMode}
+                          onMode={(mode) => {
+                            form.setFieldValue("targetingMode", mode);
+                            if (mode === "national")
+                              field.handleChange(undefined);
+                          }}
+                          locationName={field.state.value}
+                          onLocationName={field.handleChange}
+                          countryCode={getIsoCountryCode(values.locationCode)}
+                          error={
+                            getFieldError(field.state.meta.errors) ?? undefined
+                          }
+                        />
+                      )}
+                    </form.Field>
+                  </>
+                )}
 
                 <form.Field name="devices">
                   {(field) => (
@@ -318,9 +326,6 @@ function TrackerForm({
                         field.state.value === "both"
                           ? "Checking both devices uses twice the credits per keyword."
                           : undefined
-                      }
-                      hintTone={
-                        field.state.value === "both" ? "info" : undefined
                       }
                     >
                       <Seg
@@ -365,10 +370,24 @@ function TrackerForm({
                   )}
                 </form.Field>
 
+                {isAddLocation && sourceConfig && sourceKeywordCount > 0 ? (
+                  <CopyKeywordsRow
+                    sourceConfig={sourceConfig}
+                    keywordCount={sourceKeywordCount}
+                    checked={copyKeywords}
+                    onChange={setCopyKeywords}
+                  />
+                ) : null}
+
                 <CostEstimate
                   devices={values.devices}
                   serpDepth={values.serpDepth}
                   schedule={values.schedule}
+                  keywordCount={
+                    isAddLocation && copyKeywords
+                      ? sourceKeywordCount
+                      : undefined
+                  }
                 />
               </div>
 
@@ -387,7 +406,11 @@ function TrackerForm({
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? <Spinner size="xs" /> : null}
-                  {isEdit ? "Save changes" : "Add domain"}
+                  {isEdit
+                    ? "Save changes"
+                    : isAddLocation
+                      ? "Add location"
+                      : "Add domain"}
                 </button>
               </footer>
             </form.Form>

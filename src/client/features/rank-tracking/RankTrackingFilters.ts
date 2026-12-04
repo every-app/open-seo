@@ -24,7 +24,9 @@ export type Filters = {
 type DomainFilterableConfig = Pick<
   RankTrackingConfig,
   "domain" | "devices" | "locationCode"
->;
+> & {
+  locationName?: string | null;
+};
 
 export type DomainListFilters = {
   query: string;
@@ -73,7 +75,13 @@ export function applyDomainListFilters<T extends DomainFilterableConfig>(
     filters.locationCode === "all" ? null : Number(filters.locationCode);
 
   return configs.filter((config) => {
-    if (query && !config.domain.toLowerCase().includes(query)) return false;
+    if (
+      query &&
+      !config.domain.toLowerCase().includes(query) &&
+      !(config.locationName?.toLowerCase().includes(query) ?? false)
+    ) {
+      return false;
+    }
 
     if (filters.device !== "all" && config.devices !== filters.device) {
       return false;

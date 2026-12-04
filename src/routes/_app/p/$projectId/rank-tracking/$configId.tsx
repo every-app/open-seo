@@ -34,7 +34,10 @@ function RankTrackingConfigRoute() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const queryClient = useQueryClient();
-  const [showSettings, setShowSettings] = useState(false);
+  const [settingsKeywords, setSettingsKeywords] = useState<number | null>(null);
+  const [addLocationKeywords, setAddLocationKeywords] = useState<number | null>(
+    null,
+  );
 
   const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
@@ -121,16 +124,49 @@ function RankTrackingConfigRoute() {
             replace: true,
           });
         }}
-        onEdit={() => setShowSettings(true)}
+        onEdit={(keywordCount) => setSettingsKeywords(keywordCount)}
+        onAddLocation={(keywordCount) => setAddLocationKeywords(keywordCount)}
       />
-      {showSettings ? (
+      {settingsKeywords !== null ? (
         <TrackerFormDialog
           projectId={projectId}
           existingConfig={config}
-          onClose={() => setShowSettings(false)}
+          onClose={() => setSettingsKeywords(null)}
+          onAddLocation={() => {
+            const count = settingsKeywords;
+            setSettingsKeywords(null);
+            setAddLocationKeywords(count);
+          }}
           onSaved={() => {
-            setShowSettings(false);
+            setSettingsKeywords(null);
             invalidateConfigs();
+          }}
+        />
+      ) : null}
+      {addLocationKeywords !== null ? (
+        <TrackerFormDialog
+          projectId={projectId}
+          addLocationFrom={{ config, keywordCount: addLocationKeywords }}
+          onClose={() => setAddLocationKeywords(null)}
+          onConfigCreated={invalidateConfigs}
+          onSaved={(createdConfigId) => {
+            setAddLocationKeywords(null);
+            invalidateConfigs();
+            if (createdConfigId) {
+              for (const key of [
+                "rankTrackingResults",
+                "rankTrackingCostEstimate",
+                "rankTrackingLatestRun",
+              ]) {
+                void queryClient.invalidateQueries({
+                  queryKey: [key, projectId, createdConfigId],
+                });
+              }
+              void navigate({
+                to: "/p/$projectId/rank-tracking/$configId",
+                params: { projectId, configId: createdConfigId },
+              });
+            }
           }}
         />
       ) : null}

@@ -91,6 +91,7 @@ export const createConfigSchema = z.object({
   serpDepth: z.number().int().min(10).max(100).multipleOf(10),
   scheduleInterval: scheduleEnum.optional(),
   scheduleTime: scheduleTimeSchema.optional(),
+  copyKeywordsFromConfigId: z.string().uuid().optional(),
 });
 
 export const updateConfigSchema = z.object({

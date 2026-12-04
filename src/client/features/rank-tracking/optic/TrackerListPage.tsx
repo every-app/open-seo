@@ -5,7 +5,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   WarningIcon,
-  InfoIcon,
   PlusIcon,
   MagnifyingGlassMinusIcon,
 } from "@phosphor-icons/react";
@@ -31,7 +30,7 @@ import {
   countActiveDomainListFilters,
   type DomainListFilters,
 } from "../RankTrackingFilters";
-import { ExternalTextLink, Notice, WHAT_CHANGED_URL } from "./cells";
+import { Notice } from "./cells";
 import { ScheduledChecksPausedNotice } from "./notices";
 import { ArchiveDialog } from "./dialogs";
 import { ListFilters, TrackerGrid, type ConfigSummary } from "./TrackerGrid";
@@ -178,21 +177,6 @@ export function TrackerListPage({
           Scheduled checks need a paid plan.
         </Notice>
       ) : null}
-
-      {/* News about how checks work, so only once there are checks; above
-          the list, with the other notices. */}
-      {isEmpty ? null : (
-        <Notice
-          icon={InfoIcon}
-          title="Rank tracking now detects and replaces incomplete Google results."
-        >
-          Since September, Google has been serving incomplete results to all
-          rank trackers.{" "}
-          <ExternalTextLink href={WHAT_CHANGED_URL}>
-            Read what changed
-          </ExternalTextLink>
-        </Notice>
-      )}
 
       {isEmpty ? (
         <StartPanel onAddDomain={onAddDomain} />

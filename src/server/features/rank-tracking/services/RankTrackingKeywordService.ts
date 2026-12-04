@@ -1,8 +1,20 @@
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import type { rankTrackingKeywords } from "@/db/schema";
-import { getPaidPlanId } from "@/server/billing/subscription";
+import {
+  customerHasPaidPlan,
+  getPaidPlanId,
+  type BillingCustomerContext,
+} from "@/server/billing/subscription";
+import {
+  createDataforseoClient,
+  fetchKeywordMetricsForList,
+} from "@/server/lib/dataforseo";
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import {
+  getKeywordDataCountryCode,
+  resolveKeywordDataLanguage,
+} from "@/shared/keyword-locations";
 import {
   BASE_KEYWORDS_PER_CONFIG,
   devicesCount,
@@ -215,7 +227,7 @@ async function estimateCost(
   };
 }
 
-async function getValidatedConfig(configId: string, projectId: string) {
+export async function getValidatedConfig(configId: string, projectId: string) {
   const config = await RankTrackingRepository.getConfigById({
     configId,
     projectId,
@@ -236,9 +248,150 @@ function scheduledApprovalError(
   );
 }
 
+async function prepareCopiedKeywords(input: {
+  sourceConfigId: string;
+  targetConfigId: string;
+  targetLanguageCode: string;
+  projectId: string;
+  organizationId: string;
+  loadExistingTargetKeywords: boolean;
+}) {
+  const {
+    sourceConfigId,
+    targetConfigId,
+    targetLanguageCode,
+    projectId,
+    organizationId,
+    loadExistingTargetKeywords,
+  } = input;
+  const sourceConfig = await getValidatedConfig(sourceConfigId, projectId);
+  if (sourceConfig.id === targetConfigId) {
+    return {
+      rows: [] as (typeof rankTrackingKeywords.$inferInsert)[],
+      overLimit: undefined,
+    };
+  }
+
+  const [sourceKeywords, existing] = await Promise.all([
+    RankTrackingRepository.getKeywordsForConfig(sourceConfigId),
+    loadExistingTargetKeywords
+      ? RankTrackingRepository.getKeywordsForConfig(targetConfigId)
+      : Promise.resolve([]),
+  ]);
+  if (sourceKeywords.length === 0) {
+    return {
+      rows: [] as (typeof rankTrackingKeywords.$inferInsert)[],
+      overLimit: undefined,
+    };
+  }
+
+  const existingKeywords = new Set(existing.map((kw) => kw.keyword));
+  const seen = new Set<string>();
+  const newRows: (typeof rankTrackingKeywords.$inferInsert)[] = [];
+
+  for (const source of sourceKeywords) {
+    const normalized = source.matchCase
+      ? source.keyword
+      : source.keyword.toLocaleLowerCase(targetLanguageCode);
+    if (
+      normalized &&
+      !seen.has(normalized) &&
+      !existingKeywords.has(normalized) &&
+      (source.matchCase || !existingKeywords.has(source.keyword.toLowerCase()))
+    ) {
+      seen.add(normalized);
+      // Metrics are location-scoped, so leave them blank for the target's
+      // refresh instead of leaking source-location volume or CPC.
+      newRows.push({
+        id: crypto.randomUUID(),
+        configId: targetConfigId,
+        keyword: normalized,
+        matchCase: source.matchCase,
+        pinnedAt: source.pinnedAt,
+      });
+    }
+  }
+
+  const limit = await keywordLimit(
+    organizationId,
+    existing.length + newRows.length,
+  );
+  const rows = newRows.slice(0, Math.max(0, limit - existing.length));
+  const overLimit =
+    rows.length < newRows.length
+      ? { limit, notAdded: newRows.length - rows.length }
+      : undefined;
+
+  return { rows, overLimit };
+}
+
+export async function requireRankCheckAccess(organizationId: string) {
+  if (!(await isHostedServerAuthMode())) return;
+  if (await customerHasPaidPlan(organizationId)) return;
+  throw new AppError(
+    "PAYMENT_REQUIRED",
+    "Upgrade to the paid plan to run rank checks",
+  );
+}
+
+async function refreshKeywordMetrics(
+  configId: string,
+  projectId: string,
+  billingCustomer: BillingCustomerContext,
+): Promise<{ updated: number }> {
+  const config = await getValidatedConfig(configId, projectId);
+  await requireRankCheckAccess(billingCustomer.organizationId);
+  const keywords = await RankTrackingRepository.getKeywordsForConfig(configId);
+  if (keywords.length === 0) return { updated: 0 };
+
+  const countryCode = getKeywordDataCountryCode(config);
+  const client = createDataforseoClient(billingCustomer);
+  const lower = (text: string) => text.toLocaleLowerCase(config.languageCode);
+  const metrics = await fetchKeywordMetricsForList(client, {
+    // The keyword-data APIs are case-insensitive and echo keywords back
+    // lowercased, so ask in lowercase. A match-case keyword can sit next to
+    // its lowercase twin; both then map to the same metrics row and the
+    // request carries no duplicates.
+    keywords: [...new Set(keywords.map((kw) => lower(kw.keyword)))],
+    locationCode: countryCode,
+    // Trackers can pair any SERP language with any country; the keyword-data
+    // APIs only serve the country's own languages.
+    languageCode: resolveKeywordDataLanguage(countryCode, config.languageCode),
+    // Local configs get volume/CPC scoped to the tracked city; national
+    // numbers can overstate local demand by orders of magnitude.
+    locationName: config.locationName ?? undefined,
+    creditFeature: "rank_tracking",
+  });
+  const byKeyword = new Map(
+    metrics.map((metric) => [lower(metric.keyword), metric]),
+  );
+
+  const now = new Date().toISOString();
+  const updates = keywords
+    .map((kw) => {
+      const metric = byKeyword.get(lower(kw.keyword));
+      if (!metric) return null;
+      // Rank tracking only tracks volume / difficulty / CPC.
+      return {
+        id: kw.id,
+        searchVolume: metric.searchVolume,
+        keywordDifficulty: metric.keywordDifficulty,
+        cpc: metric.cpc,
+        metricsFetchedAt: now,
+      };
+    })
+    .filter((u): u is NonNullable<typeof u> => u !== null);
+
+  if (updates.length === 0) return { updated: 0 };
+  await RankTrackingRepository.updateKeywordMetrics(updates);
+  return { updated: updates.length };
+}
+
 export const RankTrackingKeywordService = {
   addKeywords,
+  prepareCopiedKeywords,
   removeKeywords,
   setKeywordsPinned,
   estimateCost,
+  refreshKeywordMetrics,
 };

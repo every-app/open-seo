@@ -1,9 +1,7 @@
 import { shortDate } from "./positions";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
-  CheckIcon,
-  CaretDownIcon,
   MonitorIcon,
   PlusIcon,
   ArrowClockwiseIcon,
@@ -17,18 +15,16 @@ import {
   Spinner,
   cssVars,
 } from "@/client/components/optic";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/client/components/ui/dropdown-menu";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
-import { type ComparePeriod } from "@/types/schemas/rank-tracking-search";
+import type {
+  ComparePeriod,
+  RankTrackingDetailSearch,
+} from "@/types/schemas/rank-tracking-search";
 import { formatNextCheck } from "../scheduleTime";
 import type { useRankRunPolling } from "../useRankRunPolling";
-import { marketLabel, type Device } from "./positions";
+import { type Device } from "./positions";
+import { LocationSwitcher } from "./LocationSwitcher";
 
 const COMPARE_OPTIONS: { value: ComparePeriod; label: string }[] = [
   { value: "1d", label: "1 day" },
@@ -41,64 +37,33 @@ export function TrackerHead({
   config,
   configs,
   projectId,
+  search,
   onEdit,
   onAdd,
+  onAddLocation,
 }: {
   config: RankTrackingConfig;
   configs: RankTrackingConfig[];
   projectId: string;
+  search: RankTrackingDetailSearch;
   onEdit: () => void;
   onAdd?: () => void;
+  onAddLocation: () => void;
 }) {
-  const navigate = useNavigate();
-  const others = configs.filter((other) => other.isActive);
+  const active = configs.filter((other) => other.isActive);
+
   return (
     <PageHead
       parent={<RankTrackingCrumb projectId={projectId} />}
-      title={
-        others.length > 1 ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  className="o-btn o-btn-quiet rt-crumb"
-                  aria-label={`Tracker: ${config.domain}. Switch tracker`}
-                />
-              }
-            >
-              <span className="rt-crumb-text">{config.domain}</span>
-              <CaretDownIcon aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              sideOffset={6}
-              className="o-area-rank-tracking w-72 p-1.5"
-            >
-              {others.map((other) => (
-                <DropdownMenuItem
-                  key={other.id}
-                  onClick={() =>
-                    void navigate({
-                      to: "/p/$projectId/rank-tracking/$configId",
-                      params: { projectId, configId: other.id },
-                    })
-                  }
-                >
-                  <span className="rt-switch-item">
-                    <span>{other.domain}</span>
-                    <small>{marketLabel(other)}</small>
-                  </span>
-                  {other.id === config.id ? (
-                    <CheckIcon aria-hidden className="ml-auto" />
-                  ) : null}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          config.domain
-        )
+      title={config.domain}
+      meta={
+        <LocationSwitcher
+          config={config}
+          activeConfigs={active}
+          projectId={projectId}
+          search={search}
+          onAddLocation={onAddLocation}
+        />
       }
       actions={
         <div className="rt-head-actions">

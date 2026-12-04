@@ -2,7 +2,7 @@ import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
 import { pagesToDepth } from "@/shared/rank-tracking";
 import { domainField } from "@/types/schemas/domain";
 import { useId, type ReactNode } from "react";
-import { XIcon } from "@phosphor-icons/react";
+import { GlobeIcon, XIcon } from "@phosphor-icons/react";
 import { Seg } from "@/client/components/optic";
 import { SerpLocationChip } from "@/client/components/SerpLocationCombobox";
 import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
@@ -13,10 +13,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import {
-  estimateRankCheckCredits,
-  RANK_CHECK_DURATION_COPY,
-} from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import {
   browserTimeZoneLabel,
@@ -67,14 +63,12 @@ export function FieldRow({
   label,
   htmlFor,
   hint,
-  hintTone,
   error,
   children,
 }: {
   label: string;
   htmlFor?: string;
   hint?: ReactNode;
-  hintTone?: "info" | "warn";
   error?: string | null;
   children: ReactNode;
 }) {
@@ -98,11 +92,7 @@ export function FieldRow({
           {error}
         </p>
       ) : hint ? (
-        <p
-          className="rt-hint"
-          data-tone={hintTone}
-          id={htmlFor ? `${htmlFor}-hint` : undefined}
-        >
+        <p className="rt-hint" id={htmlFor ? `${htmlFor}-hint` : undefined}>
           {hint}
         </p>
       ) : null}
@@ -284,32 +274,45 @@ export function ScheduleRow({
   );
 }
 
-export function CostEstimate({
-  devices,
-  serpDepth,
-  schedule,
-}: Pick<FormValues, "devices" | "serpDepth" | "schedule">) {
-  const { costUsd: perKeyword } = estimateRankCheckCredits(
-    ["plain keyword"],
-    devices,
-    serpDepth,
-  );
-  const checksPerMonth =
-    schedule === "daily" ? 30 : schedule === "weekly" ? 4 : 1;
+export function DomainInputRow({
+  id,
+  value,
+  error,
+  autoFocus,
+  onChange,
+  onBlur,
+}: {
+  id: string;
+  value: string;
+  error: string | null;
+  autoFocus: boolean;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+}) {
   return (
-    <dl className="rt-cost rt-cost-form">
-      <div>
-        <dt>Each keyword, each check</dt>
-        <dd>up to ${perKeyword.toFixed(4)}</dd>
-      </div>
-      {schedule !== "manual" ? (
-        <div>
-          <dt>50 keywords, a month</dt>
-          <dd>up to ${(perKeyword * 50 * checksPerMonth).toFixed(2)}</dd>
-        </div>
-      ) : null}
-      <p>{RANK_CHECK_DURATION_COPY}</p>
-    </dl>
+    <FieldRow
+      label="Domain"
+      htmlFor={id}
+      error={error}
+      hint="Subdomains count separately."
+    >
+      <span className="o-field" data-invalid={error ? "" : undefined}>
+        <GlobeIcon aria-hidden />
+        <input
+          id={id}
+          name="domain"
+          value={value}
+          placeholder="example.com"
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
+        />
+      </span>
+    </FieldRow>
   );
 }
 

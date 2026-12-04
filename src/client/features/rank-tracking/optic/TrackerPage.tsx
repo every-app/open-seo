@@ -68,6 +68,7 @@ export function TrackerPage({
   search,
   onSearchChange,
   onEdit,
+  onAddLocation,
 }: {
   config: RankTrackingConfig;
   /** Every tracker in the project, for the switcher in the head. */
@@ -75,7 +76,8 @@ export function TrackerPage({
   projectId: string;
   search: RankTrackingDetailSearch;
   onSearchChange: (update: Partial<RankTrackingDetailSearch>) => void;
-  onEdit: () => void;
+  onEdit: (keywordCount: number) => void;
+  onAddLocation: (keywordCount: number) => void;
 }) {
   const planStatus = useHostedPlanGate();
   const [addOpen, setAddOpen] = useState(false);
@@ -191,7 +193,9 @@ export function TrackerPage({
             config={config}
             configs={configs}
             projectId={projectId}
-            onEdit={onEdit}
+            search={search}
+            onEdit={() => onEdit(trackedKeywordCount)}
+            onAddLocation={() => onAddLocation(trackedKeywordCount)}
             // An empty tracker's table offers the same action as its primary.
             onAdd={
               status === "ready" && allRows.length === 0

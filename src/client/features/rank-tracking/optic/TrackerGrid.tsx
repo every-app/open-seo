@@ -264,8 +264,8 @@ export function ListFilters({
         <MagnifyingGlassIcon aria-hidden />
         <input
           value={filters.query}
-          placeholder="Find a domain"
-          aria-label="Find a domain"
+          placeholder="Find a domain or city"
+          aria-label="Find a domain or city"
           onChange={(event) =>
             onChange({ ...filters, query: event.target.value })
           }
