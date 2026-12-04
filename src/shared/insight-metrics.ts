@@ -53,7 +53,17 @@ export const insightMetricCatalog = {
   },
 } as const;
 
-export type InsightMetricId = keyof typeof insightMetricCatalog;
+export const insightMetricIds = [
+  "gsc.clicks",
+  "gsc.impressions",
+  "gsc.ctr",
+  "gsc.position",
+  "ga4.sessions",
+  "ga4.transactions",
+  "ga4.purchaseRevenue",
+] as const;
+
+export type InsightMetricId = (typeof insightMetricIds)[number];
 
 export type InsightMetric = {
   id: InsightMetricId;

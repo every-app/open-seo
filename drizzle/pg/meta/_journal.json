@@ -302,6 +302,13 @@
       "when": 1796410210380,
       "tag": "0042_rare_luke_cage",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796411381040,
+      "tag": "0043_legal_mister_sinister",
+      "breakpoints": true
     }
   ]
 }

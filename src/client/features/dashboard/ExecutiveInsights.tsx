@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { sort } from "remeda";
 import { getExecutiveInsights } from "@/serverFunctions/dashboard";
 import {
   insightMetricCatalog,
   type InsightMetric,
+  type InsightMetricId,
   type InsightRange,
 } from "@/shared/insight-metrics";
 import { Button } from "@/client/components/ui/button";
@@ -62,13 +64,28 @@ function comparisonText(metric: InsightMetric): string | null {
   return `${new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1, signDisplay: "always" }).format(change / metric.previous)} vs. período anterior`;
 }
 
-export function ExecutiveInsights({ projectId }: { projectId: string }) {
+export function ExecutiveInsights({
+  projectId,
+  metricIds,
+}: {
+  projectId: string;
+  metricIds?: readonly InsightMetricId[];
+}) {
   const [dateRange, setDateRange] = useState<InsightRange>("last_28_days");
   const query = useQuery({
     queryKey: ["executive-insights", projectId, dateRange],
     queryFn: () => getExecutiveInsights({ data: { projectId, dateRange } }),
     staleTime: 5 * 60_000,
   });
+  const visibleMetrics = query.data
+    ? sort(
+        query.data.metrics.filter(
+          (metric) => !metricIds || metricIds.includes(metric.id),
+        ),
+        (a, b) =>
+          metricIds ? metricIds.indexOf(a.id) - metricIds.indexOf(b.id) : 0,
+      )
+    : [];
 
   return (
     <section className="space-y-4" aria-label="Resumo executivo de SEO">
@@ -100,7 +117,7 @@ export function ExecutiveInsights({ projectId }: { projectId: string }) {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {query.data.metrics.map((metric) => {
+            {visibleMetrics.map((metric) => {
               const definition = insightMetricCatalog[metric.id];
               const state = stateText(metric);
               return (

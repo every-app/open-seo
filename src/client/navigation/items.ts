@@ -4,6 +4,7 @@ import {
   Brain,
   ChartLine,
   Boxes,
+  PanelsTopLeft,
   ClipboardCheck,
   FileText,
   Globe,
@@ -72,6 +73,11 @@ const projectNavItems = [
     icon: Boxes,
   },
   {
+    to: "/p/$projectId/insights" as const,
+    label: "Meus painéis",
+    icon: PanelsTopLeft,
+  },
+  {
     to: "/p/$projectId/ai-visibility" as const,
     label: "Prompt Tracking",
     icon: ChartLine,
@@ -135,6 +141,10 @@ export function getProjectNavGroups(projectId: string) {
     {
       label: "Overview",
       items: [byPath("/p/$projectId")],
+    },
+    {
+      label: "Painéis",
+      items: [byPath("/p/$projectId/insights")],
     },
     {
       label: "Research",
