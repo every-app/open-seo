@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { SERP_ANALYSIS_DEPTH } from "@/server/lib/dataforseo";
+import {
+  SERP_ANALYSIS_DEPTH,
+  type SerpLiveItem,
+} from "@/server/lib/dataforseo";
 import { buildCacheKey } from "@/server/lib/r2-cache";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
@@ -28,9 +31,59 @@ import {
 
 type SerpItem = z.infer<typeof serpItemSchema>;
 
+// A People Also Ask box keeps its questions in nested items. An answer is in
+// the question's expanded element only when Google shows it on the page; an
+// AI overview answer loads later and comes back without these fields.
+const peopleAlsoAskSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        title: z.string().nullish(),
+        expanded_element: z
+          .array(
+            z.object({
+              url: z.string().nullish(),
+              domain: z.string().nullish(),
+              description: z.string().nullish(),
+            }),
+          )
+          .nullish(),
+      }),
+    )
+    .nullish(),
+});
+
+/** Trims a SERP item to the essentials; a People Also Ask box gives a row per question. */
+function toRows(item: SerpLiveItem): SerpItem[] {
+  if (item.type === "people_also_ask") {
+    const questions = peopleAlsoAskSchema.parse(item).items ?? [];
+    return questions.map((question) => {
+      const answer = question.expanded_element?.[0];
+      return {
+        type: item.type,
+        position: null,
+        title: question.title ?? null,
+        url: answer?.url ?? null,
+        domain: answer?.domain ?? null,
+        description: answer?.description ?? null,
+      };
+    });
+  }
+  return [
+    {
+      type: item.type,
+      position: item.type === "organic" ? (item.rank_group ?? null) : null,
+      title: item.title ?? null,
+      url: item.url ?? null,
+      domain: item.domain ?? null,
+      description: item.description ?? null,
+    },
+  ];
+}
+
 // `type` is load-bearing: the advanced SERP is a mixed list, so without it a
-// featured_snippet or people_also_ask row (which has no domain/title/url) reads
-// as an unlabeled organic position. Snippets are trimmed so the prose column
+// featured_snippet or people_also_ask row reads as an unlabeled organic
+// position. Snippets are trimmed so the prose column
 // can't dominate the table — the full text stays in structuredContent.
 const SERP_ITEM_COLUMNS: McpTableColumn<SerpItem>[] = [
   { header: "position", value: (item) => item.position },
@@ -135,7 +188,7 @@ export const getSerpResultsTool = {
   config: {
     title: "Get Google SERP results",
     description:
-      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Rows come in page order, and `position` is a site's organic position. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~4 credits per keyword at the default depth 10, and each additional 10 of depth adds ~1.2. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
+      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Rows come in page order, and `position` is a site's organic position. A People Also Ask box gives one people_also_ask row per question, the question in `title`; its answer fills `description`, `url` and `domain` only when Google shows it on the page, which is rare. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~4 credits per keyword at the default depth 10, and each additional 10 of depth adds ~1.2. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
     inputSchema,
     outputSchema: serpSchema,
     annotations: {
@@ -225,15 +278,7 @@ export const getSerpResultsTool = {
       return {
         keyword: lookup.keyword,
         ok: true as const,
-        // Trim noise — return only essentials per item.
-        items: outcome.items.map((item) => ({
-          type: item.type,
-          position: item.type === "organic" ? (item.rank_group ?? null) : null,
-          title: item.title ?? null,
-          url: item.url ?? null,
-          domain: item.domain ?? null,
-          description: item.description ?? null,
-        })),
+        items: outcome.items.flatMap(toRows),
         ...lookup.scope,
         ...(lookup.note && { adjusted: lookup.note }),
       };

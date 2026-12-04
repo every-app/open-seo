@@ -88,7 +88,7 @@ describe("get_serp_results", () => {
   it("returns the page in order, with each organic row's position", async () => {
     mockSearch(
       completed(
-        { type: "people_also_ask", rank_absolute: 1 },
+        { type: "featured_snippet", domain: "s.com" },
         organic(1, "a.com"),
         organic(2, "b.com"),
       ),
@@ -103,10 +103,62 @@ describe("get_serp_results", () => {
         domain,
       ]),
     ).toEqual([
-      ["people_also_ask", null, null],
+      ["featured_snippet", null, "s.com"],
       ["organic", 1, "a.com"],
       ["organic", 2, "b.com"],
     ]);
+  });
+
+  it("returns each People Also Ask question, with its answer when Google shows one", async () => {
+    mockSearch(
+      completed({
+        type: "people_also_ask",
+        items: [
+          {
+            title: "Czy ekogroszek będzie droższy?",
+            expanded_element: [
+              {
+                type: "people_also_ask_expanded_element",
+                url: "https://a.pl/ceny",
+                domain: "a.pl",
+                description: "Ceny rosną.",
+              },
+            ],
+          },
+          {
+            title: "Jaka jest cena tony węgla?",
+            expanded_element: [
+              {
+                type: "people_also_ask_ai_overview_expanded_element",
+                items: null,
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const result = await getSerpResultsTool.handler(args, toolContext);
+
+    expect(itemsOf(result)).toEqual([
+      {
+        type: "people_also_ask",
+        position: null,
+        title: "Czy ekogroszek będzie droższy?",
+        url: "https://a.pl/ceny",
+        domain: "a.pl",
+        description: "Ceny rosną.",
+      },
+      {
+        type: "people_also_ask",
+        position: null,
+        title: "Jaka jest cena tony węgla?",
+        url: null,
+        domain: null,
+        description: null,
+      },
+    ]);
+    expect(textContent(result)).toContain("Jaka jest cena tony węgla?");
   });
 
   it("searches to the requested depth", async () => {
