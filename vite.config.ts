@@ -78,7 +78,13 @@ export default defineConfig(
       resolve: {
         tsconfigPaths: true,
         alias: standalone
-          ? { "@better-auth/utils/password": portablePassword }
+          ? {
+              "@better-auth/utils/password": portablePassword,
+              "worker-mailer": join(
+                import.meta.dirname,
+                "src/server/standalone/worker-mailer.ts",
+              ),
+            }
           : undefined,
       },
       envPrefix: [

@@ -1,10 +1,11 @@
 import { env } from "cloudflare:workers";
 
-// The standalone Docker edition sends email only when its operator sets
-// SMTP_URL. Initialization then points MAIL_GATEWAY_URL at the mail gateway
-// (scripts/celld/runtime/mail-gateway.mjs), which holds the SMTP credentials:
-// the runtime cannot open SMTP connections itself. Every other deployment
-// leaves it unset.
+// Self-hosted installs send email only when their operator sets SMTP_URL and
+// MAIL_FROM. The standalone Docker edition's runtime cannot open SMTP
+// connections, so its initialization points MAIL_GATEWAY_URL at the mail
+// gateway (scripts/celld/runtime/mail-gateway.mjs), which holds the SMTP
+// credentials. A self-hosted Cloudflare deploy has SMTP_URL itself and sends
+// over a Workers TCP socket. Every other deployment leaves both unset.
 function getMailGateway() {
   const url: unknown = Reflect.get(env, "MAIL_GATEWAY_URL");
   const secret: unknown = Reflect.get(env, "MAIL_GATEWAY_SECRET");
@@ -13,8 +14,36 @@ function getMailGateway() {
     : null;
 }
 
+function getDirectSmtp() {
+  const smtpUrl: unknown = Reflect.get(env, "SMTP_URL");
+  const from: unknown = Reflect.get(env, "MAIL_FROM");
+  if (typeof smtpUrl !== "string" || !smtpUrl) return null;
+  if (typeof from !== "string" || !from) return null;
+  if (!URL.canParse(smtpUrl)) return null;
+  const url = new URL(smtpUrl);
+  if (url.protocol !== "smtps:" && url.protocol !== "smtp:") return null;
+  const secure = url.protocol === "smtps:";
+  // "OpenSEO <seo@example.com>" or a bare address.
+  const named = /^\s*"?([^"<]*?)"?\s*<([^<>\s]+)>\s*$/.exec(from);
+  return {
+    host: url.hostname,
+    port: url.port ? Number(url.port) : secure ? 465 : 587,
+    secure,
+    startTls: !secure,
+    credentials: url.username
+      ? {
+          username: decodeURIComponent(url.username),
+          password: decodeURIComponent(url.password),
+        }
+      : undefined,
+    from: named
+      ? { name: named[1].trim() || undefined, email: named[2] }
+      : { email: from.trim() },
+  };
+}
+
 export function hasSelfHostedEmail() {
-  return getMailGateway() !== null;
+  return getMailGateway() !== null || getDirectSmtp() !== null;
 }
 
 async function sendSelfHostedEmail(message: {
@@ -22,27 +51,37 @@ async function sendSelfHostedEmail(message: {
   subject: string;
   text: string;
 }) {
+  // Names in a subject are typed by people; a line break there would be a
+  // header injection, and the gateway also refuses a very long one.
+  const subject = message.subject.replace(/\s+/g, " ").trim().slice(0, 300);
   const gateway = getMailGateway();
-  if (!gateway) throw new Error("Email is not configured");
-  const response = await fetch(gateway.url, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-mail-secret": gateway.secret,
-    },
-    // Names in a subject are typed by people; a line break there would be
-    // refused by the gateway as a header injection, as would a very long one.
-    body: JSON.stringify({
-      ...message,
-      subject: message.subject.replace(/\s+/g, " ").trim().slice(0, 300),
-    }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!response.ok) {
-    throw new Error(
-      `Mail gateway answered ${response.status}: ${await response.text()}`,
-    );
+  if (gateway) {
+    const response = await fetch(gateway.url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-mail-secret": gateway.secret,
+      },
+      body: JSON.stringify({ ...message, subject }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Mail gateway answered ${response.status}: ${await response.text()}`,
+      );
+    }
+    return;
   }
+  const smtp = getDirectSmtp();
+  if (!smtp) throw new Error("Email is not configured");
+  // Loaded only here: it imports cloudflare:sockets, which the standalone
+  // runtime does not provide.
+  const { WorkerMailer } = await import("worker-mailer");
+  const { from, ...connection } = smtp;
+  await WorkerMailer.send(
+    { ...connection, socketTimeoutMs: 30_000, responseTimeoutMs: 30_000 },
+    { from, to: message.to, subject, text: message.text },
+  );
 }
 
 export async function sendSelfHostedInvitationEmail({

@@ -67,7 +67,7 @@ AI Visibility uses your `DATAFORSEO_API_KEY`; tracked questions are sent to Data
 
 ## Give teammates access to OpenSEO
 
-Invite them from Team settings. The app copies an invitation link; the invited address creates its own account from that link and joins your workspace. There is no email delivery, so send the link yourself. Everyone works in one shared workspace and sees the same projects.
+Invite them from Team settings. With email set up (`SMTP_URL` and `MAIL_FROM`), OpenSEO emails the invitation; otherwise the app copies an invitation link for you to send. The invited address creates its own account from that link and joins your workspace. Everyone works in one shared workspace and sees the same projects.
 
 ## Connect MCP clients
 
@@ -84,7 +84,7 @@ It works with both sign-in options:
 
 ## Forgot a password?
 
-There is no email delivery, so an operator resets passwords from a terminal. See [Manage accounts](https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#manage-accounts) on GitHub.
+With email set up (`SMTP_URL` and `MAIL_FROM`, see [Email](https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE.md#email) on GitHub), use **Forgot password?** on the sign-in page. Without it, an operator resets passwords from a terminal. See [Manage accounts](https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#manage-accounts) on GitHub.
 
 ## Updating to the latest OpenSEO version
 

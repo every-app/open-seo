@@ -69,7 +69,7 @@ If something fails, see Troubleshooting below.
 
 ## Giving teammates access
 
-Invite them from Team settings. The app copies an invitation link; the invited address creates its own account from that link and joins your workspace. There is no email delivery, so send the link yourself. Everyone works in one shared workspace and sees every project, unless you invite them to specific ones.
+Invite them from Team settings. With [email](#email) set up, OpenSEO emails the invitation; otherwise the app copies an invitation link for you to send. The invited address creates its own account from that link and joins your workspace. Everyone works in one shared workspace and sees every project, unless you invite them to specific ones.
 
 ## Connecting MCP clients
 
@@ -84,9 +84,20 @@ It works with both sign-in options:
 - **Password accounts:** sign-in and MCP clients then work only on that address, so set it before creating accounts if you can. Changing it later signs everyone out, and MCP clients reconnect at the new URL.
 - **Cloudflare Access:** the deploy adds the domain to the Access application it created, so the same email list protects both the custom domain and the `workers.dev` address. If you manage the Access application yourself (`TEAM_DOMAIN` and `POLICY_AUD`), add the hostname to it by hand as another public hostname.
 
+## Email
+
+With password accounts, OpenSEO can email invitations and password-reset links through any SMTP server, such as your email provider or Google Workspace (with an app password). Set both in `.env.selfhost` and deploy:
+
+```
+SMTP_URL=smtps://user:password@smtp.example.com:465
+MAIL_FROM=OpenSEO <seo@example.com>
+```
+
+Use `smtps://` for port 465 and `smtp://` for port 587 (STARTTLS). Encode special characters in the user name and password, such as `@` as `%40`. Cloudflare blocks outgoing connections to port 25.
+
 ## Forgot a password?
 
-There is no email delivery, so an operator resets passwords from a terminal. See [Manage accounts](./SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#manage-accounts).
+With [email](#email) set up, use **Forgot password?** on the sign-in page. Without it, an operator resets passwords from a terminal. See [Manage accounts](./SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#manage-accounts).
 
 ## Updating to the latest OpenSEO version
 

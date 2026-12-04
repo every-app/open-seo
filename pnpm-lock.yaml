@@ -201,6 +201,9 @@ importers:
       web-bot-auth:
         specifier: 0.2.0
         version: 0.2.0
+      worker-mailer:
+        specifier: ^1.3.1
+        version: 1.3.1
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -7271,6 +7274,9 @@ packages:
     resolution: {integrity: sha512-U89AsyEeAsyoF0zVJBkG9zBgekjgjK7yk9sje3F4IQpXBJ10TF6ByLlIfjMhcmHMJgHZI4KHt4rdNfktzxIAMA==}
     engines: {node: '>=20'}
 
+  worker-mailer@1.3.1:
+    resolution: {integrity: sha512-UglUq8iOtrSI0+OHOAS+pbhDgqz3JfasgseyGNZy1jnc951348GIRa/U9ZIJzMdqwrSaAZ1+ahpNEPJhac7zEQ==}
+
   workerd@1.20260704.1:
     resolution: {integrity: sha512-GDZ0jzIYDYfN7rCt/oFJv4BG3QJ+4IS2kfRvxEMY9VKIfPhzo63PH69Ir7ug8LfORCgCtmfkiQVXrqbot7pZTQ==}
     engines: {node: '>=16'}
@@ -14131,6 +14137,8 @@ snapshots:
   widest-line@6.0.0:
     dependencies:
       string-width: 8.2.1
+
+  worker-mailer@1.3.1: {}
 
   workerd@1.20260704.1:
     optionalDependencies:
