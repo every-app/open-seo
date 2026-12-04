@@ -37,6 +37,7 @@ import {
 } from "@/server/stripe-projects/handler";
 import { sweepDubReferredOrganizations } from "@/server/referrals/dub";
 import { maybeSendSelfHostHeartbeat } from "@/server/lib/self-host-telemetry";
+import { hasSelfHostedEmail } from "@/server/email/self-hosted-mail";
 import { handleOperatorRequest } from "@/server/standalone/admin";
 import { handleImport, isLegacyImportActive } from "@/server/standalone/import";
 import { EVERY_APP_TRANSFER_PATH } from "@/server/features/every-app-transfer/protocol";
@@ -206,7 +207,7 @@ async function handleAppRequest(
   ctx: ExecutionContext,
 ): Promise<Response> {
   const authMode = getAuthMode(env.AUTH_MODE);
-  setRuntimeAuthMode(env.AUTH_MODE);
+  setRuntimeAuthMode(env.AUTH_MODE, hasSelfHostedEmail());
   const publicRequest = requestWithPublicOrigin(request);
   const pathname = new URL(publicRequest.url).pathname;
   ctx.waitUntil(maybeSendSelfHostHeartbeat(pathname));

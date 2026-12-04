@@ -9,3 +9,4 @@ services:
   runtime: *build
   init: *build
   crawl-gateway: *build
+  mail-gateway: *build

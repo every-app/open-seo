@@ -70,6 +70,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       CRAWLER_ACCESS_SECRET: ${CRAWLER_ACCESS_SECRET:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes: [config:/config, web-config:/web-config]
     depends_on:
       runtime: { condition: service_started }
@@ -77,6 +79,18 @@ services:
   crawl-gateway:
     <<: *app
     command: [node, /opt/standalone/crawl-gateway.mjs]
+    volumes: [config:/config:ro]
+    depends_on:
+      init: { condition: service_completed_successfully }
+    restart: unless-stopped
+  mail-gateway:
+    <<: *app
+    command: [node, /opt/standalone/mail-gateway.mjs]
+    # Optional: without SMTP_URL it sends nothing and the app shares
+    # invitation links instead of emailing them.
+    environment:
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes: [config:/config:ro]
     depends_on:
       init: { condition: service_completed_successfully }

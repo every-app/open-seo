@@ -15,6 +15,7 @@ import { useSocialAuth } from "@/client/features/auth/useSocialAuth";
 import { getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
+import { canEmailPasswordResetClient } from "@/lib/auth-mode";
 import {
   getSignInSearch,
   getVerifyEmailSearch,
@@ -48,10 +49,11 @@ function SignInPage() {
     chatGptEnabled,
   } = useAuthPageState(search.redirect);
   const [showEmailForm, setShowEmailForm] = useState(false);
-  // The standalone Docker edition has accounts but no Google sign-in and no
-  // emailed password reset: go straight to the email form. Accounts come from
-  // invitations, and a fresh installation has nobody to sign in, so its first
-  // visitor is sent to create the admin account instead.
+  // The standalone Docker edition has accounts but no Google sign-in (and an
+  // emailed password reset only with an SMTP server): go straight to the
+  // email form. Accounts come from invitations, and a fresh installation has
+  // nobody to sign in, so its first visitor is sent to create the admin
+  // account instead.
   const emailOnly = isBetterAuthMode && !isHostedMode;
   const emailFormVisible = showEmailForm || emailOnly;
   const google = useSocialAuth("google", { redirectTo });
@@ -153,10 +155,23 @@ function SignInPage() {
       title="Sign in"
       footer={
         emailOnly ? (
-          <p>
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
-          </p>
+          canEmailPasswordResetClient() ? (
+            <div className="flex w-full flex-col gap-2">
+              <p>Need an account? Ask an administrator for an invitation.</p>
+              <Link
+                to="/forgot-password"
+                search={getSignInSearch(redirectTo)}
+                className="o-auth-link"
+              >
+                Forgot password?
+              </Link>
+            </div>
+          ) : (
+            <p>
+              Need an account? Ask an administrator for an invitation. Forgot
+              your password? Ask your server administrator to reset it.
+            </p>
+          )
         ) : isHostedMode ? (
           <div
             className={showEmailForm ? "flex w-full justify-between" : "w-full"}

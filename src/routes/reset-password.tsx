@@ -11,7 +11,7 @@ import { Note } from "@/client/features/settings/optic/layout";
 import { passwordSchema } from "@/client/features/auth/passwordSchema";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { canEmailPasswordResetClient } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
@@ -51,17 +51,17 @@ function getResetPasswordErrorMessage(error: string | undefined) {
 }
 
 function getResetPasswordPageCopy({
-  isHostedMode,
+  canReset,
   isComplete,
   routeError,
   hasToken,
 }: {
-  isHostedMode: boolean;
+  canReset: boolean;
   isComplete: boolean;
   routeError: string | null;
   hasToken: boolean;
 }) {
-  if (!isHostedMode) {
+  if (!canReset) {
     return {
       title: "Reset password",
       helperText: "Password reset isn't available right now.",
@@ -94,7 +94,7 @@ function getResetPasswordPageCopy({
 function ResetPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
-  const isHostedMode = isHostedClientAuthMode();
+  const canReset = canEmailPasswordResetClient();
   const routeError = getResetPasswordErrorMessage(search.error);
   const token = search.token;
   const form = useAppForm({
@@ -148,7 +148,7 @@ function ResetPasswordPage() {
         {({ isComplete, submitError, isSubmitting }) => {
           const errorMessage = getFormError(submitError);
           const pageCopy = getResetPasswordPageCopy({
-            isHostedMode,
+            canReset,
             isComplete,
             routeError,
             hasToken: !!token,
@@ -172,7 +172,7 @@ function ResetPasswordPage() {
                 )
               }
             >
-              {!isHostedMode ? null : isComplete ? (
+              {!canReset ? null : isComplete ? (
                 <Link
                   to="/sign-in"
                   search={getSignInSearch(redirectTo)}
