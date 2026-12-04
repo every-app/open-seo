@@ -99,22 +99,27 @@ describe("Docker local scheduler", () => {
       "[scheduler] Local scheduled handler failed; retrying at the next five-minute tick.",
     );
   });
-  it("bounds startup retries and stops immediately on cancellation", async () => {
+  it("keeps waiting for a slow preview and stops immediately on cancellation", async () => {
     const stop = new AbortController();
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockRejectedValue(new Error("private env details"));
+    let healthChecks = 0;
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      if (url instanceof URL && url.pathname === "/api/health") {
+        healthChecks++;
+        if (healthChecks <= 100) throw new Error("health check timed out");
+        return new Response(null, { status: 200 });
+      }
+      stop.abort();
+      return Response.json({ outcome: "ok" });
+    });
     const sleepImpl = vi.fn(async () => {});
-    await expect(
-      runSelfhostScheduler({
-        port: 3001,
-        signal: stop.signal,
-        fetchImpl,
-        sleepImpl,
-      }),
-    ).rejects.toThrow("Local preview did not become ready");
-    expect(fetchImpl).toHaveBeenCalledTimes(30);
-    stop.abort();
+    await runSelfhostScheduler({
+      port: 3001,
+      signal: stop.signal,
+      fetchImpl,
+      sleepImpl,
+    });
+    expect(healthChecks).toBe(101);
+    expect(fetchImpl).toHaveBeenCalledTimes(102);
     fetchImpl.mockClear();
     await runSelfhostScheduler({
       port: 3001,
