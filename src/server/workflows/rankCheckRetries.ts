@@ -21,7 +21,7 @@ import {
 // (resolve_poisoned_results), but a miss on a keyword that ranked before is
 // still the likeliest sign of one it didn't catch, so that pair is read once
 // more, as is a pair whose first read got no page back. The best position
-// wins.
+// wins, and a miss the second read confirms is saved as not found.
 // ---------------------------------------------------------------------------
 
 /**
@@ -39,9 +39,16 @@ export const READ_WINDOW_MS = 60 * 60_000;
 interface PairReads {
   /** One entry per read: the position, or null with no page or no site on it. */
   reads: Array<number | null>;
-  /** Whether any read got a results page back. */
-  answered: boolean;
+  /** How many reads got a results page back without the site on it. */
+  misses: number;
 }
+
+/**
+ * A miss on a keyword that ranked is saved once this many reads miss it. One
+ * miss stays unconfirmed, so a keyword that really dropped out of the tracked
+ * depth reads not found instead of keeping its old position on every check.
+ */
+const MISSES_TO_CONFIRM = 2;
 
 function key(pair: { keywordId: string; device: string }) {
   return `${pair.keywordId}:${pair.device}`;
@@ -50,6 +57,11 @@ function key(pair: { keywordId: string; device: string }) {
 function bestPosition(pair: PairReads): number | null {
   const found = pair.reads.filter((position) => position !== null);
   return found.length > 0 ? Math.min(...found) : null;
+}
+
+/** Whether any read got a results page back. */
+function isAnswered(pair: PairReads): boolean {
+  return pair.misses > 0 || bestPosition(pair) !== null;
 }
 
 /**
@@ -71,7 +83,7 @@ function rankedKeywords(
 }
 
 function isSuspectMiss(pair: PairReads, keywordRanked: boolean): boolean {
-  return pair.answered && bestPosition(pair) === null && keywordRanked;
+  return pair.misses > 0 && bestPosition(pair) === null && keywordRanked;
 }
 
 /**
@@ -93,11 +105,11 @@ async function loadFirstReads(
   return tasks.map((task) => {
     const pairKey = key(task);
     if (!saved.has(pairKey) && queued.has(pairKey)) {
-      return { reads: [], answered: false };
+      return { reads: [], misses: 0 };
     }
     return {
       reads: [saved.get(pairKey) ?? null],
-      answered: saved.has(pairKey),
+      misses: saved.has(pairKey) && saved.get(pairKey) === null ? 1 : 0,
     };
   });
 }
@@ -145,10 +157,10 @@ async function saveReads(
     const position = result?.position ?? null;
     const best = bestPosition(pair);
     const isBetter = position !== null && (best === null || position < best);
-    if (result && (isBetter || !pair.answered)) toSave.push(result);
+    if (result && (isBetter || !isAnswered(pair))) toSave.push(result);
     return {
       reads: [...pair.reads, position],
-      answered: pair.answered || result !== undefined,
+      misses: pair.misses + (result && result.position === null ? 1 : 0),
     };
   });
   if (toSave.length > 0) {
@@ -160,9 +172,9 @@ async function saveReads(
 }
 
 /**
- * Remove the "not found" of a keyword that ranked in an earlier check or on its
- * other device in this run, so it reads as not checked and keeps its previous
- * position.
+ * Remove the unconfirmed "not found" of a keyword that ranked in an earlier
+ * check or on its other device in this run, so it reads as not checked and
+ * keeps its previous position.
  */
 async function dropSuspectMisses(
   runId: string,
@@ -173,7 +185,9 @@ async function dropSuspectMisses(
   const ranked = rankedKeywords(tasks, pairs, rankedEarlier);
   const suspect = tasks.filter(
     (task, index) =>
-      bestPosition(pairs[index]) === null && ranked.has(task.keywordId),
+      bestPosition(pairs[index]) === null &&
+      pairs[index].misses < MISSES_TO_CONFIRM &&
+      ranked.has(task.keywordId),
   );
   if (suspect.length === 0) return;
   await RankTrackingRepository.deleteNotFoundSnapshots(
@@ -233,7 +247,8 @@ export async function retryRankChecks(
           return (
             !waiting.has(key(task)) &&
             pair.reads.length < MAX_READS_PER_CHECK &&
-            (!pair.answered || isSuspectMiss(pair, ranked.has(task.keywordId)))
+            (!isAnswered(pair) ||
+              isSuspectMiss(pair, ranked.has(task.keywordId)))
           );
         })
       : [];

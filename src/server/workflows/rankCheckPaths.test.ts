@@ -146,19 +146,16 @@ describe("retryRankChecks", () => {
     ]);
   });
 
-  it("never saves a not found for a keyword that ranked before", async () => {
+  it("keeps the not found of a keyword that ranked before once its second read misses too", async () => {
     mocks.getSnapshotsForRun.mockResolvedValue([snapshot("kw_0", null)]);
 
     await retry(checkContext(["kw_0"]));
 
     expect(mocks.rankCheckTaskPost).toHaveBeenCalledTimes(1);
-    expect(mocks.upsertSnapshots).not.toHaveBeenCalled();
-    expect(mocks.deleteNotFoundSnapshots).toHaveBeenCalledExactlyOnceWith([
-      { runId: "run_1", trackingKeywordId: "kw_0", device: "desktop" },
-    ]);
+    expect(mocks.deleteNotFoundSnapshots).not.toHaveBeenCalled();
   });
 
-  it("reads a device's miss again and drops it when the keyword ranks on the other device", async () => {
+  it("reads a device's miss again when the keyword ranks on the other device", async () => {
     mocks.getSnapshotsForRun.mockResolvedValue([
       snapshot("kw_never", null),
       { ...snapshot("kw_never", 3), device: "mobile" },
@@ -171,12 +168,9 @@ describe("retryRankChecks", () => {
         tasks: [expect.objectContaining({ device: "desktop" })],
       }),
     );
-    expect(mocks.deleteNotFoundSnapshots).toHaveBeenCalledExactlyOnceWith([
-      { runId: "run_1", trackingKeywordId: "kw_never", device: "desktop" },
-    ]);
   });
 
-  it("starts no second read once the read window has passed, and still drops misses", async () => {
+  it("starts no second read once the read window has passed, and drops the unconfirmed miss", async () => {
     mocks.getSnapshotsForRun.mockResolvedValue([snapshot("kw_0", null)]);
 
     await retry(checkContext(["kw_0"]), Date.now() - 1);
