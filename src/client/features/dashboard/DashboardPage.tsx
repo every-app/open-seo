@@ -9,6 +9,8 @@ import {
   TabsContent,
 } from "@/client/components/ui/tabs";
 import { DashboardKeywords } from "./DashboardKeywords";
+import { ExecutiveInsights } from "./ExecutiveInsights";
+import { CannibalizationCandidates } from "./CannibalizationCandidates";
 import { DashboardBacklinks } from "./DashboardBacklinks";
 import { DashboardNewQueries } from "./DashboardNewQueries";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
@@ -251,6 +253,7 @@ export function DashboardPage({
                 ["overview", "Overview"],
                 ["keywords", "Keywords"],
                 ["backlinks", "Backlinks"],
+                ["cannibalization", "Canibalização"],
               ] as const
             ).map(([value, label]) => (
               <TabsTrigger key={value} value={value} className="px-3">
@@ -265,6 +268,9 @@ export function DashboardPage({
             className="grid gap-5 lg:grid-cols-2"
             keepMounted={false}
           >
+            <div className="lg:col-span-2">
+              <ExecutiveInsights projectId={projectId} />
+            </div>
             {sort(cards, (a, b) => Number(b.hasData) - Number(a.hasData)).map(
               (card) => (
                 <Fragment key={card.key}>{card.node}</Fragment>
@@ -308,6 +314,9 @@ export function DashboardPage({
                 }
               />
             )}
+          </TabsContent>
+          <TabsContent value="cannibalization" keepMounted={false}>
+            <CannibalizationCandidates projectId={projectId} />
           </TabsContent>
         </Tabs>
       </div>

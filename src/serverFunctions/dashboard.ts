@@ -3,6 +3,10 @@ import { AppError } from "@/server/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
+import { ExecutiveInsightsService } from "@/server/features/dashboard/services/ExecutiveInsightsService";
+import { CanibalizationService } from "@/server/features/gsc/services/CanibalizationService";
+import { insightRangeSchema } from "@/shared/insight-metrics";
+import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   dashboardProjectInputSchema,
@@ -30,6 +34,28 @@ export const getDashboardOverview = createServerFn({ method: "POST" })
       projectId: context.projectId,
       domain: context.project.domain,
     }),
+  );
+
+export const getExecutiveInsights = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    dashboardProjectInputSchema.extend({
+      dateRange: insightRangeSchema.default("last_28_days"),
+    }),
+  )
+  .handler(({ context, data }) =>
+    ExecutiveInsightsService.getExecutiveInsights(
+      context.projectId,
+      data.dateRange,
+      hasOrgPermission(context.role, { commercial: ["read"] }),
+    ),
+  );
+
+export const getCannibalizationCandidates = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(dashboardProjectInputSchema)
+  .handler(({ context }) =>
+    CanibalizationService.getCandidates(context.projectId),
   );
 
 // Hides only the optional GA4 pitch on this project's dashboard. The
