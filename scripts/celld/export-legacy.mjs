@@ -20,10 +20,11 @@ if (!source || !destination)
 const output = resolve(destination);
 await mkdir(output, { mode: 0o700 });
 const scratch = await mkdtemp(join(tmpdir(), "openseo-export-"));
+// No timestamp: the import is identified by the manifest's hash, so exporting
+// the same volume again must give the same manifest to resume it.
 const manifest = {
   format: 1,
   source: "OpenSEO Miniflare state/v3",
-  createdAt: new Date().toISOString(),
   tables: [],
   sam: [],
   artifacts: [],
