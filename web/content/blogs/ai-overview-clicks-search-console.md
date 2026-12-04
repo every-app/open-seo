@@ -81,6 +81,10 @@ AI click-through rate beat the site's regular Search click-through rate on 26 of
 
 Dan Taylor's survey puts the typical number higher. Of 381 complete responses, the most common AI click-through rate band was 3.16% to 4.74%, and every response but one came in under 15.8%. His respondents are SEOs who chose to share their numbers, while my 38 sites include many small local businesses, so the two samples aren't comparable. If your rate sits under 1%, check how much of your AI exposure is on blog posts before you conclude anything else.
 
+![Histogram of 381 survey responses by Google Search Console AI click-through rate over the past three months. Most responses sit between 0% and 7.9%, the most common band is 3.16% to 4.74%, and all but one response sit under 15.8%, with a single outlier at 25.26% to 26.84%](/blog/ai-overview-clicks-search-console/dan-taylor-ai-ctr-distribution.png "How sites are distributed by AI click-through rate, from Dan Taylor's survey")
+
+Chart: [Dan Taylor](https://x.com/TaylorDanRW), from survey data he shared.
+
 Device makes a big difference. On the median site, mobile AI click-through rate was 2.4 times the desktop rate, and mobile beat desktop on 25 of 27 sites with enough data. Regular Search showed a smaller mobile advantage of 1.9 times. Filter the report by device before you compare yourself with anyone.
 
 The rate is also falling as Google shows more AI answers:
