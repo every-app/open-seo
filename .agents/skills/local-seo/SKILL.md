@@ -64,9 +64,9 @@ Always build the profile snapshot table for the whole chain — one `search_loca
 
 Title: "Local SEO audit", followed by the location when the business has several ("Local SEO audit: Naperville"), or by the business name when it is not the project's own.
 
-If a report template applies (see `seo-report`), its sections and tone replace this list.
+If a report template applies (see the report format), its sections and tone replace this list.
 
-Use the report shape in `seo-report`: the verdict, "What to do", the moves, then the data. For a local audit:
+Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For a local audit:
 
 1. **Verdict**: where the listing stands against the best competitor, and the one fix.
 2. **The moves**: the one fix first, then at most two more. Category and claim problems outrank posting cadence every time. Q&A and posting become a move only when the basics are already competitive.
@@ -75,7 +75,7 @@ Use the report shape in `seo-report`: the verdict, "What to do", the moves, then
    - **Why**: what the head-to-head and the grid show.
 3. **Head to head**: a table of signal, this business, the best competitor, and the gap. Cover categories, reviews (count, recency, owner replies), hours and profile completeness, claimed status, and the listing's website link. The signals the moves fix are the `pick` rows. For a chain, add a snapshot table with one row per location.
 4. **Maps coverage**: the grid drawn as described in "Drawing the grid" below, its four stat blocks, then what it shows: where visibility drops off, in which direction, who wins there, and which move answers it.
-5. **How this report was made**: opens with the skill link line from `seo-report`, pointing at `https://openseo.so/docs/skills/local-seo` ("OpenSEO Local SEO skill"), then which tools returned what, plus a note reading each missing grid rank against that point's `resultsCount` rather than calling it invisibility.
+5. **How this report was made**: opens with the skill link line from the report format, pointing at `https://openseo.so/docs/skills/local-seo` ("OpenSEO Local SEO skill"), then which tools returned what, plus a note reading each missing grid rank against that point's `resultsCount` rather than calling it invisibility.
 
 ## Drawing the grid
 

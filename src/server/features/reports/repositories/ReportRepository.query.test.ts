@@ -48,6 +48,7 @@ beforeAll(async () => {
       created_by TEXT NOT NULL,
       created_by_user_id TEXT NOT NULL,
       size_bytes INTEGER NOT NULL,
+      skills_outdated INTEGER,
       share_token TEXT UNIQUE,
       shared_at TEXT,
       created_at TEXT NOT NULL,
@@ -75,6 +76,41 @@ beforeEach(async () => {
     createdBy: "Codex",
     createdByUserId: "user_1",
     sizeBytes: 32,
+    skillsOutdated: false,
+  });
+});
+
+// The report page reads this flag to say the agent's skills are out of date,
+// and a replace must overwrite it with what the new page is.
+describe("out-of-date skills flag", () => {
+  it("records whether each save came from an old skill copy its user can update", async () => {
+    const save = (html: string, createdBy: string) =>
+      ReportService.saveReport({
+        projectId: "project_1",
+        organizationId: "org_1",
+        reportId: "report_1",
+        title: "SEO audit",
+        summary: "One clear verdict.",
+        html,
+        createdBy,
+        createdByUserId: "user_1",
+      });
+    const oldPage = "<html><body><h2>Findings</h2></body></html>";
+    const flag = async () =>
+      (await ReportRepository.getReport("project_1", "report_1"))
+        ?.skillsOutdated;
+
+    await save(oldPage, "Codex");
+    expect(await flag()).toBe(true);
+
+    await save(
+      '<html><body><p class="verdict">Fix it.</p></body></html>',
+      "Codex",
+    );
+    expect(await flag()).toBe(false);
+
+    await save(oldPage, "openai-mcp");
+    expect(await flag()).toBe(false);
   });
 });
 
@@ -203,6 +239,7 @@ describe("skill report detection", () => {
       createdBy: "Codex",
       createdByUserId: "user_2",
       sizeBytes: 32,
+      skillsOutdated: false,
     });
     await ReportRepository.insertReport({
       id: "report_empty",
@@ -215,6 +252,7 @@ describe("skill report detection", () => {
       createdBy: "Codex",
       createdByUserId: "user_2",
       sizeBytes: 32,
+      skillsOutdated: false,
     });
     await expect(
       ReportRepository.hasSkillReportInOrganization("org_2"),
@@ -231,6 +269,7 @@ describe("skill report detection", () => {
       createdBy: "Codex",
       createdByUserId: "user_2",
       sizeBytes: 32,
+      skillsOutdated: false,
     });
     await expect(
       ReportRepository.hasSkillReportInOrganization("org_2"),

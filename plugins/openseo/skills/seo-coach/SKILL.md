@@ -94,7 +94,7 @@ Want to go deeper?
 - `competitor-analysis`: studies one competitor's keywords, content themes, backlink profile, and gaps.
 - `local-seo`: audits a Google Business Profile against local competitors and maps Maps visibility around a location.
 - `link-prospecting`: finds likely link opportunities, discovers contact paths, and drafts outreach.
-- `seo-report`: the report-writing skill the workflows above deliver through. It carries the starter template and the save rules; users do not run it on its own.
+- `seo-report`: the report-writing skill the workflows above deliver through. It fetches the current report format from the server with `get_report_format`; users do not run it on its own.
 
 ## Tool coaching
 

@@ -56,7 +56,7 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-research"`.
    - Useful volume/CPC signal
    - SERP where the user can plausibly compete
    - For local SEO, local-pack/Maps visibility and proximity fit
-8. Use `get_serp_results` for high-potential or ambiguous keywords when SERP intent would change the recommendation; keep the default check small.
+8. Use `get_serp_results` for high-potential or ambiguous keywords when SERP intent would change the recommendation; keep the default check small. Call `get_report_format` in the same turn.
 9. Present a shortlist and a longer opportunity table.
 10. Ask before saving keywords. When saving, suggest concise tags such as `topic:<topic>`, `intent:<intent>`, or `page:<slug>`.
 
@@ -64,9 +64,9 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-research"`.
 
 Title: "Keyword research" and the topic researched, such as "Keyword research: self-hosted apps". Research across the whole site with no narrower topic is just "Keyword research".
 
-If a report template applies (see `seo-report`), its sections and tone replace this list.
+If a report template applies (see the report format), its sections and tone replace this list.
 
-Use the report shape in `seo-report`: the verdict, "What to do", the moves, then the data. For keyword research:
+Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For keyword research:
 
 1. **Verdict**: the best theme and why the site can win it now, with its demand.
 2. **The moves**: one per page to create or rework, three at most, ordered by fit and winnability, not volume. A move covers every keyword one page should target, never one keyword.
@@ -76,7 +76,7 @@ Use the report shape in `seo-report`: the verdict, "What to do", the moves, then
    - No table. The page's other keywords are rows in the keyword list.
 3. **The keyword list**: one table of every keyword worth keeping, grouped by the page each belongs to: Keyword | Est. searches a month | KD | Page. The lead keywords are the `pick` rows. Leave CPC out unless it decided something. Open with one line saying how to use it: the marked rows are the plan, the rest are for the same pages or for later. Add a bar chart only when it compares demand between the pages.
 4. **Left out**: only when the reader would expect a term that is missing. One line, then a closed `<details>` holding one table: Keyword | Why not.
-5. **How this report was made**: opens with the skill link line from `seo-report`, pointing at `https://openseo.so/docs/skills/keyword-research` ("OpenSEO Keyword Research skill"), then which tools returned what. Metrics OpenSEO did not return and close-variant volumes that are one bucket go under Not established.
+5. **How this report was made**: opens with the skill link line from the report format, pointing at `https://openseo.so/docs/skills/keyword-research` ("OpenSEO Keyword Research skill"), then which tools returned what. Metrics OpenSEO did not return and close-variant volumes that are one bucket go under Not established.
 
 Ask whether to save the chosen keywords, or to run keyword clustering on the list, in chat after the link. The report does not carry questions.
 

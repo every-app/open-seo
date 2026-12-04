@@ -190,6 +190,7 @@ describe("get_project_context", () => {
       "Google Analytics: not connected, so skip its tools.",
     );
     expect(text).toContain("- report_1  SEO audit · seo-audit · 2026-11-20");
+    expect(text).toContain("call get_report_format");
     expect(result.structuredContent).toMatchObject({
       connections: {
         searchConsole: { connected: true },

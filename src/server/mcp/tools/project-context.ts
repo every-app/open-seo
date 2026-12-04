@@ -11,6 +11,7 @@ import {
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
+import { REPORT_FORMAT_POINTER } from "@/server/mcp/tools/get-report-format";
 import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
 import {
   RESEARCH_LOG_SUMMARY_MAX_CHARS,
@@ -99,6 +100,7 @@ export const getProjectContextTool = {
           (report) =>
             `- ${report.id}  ${report.title} · ${report.skill ?? "no skill"} · ${report.updatedAt.slice(0, 10)}`,
         ),
+        REPORT_FORMAT_POINTER,
       ];
       return mcpResponse({
         text: [
@@ -122,6 +124,7 @@ export const getProjectContextTool = {
               : { connected: false, connectUrl: ga4ConnectUrl },
           },
           reports: { totalCount: reports.totalCount, recent: recentReports },
+          reportFormat: REPORT_FORMAT_POINTER,
         },
       });
     },

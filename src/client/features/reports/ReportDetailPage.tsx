@@ -41,6 +41,7 @@ import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getReport, type ReportListItem } from "@/serverFunctions/reports";
 import { DeleteReportDialog, ShareReportDialog } from "./dialogs";
 import { fullDate, reportKind } from "./format";
+import { OutdatedSkillsNote } from "./OutdatedSkillsNote";
 import { ReportsCrumb, RetryButton } from "./parts";
 import {
   FullScreenReport,
@@ -303,6 +304,7 @@ export function ReportDetailPage({
             />
           </div>
         ) : null}
+        {report.skillsOutdated ? <OutdatedSkillsNote /> : null}
         <ReportViewer src={`/r/${report.id}`} title={report.title} />
       </Panel>
 

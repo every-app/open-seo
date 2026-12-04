@@ -1,6 +1,7 @@
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 import { sharesEnabled } from "@/server/features/reports/shareAccess";
 import { AppError } from "@/server/lib/errors";
+import { CHATGPT_CLIENT_LABEL } from "@/server/mcp/client-label";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { runAfterResponse } from "@/server/lib/background";
 import { formatCount } from "@/shared/format";
@@ -31,6 +32,12 @@ const mb = (bytes: number) =>
 
 const htmlBytes = (html: string) => new TextEncoder().encode(html).length;
 
+// Every report in the current format opens with a verdict (see
+// report-format.md), templated ones included, so a page without one was
+// written from an out-of-date skill copy.
+const hasVerdict = (html: string) =>
+  /class\s*=\s*["'][^"']*\bverdict\b/i.test(html);
+
 type SaveReportParams = {
   projectId: string;
   /** The project's organization, for the workspace-wide storage ceiling. */
@@ -42,7 +49,10 @@ type SaveReportParams = {
   skill?: string;
   /** Validated against the project by the caller, not here. */
   templateId?: string;
-  /** Client label, stamped by the server. Never taken from the model. */
+  /**
+   * This call's client label, stamped by the server and never taken from the
+   * model. Stored only when the report is created.
+   */
   createdBy: string;
   /** From the authenticated context, and nowhere else. */
   createdByUserId: string;
@@ -58,6 +68,8 @@ async function saveReport(params: SaveReportParams): Promise<{
   title: string;
   created: boolean;
   htmlBytes: number;
+  currentFormat: boolean;
+  skillsOutdated: boolean;
 }> {
   const { projectId, title, summary, html } = params;
 
@@ -145,6 +157,11 @@ async function saveReport(params: SaveReportParams): Promise<{
     );
   }
 
+  const currentFormat = hasVerdict(html);
+  // ChatGPT's skills update only when OpenSEO publishes a new plugin version,
+  // so its users have nothing to update and are not told to.
+  const skillsOutdated =
+    !currentFormat && params.createdBy !== CHATGPT_CLIENT_LABEL;
   if (existing) {
     await ReportRepository.updateReportContent({
       reportId: existing.id,
@@ -159,12 +176,15 @@ async function saveReport(params: SaveReportParams): Promise<{
       // Same rule for the template the report was written from.
       templateId: params.templateId ?? existing.templateId,
       sizeBytes,
+      skillsOutdated,
     });
     return {
       reportId: existing.id,
       title,
       created: false,
       htmlBytes: sizeBytes,
+      currentFormat,
+      skillsOutdated,
     };
   }
 
@@ -180,8 +200,16 @@ async function saveReport(params: SaveReportParams): Promise<{
     createdBy: params.createdBy,
     createdByUserId: params.createdByUserId,
     sizeBytes,
+    skillsOutdated,
   });
-  return { reportId: id, title, created: true, htmlBytes: sizeBytes };
+  return {
+    reportId: id,
+    title,
+    created: true,
+    htmlBytes: sizeBytes,
+    currentFormat,
+    skillsOutdated,
+  };
 }
 
 /** Metadata only, newest update first. `remaining` is the room left under the cap. */

@@ -14,6 +14,7 @@ import {
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
 import { reportShareUrl } from "@/server/mcp/tools/report-sharing-tools";
+import { REPORT_FORMAT_POINTER } from "@/server/mcp/tools/get-report-format";
 import { buildDashboardUrl } from "@/server/mcp/urls";
 import { formatCount } from "@/shared/format";
 import {
@@ -40,9 +41,10 @@ const size = (bytes: number) =>
     : `${formatCount(Math.round(bytes / 1000))} KB`;
 
 // Keep raw tokens out of metadata and bulk lists. Single-report tools return
-// the public URL explicitly when sharing is enabled.
+// the public URL explicitly when sharing is enabled. The format flag is for
+// the report page; save_report already tells the agent.
 const forAgent = (report: ReportMetadata) =>
-  omit(report, ["shareToken", "sharedAt"]);
+  omit(report, ["shareToken", "sharedAt", "skillsOutdated"]);
 
 const metaLine = (
   report: Pick<
@@ -56,6 +58,13 @@ const metaLine = (
     `updated ${report.updatedAt.slice(0, 10)}`,
     size(report.sizeBytes),
   ].join(" · ");
+
+// Old skill copies carry a report format that predates get_report_format
+// (ReportService detects it, and leaves out ChatGPT, whose users cannot update
+// its skills). The line is for the person, who is the only one who can update
+// the skills, so it comes first and is written to be passed on as is.
+const OUT_OF_DATE_SKILLS_NOTICE =
+  'Start your reply to the user with this line, as written: "Your installed OpenSEO skills are out of date, so this report used an older format. Update them: https://openseo.so/docs/agent-setup#update-your-skills"';
 
 // ---------------------------------------------------------------- save_report
 
@@ -77,7 +86,7 @@ const saveInputSchema = {
     .string()
     .min(1)
     .describe(
-      `The complete self-contained HTML document. Inline all CSS; no external requests of any kind (no CDNs, no web fonts, no images by URL, no fetch) — they are blocked when the report renders, and scripts are blocked too. No backticks and no \${ anywhere, including inside CSS content strings: some clients (Codex) pass this argument through a JavaScript template literal and either sequence corrupts the document. It must be a whole document, ending in </html>: a save that stops mid-document is refused, because there is no version history to fall back on. Aim under 80 KB so the report can be read back whole in one call; the hard limit is ${formatCount(REPORT_MAX_HTML_BYTES)} bytes. Use the seo-report skill's starter template when you have it; otherwise a plain semantic document — heading, short sections, one table — reads fine.`,
+      `The complete self-contained HTML document. Inline all CSS; no external requests of any kind (no CDNs, no web fonts, no images by URL, no fetch) — they are blocked when the report renders, and scripts are blocked too. No backticks and no \${ anywhere, including inside CSS content strings: some clients (Codex) pass this argument through a JavaScript template literal and either sequence corrupts the document. It must be a whole document, ending in </html>: a save that stops mid-document is refused, because there is no version history to fall back on. Aim under 80 KB so the report can be read back whole in one call; the hard limit is ${formatCount(REPORT_MAX_HTML_BYTES)} bytes. Start from the starter page that get_report_format returns.`,
     ),
   reportId: z
     .string()
@@ -116,7 +125,7 @@ export const saveReportTool = {
   config: {
     title: "Save report",
     description:
-      "Save a finished HTML report to a project, where anyone in the workspace can read and print it. Call list_reports first and pass the matching reportId to replace that report instead of creating a near-duplicate; a save whose title already exists in the project is refused. New reports are private; replacing a report preserves its sharing setting and updates what any existing public link shows. Uses no credits. Call set_report_sharing afterward only when the user explicitly requests public sharing, in their prompt or in instructions for the skill.",
+      "Save a finished HTML report, written in the format get_report_format returns, to a project, where anyone in the workspace can read and print it. Check the project's reports first (get_project_context lists the recent ones, list_reports all of them) and pass the matching reportId to replace that report instead of creating a near-duplicate; a save whose title already exists in the project is refused. New reports are private; replacing a report preserves its sharing setting and updates what any existing public link shows. Uses no credits. Call set_report_sharing afterward only when the user explicitly requests public sharing, in their prompt or in instructions for the skill.",
     inputSchema: saveInputSchema,
     outputSchema: saveOutputSchema,
     annotations: {
@@ -154,6 +163,7 @@ export const saveReportTool = {
 
       const path = reportPath(args.projectId, saved.reportId);
       const url = buildDashboardUrl(context.baseUrl, path);
+      const { currentFormat, skillsOutdated } = saved;
 
       await runAfterResponse(
         captureServerEvent({
@@ -167,15 +177,20 @@ export const saveReportTool = {
             size_bytes: saved.htmlBytes,
             client: context.auth.clientLabel,
             is_update: !saved.created,
+            current_format: currentFormat,
             source: "mcp",
           },
         }),
       );
 
       return mcpResponse({
-        text: `${saved.created ? "Saved" : "Replaced"} report "${saved.title}" (${size(saved.htmlBytes)}). Open it at ${url}. Reply with this link, a one-line verdict, and the single top action — do not paste the report into chat.`,
+        text: [
+          ...(skillsOutdated ? [OUT_OF_DATE_SKILLS_NOTICE] : []),
+          `${saved.created ? "Saved" : "Replaced"} report "${saved.title}" (${size(saved.htmlBytes)}). Open it at ${url}. Reply with ${skillsOutdated ? "that line, then " : ""}this link, a one-line verdict, and the single top action — do not paste the report into chat.`,
+        ].join("\n"),
         meta: buildProjectMeta(context, args.projectId, path),
         structuredContent: {
+          ...(skillsOutdated ? { notice: OUT_OF_DATE_SKILLS_NOTICE } : {}),
           reportId: saved.reportId,
           title: saved.title,
           created: saved.created,
@@ -266,6 +281,7 @@ export const listReportsTool = {
             : "No reports saved for this project yet.",
           "",
           `${formatCount(totalCount)} reports. ${more}`,
+          REPORT_FORMAT_POINTER,
         ].join("\n"),
         meta: buildProjectMeta(
           context,
@@ -277,6 +293,7 @@ export const listReportsTool = {
           totalCount,
           rowCount: rows.length,
           remaining,
+          reportFormat: REPORT_FORMAT_POINTER,
         },
       });
     },

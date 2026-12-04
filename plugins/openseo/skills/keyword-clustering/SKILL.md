@@ -63,9 +63,9 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-clustering"
 
 Title: "Keyword clustering" and the keyword set, such as "Keyword clustering: invoicing keywords". A map of the whole site's keywords is just "Keyword clustering".
 
-If a report template applies (see `seo-report`), its sections and tone replace this list.
+If a report template applies (see the report format), its sections and tone replace this list.
 
-Use the report shape in `seo-report`: the verdict, "What to do", the moves, then the data. For a cluster map:
+Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For a cluster map:
 
 1. **Verdict**: how many clusters, how many pages to create and how many to update, which comes first, and any cannibalization found.
 2. **The moves**: the three highest-priority pages, each a page brief.
@@ -75,7 +75,7 @@ Use the report shape in `seo-report`: the verdict, "What to do", the moves, then
 3. **The cluster map**: one table of every cluster: Cluster | Primary keyword | Intent | Target page | Priority. The moves are the `pick` rows. Keep secondary keywords out of this table.
 4. **The other pages**: one `h3` per remaining cluster in priority order, each a short list: the page to create or update, its sections, its secondary keywords.
 5. **Cannibalization**: a table of the query, the competing URLs, and which one to keep, only when there is real evidence for it.
-6. **How this report was made**: opens with the skill link line from `seo-report`, pointing at `https://openseo.so/docs/skills/keyword-clustering` ("OpenSEO Keyword Clustering skill"), then where the keywords came from, and a note labelling target pages as proposed when no URL data was supplied.
+6. **How this report was made**: opens with the skill link line from the report format, pointing at `https://openseo.so/docs/skills/keyword-clustering` ("OpenSEO Keyword Clustering skill"), then where the keywords came from, and a note labelling target pages as proposed when no URL data was supplied.
 
 Suggest the tags and ask before applying them in chat after the link. The report does not carry questions.
 

@@ -303,6 +303,28 @@
 .o-area-reports .o-rd-doc > .o-error-strip {
   margin-top: 0;
 }
+/* Same shape as the error strip, in the info tint. */
+.o-area-reports .o-rd-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 var(--o-pad) 12px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-info-tint);
+  color: var(--o-ink);
+}
+.o-area-reports .o-rd-note > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-info);
+}
+.o-area-reports .o-rd-note > span {
+  flex: 1 1 18em;
+  padding: 4px 0;
+}
 
 /* The sheet: the report document, flush in its glass. */
 .o-area-reports .o-rp-sheet {

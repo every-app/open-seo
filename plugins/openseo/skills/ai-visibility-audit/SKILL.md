@@ -87,7 +87,7 @@ For each: the prompts it serves, the evidence (answers, cited pages, engines), t
 
 ## What to return
 
-Deliver through the `seo-report` skill, saving with `skill: "ai-visibility-audit"` and the title "AI visibility audit". If that skill is unavailable, say so and stop before writing HTML. Use its report shape: the verdict, "What to do", the moves, then the data. For this audit:
+Deliver through the `seo-report` skill, saving with `skill: "ai-visibility-audit"` and the title "AI visibility audit". If that skill is unavailable, say so and stop before writing HTML. Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For this audit:
 
 1. **Verdict**: the sentence a founder would repeat, built from the evidence: how often AI answers name the brand, with the denominator, and who they name instead.
 2. **The moves**: one to three in priority order.
@@ -98,7 +98,7 @@ Deliver through the `seo-report` skill, saving with `skill: "ai-visibility-audit
 3. **Where you stand in AI answers**: three bullets. Mention and citation rates with denominators for the strongest and weakest topics (or engines, when only one topic has neutral prompts), the number of branded prompts left out of these rates, the competitor that appears most often when the brand does not, and what is already working.
 4. **What AI cites in your market**: one table of the top recurring sources. Source | Type | Answers citing it | Lists you? | Lists competitors. The sources the moves act on are the `pick` rows.
 5. **What else we checked**: Opportunity | What we found | Decision, one line per shortlist row that did not become a move.
-6. **How this report was made**: the fixed skill link line from `seo-report` (URL `https://openseo.so/docs/skills/ai-visibility-audit`, text "OpenSEO AI Visibility Audit skill"), the run ID, collection date, market, engines and coverage, then the closed "Evidence and methodology" block with the prompts, the answers and pages read, any fan-out queries checked, and the `robots.txt` rules found.
+6. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/ai-visibility-audit`, text "OpenSEO AI Visibility Audit skill"), the run ID, collection date, market, engines and coverage, then the closed "Evidence and methodology" block with the prompts, the answers and pages read, any fan-out queries checked, and the `robots.txt` rules found.
 
 In chat, lead with one sentence a founder would repeat, built from the evidence, for example: "When people ask AI for the best invoicing app for freelancers, 3 of 4 engines name FreshBooks and cite two review articles that don't list you." Then the leading recommendation and the report link.
 
