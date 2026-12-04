@@ -96,6 +96,32 @@ describe("readSite", () => {
     ]);
   });
 
+  it("reads pages listed in a sitemap index's same-site child sitemaps", async () => {
+    stubSite({
+      "https://example.com/": "Example homepage",
+      "https://example.com/sitemap.xml": `<sitemapindex>
+        <sitemap><loc>https://other.example/sitemap.xml</loc></sitemap>
+        <sitemap><loc>https://example.com/page-sitemap.xml</loc></sitemap>
+      </sitemapindex>`,
+      "https://other.example/sitemap.xml":
+        "<urlset><url><loc>https://other.example/</loc></url></urlset>",
+      "https://example.com/page-sitemap.xml":
+        "<urlset><url><loc>https://example.com/pricing</loc></url></urlset>",
+      "https://example.com/pricing": "Example pricing",
+    });
+
+    const result = await readSite("example.com");
+
+    expect(result.pages.map((page) => page.url)).toEqual([
+      "https://example.com/",
+      "https://example.com/pricing",
+    ]);
+    expect(fetch).not.toHaveBeenCalledWith(
+      "https://other.example/sitemap.xml",
+      expect.anything(),
+    );
+  });
+
   it("does not retry an unreadable IP address on www", async () => {
     stubSite({ "https://93.184.216.34/": null });
 
