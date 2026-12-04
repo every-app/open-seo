@@ -45,6 +45,23 @@ function stateText(metric: InsightMetric): string | null {
   return null;
 }
 
+function comparisonText(metric: InsightMetric): string | null {
+  if (
+    metric.status !== "ok" ||
+    metric.value === null ||
+    metric.previous === null
+  )
+    return null;
+  const change = metric.value - metric.previous;
+  const definition = insightMetricCatalog[metric.id];
+  if (definition.unit === "ratio")
+    return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1, signDisplay: "always" }).format(change * 100)} p.p. vs. período anterior`;
+  if (definition.unit === "position")
+    return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1, signDisplay: "always" }).format(change)} posições vs. período anterior`;
+  if (metric.previous === 0) return "Sem base comparável no período anterior";
+  return `${new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1, signDisplay: "always" }).format(change / metric.previous)} vs. período anterior`;
+}
+
 export function ExecutiveInsights({ projectId }: { projectId: string }) {
   const [dateRange, setDateRange] = useState<InsightRange>("last_28_days");
   const query = useQuery({
@@ -101,6 +118,11 @@ export function ExecutiveInsights({ projectId }: { projectId: string }) {
                     {state ?? definition.source} · {metric.startDate} a{" "}
                     {metric.endDate}
                   </p>
+                  {comparisonText(metric) ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {comparisonText(metric)}
+                    </p>
+                  ) : null}
                   {metric.id.startsWith("gsc.") ? (
                     <Link
                       to="/p/$projectId/search-performance"
