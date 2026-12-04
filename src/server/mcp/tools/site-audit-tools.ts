@@ -56,6 +56,8 @@ import {
 import {
   DEFAULT_AUDIT_PAGES,
   FREE_MAX_AUDIT_PAGES,
+  MIN_AUDIT_PAGES,
+  PAID_MAX_AUDIT_PAGES,
   RENDERED_CRAWL_TIME_LIMIT_HOURS,
 } from "@/shared/audit-limits";
 import { BILLING_ROUTE } from "@/shared/billing";
@@ -136,11 +138,9 @@ const runInputSchema = {
   maxPages: z
     .number()
     .int()
-    .min(10)
-    .max(10_000)
     .optional()
     .describe(
-      `Page budget for the crawl (default ${DEFAULT_AUDIT_PAGES}). Free plans audit at most ${FREE_MAX_AUDIT_PAGES} pages: a larger budget runs at ${FREE_MAX_AUDIT_PAGES} and the reply says so.`,
+      `Page budget for the crawl (default ${DEFAULT_AUDIT_PAGES}). A crawl covers ${MIN_AUDIT_PAGES} to ${PAID_MAX_AUDIT_PAGES.toLocaleString("en-US")} pages, and free plans at most ${FREE_MAX_AUDIT_PAGES}: a budget outside the account's range runs at its nearest end and the reply says so.`,
     ),
   renderJavaScript: z
     .boolean()
@@ -190,12 +190,13 @@ export const runSiteAuditTool = {
     // own explicit lighthouseStrategy, so this default only governs agents.
     const lighthouseStrategy = (args.runLighthouse ?? false) ? "auto" : "none";
     const limitTier = await AuditService.resolveAuditLimitTier(context.billing);
-    // Agents can't see the account's plan, so an oversized budget runs at the
-    // plan limit instead of failing. The app's launch form keeps its refusal.
+    // A budget outside the account's range runs at its nearest end instead
+    // of failing, and the reply says so. The app's launch form keeps its
+    // refusal.
     const requestedPages = args.maxPages ?? DEFAULT_AUDIT_PAGES;
-    const maxPages = Math.min(
-      requestedPages,
-      AUDIT_LIMITS[limitTier].maxPagesPerAudit,
+    const maxPages = Math.max(
+      MIN_AUDIT_PAGES,
+      Math.min(requestedPages, AUDIT_LIMITS[limitTier].maxPagesPerAudit),
     );
     let auditId: string;
     try {
@@ -254,9 +255,13 @@ export const runSiteAuditTool = {
     );
 
     const capNote =
-      maxPages < requestedPages
-        ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
-        : "";
+      maxPages > requestedPages
+        ? ` Audits crawl at least ${MIN_AUDIT_PAGES} pages, so this one has a budget of ${maxPages}, not the ${requestedPages} requested.`
+        : maxPages < requestedPages
+          ? limitTier === "free"
+            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
+            : ` Audits are limited to ${maxPages.toLocaleString("en-US")} pages, so this audit covers at most ${maxPages.toLocaleString("en-US")} of the ${requestedPages.toLocaleString("en-US")} requested.`
+          : "";
 
     const excludeNote = args.excludePaths?.length
       ? ` Skipping URLs that match: ${args.excludePaths.join(", ")}.`
@@ -269,7 +274,11 @@ export const runSiteAuditTool = {
         args.projectId,
         auditPath(args.projectId, auditId),
       ),
-      structuredContent: { auditId },
+      // Clients that read only structured content still see the adjustment.
+      structuredContent: {
+        auditId,
+        ...(capNote && { adjusted: capNote.trim() }),
+      },
     });
   }),
 };

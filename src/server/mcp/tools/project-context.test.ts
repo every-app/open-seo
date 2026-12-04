@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   listTemplates: vi.fn(),
   deleteSection: vi.fn(),
   deleteResearchLogEntries: vi.fn(),
+  appendResearchLogEntry: vi.fn(),
+  pruneResearchLogBefore: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -115,6 +117,28 @@ describe("update_project_context", () => {
       }),
     );
     expect(textContent(result)).toContain("Grow signups");
+  });
+});
+
+describe("update_project_context research log", () => {
+  // Over-long summaries were the most rejected context write; they are saved
+  // shortened, and the caller is told.
+  it("saves a long summary shortened and says so", async () => {
+    const result = await updateProjectContextTool.handler(
+      {
+        projectId: "project_1",
+        updates: [{ appendResearchLog: { summary: "a".repeat(1200) } }],
+      },
+      makeToolContext(),
+    );
+
+    expect(mocks.appendResearchLogEntry).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ summary: `${"a".repeat(999)}…` }),
+    );
+    expect(textContent(result)).toContain(
+      "Research-log summary shortened from 1,200 characters to fit the 1,000-character limit",
+    );
   });
 });
 

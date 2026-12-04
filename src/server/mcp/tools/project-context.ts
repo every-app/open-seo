@@ -9,6 +9,7 @@ import {
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
 import {
+  RESEARCH_LOG_SUMMARY_MAX_CHARS,
   updateProjectContextSchema,
   type ContextAuthor,
 } from "@/types/schemas/projectContext";
@@ -74,7 +75,7 @@ const updateInputSchema = {
   // The batch cap lives with the server function's schema so both entry points
   // accept exactly the same patch list.
   updates: updateProjectContextSchema.shape.updates.describe(
-    'Patch ops, applied in order. Set the name AI visibility looks for in answers with {brandName: "Acme"}, after the user confirms it; an empty string goes back to the project name. Clear a standard section with {section: "current_goal", content: ""}; delete a custom section with {deleteCustomSection: "slug"}; removeCompetitors takes domains, removeKeyPages takes URLs, and removeResearchLog takes entry IDs from the project context. Adds upsert by domain/url; research-log entries are date-stamped by the server.',
+    'Patch ops, applied in order. Set the name AI visibility looks for in answers with {brandName: "Acme"}, after the user confirms it; an empty string goes back to the project name. Clear a standard section with {section: "current_goal", content: ""}; delete a custom section with {deleteCustomSection: "slug"}; removeCompetitors takes domains, removeKeyPages takes URLs, and removeResearchLog takes entry IDs from the project context. Adds upsert by domain/url. Log research with {appendResearchLog: {summary: "Keyword research: <seeds>. Verdict: <conclusion>"}}: the server date-stamps it and shortens a summary over 1,000 characters.',
   ),
 } as const;
 
@@ -106,12 +107,25 @@ export function buildUpdateProjectContextTool(author: ContextAuthor) {
           args.updates,
           author,
         );
+        // The service shortens these; the caller is told, not left to find a
+        // cut-off entry later.
+        const shortenedSummaries = args.updates.flatMap((update) =>
+          "appendResearchLog" in update &&
+          update.appendResearchLog.summary.length >
+            RESEARCH_LOG_SUMMARY_MAX_CHARS
+            ? [update.appendResearchLog.summary.length]
+            : [],
+        );
         return mcpResponse({
           // Echoing the whole context back — the same digest the read tool
           // returns — is both the confirmation and the caller's next read, so
           // there is no second description of the patch ops to drift from them.
           text: [
             `Updated project context (${args.updates.length} change(s)).`,
+            ...shortenedSummaries.map(
+              (length) =>
+                `Research-log summary shortened from ${length.toLocaleString("en-US")} characters to fit the ${RESEARCH_LOG_SUMMARY_MAX_CHARS.toLocaleString("en-US")}-character limit; the entry was saved.`,
+            ),
             "",
             ProjectContextService.renderProjectContextMarkdown(projectContext),
           ].join("\n"),
@@ -120,7 +134,12 @@ export function buildUpdateProjectContextTool(author: ContextAuthor) {
             args.projectId,
             contextPath(args.projectId),
           ),
-          structuredContent: projectContext,
+          structuredContent: {
+            ...projectContext,
+            ...(shortenedSummaries.length > 0 && {
+              shortenedResearchLogSummaries: shortenedSummaries.length,
+            }),
+          },
         });
       },
     ),

@@ -5,7 +5,12 @@ import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { serpSchema, type serpItemSchema } from "@/shared/mcp-contracts";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
-import { resolveMarket } from "@/shared/keyword-locations";
+import {
+  isSupportedLocationCode,
+  LOCATIONS,
+  resolveMarket,
+} from "@/shared/keyword-locations";
+import { AppError } from "@/server/lib/errors";
 import { assertLocalResearchLocation } from "@/server/features/keywords/services/research/local-volume";
 import { readSerps } from "@/server/features/keywords/services/research/serpReads";
 import { toolErrorMessage } from "@/server/mcp/tool-error-message";
@@ -40,9 +45,15 @@ const SERP_ITEM_COLUMNS: McpTableColumn<SerpItem>[] = [
   },
 ];
 
-const querySchema = z.object({
+const queryObjectSchema = z.object({
   keyword: z.string().min(1).describe("Search query to fetch the SERP for."),
-  locationCode: locationCodeSchema.optional(),
+  // Checked per query in resolveQueryLocation, so one bad code fails only its
+  // own search and an ISO 3166 number is read as its DataForSEO code.
+  locationCode: z
+    .number()
+    .int()
+    .optional()
+    .describe(locationCodeSchema.description ?? ""),
   languageCode: languageCodeSchema.optional(),
   locationName: z
     .string()
@@ -59,14 +70,22 @@ const querySchema = z.object({
     ),
 });
 
+const querySchema = z.union([
+  z.string().min(1).describe("A search query, in the project's market."),
+  queryObjectSchema,
+]);
+
+const QUERIES_ERROR =
+  'Expected a list of 1 to 10 searches, each a keyword string or an object such as {"keyword": "crm for startups", "locationCode": 2826}.';
+
 const inputSchema = {
   projectId: projectIdSchema,
   queries: z
-    .array(querySchema)
-    .min(1)
-    .max(10)
+    .array(querySchema, { error: QUERIES_ERROR })
+    .min(1, { error: QUERIES_ERROR })
+    .max(10, { error: QUERIES_ERROR })
     .describe(
-      "1-10 queries. Bulk-friendly — prefer this over multiple single-query calls.",
+      '1-10 queries, each a keyword string ("crm for startups") or an object with keyword and a market or device. Bulk-friendly: prefer this over multiple single-query calls.',
     ),
   depth: z
     .number()
@@ -88,6 +107,29 @@ const inputSchema = {
 
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
 
+// DataForSEO country codes are 2000 plus the ISO 3166 number (2840 is 840,
+// the United States), and agents send the ISO number often. That one is read
+// as the country it names, and the result says so.
+function resolveQueryLocation(locationCode: number | undefined): {
+  locationCode?: number;
+  note?: string;
+} {
+  if (locationCode === undefined || isSupportedLocationCode(locationCode)) {
+    return { locationCode };
+  }
+  const dataforseoCode = 2000 + locationCode;
+  if (locationCode < 1000 && isSupportedLocationCode(dataforseoCode)) {
+    return {
+      locationCode: dataforseoCode,
+      note: `locationCode ${locationCode} read as ${dataforseoCode} (${LOCATIONS[dataforseoCode]})`,
+    };
+  }
+  throw new AppError(
+    "VALIDATION_ERROR",
+    `Unsupported location code ${locationCode}. Use a country code such as 2840 (United States) or 2826 (United Kingdom); for a city or region, pass locationName from search_serp_locations.`,
+  );
+}
+
 export const getSerpResultsTool = {
   name: "get_serp_results",
   config: {
@@ -105,9 +147,15 @@ export const getSerpResultsTool = {
   handler: withMcpProjectAuth(async (args: Args, context) => {
     const depth = args.depth ?? SERP_ANALYSIS_DEPTH;
     const lookups = await Promise.all(
-      args.queries.map(async (q) => {
+      args.queries.map(async (query) => {
+        const q: z.infer<typeof queryObjectSchema> =
+          typeof query === "string" ? { keyword: query } : query;
         try {
-          const market = resolveMarket(q, context.project);
+          const location = resolveQueryLocation(q.locationCode);
+          const market = resolveMarket(
+            { ...q, locationCode: location.locationCode },
+            context.project,
+          );
           const device = q.device ?? "desktop";
           if (q.locationName) {
             await assertLocalResearchLocation(
@@ -118,6 +166,7 @@ export const getSerpResultsTool = {
           return {
             ok: true as const,
             keyword: q.keyword,
+            note: location.note,
             scope: { ...market, locationName: q.locationName, device },
             query: {
               keyword: q.keyword,
@@ -186,6 +235,7 @@ export const getSerpResultsTool = {
           description: item.description ?? null,
         })),
         ...lookup.scope,
+        ...(lookup.note && { adjusted: lookup.note }),
       };
     });
 
@@ -199,10 +249,11 @@ export const getSerpResultsTool = {
           if (!r.ok) {
             return `"${r.keyword}": FAILED — ${r.error}`;
           }
+          const adjusted = r.adjusted ? `; ${r.adjusted}` : "";
           if (r.items.length === 0) {
-            return `"${r.keyword}" (0 results)`;
+            return `"${r.keyword}" (0 results${adjusted})`;
           }
-          return `"${r.keyword}" (${r.items.length} results):\n${formatMcpTable(r.items, SERP_ITEM_COLUMNS, budget)}`;
+          return `"${r.keyword}" (${r.items.length} results${adjusted}):\n${formatMcpTable(r.items, SERP_ITEM_COLUMNS, budget)}`;
         })
         .join("\n\n") +
       `\n\n${okCount} of ${results.length} queries succeeded.`;

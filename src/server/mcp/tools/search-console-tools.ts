@@ -176,12 +176,16 @@ const filterSchema = z.object({
   expression: z.string().min(1),
 });
 
+// Most rejections of this field are its shape (a bare string, an empty or long
+// list), so the message spells out the shape and the values in one go.
+const GSC_DIMENSIONS_ERROR = `Expected a list of 1 to 4 of ${GSC_DIMENSIONS.join(", ")}, e.g. ["query", "page"].`;
+
 const perfInputSchema = {
   projectId: projectIdSchema,
   dimensions: z
-    .array(z.enum(GSC_DIMENSIONS))
-    .min(1)
-    .max(4)
+    .array(z.enum(GSC_DIMENSIONS), { error: GSC_DIMENSIONS_ERROR })
+    .min(1, { error: GSC_DIMENSIONS_ERROR })
+    .max(4, { error: GSC_DIMENSIONS_ERROR })
     .optional()
     .describe(
       "Group rows by these dimensions. Default ['query']. Use ['page'] for top pages, ['query','page'] to map queries to pages / spot cannibalization, ['date'] for a time series, ['brandedClassification'] for Google's branded vs non-branded split.",

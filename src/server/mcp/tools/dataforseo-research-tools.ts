@@ -49,6 +49,7 @@ import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
 import { assertLocalResearchLocation } from "@/server/features/keywords/services/research/local-volume";
 import { LOCAL_VOLUME_COST_USD, creditsForProviderUsd } from "@/shared/billing";
 import {
+  parseResearchTarget,
   RESEARCH_SCOPE_PARAM_DESCRIPTION,
   researchScopeSchema,
 } from "@/shared/researchScope";
@@ -149,21 +150,21 @@ const domainTargetSchema = z
     "Use a domain or subdomain without protocol and without www.",
   );
 
+// Accepts whatever the handler's parser reduces to a target (a www. host, a
+// URL, a host with a path); the reply names the target it used.
 const rankedTargetSchema = z
   .string()
   .min(1)
   .max(2048)
   .refine(
-    (value) =>
-      /^https?:\/\/\S+$/.test(value) ||
-      domainTargetSchema.safeParse(value).success,
-    "Use a domain without protocol/www or an absolute page URL.",
+    (value) => parseResearchTarget(value).ok,
+    "Use a domain such as example.com or a page URL such as https://example.com/pricing.",
   );
 
 const getRankedKeywordsInputSchema = {
   projectId: projectIdSchema,
   target: rankedTargetSchema.describe(
-    "Domain (no protocol/www) or absolute page URL to list ranked keywords for.",
+    "Domain (example.com) or page URL (https://example.com/pricing) to list ranked keywords for. A www. prefix is dropped.",
   ),
   scope: researchScopeSchema
     .optional()
