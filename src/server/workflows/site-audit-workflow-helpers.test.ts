@@ -120,6 +120,23 @@ describe("crawlPage", () => {
     });
   });
 
+  it("reads the body of a page with over 1 MB of inline CSS", async () => {
+    // Themes like Avada inline their whole stylesheet in the head.
+    const css = `.a{color:red}`.repeat(100_000);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        `<html><head><title>Heavy</title><style>${css}</style></head>` +
+          `<body><h1>Heavy page</h1><p>Some words here</p><a href="/next">Next</a></body></html>`,
+        { headers: { "content-type": "text/html" } },
+      ),
+    );
+
+    const page = await crawl();
+
+    expect(page).toMatchObject({ h1Count: 1, wordCount: 6 });
+    expect(page?.links).toHaveLength(1);
+  });
+
   it("preserves extracted metadata and nested values when releasing the HTML", async () => {
     vi.stubGlobal(
       "fetch",
