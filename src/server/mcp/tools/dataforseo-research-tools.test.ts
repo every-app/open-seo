@@ -129,6 +129,13 @@ describe("DataForSEO research MCP tools", () => {
   it("fetches one local SERP with search_places disabled and trims rows", async () => {
     const local = vi.fn().mockResolvedValue([
       {
+        type: "maps_paid_item",
+        title: "Sponsored Cafe",
+        rank_group: 1,
+        rank_absolute: 1,
+      },
+      {
+        type: "maps_search",
         title: "Acme Cafe",
         rank_group: 1,
         rank_absolute: 2,
@@ -170,10 +177,44 @@ describe("DataForSEO research MCP tools", () => {
       .passthrough()
       .parse(result.structuredContent);
     expect(content.results).toEqual([
-      { title: "Acme Cafe", rank_group: 1, rank_absolute: 2 },
+      {
+        title: "Sponsored Cafe",
+        rank: null,
+        rank_absolute: 1,
+        sponsored: true,
+      },
+      { title: "Acme Cafe", rank: 1, rank_absolute: 2, sponsored: false },
     ]);
-    expect(textContent(result)).toContain("rank | title | rating");
-    expect(textContent(result)).toContain("Acme Cafe");
+    expect(textContent(result)).toContain("rank | position | title | rating");
+    expect(textContent(result)).toContain("sponsored | 1 | Sponsored Cafe");
+    expect(textContent(result)).toContain("1 | 2 | Acme Cafe");
+  });
+
+  // Local Finder marks ads with is_paid and gives them the same type, so its
+  // rank_group counts the ads too.
+  it("ranks Local Finder results without its sponsored listings", async () => {
+    const local = vi.fn().mockResolvedValue([
+      { type: "local_pack", is_paid: true, title: "Ad", rank_group: 1 },
+      { type: "local_pack", is_paid: false, title: "Acme", rank_group: 2 },
+    ]);
+    mocks.createDataforseoClient.mockReturnValue({ serp: { local } });
+
+    const result = await researchTools.getLocalSerpResultsTool.handler(
+      {
+        projectId: "project_1",
+        keyword: "coffee",
+        near: { latitude: 33.1, longitude: -84.9 },
+        searchType: "local_finder",
+      },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      results: [
+        { title: "Ad", rank: null, sponsored: true },
+        { title: "Acme", rank: 1, sponsored: false },
+      ],
+    });
   });
 
   // EVE-67: a coordinate with no zoom lets DataForSEO pick one, and its guess
