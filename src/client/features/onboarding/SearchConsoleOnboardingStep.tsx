@@ -185,7 +185,7 @@ function GscConnect({
               onSave={() =>
                 selection && !busy && setSiteMutation.mutate(selection)
               }
-              renderActions={(disabled) => (
+              renderActions={(save) => (
                 <WizardFooter
                   onBack={onBack}
                   onSkip={onSkip}
@@ -193,7 +193,8 @@ function GscConnect({
                   continueLabel={
                     setSiteMutation.isPending ? "Saving…" : "Save and continue"
                   }
-                  continueDisabled={disabled}
+                  continueAction={save ? undefined : null}
+                  continueDisabled={save?.disabled}
                   continueRef={continueRef}
                   onContinue={() =>
                     selection && !busy && setSiteMutation.mutate(selection)
@@ -221,8 +222,9 @@ function GscConnect({
           onBack={onBack}
           onSkip={connected ? undefined : onSkip}
           skipLabel="Skip for now"
-          onContinue={connected ? onNext : undefined}
-          continueLabel={connected ? "Continue" : "Save and continue"}
+          onContinue={onNext}
+          // Until it's connected, the step's own button is the way forward.
+          continueAction={connected ? undefined : null}
         />
       )}
     </fieldset>

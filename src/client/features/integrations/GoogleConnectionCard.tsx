@@ -248,19 +248,26 @@ export function GoogleConnectionCard({
               onSelect={setSelection}
               onSave={() => selection && setPropertyMutation.mutate(selection)}
               saving={setPropertyMutation.isPending}
-              secondaryAction={{
-                label: "Cancel",
-                disabled: setPropertyMutation.isPending,
-                onClick: () => {
-                  setPicking(false);
-                  setSelection(null);
-                  setPropertyMutation.reset();
-                },
-              }}
+              actions={
+                <>
+                  <Btn
+                    variant="quiet"
+                    size="sm"
+                    disabled={setPropertyMutation.isPending}
+                    onClick={() => {
+                      setPicking(false);
+                      setSelection(null);
+                      setPropertyMutation.reset();
+                    }}
+                  >
+                    Cancel
+                  </Btn>
+                  {connected ? null : dismissButton}
+                </>
+              }
               onRetry={() => void accountsQuery.refetch()}
               onReconnect={handleConnect}
             />
-            <CardActions>{connected ? null : dismissButton}</CardActions>
           </fieldset>
         ) : (
           <GoogleProjectEmptyState

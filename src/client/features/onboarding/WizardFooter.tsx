@@ -20,7 +20,8 @@ export function WizardFooter({
   onContinue?: () => void;
   continueLabel?: string;
   continueDisabled?: boolean;
-  continueAction?: ReactNode;
+  /** Replaces the continue button; null leaves it out. */
+  continueAction?: ReactNode | null;
   continueRef?: Ref<HTMLButtonElement>;
   className?: string;
 }) {
@@ -45,7 +46,9 @@ export function WizardFooter({
             {skipLabel}
           </Btn>
         ) : null}
-        {continueAction ?? (
+        {continueAction !== undefined ? (
+          continueAction
+        ) : (
           <button
             ref={continueRef}
             type="button"

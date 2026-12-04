@@ -19,6 +19,8 @@ type AccountsProps = {
   loading: boolean;
   linking: boolean;
   saving: boolean;
+  /** Where the account is switched or removed instead, behind Every App. */
+  manageAccountsUrl: string | null;
   onReconnect: () => void;
   onRetry: () => void;
   onRemove: (account: GooglePickerAccount) => void;
@@ -119,7 +121,9 @@ function AccountList(props: AccountsProps) {
           key={account.accountId}
           {...props}
           account={account}
-          onRemove={() => props.onRemove(account)}
+          onRemove={
+            props.manageAccountsUrl ? undefined : () => props.onRemove(account)
+          }
         />
       ))}
       <AddAccountButton {...props} />
@@ -130,8 +134,26 @@ function AccountList(props: AccountsProps) {
 function AddAccountButton({
   linking,
   saving,
+  manageAccountsUrl,
   onReconnect,
-}: Pick<AccountsProps, "linking" | "saving" | "onReconnect">) {
+}: Pick<
+  AccountsProps,
+  "linking" | "saving" | "manageAccountsUrl" | "onReconnect"
+>) {
+  if (manageAccountsUrl) {
+    return (
+      <div>
+        <a
+          href={manageAccountsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(btnClass("quiet", "sm"), "-ml-2.5")}
+        >
+          Change Google account ↗
+        </a>
+      </div>
+    );
+  }
   return (
     <div>
       <Btn
