@@ -8,7 +8,7 @@ date: "2026-12-04"
 On December 1, Google added clicks and average CTR to the Generative AI report in Search Console. Until then the report only counted impressions, so you could see that AI Overviews and AI Mode showed your pages, but not whether anyone clicked through. This guide shows you what to look for now that it does, using two sources:
 
 - Search Console data from 38 sites I have access to, covering September 2 to December 1, 2026. They include local service businesses, publishers, ecommerce stores and B2B SaaS companies.
-- Advice from three SEOs who started working with the new numbers the week they appeared: Jess Joyce, Alistair Lattimore and Dan Taylor.
+- Advice from three SEOs who started working with the new numbers the week they appeared: [Jess Joyce](https://x.com/jessjoyce), [Alistair Lattimore](https://x.com/alattimore) and [Dan Taylor](https://x.com/TaylorDanRW).
 
 On the median site, AI Overview and AI Mode clicks equaled 10.8% of Google Search clicks. Most of the AI impressions landed on blog posts, which convert them to clicks worse than any other page type. The pages that make money got fewer AI impressions and many more clicks per impression.
 
@@ -28,7 +28,7 @@ If you want an agent to run the checks below for you, connect [OpenSEO MCP](/doc
 
 ## What the Generative AI report shows now
 
-Google's [announcement](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights) added two metrics, clicks and average CTR, to the generative AI reports for Search and Discover. A few things to know before you read the numbers:
+Google's [announcement](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights) added two metrics, clicks and average CTR, to the generative AI reports for Search and Discover. Barry Schwartz [covered the launch on Search Engine Roundtable](https://www.seroundtable.com/google-search-console-generative-ai-data-42650.html) the same day, including Google's statement that it can't show individual queries and still meet its privacy standards. A few things to know before you read the numbers:
 
 - Google reports AI Overviews and AI Mode together under Search results. You can't separate them.
 - You can break the data down by page, device and date. You can't see individual queries.
@@ -87,7 +87,7 @@ The rate is also falling as Google shows more AI answers:
 
 ![Line chart, daily averages indexed to September. AI impressions rose 48% by November while AI clicks rose 21%, and AI click-through rate fell from 2.51% to 2.30% to 2.06%](/blog/ai-overview-clicks-search-console/ai-impressions-outgrew-ai-clicks.png "AI impressions outgrew AI clicks from September to November")
 
-From September to November, average daily AI impressions across all 38 sites rose 48% and AI clicks rose 21%. From October to November alone, impressions grew 23% and clicks grew 10%. Report AI clicks and AI impressions as separate lines so a rising impression count doesn't hide a flat click count.
+From September to November, average daily AI impressions across all 38 sites rose 48% and AI clicks rose 21%. From October to November alone, impressions grew 23% and clicks grew 10%. Report AI clicks and AI impressions as separate lines so a rising impression count doesn't hide a flat click count, the same way you'd [split branded and non-branded traffic](/blogs/branded-vs-non-branded-traffic).
 
 ## Pages with AI impressions and no clicks
 
@@ -110,14 +110,14 @@ Expect your ratios to differ from these medians. On 20 of 26 sites with both kin
 1. Open the Generative AI report in Search Console, set the date range to the last three months, and open the Pages tab. Keep the same dates for every step.
 2. Pull regular Search clicks for the same pages and dates. Divide AI clicks by Search clicks for each page. That is your AI click ratio.
 3. Sort the pages into Jess Joyce's two piles: pages that make money and everything else. Compare the AI impressions and the AI click ratio for each pile. If almost all your AI impressions sit on blog posts, your product and service pages are the gap.
-4. List pages with plenty of AI impressions and zero or near-zero AI clicks. For each, read the regular Search queries for that page, which are the closest stand-in for the AI queries Google won't show. Ask what a reader who searched those queries still needs after reading the AI answer, and whether your page gives it to them.
+4. List pages with plenty of AI impressions and zero or near-zero AI clicks. For each, read the regular Search queries for that page, which are the closest stand-in for the AI queries Google won't show. Search Console hides many regular queries too, so pull what it does show with [Search Console keyword research](/library/keyword-research/gsc-programmatic-discovery) and read [the dark query problem](/blogs/dark-queries) for the rest. Ask what a reader who searched those queries still needs after reading the AI answer, and whether your page gives it to them.
 5. Filter by device and note mobile and desktop separately. Then save this table. Next month, compare AI clicks and AI impressions as separate lines.
 
 Search Console doesn't show which questions produced the AI answer. To see that side, [Prompt Tracking](/docs/ai-visibility) in OpenSEO can check saved questions in Google AI Overviews and Google AI Mode and record whether each answer mentions or cites your site. Tracking uses credits and shows an estimate before each check.
 
 ## Ask your agent for the AI click ratio
 
-The Generative AI report isn't in the Search Console API, so start by copying its Pages table for your date range. Then, with [OpenSEO MCP](/docs/mcp) connected, your agent can pull the matching Search data by page with no credits. Paste this into Claude, ChatGPT or any MCP client, with the table below it:
+The Generative AI report isn't in the Search Console API, so start by copying its Pages table for your date range. Then, with [OpenSEO MCP](/docs/mcp) connected, your agent can pull the matching [Search Console data](/google-search-console-mcp) by page with no credits. Paste this into Claude, ChatGPT or any MCP client, with the table below it:
 
 ```text
 Below is the Pages table from my Search Console Generative AI
@@ -137,4 +137,4 @@ report for the last 3 months (page, AI clicks, AI impressions).
    site and which money pages barely appear in the AI data.
 ```
 
-From September to November, AI answers showed these sites more often each month, while clicks grew at less than half that pace. Run this check once a month, and put the work into the pages where an AI answer leaves the reader wanting more. If you don't have OpenSEO set up yet, [see the plans](/pricing) and connect Search Console to your project.
+From September to November, AI answers showed these sites more often each month, while clicks grew at less than half that pace. Run this check once a month, and put the work into the pages where an AI answer leaves the reader wanting more. If you don't have OpenSEO set up yet, [see the plans](/pricing) and [connect Search Console](/docs/google-integrations) to your project.
