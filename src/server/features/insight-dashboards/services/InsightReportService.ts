@@ -11,24 +11,20 @@ async function generate(input: {
   userId: string;
   dashboardId: string;
   dateRange: InsightRange;
-  canReadCommercial: boolean;
 }) {
   const views = await InsightDashboardRepository.list(input.projectId);
   const view = views.find((item) => item.id === input.dashboardId);
   if (!view)
     throw new AppError("NOT_FOUND", "Painel não encontrado neste projeto.");
-  if (
-    view.metricIds.includes("ga4.purchaseRevenue") &&
-    !input.canReadCommercial
-  )
+  if (view.metricIds.includes("ga4.purchaseRevenue"))
     throw new AppError(
       "FORBIDDEN",
-      "Sua função não permite gerar relatório com receita.",
+      "Relatórios com receita exigem controle de acesso específico antes da geração.",
     );
   const result = await ExecutiveInsightsService.getExecutiveInsights(
     input.projectId,
     input.dateRange,
-    input.canReadCommercial,
+    false,
   );
   const metrics = view.metricIds.flatMap((id) =>
     result.metrics.filter((metric) => metric.id === id),

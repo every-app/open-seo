@@ -68,8 +68,5 @@ export const generateInsightReport = createServerFn({ method: "POST" })
       userId: context.userId,
       dashboardId: data.dashboardId,
       dateRange: data.dateRange,
-      canReadCommercial: hasOrgPermission(context.role, {
-        commercial: ["read"],
-      }),
     }),
   );

@@ -297,12 +297,21 @@ export function InsightDashboardsPage({ projectId }: { projectId: string }) {
             </select>
             <Button
               variant="outline"
-              disabled={report.isPending}
+              disabled={
+                report.isPending ||
+                selected.metricIds.includes("ga4.purchaseRevenue")
+              }
               onClick={() => report.mutate(selected.id)}
             >
               {report.isPending ? "Gerando…" : "Gerar edição de relatório"}
             </Button>
           </div>
+          {selected.metricIds.includes("ga4.purchaseRevenue") ? (
+            <p className="text-sm text-muted-foreground">
+              A geração de relatórios com receita ficará disponível após o
+              controle de acesso específico para edições compartilháveis.
+            </p>
+          ) : null}
           {report.isError ? (
             <p role="alert" className="text-sm text-destructive">
               {report.error.message}
