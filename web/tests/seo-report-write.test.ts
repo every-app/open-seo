@@ -264,7 +264,11 @@ it("holds every lookup to the size the budget was reserved for, whatever the mod
       depth: 10,
       resolve_poisoned_results: true,
     });
-  expect(sent("ranked_keywords")[0]!.payload.limit).toBe(100);
+  // Organic rankings only: DataForSEO counts ads unless asked not to.
+  expect(sent("ranked_keywords")[0]!.payload).toMatchObject({
+    limit: 100,
+    item_types: ["organic"],
+  });
 });
 
 it("refuses a tool once it has had its calls, and reads no more than twelve pages", async () => {
