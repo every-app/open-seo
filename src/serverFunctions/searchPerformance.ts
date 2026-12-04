@@ -5,6 +5,7 @@ import {
   isExpectedGrantFailure,
 } from "@/server/features/gsc/services/GscService";
 import {
+  GSC_API_MAX_ROW_LIMIT,
   resolveDateRange,
   type GscDimension,
   type GscPerformanceFilter,
@@ -28,8 +29,6 @@ import {
   searchPerformanceTableInputSchema,
 } from "@/types/schemas/search-performance";
 
-// query x page fan-out needs more rows to find the 5..20 band.
-const STRIKING_DISTANCE_FETCH_LIMIT = 1000;
 // dimensions:["date"] returns one row per day; the longest range is ~92 days.
 const DAILY_ROW_LIMIT = 200;
 const COUNTRY_ROW_LIMIT = 25;
@@ -141,7 +140,9 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
                 type,
                 dimensions: ["query", "page"],
                 filters,
-                rowLimit: STRIKING_DISTANCE_FETCH_LIMIT,
+                // Rows come sorted by clicks; most of the 5..20 band has
+                // none, so read Google's largest page to reach it.
+                rowLimit: GSC_API_MAX_ROW_LIMIT,
               })
             : { rows: [] },
           GscService.getPerformance({

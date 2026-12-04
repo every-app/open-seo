@@ -106,7 +106,7 @@ describe("search console MCP tools", () => {
     expect(text?.type === "text" && text.text).toContain("4.0%");
   });
 
-  it("applies position/impression filters server-side over the full window and paginates in Google row space", async () => {
+  it("applies position/impression filters server-side over Google's largest page and paginates in Google row space", async () => {
     mocks.GscService.getPerformance.mockResolvedValue({
       siteUrl: "https://example.com/",
       connectedBy: "alice@example.com",
@@ -114,7 +114,7 @@ describe("search console MCP tools", () => {
         dimensions: ["query"],
         startDate: "2026-04-27",
         endDate: "2026-05-25",
-        rowLimit: 1000,
+        rowLimit: 25000,
         startRow: 10,
       },
       rows: [
@@ -141,7 +141,8 @@ describe("search console MCP tools", () => {
       );
 
     expect(mocks.GscService.getPerformance).toHaveBeenCalledWith(
-      expect.objectContaining({ rowLimit: 1000, startRow: 10 }),
+      // Low-click rows sit past Google's first 1,000 (sorted by clicks).
+      expect.objectContaining({ rowLimit: 25000, startRow: 10 }),
     );
     expect(mocks.GscService.getPerformance).toHaveBeenCalledWith(
       expect.not.objectContaining({ minPosition: 5 }),

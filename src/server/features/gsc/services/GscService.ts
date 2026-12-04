@@ -21,6 +21,7 @@ import {
 export { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
   buildSearchAnalyticsRequest,
+  GSC_API_MAX_ROW_LIMIT,
   type GscPerformanceInput,
 } from "@/server/features/gsc/searchAnalytics";
 import {
@@ -238,7 +239,10 @@ async function getPerformance(
   // The MCP input schema caps tool responses at 1,000; app consumers may
   // request Google's full page to compare low-click keywords accurately.
   if (input.rowLimit !== undefined)
-    request.rowLimit = Math.max(1, Math.min(25000, input.rowLimit));
+    request.rowLimit = Math.max(
+      1,
+      Math.min(GSC_API_MAX_ROW_LIMIT, input.rowLimit),
+    );
 
   const client = createGscClient({
     userId: connection.connectedByUserId,

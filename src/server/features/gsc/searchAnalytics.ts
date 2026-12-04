@@ -40,6 +40,9 @@ export const GSC_DEFAULT_ROW_LIMIT = 250;
 // supports up to 25000, but we keep fetched == returned so counts stay honest;
 // the agent paginates with `startRow` for more.
 export const GSC_MAX_ROW_LIMIT = 1000;
+// The most rows Google returns in one searchAnalytics.query. Rows come sorted
+// by clicks, so a scan for low-click rows (striking distance) reads this many.
+export const GSC_API_MAX_ROW_LIMIT = 25000;
 // GSC data trails by ~2-3 days; default the end of convenience ranges before it.
 const GSC_DATA_LAG_DAYS = 3;
 
