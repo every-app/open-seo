@@ -10,7 +10,10 @@ import {
 } from "@/client/features/team/ProjectAccessPicker";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
+import {
+  canSendAccountEmailClient,
+  usesBetterAuthClient,
+} from "@/lib/auth-mode";
 import { sendTeamInvitation } from "@/serverFunctions/organization";
 import { copyText } from "@/client/lib/clipboard";
 
@@ -82,7 +85,9 @@ export function InviteTeammateModal({
     },
   });
 
-  const sharesLink = usesBetterAuthClient() && !isHostedClientAuthMode();
+  // Without email (a self-hosted install with no SMTP server) the inviter
+  // gets the link to pass on.
+  const sharesLink = usesBetterAuthClient() && !canSendAccountEmailClient();
 
   const form = useAppForm({
     defaultValues: { email: "", projectIds: null as string[] | null },

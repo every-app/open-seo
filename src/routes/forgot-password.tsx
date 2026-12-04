@@ -10,7 +10,7 @@ import { Note } from "@/client/features/settings/optic/layout";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
 import {
-  canEmailPasswordResetClient,
+  canSendAccountEmailClient,
   usesBetterAuthClient,
 } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/forgot-password")({
 function ForgotPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
-  const canReset = canEmailPasswordResetClient();
+  const canReset = canSendAccountEmailClient();
   // Self-hosted accounts without an SMTP server have no email transport; the
   // operator resets passwords with the admin command.
   const isOperatorReset = !canReset && usesBetterAuthClient();

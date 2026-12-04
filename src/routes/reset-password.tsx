@@ -11,7 +11,7 @@ import { Note } from "@/client/features/settings/optic/layout";
 import { passwordSchema } from "@/client/features/auth/passwordSchema";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { canEmailPasswordResetClient } from "@/lib/auth-mode";
+import { canSendAccountEmailClient } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
@@ -94,7 +94,7 @@ function getResetPasswordPageCopy({
 function ResetPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
-  const canReset = canEmailPasswordResetClient();
+  const canReset = canSendAccountEmailClient();
   const routeError = getResetPasswordErrorMessage(search.error);
   const token = search.token;
   const form = useAppForm({

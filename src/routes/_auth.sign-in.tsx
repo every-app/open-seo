@@ -15,7 +15,7 @@ import { useSocialAuth } from "@/client/features/auth/useSocialAuth";
 import { getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
-import { canEmailPasswordResetClient } from "@/lib/auth-mode";
+import { canSendAccountEmailClient } from "@/lib/auth-mode";
 import {
   getSignInSearch,
   getVerifyEmailSearch,
@@ -155,7 +155,7 @@ function SignInPage() {
       title="Sign in"
       footer={
         emailOnly ? (
-          canEmailPasswordResetClient() ? (
+          canSendAccountEmailClient() ? (
             <div className="flex w-full flex-col gap-2">
               <p>Need an account? Ask an administrator for an invitation.</p>
               <Link

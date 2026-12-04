@@ -99,9 +99,9 @@ export function usesBetterAuthClient() {
   return usesBetterAuth(getClientAuthMode());
 }
 
-// True where "Forgot password?" sends a reset link by email: OpenSEO Cloud, and
-// a self-hosted install whose operator connected an SMTP server.
-export function canEmailPasswordResetClient() {
+// True where password resets and invitations go out by email: OpenSEO Cloud,
+// and a self-hosted install whose operator connected an SMTP server.
+export function canSendAccountEmailClient() {
   return (
     isHostedClientAuthMode() ||
     (usesBetterAuthClient() &&
