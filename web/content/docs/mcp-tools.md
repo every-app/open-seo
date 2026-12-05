@@ -18,7 +18,7 @@ OpenSEO MCP exposes tools for SEO research workflows:
 - Hydrate keywords with search volume, difficulty, intent, CPC, and trends.
 - List saved keywords from an OpenSEO project.
 - Save useful keywords back to OpenSEO.
-- Create and run rank trackers, add or remove keywords, and read the latest positions and rank history. Estimating a check's cost is free; running one uses credits.
+- Create and run rank trackers, add or remove keywords, change a tracker's schedule or archive it, and read the latest positions and rank history. Estimating a check's cost is free; running one uses credits, and a daily, weekly, or monthly schedule uses credits on every check.
 - Summarize a domain's organic footprint.
 - Find keywords a domain already ranks for.
 - Check backlink and referring-domain overview data.

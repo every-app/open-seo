@@ -39,6 +39,7 @@ import { getBacklinksProfileTool } from "@/server/mcp/tools/get-backlinks-profil
 import { getDomainKeywordSuggestionsTool } from "@/server/mcp/tools/get-domain-keyword-suggestions";
 import { getDomainOverviewTool } from "@/server/mcp/tools/get-domain-overview";
 import { addRankTrackingKeywordsTool } from "@/server/mcp/tools/add-rank-tracking-keywords";
+import { archiveRankTrackerTool } from "@/server/mcp/tools/archive-rank-tracker";
 import { createRankTrackerTool } from "@/server/mcp/tools/create-rank-tracker";
 import { estimateRankTrackerCostTool } from "@/server/mcp/tools/estimate-rank-tracker-cost";
 import { getRankHistoryTool } from "@/server/mcp/tools/get-rank-history";
@@ -46,6 +47,7 @@ import { getRankTrackerTool } from "@/server/mcp/tools/get-rank-tracker";
 import { removeRankTrackingKeywordsTool } from "@/server/mcp/tools/remove-rank-tracking-keywords";
 import { pinRankTrackingKeywordsTool } from "@/server/mcp/tools/pin-rank-tracking-keywords";
 import { runRankTrackerTool } from "@/server/mcp/tools/run-rank-tracker";
+import { setRankTrackerScheduleTool } from "@/server/mcp/tools/set-rank-tracker-schedule";
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
 import {
@@ -305,6 +307,8 @@ export function registerOpenSeoTools(
   register(pinRankTrackingKeywordsTool);
   register(estimateRankTrackerCostTool);
   register(runRankTrackerTool);
+  register(setRankTrackerScheduleTool);
+  register(archiveRankTrackerTool);
   register(getRankedKeywordsTool);
   register(findSerpCompetitorsTool);
   register(searchLocalBusinessesTool);
