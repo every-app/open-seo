@@ -218,6 +218,24 @@ describe("search console MCP tools", () => {
     expect(first.type === "text" && first.text).not.toContain("reconnect");
   });
 
+  it("says how to fix a webMultimodal request Google rejects", async () => {
+    mocks.GscService.getPerformance.mockRejectedValue(
+      new GscApiError(400, "Search Console API error (400): bad request"),
+    );
+    const { getSearchConsolePerformanceTool } = searchConsoleTools;
+
+    const result = await getSearchConsolePerformanceTool.handler(
+      { projectId: "project_1", type: "webMultimodal" },
+      toolContext,
+    );
+    expect(result.structuredContent).toMatchObject({
+      ok: false,
+      reason: "invalid_request",
+    });
+    expect(textContent(result)).toContain("pass dimensions without 'query'");
+    expect(textContent(result)).not.toContain("reconnect");
+  });
+
   it("rejects searchAppearance combined with another dimension", async () => {
     const { getSearchConsolePerformanceTool } = searchConsoleTools;
 

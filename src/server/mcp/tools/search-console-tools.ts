@@ -244,7 +244,9 @@ const perfInputSchema = {
   type: z
     .enum(GSC_SEARCH_TYPES)
     .optional()
-    .describe("Search type (default web)."),
+    .describe(
+      "Search type (default web). webMultimodal: searches made with an image; pass dimensions such as ['page'] because it can't group or filter by query.",
+    ),
   dataState: z
     .enum(["all", "final"])
     .optional()
@@ -258,7 +260,7 @@ export const getSearchConsolePerformanceTool = {
   config: {
     title: "Get Google Search Console performance",
     description:
-      "Get Google Search Console performance for the project's connected property: clicks, impressions, CTR, and average position by query, page, country, device, date, or brandedClassification. This is first-party data: use it for what already ranks, near-ranking queries, and pages with real demand. Use minPosition, maxPosition, and minImpressions instead of fetching everything: Google can't filter by position, so they are applied server-side over the top 25,000 rows by clicks. ctr is a 0-1 fraction; position is a 1-based average, omitted for type 'discover' or 'googleNews' because Google does not report it there. Dates are Pacific Time, and the last ~3 days may be incomplete. Google's branded classification starts on 2026-02-21 and covers only top-level properties with enough traffic; for other properties it returns no rows. Reads only the project's connected Search Console property. Uses no credits. For a page's index status, use inspect_urls.",
+      "Get Google Search Console performance for the project's connected property: clicks, impressions, CTR, and average position by query, page, country, device, date, or brandedClassification. This is first-party data: use it for what already ranks, near-ranking queries, and pages with real demand. Use minPosition, maxPosition, and minImpressions instead of fetching everything: Google can't filter by position, so they are applied server-side over the top 25,000 rows by clicks. ctr is a 0-1 fraction; position is a 1-based average, omitted for type 'discover' or 'googleNews' because Google does not report it there. Type 'webMultimodal' is searches made with an image (Google Lens, Circle to Search, image uploads, Chrome's 'Search this image'); it has no query data, so group it by page, country, device, date, or searchAppearance. Dates are Pacific Time, and the last ~3 days may be incomplete. Google's branded classification starts on 2026-02-21 and covers only top-level properties with enough traffic; for other properties it returns no rows. Reads only the project's connected Search Console property. Uses no credits. For a page's index status, use inspect_urls.",
     inputSchema: perfInputSchema,
     outputSchema: searchConsoleSchema,
     annotations: {
@@ -396,6 +398,18 @@ export const getSearchConsolePerformanceTool = {
         },
       });
     } catch (error) {
+      // Google rejects web multimodal requests that group or filter by query
+      // or ask for final-only data with a bare 400; say how to fix it.
+      if (
+        args.type === "webMultimodal" &&
+        error instanceof GscApiError &&
+        error.status === 400
+      ) {
+        return invalidRequest(
+          meta,
+          `Google rejected this webMultimodal request. Web multimodal has no query data: pass dimensions without 'query' (for example ['page']; the default is ['query']), drop any 'query' filter, and leave dataState unset or 'all'. ${error.message}`,
+        );
+      }
       const isNotConnected = error instanceof GscNotConnectedError;
       const apiDisabled = error instanceof GscApiError && error.apiDisabled;
       return mcpResponse({
