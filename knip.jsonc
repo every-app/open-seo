@@ -5,6 +5,8 @@
     "deploy/alchemy/alchemy.preview-access.run.ts",
     // Docker self-hosting entry (wrangler.standalone.json)
     "src/standalone-server.ts",
+    // Replaces worker-mailer in the standalone build (vite.config.ts alias)
+    "src/server/standalone/worker-mailer.ts",
     // Separately bundled MCP App, served as an inline HTML resource.
     "src/client/widgets/main.tsx",
     // Every App manifest and Worker, read by the everyapp CLI and the

@@ -20,6 +20,10 @@ import { CURRENT_TERMS_VERSION } from "@/shared/terms";
 import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
 import { getActiveOrganizationId } from "@/lib/auth-session";
+import {
+  hasSelfHostedEmail,
+  sendSelfHostedPasswordResetEmail,
+} from "@/server/email/self-hosted-mail";
 import { createBaseAuthConfig } from "@/lib/auth-config";
 import {
   getHostedTurnstileSecretKey,
@@ -95,9 +99,10 @@ function createAuth() {
     ? getHostedBaseUrl()
     : "http://localhost";
   // Password mode (self-hosted accounts: the Docker standalone edition and the
-  // Cloudflare self-host) has no email transport: accounts come from the
-  // first visit, invitation links, or the operator's commands
-  // (src/server/standalone/admin.ts), so nothing is ever verified by email.
+  // Cloudflare self-host) never verifies an address by email: accounts come
+  // from the first visit, invitation links, or the operator's commands
+  // (src/server/standalone/admin.ts). A Docker install with an SMTP server
+  // still emails invitations and password resets.
   const standalone = getAuthMode(env.AUTH_MODE) === "password";
   const bypassEmail =
     standalone || Reflect.get(env, "BYPASS_EMAIL_VERIFICATION") === "true";
@@ -252,9 +257,22 @@ function createAuth() {
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
       // Standalone: the operator's create-user call must not mint a session
-      // for anyone, and there is no email to carry a reset link.
+      // for anyone. Reset links are emailed only when the Docker operator
+      // connected an SMTP server; otherwise the operator resets passwords.
       ...(standalone
-        ? { autoSignIn: false }
+        ? {
+            autoSignIn: false,
+            ...(hasSelfHostedEmail()
+              ? {
+                  sendResetPassword: async ({ user, url }) => {
+                    await sendSelfHostedPasswordResetEmail({
+                      email: user.email,
+                      resetUrl: url,
+                    });
+                  },
+                }
+              : {}),
+          }
         : {
             sendResetPassword: async ({ user, url }) => {
               await sendHostedPasswordResetEmail({
