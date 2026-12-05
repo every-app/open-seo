@@ -13,7 +13,7 @@ import {
   GscService,
   isExpectedGrantFailure,
 } from "@/server/features/gsc/services/GscService";
-import { normalizeKeyword } from "@/server/features/keywords/services/research/helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { researchWebsite } from "@/server/features/projects/services/websiteResearch";
 import { AppError } from "@/server/lib/errors";
 import { KeywordSuggestionReason } from "@/shared/keyword-suggestions";

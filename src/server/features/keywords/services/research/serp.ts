@@ -8,7 +8,7 @@ import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import type { SerpResultItem } from "@/types/keywords";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { normalizeKeyword } from "./helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { assertLocalResearchLocation } from "./local-volume";
 import { readSerps } from "./serpReads";
 

@@ -18,7 +18,7 @@ import type {
   SavedKeywordRow,
   SavedKeywordTagSummary,
 } from "@/types/keywords";
-import { normalizeKeyword } from "./helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { z } from "zod";
 
 const monthlySearchSchema = z.object({

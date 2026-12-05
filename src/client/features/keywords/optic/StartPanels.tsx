@@ -21,6 +21,7 @@ import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsE
 import { keywordSuggestionsQueryOptions } from "@/client/features/keywords/page/KeywordSuggestions";
 import type { KeywordResearchControllerState } from "@/client/features/keywords/page/types";
 import { Spinner } from "@/client/components/optic";
+import { normalizeKeyword } from "@/shared/keyword-text";
 
 // Most suggestions are the site's own topics, so only Search Console's are named.
 const REASON_NOTES: Record<KeywordSuggestionReason, string | null> = {
@@ -57,7 +58,7 @@ export function StartPanels({
 }) {
   const suggestionsQuery = useQuery(keywordSuggestionsQueryOptions(projectId));
   const searched = new Set(
-    controller.history.map((item) => item.keyword.trim().toLowerCase()),
+    controller.history.map((item) => normalizeKeyword(item.keyword)),
   );
   const suggestions = (suggestionsQuery.data?.suggestions ?? []).filter(
     (suggestion) => !searched.has(suggestion.keyword),

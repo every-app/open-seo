@@ -29,6 +29,7 @@ import {
   pickRowFields,
   resolveBusinessIdentifier,
 } from "@/server/mcp/tools/local-seo-shared";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { resolveLabsMarket, resolveMarket } from "@/shared/keyword-locations";
 import {
   assertLabsLocationCode,
@@ -1209,9 +1210,10 @@ export const getKeywordMetricsTool = {
     if (args.locationName) {
       await assertLocalResearchLocation(locationCode, args.locationName);
     }
+    const keywords = [...new Set(args.keywords.map(normalizeKeyword))];
     const client = createDataforseoClient(context.billing);
     const metrics = await fetchKeywordMetricsForList(client, {
-      keywords: args.keywords,
+      keywords,
       locationCode,
       languageCode,
       locationName: args.locationName,
@@ -1232,8 +1234,8 @@ export const getKeywordMetricsTool = {
     // A local request returns a row for every keyword, with null volume where
     // Google Ads has none, so count keywords without volume, not missing rows.
     const missingCount =
-      new Set(args.keywords.map((keyword) => keyword.trim().toLowerCase()))
-        .size - metrics.filter((row) => row.searchVolume != null).length;
+      keywords.length -
+      metrics.filter((row) => row.searchVolume != null).length;
     const scope = args.locationName
       ? ` Volume, trend, CPC, and competition are for ${args.locationName}; KD and intent are national.`
       : "";

@@ -24,6 +24,7 @@ import {
   keywordsPerConfigForPlan,
   MAX_KEYWORDS_PER_CONFIG,
 } from "@/shared/rank-tracking";
+import { cleanKeywordText } from "@/shared/keyword-text";
 
 /**
  * How many keywords the organization's plan lets one tracker hold, for a
@@ -59,19 +60,19 @@ async function addKeywords(
   const newRows: (typeof rankTrackingKeywords.$inferInsert)[] = [];
 
   for (const raw of keywords) {
-    const trimmed = raw.trim();
+    const cleaned = cleanKeywordText(raw);
     // Lowercase with the tracker's language: Turkish "İstanbul" and "KIRMIZI"
     // become "istanbul" and "kırmızı", not different words.
     const normalized = matchCase
-      ? trimmed
-      : trimmed.toLocaleLowerCase(config.languageCode);
+      ? cleaned
+      : cleaned.toLocaleLowerCase(config.languageCode);
     if (
       normalized &&
       !seen.has(normalized) &&
       !existingKeywords.has(normalized) &&
       // Rows added before language-aware lowercasing used toLowerCase(), so
       // a Turkish re-add must not create a twin of that older row.
-      (matchCase || !existingKeywords.has(trimmed.toLowerCase()))
+      (matchCase || !existingKeywords.has(cleaned.toLowerCase()))
     ) {
       seen.add(normalized);
       newRows.push({
