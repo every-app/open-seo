@@ -427,4 +427,5 @@ export const LocalSeoService = {
   updateKeywords,
   startCheck,
   getScan,
+  getScanPoints: repo.getPointsForScans,
 };

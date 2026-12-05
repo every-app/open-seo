@@ -284,6 +284,30 @@ async function getPoints(scanId: string) {
     .orderBy(asc(localRankPoints.row), asc(localRankPoints.col));
 }
 
+/** The pins of several scans in one read, without each pin's businesses. */
+async function getPointsForScans(projectId: string, scanIds: string[]) {
+  if (!scanIds.length) return [];
+  return db
+    .select({
+      scanId: localRankPoints.scanId,
+      row: localRankPoints.row,
+      col: localRankPoints.col,
+      latitude: localRankPoints.latitude,
+      longitude: localRankPoints.longitude,
+      status: localRankPoints.status,
+      rank: localRankPoints.rank,
+    })
+    .from(localRankPoints)
+    .innerJoin(localRankScans, eq(localRankScans.id, localRankPoints.scanId))
+    .where(
+      and(
+        eq(localRankScans.projectId, projectId),
+        inArray(localRankPoints.scanId, scanIds),
+      ),
+    )
+    .orderBy(asc(localRankPoints.row), asc(localRankPoints.col));
+}
+
 async function savePoint(
   point: LocalPointRow,
   businesses: BusinessRow[],
@@ -388,6 +412,7 @@ export const LocalSeoRepository = {
   updateCheck,
   updateScan,
   getPoints,
+  getPointsForScans,
   savePoint,
   failPoint,
   failPendingPoints,

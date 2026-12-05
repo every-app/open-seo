@@ -95,6 +95,7 @@ import {
   getLocalRankGridTool,
   listBusinessCategoriesTool,
 } from "@/server/mcp/tools/local-seo-tools";
+import { getLocalRankTrackerTool } from "@/server/mcp/tools/get-local-rank-tracker";
 import {
   deleteReportTool,
   getReportTool,
@@ -314,6 +315,7 @@ export function registerOpenSeoTools(
   register(getBusinessUpdatesTool);
   register(listBusinessCategoriesTool);
   register(getLocalRankGridTool);
+  register(getLocalRankTrackerTool);
   register(getKeywordMetricsTool);
   register(listSearchConsoleSitesTool);
   register(setSearchConsoleSiteTool);
