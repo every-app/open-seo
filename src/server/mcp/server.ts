@@ -60,6 +60,7 @@ import {
   getGoogleAnalyticsTrafficAcquisitionTool,
   getSearchOpportunitiesTool,
 } from "@/server/mcp/tools/google-analytics-tools";
+import { archiveProjectTool } from "@/server/mcp/tools/archive-project";
 import { createProjectTool } from "@/server/mcp/tools/create-project";
 import {
   listGoogleAnalyticsPropertiesTool,
@@ -263,6 +264,7 @@ export function registerOpenSeoTools(
   register(whoamiTool);
   register(listProjectsTool);
   register(createProjectTool);
+  register(archiveProjectTool);
   register(researchProjectWebsiteTool);
   register(saveProjectWebsiteSetupTool);
   register(getProjectContextTool);

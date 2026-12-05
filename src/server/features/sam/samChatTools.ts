@@ -255,7 +255,8 @@ export function waitingAuditStatusTool(
  * Builds SAM's tool surface as an AI SDK ToolSet: the full MCP toolset plus the
  * free site-reading tools. Every tool the OpenSEO MCP server exposes is
  * available except the ones a project-bound chat can't use (list_projects,
- * create_project) and get_project_context (already a context block). Auth and
+ * create_project, archive_project) and get_project_context (already a context
+ * block). Auth and
  * billing context are passed directly to the shared tool handlers. DataForSEO
  * spend is metered inside the shared client, so tool calls draw down the org's
  * credits automatically.
