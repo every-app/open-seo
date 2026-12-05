@@ -316,8 +316,20 @@ function ScanMetrics({
       />
       <Metric
         label="In the top 3"
-        value={summary?.top3Percent == null ? null : `${summary.top3Percent}%`}
-        unit={summary?.top3Percent == null ? null : "of points"}
+        value={
+          summary
+            ? summary.top3Percent == null
+              ? fmtInt(summary.top3)
+              : `${summary.top3Percent}%`
+            : null
+        }
+        unit={
+          summary
+            ? summary.top3Percent == null
+              ? `of ${fmtInt(summary.total)} confirmed`
+              : "of points"
+            : null
+        }
       />
       <Metric
         label="Found at"
