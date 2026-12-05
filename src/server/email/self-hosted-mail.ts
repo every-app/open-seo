@@ -36,6 +36,8 @@ function getDirectSmtp() {
           password: decodeURIComponent(url.password),
         }
       : undefined,
+    // worker-mailer tries only the methods listed here, and none by default.
+    authType: ["plain", "login"] as Array<"plain" | "login">,
     from: named
       ? { name: named[1].trim() || undefined, email: named[2] }
       : { email: from.trim() },

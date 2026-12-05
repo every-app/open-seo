@@ -25,6 +25,7 @@ describe("self-hosted email over SMTP", () => {
         secure: true,
         startTls: false,
         credentials: { username: "seo@example.com", password: "p@ss" },
+        authType: ["plain", "login"],
       }),
       expect.objectContaining({
         from: { name: "Example SEO", email: "seo@example.com" },
