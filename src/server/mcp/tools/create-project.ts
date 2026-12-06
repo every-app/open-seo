@@ -8,6 +8,7 @@ import { isHostedMcpClient, type ToolContext } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
 import { languageCodeSchema, locationCodeSchema } from "@/server/mcp/schemas";
+import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import { createProjectSchema } from "@/types/schemas/projects";
 import { z } from "zod";
 
@@ -87,6 +88,12 @@ export const createProjectTool = {
       auth.organizationId,
       input,
     );
+    if (project.domain) {
+      await captureMetaSetupStep(
+        MetaSetupEvent.WebsiteAdded,
+        auth.organizationId,
+      );
+    }
     // Hosted users only: self-host and SAM never run the onboarding wizard.
     // Best-effort: the project already exists, and an error here would make
     // the agent retry and create a duplicate.

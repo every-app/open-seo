@@ -65,8 +65,12 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
 export const reportCheckoutStart = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) }))
-  .handler(({ data }) => {
-    captureMetaCheckoutStart(getRequest(), data.planId);
+  .handler(async ({ data, context }) => {
+    await captureMetaCheckoutStart(
+      context.organizationId,
+      getRequest(),
+      data.planId,
+    );
   });
 
 const upgradePlanInput = z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) });

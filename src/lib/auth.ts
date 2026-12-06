@@ -437,7 +437,7 @@ function createAuth() {
                 await captureDubReferralSignup(user.id, ctx?.request);
               }
               // Sent only if the separate advertising (Meta) choice allows it.
-              captureMetaSignup(ctx?.request);
+              await captureMetaSignup(user.id, ctx?.request);
               await saveSignUpSource(user.id, ctx).catch((error) =>
                 console.error("sign-up source save failed", error),
               );

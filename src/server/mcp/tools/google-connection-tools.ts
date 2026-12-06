@@ -16,6 +16,7 @@ import {
   buildGuestSignUpUrl,
   GUEST_SIGN_UP_NOTE,
 } from "@/server/mcp/urls";
+import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 
 // MCP counterparts of the dashboard's "pick a Search Console property / GA4
 // property" screens, so an agent can finish project setup after the user has
@@ -195,6 +196,10 @@ export const setSearchConsoleSiteTool = {
     });
     // Same activation signals as the dashboard's setGscSite.
     await markOnboardingMilestone(context.auth, "gscConnected");
+    await captureMetaSetupStep(
+      MetaSetupEvent.SearchConsoleConnected,
+      context.auth.organizationId,
+    );
     waitUntil(
       captureServerEvent({
         distinctId: context.auth.userId,
