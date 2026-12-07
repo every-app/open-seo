@@ -153,6 +153,7 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       ["searchPerformanceTable", projectId],
       ["dashboardActivation", projectId],
       ["dashboardGscReport", projectId],
+      ["seoWrapped", projectId],
     ],
   },
   ga4: {

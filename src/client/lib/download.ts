@@ -1,5 +1,11 @@
 export function downloadFile(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8;` });
+  downloadBlob(
+    new Blob([content], { type: `${mime};charset=utf-8;` }),
+    filename,
+  );
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

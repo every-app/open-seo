@@ -11,6 +11,7 @@ import {
   getSignInSearch,
   getVerifyEmailSearch,
 } from "@/lib/auth-redirect";
+import { WRAPPED_LINK } from "@/client/features/wrapped/wrappedLinks";
 
 export function useHostedAuthRouteGuard() {
   const navigate = useNavigate();
@@ -32,7 +33,8 @@ export function useHostedAuthRouteGuard() {
 
     if (!session?.user?.id) {
       void navigate({
-        to: "/sign-in",
+        // A shared SEO Wrapped link mostly reaches people without an account.
+        to: redirectTo === WRAPPED_LINK ? "/sign-up" : "/sign-in",
         search: getSignInSearch(redirectTo),
         replace: true,
       });

@@ -13,6 +13,7 @@
 @import "./optic/ai-visibility.css";
 @import "./optic/prompt-explorer.css";
 @import "./optic/reports.css";
+@import "./optic/wrapped.css";
 @import "./optic/workspace.css";
 @import "./optic/auth.css";
 @import "./optic/status.css";

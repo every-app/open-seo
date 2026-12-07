@@ -547,6 +547,13 @@
       "when": 1796659215632,
       "tag": "0077_user_currency",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1796674454397,
+      "tag": "0078_seo_wrapped_seen",
+      "breakpoints": true
     }
   ]
 }

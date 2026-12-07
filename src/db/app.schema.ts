@@ -30,6 +30,9 @@ export const userOnboardingAnswers = sqliteTable(
     // onboarding or via the one-time re-engagement nudge for legacy users.
     // Null = not yet shown/resolved.
     gscNudgeDismissedAt: text("gsc_nudge_dismissed_at"),
+    // Set the first time SEO Wrapped opens for this user, from the one-time
+    // popup or its page, so the popup never shows again on any project.
+    seoWrappedSeenAt: text("seo_wrapped_seen_at"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),

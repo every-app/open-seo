@@ -48,6 +48,9 @@ export const userOnboardingAnswers = pgTable(
     // Console" nudge shown to people who finished onboarding before the GSC
     // step existed. Null = never shown/dismissed.
     gscNudgeDismissedAt: timestampColumn("gsc_nudge_dismissed_at"),
+    // Set the first time SEO Wrapped opens for this user, from the one-time
+    // popup or its page, so the popup never shows again on any project.
+    seoWrappedSeenAt: timestampColumn("seo_wrapped_seen_at"),
     createdAt: timestampColumn("created_at").notNull().default(isoNow),
     updatedAt: timestampColumn("updated_at").notNull().default(isoNow),
   },

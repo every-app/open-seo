@@ -8,6 +8,7 @@ import {
   SeoApiStatusBanners,
 } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
+import { WrappedPopup } from "@/client/features/wrapped/WrappedPopup";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
 import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
@@ -104,6 +105,16 @@ export function AuthenticatedAppLayout({
     shouldCheckSeoApiKeyStatus,
   ]);
 
+  // SEO Wrapped's one-time popup is about the project the app opened on, so
+  // moving to another project never brings it up mid-session.
+  const [openedProjectId, setOpenedProjectId] = React.useState(
+    projectId ?? null,
+  );
+  React.useEffect(() => {
+    if (projectId) setOpenedProjectId((current) => current ?? projectId);
+  }, [projectId]);
+  const [wrappedOpen, setWrappedOpen] = React.useState(false);
+
   const shouldShowSeoApiWarning =
     !seoApiKeyStatusError &&
     isSeoApiKeyConfigured === false &&
@@ -136,10 +147,21 @@ export function AuthenticatedAppLayout({
         />
       ) : null}
 
+      {ready && openedProjectId && projectId === openedProjectId ? (
+        <WrappedPopup
+          projectId={openedProjectId}
+          suppressed={
+            showMissingSeoApiKeyModal ||
+            location.pathname === `/p/${openedProjectId}/wrapped`
+          }
+          onOpenChange={setWrappedOpen}
+        />
+      ) : null}
+
       {ready ? (
         <GscReEngagementModal
           projectId={sidebarProjectId}
-          suppressed={showMissingSeoApiKeyModal}
+          suppressed={showMissingSeoApiKeyModal || wrappedOpen}
         />
       ) : null}
     </SidebarProvider>

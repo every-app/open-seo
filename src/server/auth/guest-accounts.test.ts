@@ -76,7 +76,8 @@ beforeAll(async () => {
       user_id TEXT PRIMARY KEY, organization_id TEXT,
       interested_features TEXT, work_for TEXT, client_website_count TEXT,
       found_via TEXT, mcp_setup_intent TEXT, completed_at TEXT,
-      gsc_nudge_dismissed_at TEXT, created_at TEXT, updated_at TEXT
+      gsc_nudge_dismissed_at TEXT, seo_wrapped_seen_at TEXT, created_at TEXT,
+      updated_at TEXT
     );
   `);
 
