@@ -73,32 +73,32 @@ rule overrides; give a plain `<input>` the class `o-input`.
 
 ## Components (`@/client/components/optic`)
 
-| Need                                                 | Use                                              |
-| ---------------------------------------------------- | ------------------------------------------------ |
-| Page scroll and the dock under it                    | `PageFrame`                                      |
-| Page title (+ description/actions, or + search tabs) | `PageHead`                                       |
-| Page inside an area: "Area › object" breadcrumb      | `PageHead` with `parent` (an `o-crumb-link`)     |
-| A running job's progress, in its button's place      | `JobMeter`                                       |
-| Open searches as tabs                                | `SearchTabs`, imported from `optic/SearchTabs`   |
-| A glass slab and its header row                      | `Panel`, `PanelHead`                             |
-| Empty, error, waiting, out of credits                | `SectionMessage`                                 |
-| Any table                                            | `DataGrid` (+ `Pager`)                           |
-| Row actions that always show (Restore, Download)     | `DataGrid` with `actionsVisible`                 |
-| Selection actions                                    | `SelectionDock` in `PageFrame`'s `dock`          |
-| Export                                               | `ExportMenu` (`trigger`: button, dock or icon)   |
-| The Filter button, its sheet and the applied chips   | `FilterSheet`, `FilterChip`                      |
-| A dialog: a short form or a guided step              | `GlassDialog`                                    |
-| Asking before a destructive or costly action         | `ConfirmAction`                                  |
-| A button with a pending state                        | `Btn` (`btnClass` for a link)                    |
-| Copy text, or text that is fetched first             | `CopyButton`                                     |
-| Copy a list                                          | `copyLines`                                      |
-| Segmented control with a sliding lozenge             | `Seg`                                            |
-| Checkbox, switch, spinner                            | `Checkbox`, `Switch`, `Spinner`                  |
-| Number range with histogram                          | `RangeFilter`                                    |
-| Difficulty, intent                                   | `Difficulty`, `IntentLabel`, `difficultyBand`    |
-| A site's icon                                        | `Favicon`                                        |
-| Numbers                                              | `fmtInt`, `fmtCompact`, `fmtMoney`, `fmtDecimal` |
-| "/" and "f" shortcuts                                | `usePageShortcuts`                               |
+| Need                                                 | Use                                            |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| Page scroll and the dock under it                    | `PageFrame`                                    |
+| Page title (+ description/actions, or + search tabs) | `PageHead`                                     |
+| Page inside an area: "Area › object" breadcrumb      | `PageHead` with `parent` (an `o-crumb-link`)   |
+| A running job's progress, in its button's place      | `JobMeter`                                     |
+| Open searches as tabs                                | `SearchTabs`, imported from `optic/SearchTabs` |
+| A glass slab and its header row                      | `Panel`, `PanelHead`                           |
+| Empty, error, waiting, out of credits                | `SectionMessage`                               |
+| Any table                                            | `DataGrid` (+ `Pager`)                         |
+| Row actions that always show (Restore, Download)     | `DataGrid` with `actionsVisible`               |
+| Selection actions                                    | `SelectionDock` in `PageFrame`'s `dock`        |
+| Export                                               | `ExportMenu` (`trigger`: button, dock or icon) |
+| The Filter button, its sheet and the applied chips   | `FilterSheet`, `FilterChip`                    |
+| A dialog: a short form or a guided step              | `GlassDialog`                                  |
+| Asking before a destructive or costly action         | `ConfirmAction`                                |
+| A button with a pending state                        | `Btn` (`btnClass` for a link)                  |
+| Copy text, or text that is fetched first             | `CopyButton`                                   |
+| Copy a list                                          | `copyLines`                                    |
+| Segmented control with a sliding lozenge             | `Seg`                                          |
+| Checkbox, switch, spinner                            | `Checkbox`, `Switch`, `Spinner`                |
+| Number range with histogram                          | `RangeFilter`                                  |
+| Difficulty, intent                                   | `Difficulty`, `IntentLabel`, `difficultyBand`  |
+| A site's icon                                        | `Favicon`                                      |
+| Numbers                                              | `fmtInt`, `fmtCompact`, `fmtDecimal`           |
+| "/" and "f" shortcuts                                | `usePageShortcuts`                             |
 
 Buttons are plain elements with classes: `o-btn` plus `o-btn-primary` (one per
 view), `o-btn-secondary`, `o-btn-quiet`; sizes `o-sm` (28px), default (32px),

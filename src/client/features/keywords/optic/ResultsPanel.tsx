@@ -12,6 +12,7 @@ import {
   Pager,
   Seg,
 } from "@/client/components/optic";
+import { useMoney } from "@/client/lib/useMoney";
 import { KeywordTable } from "./KeywordTable";
 import {
   bestFilterToRemove,
@@ -118,9 +119,10 @@ function NoMatches({
   controller: KeywordResearchControllerState;
 }) {
   const values = useFilterValues(controller);
+  const money = useMoney();
   const best = useMemo(
-    () => bestFilterToRemove(controller.rows, values),
-    [controller.rows, values],
+    () => bestFilterToRemove(controller.rows, values, money),
+    [controller.rows, values, money],
   );
   return (
     <div className="o-msg o-msg-divider">

@@ -18,6 +18,8 @@ import {
   INTENT_LABEL,
 } from "@/client/components/optic";
 import { RangeFilter } from "@/client/components/optic";
+import { cpcRangeFormat, fromUsd } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 
 const VOLUME_STOPS = [
   0, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000,
@@ -37,16 +39,18 @@ export function FilterPanel({
   onChange: (patch: Partial<KeywordFilterValues>) => void;
   onApply: () => void;
 }) {
+  const money = useMoney();
   // How many keywords the draft would show, before it's applied.
   const shown = useMemo(
     () =>
       applyKeywordFiltersAndSort({
         rows,
+        money,
         filters: values,
         sortField: "searchVolume",
         sortDir: "desc",
       }).length,
-    [rows, values],
+    [rows, money, values],
   );
   const intentCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -130,20 +134,16 @@ export function FilterPanel({
         />
         <RangeFilter
           title="Cost per click"
-          unit="$"
+          {...cpcRangeFormat(money)}
           stops={CPC_STOPS}
           openEnded
           step="0.01"
-          data={rows.map((row) => row.cpc)}
+          data={rows.map((row) =>
+            row.cpc == null ? null : fromUsd(row.cpc, money),
+          )}
           min={values.minCpc}
           max={values.maxCpc}
-          format={(n) => `$${n}`}
           onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
-          presets={[
-            { label: "Under $1", min: "", max: "0.99" },
-            { label: "$1–$5", min: "1", max: "5" },
-            { label: "$5+", min: "5", max: "" },
-          ]}
         />
 
         <div className="o-fgroup">

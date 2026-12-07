@@ -3,6 +3,7 @@ import type { KeywordResearchRow } from "@/types/keywords";
 import { EMPTY_FILTERS } from "@/client/features/keywords/keywordResearchTypes";
 import { applyKeywordFiltersAndSort } from "@/client/features/keywords/hooks/useKeywordFiltering";
 import { buildCacheKey } from "@/server/lib/r2-cache";
+import { Currency } from "@/shared/currency";
 import { research } from "./research";
 import type * as ResearchData from "./research-data";
 
@@ -134,6 +135,7 @@ it("keeps shared-volume keywords independently filterable through research and c
   );
   const filtered = applyKeywordFiltersAndSort({
     rows: cached.rows,
+    money: { currency: Currency.Usd, perUsd: 1 },
     filters: { ...EMPTY_FILTERS, maxKd: "30", intents: "commercial" },
     sortField: "keyword",
     sortDir: "asc",

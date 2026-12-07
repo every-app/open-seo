@@ -1,4 +1,5 @@
 import type { CsvValue } from "@/client/lib/csv";
+import { fromUsd, type Money } from "@/client/lib/money";
 import { KEYWORD_RESEARCH_HEADERS } from "@/client/features/keywords/state/keywordControllerActions";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import type { GetSavedKeywordsInput } from "@/types/schemas/keywords";
@@ -10,11 +11,14 @@ export const SAVED_KEYWORD_EXPORT_HEADERS = [
   "Fetched At",
 ];
 
-export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
+export function savedKeywordExportRow(
+  row: SavedKeywordRow,
+  money: Money,
+): CsvValue[] {
   return [
     row.keyword,
     row.searchVolume ?? "",
-    row.cpc ?? "",
+    row.cpc == null ? "" : fromUsd(row.cpc, money),
     row.competition ?? "",
     row.keywordDifficulty ?? "",
     row.intent ?? "",

@@ -10,7 +10,7 @@ export { ConfirmAction, GlassDialog } from "./Dialog";
 export { ExportMenu } from "./ExportMenu";
 export { FilterChip, FilterSheet } from "./FilterSheet";
 export { JobMeter } from "./JobMeter";
-export { cssVars, fmtCompact, fmtDecimal, fmtInt, fmtMoney } from "./format";
+export { cssVars, fmtCompact, fmtDecimal, fmtInt } from "./format";
 export { PageFrame, PageHead, usePageShortcuts } from "./PageFrame";
 export { Panel, PanelHead, SectionMessage } from "./Panel";
 export { RangeFilter, rangeText } from "./RangeFilter";

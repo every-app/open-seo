@@ -16,6 +16,7 @@ import {
   Spinner,
   type GridSort,
 } from "@/client/components/optic";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow, SavedKeywordTagSummary } from "@/types/keywords";
 import { SavedKeywordsFilters } from "./SavedKeywordsFilters";
 import { SavedKeywordsTable } from "./SavedKeywordsTable";
@@ -346,10 +347,11 @@ function NoMatches(props: Props) {
     onTagsChange,
   } = props;
   useEffect(onNeedAllRows, [onNeedAllRows]);
+  const money = useMoney();
   const best = useMemo(() => {
     if (!allRows) return null;
     const count = (values: SavedKeywordsFilterValues, tagIds: string[]) => {
-      const compiled = compileSavedKeywordsFilters(values);
+      const compiled = compileSavedKeywordsFilters(values, money);
       return allRows.filter((row) =>
         matchesSavedKeywordFilters(row, compiled, tagIds),
       ).length;
@@ -360,7 +362,7 @@ function NoMatches(props: Props) {
       const next = withoutGroup(filters, group);
       const gain = count(next, selectedTagIds);
       if (gain > 0 && (!found || gain > found.gain)) {
-        const [name, value] = groupSummary(group, filters);
+        const [name, value] = groupSummary(group, filters, money);
         found = {
           label: `${name} ${value}`,
           gain,
@@ -383,7 +385,15 @@ function NoMatches(props: Props) {
       }
     }
     return found;
-  }, [allRows, filters, selectedTagIds, tags, onFiltersChange, onTagsChange]);
+  }, [
+    allRows,
+    filters,
+    money,
+    selectedTagIds,
+    tags,
+    onFiltersChange,
+    onTagsChange,
+  ]);
 
   return (
     <SectionMessage

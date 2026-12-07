@@ -15,10 +15,6 @@ export function fmtCompact(value: number | null | undefined) {
   return value == null ? "–" : compactFormat.format(value);
 }
 
-export function fmtMoney(value: number | null | undefined) {
-  return value == null ? "–" : `$${value.toFixed(2)}`;
-}
-
 export function fmtDecimal(value: number | null | undefined) {
   return value == null ? "–" : value.toFixed(2);
 }

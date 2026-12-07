@@ -1,3 +1,4 @@
+import { Currency } from "@/shared/currency";
 import { DistanceUnit } from "@/shared/distance-unit";
 import { relations, sql } from "drizzle-orm";
 import {
@@ -38,6 +39,11 @@ export const user = sqliteTable("user", {
   // Settings; until then the visitor's country decides.
   distanceUnit: text("distance_unit", {
     enum: [DistanceUnit.Mi, DistanceUnit.Km],
+  }),
+  // Dollars, euros or pounds for CPC. Null until the user picks one in Settings;
+  // until then the visitor's country decides.
+  currency: text("currency", {
+    enum: [Currency.Usd, Currency.Eur, Currency.Gbp],
   }),
 });
 

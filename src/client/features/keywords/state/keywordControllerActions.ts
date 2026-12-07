@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
+import { fromUsd, type Money } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { SaveKeywordsInput } from "@/types/schemas/keywords";
@@ -29,11 +31,14 @@ function keywordResearchHeaders(locationName?: string) {
 
 export const KEYWORD_RESEARCH_HEADERS = keywordResearchHeaders();
 
-function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
+function keywordResearchExportRow(
+  row: KeywordResearchRow,
+  money: Money,
+): CsvValue[] {
   return [
     row.keyword,
     row.searchVolume ?? "",
-    row.cpc ?? "",
+    row.cpc == null ? "" : fromUsd(row.cpc, money),
     row.competition ?? "",
     row.keywordDifficulty ?? "",
     row.intent,
@@ -108,6 +113,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     saveKeywordsMutate,
     setShowSaveDialog,
   } = params;
+  const money = useMoney();
 
   // Save and export act on the same rows: the selected rows that the current
   // filters show.
@@ -161,7 +167,9 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     exportedRows: KeywordResearchRow[],
     scope?: "selection",
   ) => {
-    const tableRows = exportedRows.map(keywordResearchExportRow);
+    const tableRows = exportedRows.map((row) =>
+      keywordResearchExportRow(row, money),
+    );
     void exportRows({
       format,
       feature: "keyword_research",

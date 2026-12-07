@@ -2,6 +2,13 @@ import { FilterChip, FilterSheet, fmtInt } from "@/client/components/optic";
 import { useMemo, useState } from "react";
 import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { fmtCompact, RangeFilter, rangeText } from "@/client/components/optic";
+import {
+  cpcRangeFormat,
+  formatAmount,
+  fromUsd,
+  type Money,
+} from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import {
   applyFilters,
@@ -46,7 +53,11 @@ export function clearedGroup(values: Filters, group: Group): Filters {
   };
 }
 
-function groupSummary(group: Group, v: Filters): [string, string] {
+function groupSummary(
+  group: Group,
+  v: Filters,
+  money: Money,
+): [string, string] {
   switch (group) {
     case "include":
       return ["Includes", v.include];
@@ -61,17 +72,24 @@ function groupSummary(group: Group, v: Filters): [string, string] {
     case "kd":
       return ["Difficulty", rangeText(v.minKd, v.maxKd, String)];
     case "cpc":
-      return ["CPC", rangeText(v.minCpc, v.maxCpc, (n) => `$${n}`)];
+      return [
+        "CPC",
+        rangeText(v.minCpc, v.maxCpc, (n) => formatAmount(n, money)),
+      ];
   }
 }
 
 /** For an empty filtered table: the one filter whose removal brings back the most keywords. */
-export function bestFilterToRemove(rows: RankTrackingRow[], values: Filters) {
+export function bestFilterToRemove(
+  rows: RankTrackingRow[],
+  values: Filters,
+  money: Money,
+) {
   let best: { group: Group; label: string; gain: number } | null = null;
   for (const group of activeGroups(values)) {
-    const gain = applyFilters(rows, clearedGroup(values, group)).length;
+    const gain = applyFilters(rows, clearedGroup(values, group), money).length;
     if (gain > 0 && (!best || gain > best.gain)) {
-      const [name, value] = groupSummary(group, values);
+      const [name, value] = groupSummary(group, values, money);
       best = { group, label: `${name} ${value}`, gain };
     }
   }
@@ -94,6 +112,7 @@ export function FilterControls({
   devices: Device[];
   onApply: (values: Filters) => void;
 }) {
+  const money = useMoney();
   const [open, setOpen] = useState(false);
   // The sheet edits a draft. The table changes when it closes, so rows don't
   // jump around under it while you adjust.
@@ -117,7 +136,7 @@ export function FilterControls({
   return (
     <div className="o-filters">
       {groups.map((group) => {
-        const [name, value] = groupSummary(group, values);
+        const [name, value] = groupSummary(group, values, money);
         return (
           <FilterChip
             key={group}
@@ -171,10 +190,11 @@ function FilterPanel({
   onChange: (patch: Partial<Filters>) => void;
   onApply: () => void;
 }) {
+  const money = useMoney();
   // How many keywords the draft would show, before it's applied.
   const shown = useMemo(
-    () => applyFilters(rows, values).length,
-    [rows, values],
+    () => applyFilters(rows, values, money).length,
+    [rows, values, money],
   );
   const hasAny = activeGroups(values).length > 0;
 
@@ -278,20 +298,16 @@ function FilterPanel({
         />
         <RangeFilter
           title="Cost per click"
-          unit="$"
+          {...cpcRangeFormat(money)}
           stops={CPC_STOPS}
           openEnded
           step="0.01"
-          data={rows.map((row) => row.cpc)}
+          data={rows.map((row) =>
+            row.cpc == null ? null : fromUsd(row.cpc, money),
+          )}
           min={values.minCpc}
           max={values.maxCpc}
-          format={(n) => `$${n}`}
           onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
-          presets={[
-            { label: "Under $1", min: "", max: "0.99" },
-            { label: "$1–$5", min: "1", max: "5" },
-            { label: "$5+", min: "5", max: "" },
-          ]}
         />
       </div>
       <div className="o-filter-foot">

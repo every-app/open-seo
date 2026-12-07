@@ -2,6 +2,7 @@ import type {
   KeywordsFilterValues,
   PagesFilterValues,
 } from "@/client/features/domain/types";
+import { cpcRangeFormat, type Money } from "@/client/lib/money";
 import type { RangeFilterDef, TextFilter } from "./DomainFilters";
 
 /* The filters each table offers, in sheet order. */
@@ -29,7 +30,10 @@ export const KEYWORD_TEXT_FILTERS: TextFilter<KeywordsFilterValues>[] = [
 ];
 
 // Traffic, then Volume: the order the filter tests count Min and Max fields in.
-export const KEYWORD_RANGE_FILTERS: RangeFilterDef<KeywordsFilterValues>[] = [
+// CPC bounds are in the user's currency.
+export const keywordRangeFilters = (
+  money: Money,
+): RangeFilterDef<KeywordsFilterValues>[] => [
   {
     title: "Traffic",
     chip: "Traffic",
@@ -86,13 +90,7 @@ export const KEYWORD_RANGE_FILTERS: RangeFilterDef<KeywordsFilterValues>[] = [
     chip: "CPC",
     min: "minCpc",
     max: "maxCpc",
-    unit: "$",
-    format: (n) => `$${n}`,
-    presets: [
-      { label: "Under $1", min: "", max: "0.99" },
-      { label: "$1–$5", min: "1", max: "5" },
-      { label: "$5+", min: "5", max: "" },
-    ],
+    ...cpcRangeFormat(money),
   },
 ];
 

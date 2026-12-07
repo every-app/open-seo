@@ -4,10 +4,11 @@ import {
   DataGrid,
   Difficulty,
   fmtCompact,
-  fmtMoney,
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
+import { cpcHelp, formatUsd } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import { googleSerpUrl } from "@/shared/google-serp-url";
 import type {
   RankTrackingConfig,
@@ -97,6 +98,7 @@ export function KeywordTable({
   onOpen: (row: RankTrackingRow) => void;
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
 }) {
+  const money = useMoney();
   const depth = config.serpDepth;
   // An empty column adds nothing: show SERP features only when some row has one.
   const anyFeatures = rows.some((row) =>
@@ -210,9 +212,13 @@ export function KeywordTable({
       align: "end",
       sortable: true,
       hideBelow: 1000,
-      help: "Average cost per click in Google Ads, USD",
+      help: cpcHelp(money),
       cell: (row) =>
-        row.cpc == null ? <span className="o-nil">–</span> : fmtMoney(row.cpc),
+        row.cpc == null ? (
+          <span className="o-nil">–</span>
+        ) : (
+          formatUsd(row.cpc, money)
+        ),
     },
     ...(anyFeatures
       ? [

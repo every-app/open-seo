@@ -43,7 +43,8 @@ import {
   RESEARCH_SCOPE_FILTER_SLOTS,
   type ResearchScope,
 } from "@/shared/researchScope";
-import { KEYWORD_RANGE_FILTERS, KEYWORD_TEXT_FILTERS } from "./filterFields";
+import { useMoney } from "@/client/lib/useMoney";
+import { keywordRangeFilters, KEYWORD_TEXT_FILTERS } from "./filterFields";
 import { OverBudgetNote } from "./OverBudgetNote";
 
 type SearchUpdate = Partial<DomainSearchParams>;
@@ -83,6 +84,7 @@ export function KeywordsTab({
   onPageChange,
   onPageSizeChange,
 }: Props) {
+  const money = useMoney();
   // Scope filters consume part of DataForSEO's fixed filter budget.
   const maxConditions =
     MAX_DATAFORSEO_FILTER_CONDITIONS -
@@ -172,7 +174,7 @@ export function KeywordsTab({
     void exportRows({
       format,
       feature: "domain_overview",
-      ...keywordsToTable(rows),
+      ...keywordsToTable(rows, money),
       filename: `${target.replaceAll("/", "-")}-keywords`,
       records: rows,
     });
@@ -185,7 +187,7 @@ export function KeywordsTab({
         overBudget={filtersOverBudget}
         fields={KEYWORD_FILTER_FIELDS}
         text={KEYWORD_TEXT_FILTERS}
-        ranges={KEYWORD_RANGE_FILTERS}
+        ranges={keywordRangeFilters(money)}
         countConditions={countKeywordFilterConditions}
         maxConditions={maxConditions}
         onApply={applyFilters}
@@ -266,6 +268,7 @@ export function KeywordsTab({
           <DomainKeywordsTable
             domain={hostname}
             rows={rows}
+            money={money}
             sortMode={routeState.sort}
             sortOrder={routeState.order}
             onSort={onSortClick}

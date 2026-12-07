@@ -6,6 +6,8 @@ import {
   RangeFilter,
   Spinner,
 } from "@/client/components/optic";
+import { cpcRangeFormat, fromUsd } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow } from "@/types/keywords";
 import {
   activeGroups,
@@ -37,12 +39,13 @@ export function SavedKeywordsFilterPanel({
   onChange: (patch: Partial<SavedKeywordsFilterValues>) => void;
   onApply: () => void;
 }) {
+  const money = useMoney();
   const shown = useMemo(() => {
     if (!rows) return null;
-    const filters = compileSavedKeywordsFilters(values);
+    const filters = compileSavedKeywordsFilters(values, money);
     return rows.filter((row) => matchesSavedKeywordFilters(row, filters, []))
       .length;
-  }, [rows, values]);
+  }, [rows, values, money]);
   const loaded = rows ?? [];
   const hasAny = activeGroups(values).length > 0;
   const words = [values.include, values.exclude]
@@ -135,20 +138,16 @@ export function SavedKeywordsFilterPanel({
         />
         <RangeFilter
           title="Cost per click"
-          unit="$"
+          {...cpcRangeFormat(money)}
           stops={CPC_STOPS}
           openEnded
           step="0.01"
-          data={loaded.map((row) => row.cpc)}
+          data={loaded.map((row) =>
+            row.cpc == null ? null : fromUsd(row.cpc, money),
+          )}
           min={values.minCpc}
           max={values.maxCpc}
-          format={(n) => `$${n}`}
           onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
-          presets={[
-            { label: "Under $1", min: "", max: "0.99" },
-            { label: "$1–$5", min: "1", max: "5" },
-            { label: "$5+", min: "5", max: "" },
-          ]}
         />
       </div>
       <div className="o-filter-foot">

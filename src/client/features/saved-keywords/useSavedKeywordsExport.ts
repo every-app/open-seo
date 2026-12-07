@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { formatCentsForCsv } from "@/client/features/keywords/state/keywordControllerActions";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { exportRows } from "@/client/lib/exportRows";
+import type { Money } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import { exportSavedKeywords } from "@/serverFunctions/keywords";
 import type { SavedKeywordRow } from "@/types/keywords";
 import type { ExportSavedKeywordsInput } from "@/types/schemas/keywords";
@@ -16,9 +18,10 @@ export type SavedKeywordsExportFormat = "csv" | "excel" | "sheets";
 async function runExport(
   format: SavedKeywordsExportFormat,
   rows: SavedKeywordRow[],
+  money: Money,
   scope?: "selection",
 ) {
-  const tableRows = rows.map(savedKeywordExportRow);
+  const tableRows = rows.map((row) => savedKeywordExportRow(row, money));
   await exportRows({
     format,
     feature: "saved_keywords",
@@ -36,12 +39,13 @@ async function runExport(
  */
 export function useSavedKeywordsExport(input: ExportSavedKeywordsInput) {
   const [exporting, setExporting] = useState(false);
+  const money = useMoney();
 
   const exportFiltered = async (format: SavedKeywordsExportFormat) => {
     setExporting(true);
     try {
       const result = await exportSavedKeywords({ data: input });
-      await runExport(format, result.rows);
+      await runExport(format, result.rows, money);
     } catch (error) {
       toast.error(getStandardErrorMessage(error, "Could not export"));
     } finally {
@@ -52,7 +56,7 @@ export function useSavedKeywordsExport(input: ExportSavedKeywordsInput) {
   const exportSelection = (
     format: SavedKeywordsExportFormat,
     rows: SavedKeywordRow[],
-  ) => runExport(format, rows, "selection");
+  ) => runExport(format, rows, money, "selection");
 
   return { exporting, exportFiltered, exportSelection };
 }

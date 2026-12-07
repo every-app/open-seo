@@ -7,6 +7,7 @@ import {
   filterValuesFromSearch,
   filterValuesToSearch,
 } from "@/client/lib/filterSearchParams";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { removeTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
@@ -70,9 +71,10 @@ export function useKeywordView({
     onSearchChange({ sort: field, order: dir === "desc" ? "desc" : undefined });
   };
 
+  const money = useMoney();
   const filtered = useMemo(
-    () => sortRows(applyFilters(allRows, filters), sortField, sortDir),
-    [allRows, filters, sortField, sortDir],
+    () => sortRows(applyFilters(allRows, filters, money), sortField, sortDir),
+    [allRows, filters, money, sortField, sortDir],
   );
 
   // A page belongs to one sort and one set of filters; under another, the

@@ -38,6 +38,7 @@ import {
   filterValuesToSearch,
   normalizeFilterValues,
 } from "@/client/lib/filterSearchParams";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   exportSavedKeywords,
@@ -51,6 +52,8 @@ import {
   type SavedKeywordsSearch,
 } from "@/types/schemas/keywords";
 import { pageHead } from "@/client/lib/pageHead";
+import { currencyQueryOptions } from "@/client/features/settings/currencyQueries";
+import { queryClient as appQueryClient } from "@/client/tanstack-db/queryClient";
 
 export const Route = createFileRoute("/_app/p/$projectId/saved")({
   head: () => pageHead("Saved Keywords"),
@@ -68,6 +71,8 @@ export const Route = createFileRoute("/_app/p/$projectId/saved")({
       }),
     ],
   },
+  // CPC shows in the user's currency (see useMoney).
+  loader: () => appQueryClient.ensureQueryData(currencyQueryOptions()),
   component: SavedKeywordsPage,
 });
 
@@ -109,9 +114,10 @@ function SavedKeywordsPage() {
       ),
     [include, exclude, minVol, maxVol, minCpc, maxCpc, minKd, maxKd],
   );
+  const money = useMoney();
   const appliedFilters = useMemo(
-    () => compileSavedKeywordsFilters(filterValues),
-    [filterValues],
+    () => compileSavedKeywordsFilters(filterValues, money),
+    [filterValues, money],
   );
   const filtered =
     selectedTagIds.length > 0 || activeGroups(filterValues).length > 0;

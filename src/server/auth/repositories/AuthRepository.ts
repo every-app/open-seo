@@ -22,6 +22,7 @@ import {
   user as authUser,
   userSignupCampaigns,
 } from "@/db/schema";
+import type { Currency } from "@/shared/currency";
 import type { DistanceUnit } from "@/shared/distance-unit";
 
 type DelegatedOrganizationInput = {
@@ -362,6 +363,19 @@ async function setDistanceUnit(userId: string, unit: DistanceUnit) {
     .where(eq(authUser.id, userId));
 }
 
+async function getCurrency(userId: string) {
+  const [row] = await db
+    .select({ currency: authUser.currency })
+    .from(authUser)
+    .where(eq(authUser.id, userId))
+    .limit(1);
+  return row?.currency ?? null;
+}
+
+async function setCurrency(userId: string, currency: Currency) {
+  await db.update(authUser).set({ currency }).where(eq(authUser.id, userId));
+}
+
 export const AuthRepository = {
   upsertDelegatedOrganization,
   findFirstOrganizationIdForUser,
@@ -377,6 +391,8 @@ export const AuthRepository = {
   setProductUpdatesOptIn,
   getDistanceUnit,
   setDistanceUnit,
+  getCurrency,
+  setCurrency,
   getHostedUser,
   getHostedUserNames,
   getOrganizationOwner,

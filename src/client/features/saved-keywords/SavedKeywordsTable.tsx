@@ -6,11 +6,12 @@ import {
   Difficulty,
   fmtDecimal,
   fmtInt,
-  fmtMoney,
   IntentLabel,
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
+import { cpcHelp, formatUsd } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import { formatFetchedDate, toKeywordIntent } from "./savedKeywordsUtils";
@@ -45,6 +46,7 @@ export function SavedKeywordsTable({
   /** Narrow screens: no hover actions. */
   compact: boolean;
 }) {
+  const money = useMoney();
   const columns: GridColumn<SavedKeywordRow>[] = [
     {
       id: "keyword",
@@ -82,9 +84,9 @@ export function SavedKeywordsTable({
       width: "76px",
       align: "end",
       sortable: true,
-      help: "Cost per click in USD",
+      help: cpcHelp(money),
       hideBelow: 820,
-      cell: (row) => (row.cpc == null ? nil : fmtMoney(row.cpc)),
+      cell: (row) => (row.cpc == null ? nil : formatUsd(row.cpc, money)),
     },
     {
       id: "competition",

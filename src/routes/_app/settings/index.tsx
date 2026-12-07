@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { btnClass, Seg } from "@/client/components/optic";
 import { ApiKeySettings } from "@/client/features/settings/ApiKeySettings";
+import { CurrencySetting } from "@/client/features/settings/CurrencySetting";
 import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { ImportFromSelfHosted } from "@/client/features/every-app/ImportFromSelfHosted";
@@ -35,6 +36,7 @@ function PersonalSettings() {
           <ThemeSeg />
         </Row>
         <DistanceUnitSetting />
+        <CurrencySetting />
       </Section>
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
