@@ -25,6 +25,7 @@ import {
   ga4Connections,
   gscConnections,
   invitation,
+  plausibleConnections,
   localRankChecks,
   member,
   organization,
@@ -348,6 +349,10 @@ async function eraseUser(input: {
     tx
       .delete(ga4Connections)
       .where(eq(ga4Connections.connectedByUserId, userId)),
+    // So does a Plausible key they pasted.
+    tx
+      .delete(plausibleConnections)
+      .where(eq(plausibleConnections.connectedByUserId, userId)),
     tx.delete(apikey).where(eq(apikey.referenceId, userId)),
     tx
       .update(audits)

@@ -2,6 +2,7 @@ import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { createFileRoute } from "@tanstack/react-router";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
+import { PlausibleConnectionCard } from "@/client/features/integrations/PlausibleConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
@@ -35,6 +36,12 @@ function ProjectIntegrationsRoute() {
         </section>
         <section id="google-analytics" className="o-ws-anchor">
           <GoogleConnectionCard provider="ga4" projectId={projectId} />
+        </section>
+      </div>
+
+      <div className="o-ws-pair">
+        <section id="plausible" className="o-ws-anchor">
+          <PlausibleConnectionCard key={projectId} projectId={projectId} />
         </section>
       </div>
 

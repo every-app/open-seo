@@ -15,6 +15,10 @@ vi.mock(
 vi.mock("@/server/features/ga4/repositories/Ga4ConnectionRepository", () => ({
   Ga4ConnectionRepository: {},
 }));
+vi.mock(
+  "@/server/features/plausible/repositories/PlausibleConnectionRepository",
+  () => ({ PlausibleConnectionRepository: {} }),
+);
 vi.mock("@/server/features/gsc/repositories/GscConnectionRepository", () => ({
   GscConnectionRepository: {},
 }));

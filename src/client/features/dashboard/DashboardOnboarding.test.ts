@@ -17,6 +17,7 @@ const fresh: DashboardActivation = {
   domain: null,
   ga4: { connected: false, propertyDisplayName: null, cardDismissedAt: null },
   gsc: { connected: false, siteUrl: null },
+  plausible: { connected: false },
   mcp: { authorizedAt: null, firstToolCallAt: null, cardDismissed: false },
   competitorResearchedAt: null,
   keywordsResearchedAt: null,

@@ -2,9 +2,9 @@
  * OpenSEO on an Every App gateway (AUTH_MODE=everyapp). The gateway signs
  * people in and decides who may open OpenSEO, serves its MCP tools on the
  * gateway's one connector, and holds the DataForSEO (or treg), Context and
- * OpenRouter keys, so a deploy needs no OpenSEO settings to open (its own two:
- * CRAWLER_ACCESS_SECRET, which the deploy generates, and OPENROUTER_MODEL,
- * an optional feature, below). See
+ * OpenRouter keys, so a deploy needs no OpenSEO settings to open (its own:
+ * CRAWLER_ACCESS_SECRET and PLAUSIBLE_KEY_SECRET, which the deploy generates,
+ * and OPENROUTER_MODEL, an optional feature, below). See
  * docs/maintainers/every-app.md.
  *
  * D1 and KV, one organization (EVERY_APP_ORG_ID, set by the deploy).
@@ -113,6 +113,13 @@ export default {
       name: "CRAWLER_ACCESS_SECRET",
       generate: true,
       why: "Encrypts the Shopify crawler-access signatures that audits of protected stores send.",
+    },
+    {
+      // Its own secret, not BETTER_AUTH_SECRET: manifest secrets reach the
+      // audit Worker too, which crawls untrusted sites.
+      name: "PLAUSIBLE_KEY_SECRET",
+      generate: true,
+      why: "Encrypts the Plausible Stats API keys projects connect with.",
     },
   ],
   // Optional, each all or nothing: OpenSEO opens without them.
