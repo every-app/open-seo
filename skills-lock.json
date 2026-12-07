@@ -1,11 +1,43 @@
 {
-  "version": 1,
   "skills": {
+    "autumn-catalog": {
+      "commit": "48753b7c1ed9e55023909ab304e2961b1cd1be0e",
+      "computedHash": "57760acba753765195610d8d20dd9502569009948488bbd7ceb9311e1e7c78eb",
+      "installMode": "copy",
+      "skillPath": "skills/autumn-catalog/SKILL.md",
+      "source": "useautumn/skills",
+      "sourceType": "github"
+    },
+    "autumn-concepts": {
+      "commit": "48753b7c1ed9e55023909ab304e2961b1cd1be0e",
+      "computedHash": "9f33dc591fda7478f2bc72fcb53bf582d127eda54c65453f844627b89d5db421",
+      "installMode": "copy",
+      "skillPath": "skills/autumn-concepts/SKILL.md",
+      "source": "useautumn/skills",
+      "sourceType": "github"
+    },
+    "autumn-integrate": {
+      "commit": "48753b7c1ed9e55023909ab304e2961b1cd1be0e",
+      "computedHash": "0b7da26d124cb8cb4029bfefc4f0c33f3d3bec6156959fc88e248d536940d90c",
+      "installMode": "copy",
+      "skillPath": "skills/autumn-integrate/SKILL.md",
+      "source": "useautumn/skills",
+      "sourceType": "github"
+    },
+    "autumn-setup": {
+      "commit": "48753b7c1ed9e55023909ab304e2961b1cd1be0e",
+      "computedHash": "1ffeafbd9f8a5de7a552e43425722273259b4dfaa05d1d2904d1e507d22e1e12",
+      "installMode": "copy",
+      "skillPath": "skills/autumn-setup/SKILL.md",
+      "source": "useautumn/skills",
+      "sourceType": "github"
+    },
     "webapp-testing": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/webapp-testing/SKILL.md",
-      "computedHash": "ad5b1fc52807e9afa4635e59218a026b164dc58b6c3f41b0f7c644dcd6ccf572"
+      "source": "anthropics/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
