@@ -26,6 +26,7 @@ import {
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
 import { Ga4Card } from "./Ga4Card";
+import { PlausibleCard } from "./PlausibleCard";
 import { RankingsPanel } from "./RankingsPanel";
 import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
@@ -180,6 +181,9 @@ export function DashboardPage({
             />
             {ga4Connected || !activation.ga4.cardDismissedAt ? (
               <Ga4Card projectId={projectId} connected={ga4Connected} />
+            ) : null}
+            {activation.plausible.connected ? (
+              <PlausibleCard projectId={projectId} />
             ) : null}
             <RankingsPanel projectId={projectId} domain={activation.domain} />
             <SiteHealthPanel

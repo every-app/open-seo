@@ -10,6 +10,7 @@ import {
   gscConnections,
   organization,
   organizationActivationState,
+  plausibleConnections,
   projects,
   userOnboardingAnswers,
 } from "@/db/schema";
@@ -137,6 +138,10 @@ async function mergeLegacyWorkspaces() {
       .update(ga4Connections)
       .set(repointToShared)
       .where(inArray(ga4Connections.organizationId, legacyIds)),
+    tx
+      .update(plausibleConnections)
+      .set(repointToShared)
+      .where(inArray(plausibleConnections.organizationId, legacyIds)),
     ...(activationRows.length > 0
       ? [
           tx

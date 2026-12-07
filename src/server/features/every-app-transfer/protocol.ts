@@ -50,6 +50,8 @@ export const EXCLUDED_TABLES = new Set([
   // Shopify crawler signatures, encrypted with this install's
   // CRAWLER_ACCESS_SECRET.
   "crawler_credentials",
+  // Plausible API keys, encrypted with this install's BETTER_AUTH_SECRET.
+  "plausible_connections",
   // Bookkeeping.
   "telemetry_state",
   "data_refresh_claims",
