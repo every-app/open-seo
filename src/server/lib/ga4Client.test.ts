@@ -119,6 +119,35 @@ describe("ga4Client admin API", () => {
     },
   );
 
+  it("flags a 403 from a disabled Admin API as a setup fault", async () => {
+    mocks.fetch.mockResolvedValue(
+      jsonResponse(
+        {
+          error: {
+            code: 403,
+            status: "PERMISSION_DENIED",
+            details: [
+              {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                reason: "SERVICE_DISABLED",
+                metadata: { service: "analyticsadmin.googleapis.com" },
+              },
+            ],
+          },
+        },
+        403,
+      ),
+    );
+    const client = createGa4AdminClient({
+      userId: "u1",
+      ga4AccountId: "google-sub-a",
+    });
+    await expect(client.listProperties()).rejects.toMatchObject({
+      status: 403,
+      apiDisabled: true,
+    });
+  });
+
   it("throws a token error when no access token can be minted", async () => {
     mocks.getAccessToken.mockRejectedValue(new Error("revoked"));
     await expect(

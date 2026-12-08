@@ -125,10 +125,14 @@ describe("Ga4Service", () => {
     mocks.state.grants = [
       { id: "grant-a", accountId: "sub-a" },
       { id: "grant-b", accountId: "sub-b" },
+      { id: "grant-c", accountId: "sub-c" },
     ];
     mocks.listProperties
       .mockRejectedValueOnce(new Ga4TokenError("revoked"))
-      .mockRejectedValueOnce(new Ga4AdminApiError(403, "forbidden"));
+      .mockRejectedValueOnce(new Ga4AdminApiError(403, "forbidden"))
+      .mockRejectedValueOnce(
+        new Ga4AdminApiError(403, "forbidden", "SERVICE_DISABLED"),
+      );
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -142,6 +146,7 @@ describe("Ga4Service", () => {
           email: null,
           requiresReconnect: true,
           propertiesUnavailable: false,
+          apiDisabled: false,
           properties: [],
         },
         {
@@ -149,14 +154,24 @@ describe("Ga4Service", () => {
           email: null,
           requiresReconnect: false,
           propertiesUnavailable: true,
+          apiDisabled: false,
+          properties: [],
+        },
+        {
+          accountId: "sub-c",
+          email: null,
+          requiresReconnect: false,
+          propertiesUnavailable: true,
+          apiDisabled: true,
           properties: [],
         },
       ],
     });
-    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledTimes(2);
     expect(consoleError).toHaveBeenCalledWith("ga4.property_discovery_failed", {
       errorName: "Ga4AdminApiError",
       status: 403,
+      apiDisabled: false,
     });
     consoleError.mockRestore();
   });
