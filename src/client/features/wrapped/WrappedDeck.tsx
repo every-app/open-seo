@@ -21,12 +21,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
+import { ShareSteps } from "@/client/features/wrapped/ShareSteps";
 import { WrappedSlide } from "@/client/features/wrapped/WrappedSlide";
 import {
   canShareFiles,
+  copyForPost,
   renderSlidePng,
   shareSlide,
   ShareTarget,
+  type SocialTarget,
 } from "@/client/features/wrapped/shareSlide";
 import {
   shareCaption,
@@ -65,8 +68,18 @@ export function WrappedDeck({
   const [index, setIndex] = useState(0);
   const slideRef = useRef<HTMLDivElement>(null);
   const images = useRef(new Map<number, Promise<Blob>>());
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
+  const [post, setPost] = useState<{
+    target: SocialTarget;
+    caption: string;
+    copied: boolean | null;
+  } | null>(null);
   const last = slides.length - 1;
   const kind = slides[index];
+  const site = (deck.project.domain ?? deck.project.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+  const filename = `openseo-wrapped-${site}-${index + 1}-${kind}.png`;
 
   const go = useCallback(
     (step: -1 | 1) =>
@@ -192,20 +205,49 @@ export function WrappedDeck({
           )}
         </div>
         <ShareMenu
-          onShare={(target) => {
-            const site = (deck.project.domain ?? deck.project.name)
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-");
-            return shareSlide(target, slideImage(index), {
-              filename: `openseo-wrapped-${site}-${index + 1}-${kind}.png`,
+          buttonRef={shareButtonRef}
+          onShare={(target) =>
+            shareSlide(target, slideImage(index), {
+              filename,
               caption: shareCaption(kind, deck),
             }).then((message) => {
               captureClientEvent("seo_wrapped:share", { slide: kind, target });
               return message;
-            });
+            })
+          }
+          onPost={(target) => {
+            // The copy starts inside the click, which the clipboard needs.
+            const attempt = {
+              target,
+              caption: shareCaption(kind, deck),
+              copied: null,
+            };
+            setPost(attempt);
+            captureClientEvent("seo_wrapped:share", { slide: kind, target });
+            // A copy that settles after its dialog closed leaves the next
+            // share's dialog alone.
+            copyForPost(slideImage(index), filename).then(
+              (copied) =>
+                setPost((open) =>
+                  open === attempt ? { ...attempt, copied } : open,
+                ),
+              () => {
+                setPost((open) => (open === attempt ? null : open));
+                toast.error("The slide didn’t share. Try again.");
+              },
+            );
           }}
         />
       </div>
+      {post ? (
+        <ShareSteps
+          anchor={shareButtonRef}
+          target={post.target}
+          caption={post.caption}
+          copied={post.copied}
+          onClose={() => setPost(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -228,14 +270,20 @@ const FILE_ITEMS = [
 ] as const;
 
 function ShareMenu({
+  buttonRef,
   onShare,
+  onPost,
 }: {
-  onShare: (target: ShareTarget) => Promise<string | null>;
+  buttonRef: Ref<HTMLButtonElement>;
+  onShare: (
+    target: Exclude<ShareTarget, SocialTarget>,
+  ) => Promise<string | null>;
+  onPost: (target: SocialTarget) => void;
 }) {
   const [pending, setPending] = useState(false);
   const [systemShare] = useState(canShareFiles);
 
-  function run(target: ShareTarget) {
+  function run(target: Exclude<ShareTarget, SocialTarget>) {
     setPending(true);
     onShare(target)
       .then((message) => {
@@ -250,7 +298,11 @@ function ShareMenu({
       <DropdownMenuTrigger
         disabled={pending}
         render={
-          <button type="button" className={btnClass("secondary", "lg")} />
+          <button
+            ref={buttonRef}
+            type="button"
+            className={btnClass("secondary", "lg")}
+          />
         }
       >
         {pending ? <Spinner size="xs" /> : <ShareNetworkIcon aria-hidden />}
@@ -263,7 +315,7 @@ function ShareMenu({
       >
         <DropdownMenuGroup>
           {SOCIAL_ITEMS.map(({ target, label, icon: Icon }) => (
-            <DropdownMenuItem key={target} onClick={() => run(target)}>
+            <DropdownMenuItem key={target} onClick={() => onPost(target)}>
               <Icon aria-hidden />
               {label}
             </DropdownMenuItem>

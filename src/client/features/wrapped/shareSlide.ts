@@ -43,17 +43,29 @@ async function copyImage(png: Promise<Blob>) {
   }
 }
 
-const COMPOSERS = {
-  [ShareTarget.X]: (text: string) =>
-    `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`,
-  [ShareTarget.LinkedIn]: (text: string) =>
-    `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`,
-};
+export type SocialTarget = ShareTarget.X | ShareTarget.LinkedIn;
+
+/** A post composer with the caption written in. Neither network takes an
+ *  image through its share link, so the slide goes in by paste. */
+export function composerUrl(target: SocialTarget, caption: string) {
+  const text = encodeURIComponent(caption);
+  return target === ShareTarget.X
+    ? `https://x.com/intent/tweet?text=${text}`
+    : `https://www.linkedin.com/feed/?shareActive=true&text=${text}`;
+}
+
+/** Copy the slide, or download it where images can't be copied. True when
+ *  it was copied. */
+export async function copyForPost(png: Promise<Blob>, filename: string) {
+  if (await copyImage(png)) return true;
+  downloadBlob(await png, filename);
+  return false;
+}
 
 /** Run one share action and say what happened, for a toast. Null when the
  *  person backed out of their device's share sheet. */
 export async function shareSlide(
-  target: ShareTarget,
+  target: Exclude<ShareTarget, SocialTarget>,
   png: Promise<Blob>,
   { filename, caption }: { filename: string; caption: string },
 ): Promise<string | null> {
@@ -62,9 +74,9 @@ export async function shareSlide(
       downloadBlob(await png, filename);
       return "Slide downloaded";
     case ShareTarget.Copy:
-      if (await copyImage(png)) return "Slide copied";
-      downloadBlob(await png, filename);
-      return "Copying images isn’t supported here, so the slide downloaded";
+      return (await copyForPost(png, filename))
+        ? "Slide copied"
+        : "Copying images isn’t supported here, so the slide downloaded";
     case ShareTarget.System: {
       const file = new File([await png], filename, { type: "image/png" });
       try {
@@ -75,17 +87,6 @@ export async function shareSlide(
           return null;
         throw error;
       }
-    }
-    case ShareTarget.X:
-    case ShareTarget.LinkedIn: {
-      // Copy before the composer opens: the clipboard refuses a write once
-      // the new tab takes focus.
-      const copied = await copyImage(png);
-      if (!copied) downloadBlob(await png, filename);
-      window.open(COMPOSERS[target](caption), "_blank", "noopener,noreferrer");
-      return copied
-        ? "Slide copied. Paste it into your post."
-        : "Slide downloaded. Attach it to your post.";
     }
   }
 }
