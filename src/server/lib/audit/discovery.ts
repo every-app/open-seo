@@ -11,6 +11,10 @@ import { createRateLimitWait, type RateLimitWait } from "./crawl-throttle";
 import type { CrawlerAccess } from "@/shared/crawler-access";
 import { findExcludingPath } from "@/shared/audit-exclude-paths";
 import {
+  classifySitemapForPathPrefix,
+  isUrlWithinPathPrefix,
+} from "@/shared/audit-scope";
+import {
   auditRequestHeaders,
   CRAWL_USER_AGENT,
 } from "@/server/lib/audit/web-bot-auth";
@@ -113,15 +117,17 @@ async function fetchFollowingRedirects(
 
 /**
  * Deterministic: same text in, same result out. Null = robots.txt allows
- * everything. The audit's own excluded paths are folded into `isAllowed`, so
- * every place that respects robots.txt also skips them.
+ * everything. The audit's own subfolder scope and excluded paths are folded
+ * into `isAllowed`, so every place that respects robots.txt also enforces them.
  */
 export function parseRobotsTxt(
   origin: string,
   text: string | null,
   excludePaths: readonly string[] = [],
+  pathPrefix?: string,
 ): RobotsResult {
   const isExcluded = (url: string) =>
+    (pathPrefix !== undefined && !isUrlWithinPathPrefix(url, pathPrefix)) ||
     findExcludingPath(excludePaths, url) !== undefined;
   if (text === null) {
     return { isAllowed: (url) => !isExcluded(url), sitemapUrls: [] };
@@ -205,11 +211,17 @@ async function fetchSitemapDocumentWithRetry(
 ): Promise<{
   nestedSitemaps: string[];
   pageUrls: string[];
+  finalUrl: string | null;
   timedOut: boolean;
 }> {
   const normalizedSitemapUrl = normalizeUrl(sitemapUrl);
   if (!normalizedSitemapUrl) {
-    return { nestedSitemaps: [], pageUrls: [], timedOut: false };
+    return {
+      nestedSitemaps: [],
+      pageUrls: [],
+      finalUrl: null,
+      timedOut: false,
+    };
   }
 
   let lastError: unknown = null;
@@ -222,13 +234,23 @@ async function fetchSitemapDocumentWithRetry(
         access,
       );
       if (!fetched) {
-        return { nestedSitemaps: [], pageUrls: [], timedOut: false };
+        return {
+          nestedSitemaps: [],
+          pageUrls: [],
+          finalUrl: null,
+          timedOut: false,
+        };
       }
       const { response } = fetched;
 
       const finalUrl = normalizeUrl(fetched.finalUrl, normalizedSitemapUrl);
       if (!finalUrl || !isSameOrigin(finalUrl, normalizedSitemapUrl)) {
-        return { nestedSitemaps: [], pageUrls: [], timedOut: false };
+        return {
+          nestedSitemaps: [],
+          pageUrls: [],
+          finalUrl: null,
+          timedOut: false,
+        };
       }
 
       if (
@@ -239,7 +261,12 @@ async function fetchSitemapDocumentWithRetry(
         continue;
       }
       if (!response.ok) {
-        return { nestedSitemaps: [], pageUrls: [], timedOut: false };
+        return {
+          nestedSitemaps: [],
+          pageUrls: [],
+          finalUrl,
+          timedOut: false,
+        };
       }
 
       const body = await readBodyCapped(response, MAX_SITEMAP_BYTES);
@@ -247,7 +274,12 @@ async function fetchSitemapDocumentWithRetry(
         body === null ||
         !isProbablySitemapXml(response.headers.get("content-type"), body)
       ) {
-        return { nestedSitemaps: [], pageUrls: [], timedOut: false };
+        return {
+          nestedSitemaps: [],
+          pageUrls: [],
+          finalUrl,
+          timedOut: false,
+        };
       }
 
       const parsed = xmlParser.parse(body) as unknown;
@@ -259,7 +291,7 @@ async function fetchSitemapDocumentWithRetry(
         .map((loc) => normalizeUrl(loc, finalUrl))
         .filter((loc): loc is string => loc !== null);
 
-      return { nestedSitemaps, pageUrls, timedOut: false };
+      return { nestedSitemaps, pageUrls, finalUrl, timedOut: false };
     } catch (error) {
       lastError = error;
       if (!isTimeoutError(error) || attempt === SITEMAP_RETRIES) {
@@ -271,94 +303,169 @@ async function fetchSitemapDocumentWithRetry(
   return {
     nestedSitemaps: [],
     pageUrls: [],
+    finalUrl: null,
     timedOut: isTimeoutError(lastError),
   };
 }
 
+type SitemapQueueItem = { url: string; depth: number };
+
+function buildSitemapQueues(
+  origin: string,
+  robotsSitemaps: readonly string[],
+  pathPrefix?: string,
+): { primary: SitemapQueueItem[]; outside: SitemapQueueItem[] } {
+  const candidates = [
+    ...(pathPrefix ? [`${origin}${pathPrefix}/sitemap.xml`] : []),
+    ...robotsSitemaps,
+    `${origin}/sitemap.xml`,
+  ];
+  const uniqueSameOrigin = Array.from(
+    new Set(
+      candidates
+        .map((url) => normalizeUrl(url, origin))
+        .filter((url): url is string => url !== null)
+        .filter((url) => isSameOrigin(url, origin)),
+    ),
+  );
+  if (!pathPrefix) {
+    return {
+      primary: uniqueSameOrigin.map((url) => ({
+        url,
+        depth: MAX_SITEMAP_DEPTH,
+      })),
+      outside: [],
+    };
+  }
+
+  const inside: SitemapQueueItem[] = [];
+  const ancestor: SitemapQueueItem[] = [];
+  const outside: SitemapQueueItem[] = [];
+  for (const url of uniqueSameOrigin) {
+    const item = { url, depth: MAX_SITEMAP_DEPTH };
+    const bucket = classifySitemapForPathPrefix(url, pathPrefix);
+    if (bucket === "inside") inside.push(item);
+    else if (bucket === "ancestor") ancestor.push(item);
+    else outside.push(item);
+  }
+  return { primary: [...inside, ...ancestor], outside };
+}
+
 /**
  * Discover all page URLs from robots.txt + sitemaps for an origin.
- * Also tries the default /sitemap.xml if not listed in robots.txt.
+ * Also tries the default /sitemap.xml if not listed in robots.txt (and
+ * `${pathPrefix}/sitemap.xml` when scoped to a subfolder).
  */
 export async function discoverUrls(
   origin: string,
   maxPages = 50,
   access?: CrawlerAccess | null,
+  pathPrefix?: string,
 ): Promise<{ urls: string[]; robotsText: string | null }> {
   const waitForRateLimit = createRateLimitWait();
   const robotsText = await fetchRobotsTxtText(origin, access, waitForRateLimit);
   const robots = parseRobotsTxt(origin, robotsText);
 
-  // Collect sitemap URLs: from robots.txt + default location
-  const sitemapSources = new Set(robots.sitemapUrls);
-  sitemapSources.add(`${origin}/sitemap.xml`);
-
   const maxDiscoveredUrls = Math.min(Math.max(maxPages * 20, 500), 50_000);
   const allUrls = new Set<string>();
-
-  const queue: Array<{ url: string; depth: number }> = Array.from(
-    sitemapSources,
-  )
-    .map((url) => normalizeUrl(url, origin))
-    .filter((url): url is string => url !== null)
-    .filter((url) => isSameOrigin(url, origin))
-    .map((url) => ({ url, depth: MAX_SITEMAP_DEPTH }));
+  const { primary, outside } = buildSitemapQueues(
+    origin,
+    robots.sitemapUrls,
+    pathPrefix,
+  );
   const seenSitemapDocs = new Set<string>();
   let fetchedDocs = 0;
   let failedDocs = 0;
   let timedOutDocs = 0;
+  let foundInScopedSitemap = false;
 
-  while (queue.length > 0 && allUrls.size < maxDiscoveredUrls) {
-    if (fetchedDocs >= MAX_SITEMAP_DOCS) {
-      break;
-    }
-    const batch = queue.splice(0, SITEMAP_CONCURRENCY);
-    await Promise.all(
-      batch.map(async ({ url, depth }) => {
-        const normalizedUrl = normalizeUrl(url);
-        if (
-          !normalizedUrl ||
-          !isSameOrigin(normalizedUrl, origin) ||
-          depth <= 0 ||
-          seenSitemapDocs.has(normalizedUrl)
-        ) {
-          return;
-        }
-
-        seenSitemapDocs.add(normalizedUrl);
-        fetchedDocs += 1;
-
-        const result = await fetchSitemapDocumentWithRetry(
-          normalizedUrl,
-          access,
-          waitForRateLimit,
-        );
-        if (
-          result.pageUrls.length === 0 &&
-          result.nestedSitemaps.length === 0
-        ) {
-          failedDocs += 1;
-          if (result.timedOut) {
-            timedOutDocs += 1;
+  const drainQueue = async (
+    queue: SitemapQueueItem[],
+    allowOutsideNested: boolean,
+  ) => {
+    while (queue.length > 0 && allUrls.size < maxDiscoveredUrls) {
+      if (fetchedDocs >= MAX_SITEMAP_DOCS) {
+        break;
+      }
+      const batch = queue.splice(0, SITEMAP_CONCURRENCY);
+      await Promise.all(
+        batch.map(async ({ url, depth }) => {
+          const normalizedUrl = normalizeUrl(url);
+          if (
+            !normalizedUrl ||
+            !isSameOrigin(normalizedUrl, origin) ||
+            depth <= 0 ||
+            seenSitemapDocs.has(normalizedUrl)
+          ) {
+            return;
           }
-          return;
-        }
 
-        for (const pageUrl of result.pageUrls) {
-          if (!isSameOrigin(pageUrl, origin)) continue;
-          if (allUrls.size >= maxDiscoveredUrls) break;
-          allUrls.add(pageUrl);
-        }
+          seenSitemapDocs.add(normalizedUrl);
+          fetchedDocs += 1;
 
-        if (depth <= 1) return;
+          const result = await fetchSitemapDocumentWithRetry(
+            normalizedUrl,
+            access,
+            waitForRateLimit,
+          );
+          if (result.finalUrl) {
+            seenSitemapDocs.add(result.finalUrl);
+          }
+          if (
+            result.pageUrls.length === 0 &&
+            result.nestedSitemaps.length === 0
+          ) {
+            failedDocs += 1;
+            if (result.timedOut) {
+              timedOutDocs += 1;
+            }
+            return;
+          }
 
-        for (const nestedUrl of result.nestedSitemaps) {
-          if (!isSameOrigin(nestedUrl, origin)) continue;
-          if (!seenSitemapDocs.has(nestedUrl)) {
+          const isScopedSitemap =
+            pathPrefix !== undefined &&
+            classifySitemapForPathPrefix(
+              result.finalUrl ?? normalizedUrl,
+              pathPrefix,
+            ) === "inside";
+          for (const pageUrl of result.pageUrls) {
+            if (!isSameOrigin(pageUrl, origin)) continue;
+            if (pathPrefix && !isUrlWithinPathPrefix(pageUrl, pathPrefix)) {
+              continue;
+            }
+            if (allUrls.size >= maxDiscoveredUrls) break;
+            allUrls.add(pageUrl);
+            if (isScopedSitemap) foundInScopedSitemap = true;
+          }
+
+          if (depth <= 1) return;
+
+          for (const nestedUrl of result.nestedSitemaps) {
+            if (!isSameOrigin(nestedUrl, origin)) continue;
+            if (seenSitemapDocs.has(nestedUrl)) continue;
+            if (
+              pathPrefix &&
+              !allowOutsideNested &&
+              classifySitemapForPathPrefix(nestedUrl, pathPrefix) === "outside"
+            ) {
+              outside.push({ url: nestedUrl, depth: depth - 1 });
+              continue;
+            }
             queue.push({ url: nestedUrl, depth: depth - 1 });
           }
-        }
-      }),
-    );
+        }),
+      );
+    }
+  };
+
+  await drainQueue(primary, false);
+  // Some sites host sitemaps in a shared directory outside the audited path
+  // (e.g. `/sitemaps/blog.xml`). Visit those whenever the subfolder has no
+  // dedicated sitemap of its own, so a single link in `/sitemap.xml` doesn't
+  // skip `/sitemaps/blog.xml`, while multisite installs whose subfolder owns
+  // its own sitemap still skip sibling sections.
+  if (pathPrefix && !foundInScopedSitemap && outside.length > 0) {
+    await drainQueue(outside, true);
   }
 
   if (failedDocs > 0) {

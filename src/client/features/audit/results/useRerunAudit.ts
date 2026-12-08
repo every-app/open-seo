@@ -23,6 +23,7 @@ export function useRerunAudit({
         data: {
           projectId,
           startUrl: audit.startUrl,
+          scope: audit.config.pathPrefix ? "subfolder" : "domain",
           maxPages: audit.config.maxPages,
           lighthouseStrategy: audit.config.lighthouseStrategy,
           renderJavaScript,

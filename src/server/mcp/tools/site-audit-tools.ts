@@ -54,6 +54,10 @@ import {
   MAX_EXCLUDE_PATHS,
 } from "@/shared/audit-exclude-paths";
 import {
+  auditCrawlScopeSchema,
+  extractAuditPathPrefix,
+} from "@/shared/audit-scope";
+import {
   DEFAULT_AUDIT_PAGES,
   FREE_MAX_AUDIT_PAGES,
   MIN_AUDIT_PAGES,
@@ -113,9 +117,15 @@ async function describeRefusedAudit(audit: AuditRow) {
   if (!(await isAuditRenderingAllowed())) {
     return `${refused} A later run may get through.`;
   }
+  const rerunScope = config.pathPrefix
+    ? 'scope "subfolder"'
+    : extractAuditPathPrefix(audit.startUrl)
+      ? 'scope "domain"'
+      : null;
   const rerunArgs = [
     `projectId "${audit.projectId}"`,
     `url "${audit.startUrl}"`,
+    rerunScope,
     `maxPages ${config.maxPages}`,
     "renderJavaScript true",
     config.excludePaths?.length
@@ -135,6 +145,11 @@ async function describeRefusedAudit(audit: AuditRow) {
 const runInputSchema = {
   projectId: projectIdSchema,
   url: z.string().min(1).max(2048).describe("Start URL to crawl."),
+  scope: auditCrawlScopeSchema
+    .optional()
+    .describe(
+      "Crawl scope: 'domain' (the whole hostname, without subdomains) or 'subfolder' (only the entered path and pages under it; requires a path on url). Defaults to 'domain' for root URLs and 'subfolder' when url has a path.",
+    ),
   maxPages: z
     .number()
     .int()
@@ -168,7 +183,7 @@ export const runSiteAuditTool = {
   config: {
     title: "Run site audit",
     description:
-      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues. To read what a few pages say rather than check a site for issues, use crawl_website or scrape_page.",
+      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass scope: 'subfolder' (the default when url has a path) to stay inside that folder, or 'domain' to crawl the whole hostname. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues. To read what a few pages say rather than check a site for issues, use crawl_website or scrape_page.",
     inputSchema: runInputSchema,
     outputSchema: z
       .object({
@@ -199,12 +214,14 @@ export const runSiteAuditTool = {
       Math.min(requestedPages, AUDIT_LIMITS[limitTier].maxPagesPerAudit),
     );
     let auditId: string;
+    let pathPrefix: string | null;
     try {
-      ({ auditId } = await AuditService.startAudit({
+      ({ auditId, pathPrefix } = await AuditService.startAudit({
         actorUserId: context.auth.userId,
         billingCustomer: context.billing,
         projectId: args.projectId,
         startUrl: args.url,
+        scope: args.scope,
         maxPages,
         lighthouseStrategy,
         limitTier,
@@ -263,12 +280,15 @@ export const runSiteAuditTool = {
             : ` Audits are limited to ${maxPages.toLocaleString("en-US")} pages, so this audit covers at most ${maxPages.toLocaleString("en-US")} of the ${requestedPages.toLocaleString("en-US")} requested.`
           : "";
 
+    const scopeNote = pathPrefix
+      ? ` Crawling only URLs under ${pathPrefix}/.`
+      : "";
     const excludeNote = args.excludePaths?.length
       ? ` Skipping URLs that match: ${args.excludePaths.join(", ")}.`
       : "";
 
     return mcpResponse({
-      text: `Audit ${auditId} started for ${args.url}.${capNote}${excludeNote} Poll get_audit_status until it finishes, then call get_audit_issues for the prioritized issue report (even a failed audit keeps results for every page it crawled).`,
+      text: `Audit ${auditId} started for ${args.url}.${scopeNote}${capNote}${excludeNote} Poll get_audit_status until it finishes, then call get_audit_issues for the prioritized issue report (even a failed audit keeps results for every page it crawled).`,
       meta: buildProjectMeta(
         context,
         args.projectId,
@@ -349,6 +369,9 @@ export const getAuditStatusTool = {
       : "";
     // Failed audits keep partial results — point agents at them instead of
     // letting a mid-crawl death read as "no data".
+    const scopeNote = status.pathPrefix
+      ? ` Scoped to ${status.pathPrefix}/.`
+      : "";
     const excludeNote =
       status.excludePaths.length > 0
         ? ` Excluded paths: ${status.excludePaths.join(", ")}.`
@@ -360,7 +383,7 @@ export const getAuditStatusTool = {
           ? ` The audit stopped early but kept results for the ${status.pagesCrawled} pages it crawled — call get_audit_issues for the partial issue report.`
           : "";
     return mcpResponse({
-      text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${excludeNote}${partialNote}${nextStep}`,
+      text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${scopeNote}${excludeNote}${partialNote}${nextStep}`,
       meta,
       structuredContent: {
         status: { ...status, crawlStop: crawlStop ?? null },

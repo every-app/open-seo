@@ -10,6 +10,13 @@ function sitemapXml(urls: string[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset>${entries}</urlset>`;
 }
 
+function sitemapIndexXml(sitemaps: string[]): string {
+  const entries = sitemaps
+    .map((url) => `<sitemap><loc>${url}</loc></sitemap>`)
+    .join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><sitemapindex>${entries}</sitemapindex>`;
+}
+
 describe("discoverUrls", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -76,6 +83,169 @@ describe("discoverUrls", () => {
 
     expect(urls).toContain("https://example.com/");
   });
+
+  it("discovers a subfolder's own sitemap and skips sibling microsite sitemaps", async () => {
+    const fetchedUrls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        fetchedUrls.push(url);
+        if (url === "https://example.com/robots.txt") {
+          return Promise.resolve(
+            new Response(
+              [
+                "User-agent: *",
+                "Sitemap: https://example.com/worthing/sitemap_index.xml",
+                "Sitemap: https://example.com/lincoln-newark/sitemap_index.xml",
+              ].join("\n"),
+            ),
+          );
+        }
+        if (url === "https://example.com/lincoln-newark/sitemap.xml") {
+          return Promise.resolve(
+            new Response(null, {
+              status: 301,
+              headers: {
+                location:
+                  "https://example.com/lincoln-newark/sitemap_index.xml",
+              },
+            }),
+          );
+        }
+        if (url === "https://example.com/lincoln-newark/sitemap_index.xml") {
+          return Promise.resolve(
+            new Response(
+              sitemapIndexXml([
+                "https://example.com/lincoln-newark/page-sitemap.xml",
+              ]),
+              { headers: { "content-type": "application/xml" } },
+            ),
+          );
+        }
+        if (url === "https://example.com/lincoln-newark/page-sitemap.xml") {
+          return Promise.resolve(
+            new Response(
+              sitemapXml([
+                "https://example.com/lincoln-newark/",
+                "https://example.com/lincoln-newark/services/",
+                "https://example.com/lincoln-newark-2/other/",
+              ]),
+              { headers: { "content-type": "application/xml" } },
+            ),
+          );
+        }
+        if (url === "https://example.com/sitemap.xml") {
+          return Promise.resolve(
+            new Response(
+              sitemapXml([
+                "https://example.com/",
+                "https://example.com/fareham-gosport/",
+              ]),
+              { headers: { "content-type": "application/xml" } },
+            ),
+          );
+        }
+        return Promise.resolve(new Response("Not found", { status: 404 }));
+      }),
+    );
+
+    const { urls } = await discoverUrls(
+      "https://example.com",
+      50,
+      null,
+      "/lincoln-newark",
+    );
+
+    expect(urls).toEqual([
+      "https://example.com/lincoln-newark/",
+      "https://example.com/lincoln-newark/services/",
+    ]);
+    expect(fetchedUrls).not.toContain(
+      "https://example.com/worthing/sitemap_index.xml",
+    );
+  });
+
+  it("filters shared root sitemaps before the discovery cap drops subfolder URLs", async () => {
+    const otherLocale = Array.from(
+      { length: 600 },
+      (_, index) => `https://example.com/de/page-${index}/`,
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.endsWith("/robots.txt")) {
+          return Promise.resolve(new Response("User-agent: *\nAllow: /"));
+        }
+        if (url === "https://example.com/sitemap.xml") {
+          return Promise.resolve(
+            new Response(
+              sitemapXml([
+                ...otherLocale,
+                "https://example.com/en/pricing",
+                "https://example.com/en/about",
+              ]),
+              { headers: { "content-type": "application/xml" } },
+            ),
+          );
+        }
+        return Promise.resolve(new Response("Not found", { status: 404 }));
+      }),
+    );
+
+    const { urls } = await discoverUrls("https://example.com", 10, null, "/en");
+
+    expect(urls).toEqual([
+      "https://example.com/en/pricing",
+      "https://example.com/en/about",
+    ]);
+  });
+
+  it("still visits declared shared-directory sitemaps when the subfolder has no sitemap of its own", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.endsWith("/robots.txt")) {
+          return Promise.resolve(
+            new Response(
+              "User-agent: *\nSitemap: https://example.com/sitemaps/blog.xml",
+            ),
+          );
+        }
+        if (url === "https://example.com/sitemap.xml") {
+          return Promise.resolve(
+            new Response(
+              sitemapXml(["https://example.com/", "https://example.com/blog"]),
+              { headers: { "content-type": "application/xml" } },
+            ),
+          );
+        }
+        if (url === "https://example.com/sitemaps/blog.xml") {
+          return Promise.resolve(
+            new Response(
+              sitemapXml([
+                "https://example.com/blog/post-1",
+                "https://example.com/blogging/not-a-match",
+              ]),
+              { headers: { "content-type": "application/xml" } },
+            ),
+          );
+        }
+        return Promise.resolve(new Response("Not found", { status: 404 }));
+      }),
+    );
+
+    const { urls } = await discoverUrls(
+      "https://example.com",
+      50,
+      null,
+      "/blog",
+    );
+
+    expect(urls).toEqual([
+      "https://example.com/blog",
+      "https://example.com/blog/post-1",
+    ]);
+  });
 });
 
 describe("parseRobotsTxt", () => {
@@ -107,5 +277,25 @@ describe("parseRobotsTxt", () => {
     expect(allowed("/shop?sort=price")).toBe(false);
     // The crawl treats www and the bare domain as one site.
     expect(isAllowed("https://www.example.com/blog/post")).toBe(false);
+  });
+
+  it("restricts crawled URLs to the subfolder prefix on segment boundaries", () => {
+    const { isAllowed } = parseRobotsTxt(
+      "https://example.com",
+      null,
+      [],
+      "/lincoln-newark",
+    );
+
+    expect(isAllowed("https://example.com/lincoln-newark")).toBe(true);
+    expect(isAllowed("https://example.com/lincoln-newark/")).toBe(true);
+    expect(isAllowed("https://www.example.com/lincoln-newark/services")).toBe(
+      true,
+    );
+    expect(isAllowed("https://example.com/lincoln-newark-2/services")).toBe(
+      false,
+    );
+    expect(isAllowed("https://example.com/")).toBe(false);
+    expect(isAllowed("https://example.com/fareham-gosport/")).toBe(false);
   });
 });
