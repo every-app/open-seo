@@ -48,6 +48,16 @@ describe("dataforseoPricing", () => {
       credits: 2,
     },
     {
+      name: "Google Jobs search at depth 20 (high priority, measured)",
+      estimateUsd: dataforseoPricing.serp.googleJobsTaskPost({
+        keyword: "registered nurse",
+        ...location,
+        depth: 20,
+      }),
+      rawUsd: 0.0024,
+      credits: 4,
+    },
+    {
       name: "SERP search at depth 20",
       estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",

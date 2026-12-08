@@ -32,6 +32,7 @@ import {
   fetchLocalSerp,
   postLocalSerpTasks,
   postRankCheckTasks,
+  postGoogleJobsTask,
   postSerpTask,
   SERP_ANALYSIS_DEPTH,
 } from "@/server/lib/dataforseo/serp";
@@ -156,6 +157,11 @@ const LOCAL_SERP_PAGE_USD = 0.002;
 // SERP Google Maps, queued at high priority. measured: task_post bills $0.0012
 // per task at depth 20.
 const LOCAL_SERP_TASK_USD = 0.0012;
+// SERP Google Jobs, queued at high priority
+// (dataforseo.com/pricing/google-serp/google-jobs-serp-api): twice the
+// standard queue's $0.0006 per page of 10 jobs, and a partial page is a full
+// one. measured: $0.0024 billed at depth 20.
+const GOOGLE_JOBS_PRIORITY_PAGE_USD = 0.0012;
 
 type ProviderUsdEstimator<I> = (input: I) => number;
 
@@ -280,6 +286,14 @@ export const dataforseoPricing = {
       input.searchType === "maps"
         ? LOCAL_SERP_PAGE_USD
         : Math.ceil(input.depth / 10) * LOCAL_SERP_PAGE_USD,
+    ),
+    // Search operators bill 5x, as on organic SERPs.
+    googleJobsTaskPost: priced(
+      postGoogleJobsTask,
+      (input) =>
+        Math.ceil(input.depth / 10) *
+        GOOGLE_JOBS_PRIORITY_PAGE_USD *
+        serpKeywordCostMultiplier(input.keyword),
     ),
     gotoUrls: priced(resolveGotoUrls, () => GOTO_URL_CONVERTER_USD),
     localTaskPost: priced(

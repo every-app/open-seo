@@ -290,18 +290,21 @@ export async function fetchRankCheckTaskResult(input: {
   };
 }
 
-type SerpTaskOutcome =
+export type QueuedSerpOutcome<T> =
   | { status: "pending" }
   | { status: "failed"; message: string }
-  | { status: "completed"; items: SerpLiveItem[] };
+  | { status: "completed"; items: T[] };
 
-/** Collects one queued organic SERP task. Free, so not metered (see above). */
-export async function fetchSerpTaskResult(
-  taskId: string,
+/**
+ * Collects one queued SERP task of any Google SERP type. Free, so not
+ * metered (see fetchRankCheckTaskResult).
+ */
+async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
+  input: { seType: string; taskId: string; itemSchema: T },
   signal?: AbortSignal,
-): Promise<SerpTaskOutcome> {
+): Promise<QueuedSerpOutcome<z.infer<T>>> {
   const response = await dataforseoGet(
-    `/v3/serp/google/organic/task_get/advanced/${encodeURIComponent(taskId)}`,
+    `/v3/serp/google/${input.seType}/task_get/advanced/${encodeURIComponent(input.taskId)}`,
     { signal },
   );
   const task = response?.tasks?.[0];
@@ -329,11 +332,22 @@ export async function fetchSerpTaskResult(
   return {
     status: "completed",
     items: parseTaskItems(
-      "google-organic-task-get-advanced",
+      `google-${input.seType}-task-get-advanced`,
       task,
-      serpSnapshotItemSchema,
+      input.itemSchema,
     ),
   };
+}
+
+/** Collects one queued organic SERP task. Free, so not metered (see above). */
+export function fetchSerpTaskResult(
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<QueuedSerpOutcome<SerpLiveItem>> {
+  return fetchQueuedSerpTask(
+    { seType: "organic", taskId, itemSchema: serpSnapshotItemSchema },
+    signal,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -353,21 +367,16 @@ export interface SerpTaskQuery extends SerpQuery {
 }
 
 /**
- * Posts one query's search and returns its task id. Not retried on a 5xx,
- * which does not prove the post went unbilled.
+ * Posts one task to a SERP task_post endpoint and returns its task id. Not
+ * retried on a 5xx, which does not prove the post went unbilled.
  */
-export async function postSerpTask(
-  input: SerpTaskQuery,
+async function postOneSerpTask(
+  path: string,
+  task: Record<string, unknown>,
 ): Promise<DataforseoApiResponse<string>> {
   const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
-    "/v3/serp/google/organic/task_post",
-    [
-      {
-        ...serpQueryParams(input),
-        resolve_poisoned_results: true,
-        ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
-      },
-    ],
+    path,
+    [task],
     { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
@@ -376,7 +385,7 @@ export async function postSerpTask(
 
   const entry = response.tasks?.[0];
   const billing = {
-    path: ["v3", "serp", "google", "organic", "task_post"],
+    path: path.split("/").filter(Boolean),
     costUsd: entry?.cost ?? 0,
   };
   if (entry?.status_code !== 20100 || !entry.id) {
@@ -390,6 +399,87 @@ export async function postSerpTask(
     );
   }
   return { data: entry.id, billing };
+}
+
+/** Posts one query's search and returns its task id. */
+export function postSerpTask(
+  input: SerpTaskQuery,
+): Promise<DataforseoApiResponse<string>> {
+  return postOneSerpTask("/v3/serp/google/organic/task_post", {
+    ...serpQueryParams(input),
+    resolve_poisoned_results: true,
+    ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Google Jobs SERPs. DataForSEO has no live endpoint for them, only the task
+// queue; high priority usually finishes in under a minute. Collection through
+// task_get is free.
+// ---------------------------------------------------------------------------
+
+/** Google Jobs bills per 10 jobs and reads at most 200. */
+export const GOOGLE_JOBS_MAX_DEPTH = 200;
+
+// Only the fields the tool shows; the rest (xpath, logo and rectangle) would
+// only bloat the saved receipt.
+export const googleJobsItemSchema = z.object({
+  type: z.string(),
+  rank_group: z.number().nullish(),
+  title: z.string().nullish(),
+  employer_name: z.string().nullish(),
+  employer_url: z.string().nullish(),
+  location: z.string().nullish(),
+  source_name: z.string().nullish(),
+  source_url: z.string().nullish(),
+  salary: z.string().nullish(),
+  contract_type: z.string().nullish(),
+  time_ago: z.string().nullish(),
+  timestamp: z.string().nullish(),
+});
+
+export type GoogleJobsItem = z.infer<typeof googleJobsItemSchema>;
+
+export interface GoogleJobsQuery {
+  keyword: string;
+  locationCode: number;
+  languageCode: string;
+  /** Canonical DataForSEO name of a city, county, or region. */
+  locationName?: string;
+  /** Search radius around the location, in kilometres (up to 300). */
+  radiusKm?: number;
+  /** A multiple of 10 up to GOOGLE_JOBS_MAX_DEPTH. */
+  depth: number;
+}
+
+/** Posts one Google Jobs search at high priority and returns its task id. */
+export function postGoogleJobsTask(
+  input: GoogleJobsQuery,
+): Promise<DataforseoApiResponse<string>> {
+  return postOneSerpTask("/v3/serp/google/jobs/task_post", {
+    keyword: input.keyword,
+    ...(input.locationName
+      ? { location_name: input.locationName }
+      : { location_code: input.locationCode }),
+    language_code: input.languageCode,
+    depth: input.depth,
+    // DataForSEO documents this as a string of kilometres.
+    ...(input.radiusKm !== undefined && {
+      location_radius: String(input.radiusKm),
+    }),
+    priority: TASK_PRIORITY_HIGH,
+  });
+}
+
+/** Collects one queued Google Jobs search. Free, so not metered. */
+export function fetchGoogleJobsTaskResult(
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<QueuedSerpOutcome<GoogleJobsItem>> {
+  return fetchQueuedSerpTask(
+    { seType: "jobs", taskId, itemSchema: googleJobsItemSchema },
+    signal,
+  );
 }
 
 export async function fetchLocalSerp(input: {

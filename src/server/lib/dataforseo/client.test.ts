@@ -89,6 +89,7 @@ vi.mock("@/server/lib/dataforseo/labs", () => ({
 }));
 vi.mock("@/server/lib/dataforseo/serp", () => ({
   postSerpTask: vi.fn(),
+  postGoogleJobsTask: vi.fn(),
   postRankCheckTasks: vi.fn(),
   fetchLocalSerp: vi.fn(),
   postLocalSerpTasks: vi.fn(),

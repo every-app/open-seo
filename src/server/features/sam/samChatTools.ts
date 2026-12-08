@@ -35,6 +35,7 @@ import { pinRankTrackingKeywordsTool } from "@/server/mcp/tools/pin-rank-trackin
 import { runRankTrackerTool } from "@/server/mcp/tools/run-rank-tracker";
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
+import { searchGoogleJobsTool } from "@/server/mcp/tools/search-google-jobs";
 import {
   getAuditIssuesTool,
   getAuditLighthouseTool,
@@ -329,6 +330,7 @@ export function buildSamMcpTools(
     get_backlinks_profile: adaptTool(getBacklinksProfileTool),
     get_serp_results: adaptTool(getSerpResultsTool),
     search_serp_locations: adaptTool(searchSerpLocationsTool),
+    search_google_jobs: adaptTool(searchGoogleJobsTool),
     get_ai_visibility_tracker: adaptTool(getAiVisibilityTrackerTool),
     generate_ai_visibility_prompts: adaptTool(generateAiVisibilityPromptsTool),
     research_ai_visibility_prompts: adaptTool(researchAiVisibilityPromptsTool),

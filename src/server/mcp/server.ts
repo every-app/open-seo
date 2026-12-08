@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- central MCP tool registry kept in one place so every tool reaches both the MCP server and Every App catalog */
 import {
   getAiVisibilityTrackerTool,
   generateAiVisibilityPromptsTool,
@@ -50,6 +51,7 @@ import { runRankTrackerTool } from "@/server/mcp/tools/run-rank-tracker";
 import { setRankTrackerScheduleTool } from "@/server/mcp/tools/set-rank-tracker-schedule";
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
+import { searchGoogleJobsTool } from "@/server/mcp/tools/search-google-jobs";
 import {
   crawlWebsiteTool,
   mapWebsiteTool,
@@ -302,6 +304,7 @@ export function registerOpenSeoTools(
   register(getBacklinksProfileTool);
   register(getSerpResultsTool);
   register(searchSerpLocationsTool);
+  register(searchGoogleJobsTool);
   register(searchWebTool);
   register(scrapePageTool);
   register(mapWebsiteTool);
