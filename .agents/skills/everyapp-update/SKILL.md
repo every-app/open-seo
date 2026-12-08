@@ -111,9 +111,13 @@ what it lists and nothing else.
    back to a particular release instead of the latest, add
    `/releases/tag/<tag>` to the repository URL.
 
-   After each install, read the last event:
+   After each install, read every `warning` event and the last event:
 
-   - `done`: the app is on the version the dry run named. Move on.
+   - `done`: the app is on the version the dry run named. Move on. The event
+     itself names no version, so the dry run's is the one to report.
+   - `warning`: the run goes on. One about a missing setting means the app
+     won't open until the user sets it (`configure <app>`), even though the run
+     ended in `done`: relay it, and count that app as needing setup.
    - `action_required`, exit 2: only the user can go on. Show them `data.url`
      and `data.code` when there is one (the Cloudflare login, enabling R2) and
      run `data.rerun` once they have, unless `data.needsTerminal` is true: then
