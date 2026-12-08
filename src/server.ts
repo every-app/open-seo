@@ -32,6 +32,10 @@ import {
   handleAutumnWebhookRequest,
 } from "@/server/billing/autumn-webhook";
 import {
+  LOOPS_WEBHOOK_PATH,
+  handleLoopsWebhookRequest,
+} from "@/server/email/loops-webhook";
+import {
   STRIPE_PROJECTS_PATH_PREFIX,
   handleStripeProjectsRequest,
 } from "@/server/stripe-projects/handler";
@@ -240,6 +244,10 @@ async function handleAppRequest(
     return handleAutumnWebhookRequest(publicRequest);
   }
 
+  if (isHostedAuthMode(authMode) && pathname === LOOPS_WEBHOOK_PATH) {
+    return handleLoopsWebhookRequest(publicRequest);
+  }
+
   if (
     isHostedAuthMode(authMode) &&
     pathname.startsWith(STRIPE_PROJECTS_PATH_PREFIX)
@@ -274,6 +282,7 @@ async function handleAppRequest(
 export { RankCheckWorkflow } from "./server/workflows/RankCheckWorkflow";
 export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";
 export { LocalRankWorkflow } from "./server/workflows/LocalRankWorkflow";
+export { WeeklyReportWorkflow } from "./server/workflows/WeeklyReportWorkflow";
 // Durable Object class for the SAM in-app agent (Agents SDK).
 export { SamChatAgent } from "./server/features/sam/SamChatAgent";
 
@@ -365,6 +374,11 @@ export default {
         await runScheduledAiVisibility();
       }),
       withPgClient(() => sendFirstAuditEmails()),
+      withPgClient(async () => {
+        const { enqueueWeeklyReportWorkflow } =
+          await import("@/server/features/weekly-report/sendWeeklyReports");
+        await enqueueWeeklyReportWorkflow(env);
+      }),
     ]);
     for (const result of checks)
       if (result.status === "rejected") throw result.reason;

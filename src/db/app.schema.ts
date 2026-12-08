@@ -9,6 +9,7 @@ import {
   index,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
+import { WeeklyReportSendStatus } from "@/shared/weekly-report";
 import { invitation, member, organization, user } from "./better-auth-schema";
 
 export const userOnboardingAnswers = sqliteTable(
@@ -117,6 +118,31 @@ export const accountDeletionRequests = sqliteTable(
   (table) => [
     index("account_deletion_requests_delete_after_idx").on(table.deleteAfter),
   ],
+);
+
+// One row per user per week the weekly report cron handled them, claimed
+// before any work so overlapping ticks never send twice. week_start is the
+// Monday (UTC) of the send, YYYY-MM-DD.
+export const weeklyReportSends = sqliteTable(
+  "weekly_report_sends",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    weekStart: text("week_start").notNull(),
+    // The project the report was about; null until one is chosen.
+    projectId: text("project_id"),
+    status: text("status", {
+      enum: [
+        WeeklyReportSendStatus.Sending,
+        WeeklyReportSendStatus.Sent,
+        WeeklyReportSendStatus.Skipped,
+        WeeklyReportSendStatus.Failed,
+      ],
+    }).notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.weekStart] })],
 );
 
 // Projects for keyword research

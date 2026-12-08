@@ -108,6 +108,11 @@ declare namespace Cloudflare {
     // confirms the request, and a PostHog personal API key (person read and
     // write) with its project ID to delete the person's analytics.
     LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
+    // The weekly Search Console report (hosted only). Unset sends nothing.
+    LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
+    // Loops webhook signing secret (`whsec_...`, hosted only). Unset rejects
+    // webhook calls.
+    LOOPS_WEBHOOK_SECRET?: string;
     POSTHOG_PROJECT_ID?: string;
     POSTHOG_ACCOUNT_DELETION_API_KEY?: string;
 
@@ -124,6 +129,12 @@ declare namespace Cloudflare {
       Parameters<
         // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
         import("./server").LocalRankWorkflow["run"]
+      >[0]["payload"]
+    >;
+    WEEKLY_REPORT_WORKFLOW?: Workflow<
+      Parameters<
+        // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
+        import("./server").WeeklyReportWorkflow["run"]
       >[0]["payload"]
     >;
     AI_VISIBILITY_WORKFLOW: Workflow<

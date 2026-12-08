@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
 import {
   getContactNameParts,
+  sendLoopsEvent,
   updateLoopsContact,
 } from "@/server/email/loops-client";
+import type { WeeklyReportEventProperties } from "@/server/features/weekly-report/weeklyReportContent";
 
 const LOOPS_TRANSACTIONAL_URL = "https://app.loops.so/api/v1/transactional";
 
@@ -40,17 +42,21 @@ async function sendLoopsTransactionalEmail({
   email,
   transactionalId,
   dataVariables,
+  idempotencyKey,
 }: {
   apiKey: string;
   email: string;
   transactionalId: string;
-  dataVariables: Record<string, string>;
+  dataVariables: Record<string, string | Record<string, string>[]>;
+  /** Loops refuses a repeat within 24 hours with 409, which counts as sent. */
+  idempotencyKey?: string;
 }) {
   const response = await fetch(LOOPS_TRANSACTIONAL_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify({
       transactionalId,
@@ -61,7 +67,7 @@ async function sendLoopsTransactionalEmail({
     signal: AbortSignal.timeout(10_000),
   });
 
-  if (response.ok) {
+  if (response.ok || (idempotencyKey && response.status === 409)) {
     return;
   }
 
@@ -240,5 +246,34 @@ export async function sendAccountDeletionScheduledEmail({
     email,
     transactionalId: getRequiredEnv("LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID"),
     dataVariables: { deletionDate },
+  });
+}
+
+/** The weekly Search Console report's Loops workflow settings, or null until
+ *  both are set: the cron sends nothing before the Loops workflow is started. */
+export function getWeeklyReportEventConfig() {
+  const apiKey = getOptionalEnv("LOOPS_API_KEY");
+  const eventName = getOptionalEnv("LOOPS_WEEKLY_REPORT_EVENT_NAME");
+  return apiKey && eventName ? { apiKey, eventName } : null;
+}
+
+export async function sendWeeklyReportEvent(input: {
+  config: { apiKey: string; eventName: string };
+  userId: string;
+  email: string;
+  idempotencyKey: string;
+  eventProperties: WeeklyReportEventProperties;
+}) {
+  return sendLoopsEvent({
+    apiKey: input.config.apiKey,
+    idempotencyKey: input.idempotencyKey,
+    retryRateLimit: true,
+    payload: {
+      email: input.email,
+      userId: input.userId,
+      eventName: input.config.eventName,
+      eventProperties: input.eventProperties,
+    },
+    logContext: { action: "weekly-report" },
   });
 }

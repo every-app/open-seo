@@ -347,6 +347,39 @@ async function setProductUpdatesOptIn(
     .where(eq(authUser.id, userId));
 }
 
+/** Syncs a Loops unsubscribe, hard bounce or spam report back to the user row.
+ *  Matches by Loops' userId when present, falling back to email for contacts
+ *  created before userId sync. */
+async function optOutProductUpdatesByContact(input: {
+  userId?: string;
+  email?: string;
+  changedAt: Date;
+}) {
+  const userId = input.userId?.trim();
+  if (userId) {
+    const updated = await db
+      .update(authUser)
+      .set({
+        productUpdatesOptIn: false,
+        productUpdatesChangedAt: input.changedAt,
+      })
+      .where(eq(authUser.id, userId))
+      .returning({ id: authUser.id });
+    if (updated.length > 0) return updated.length;
+  }
+  const email = input.email?.trim().toLowerCase();
+  if (!email) return 0;
+  const updated = await db
+    .update(authUser)
+    .set({
+      productUpdatesOptIn: false,
+      productUpdatesChangedAt: input.changedAt,
+    })
+    .where(eq(sql`lower(${authUser.email})`, email))
+    .returning({ id: authUser.id });
+  return updated.length;
+}
+
 async function getDistanceUnit(userId: string) {
   const [row] = await db
     .select({ distanceUnit: authUser.distanceUnit })
@@ -389,6 +422,7 @@ export const AuthRepository = {
   setLastActiveOrganization,
   setTermsAcceptance,
   setProductUpdatesOptIn,
+  optOutProductUpdatesByContact,
   getDistanceUnit,
   setDistanceUnit,
   getCurrency,

@@ -105,6 +105,7 @@ export const {
   userOnboardingAnswers,
   userSignupCampaigns,
   accountDeletionRequests,
+  weeklyReportSends,
   guestAccounts,
   projects,
   memberProjects,

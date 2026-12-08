@@ -27,6 +27,7 @@ deployment branches to `main`. Then add the following.
 | `TURNSTILE_SECRET_KEY`             | Signup captcha verification                                        |
 | `OPENAI_SIWC_CLIENT_SECRET`        | Sign in with ChatGPT, confidential clients only (optional)         |
 | `LOOPS_API_KEY`                    | Transactional email and contact sync                               |
+| `LOOPS_WEBHOOK_SECRET`             | Loops webhook signature verification (optional; unset = off)       |
 | `AUTUMN_SECRET_KEY`                | Billing                                                            |
 | `AUTUMN_WEBHOOK_SECRET`            | Billing webhook verification                                       |
 | `OPENROUTER_API_KEY`               | SAM chat agent (optional)                                          |
@@ -81,6 +82,7 @@ binding authorization failed".
 | `LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID` | Account deletion confirmation template ID           |
 | `POSTHOG_PROJECT_ID`                      | PostHog project, for account deletion               |
 | `LOOPS_PRODUCT_UPDATES_LIST_ID`           | Product-updates mailing list ID; optional           |
+| `LOOPS_WEEKLY_REPORT_EVENT_NAME`          | Weekly report Loops event name; optional            |
 | `META_PIXEL_ID`                           | Meta pixel ID for signup attribution; optional      |
 | `POSTHOG_PUBLIC_KEY`                      | Existing analytics key; optional                    |
 | `POSTHOG_HOST`                            | Existing analytics ingestion host                   |

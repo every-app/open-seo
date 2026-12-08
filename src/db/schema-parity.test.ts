@@ -273,6 +273,7 @@ const REQUIRED_BETTER_AUTH_INDEXES: {
   unique: boolean;
 }[] = [
   { table: "session", columns: ["user_id"], unique: false },
+  { table: "session", columns: ["updated_at", "user_id"], unique: false },
   { table: "account", columns: ["user_id"], unique: false },
   { table: "account", columns: ["account_id", "provider_id"], unique: false },
   { table: "verification", columns: ["identifier"], unique: false },
