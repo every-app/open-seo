@@ -50,6 +50,10 @@ const SHEETS = {
   { tone: string; seed: number; summit: readonly [number, number] }
 >;
 const DARK_TONES = new Set<string>(["pine", "signal", "graphite"]);
+// Every slide carries both shades of the wordmark, so stepping between a
+// dark and a light slide never shows the last slide's shade while the other
+// one downloads.
+const WORDMARK_SHADES = ["white", "black"] as const;
 
 export function WrappedSlide({
   kind,
@@ -65,6 +69,7 @@ export function WrappedSlide({
   slideRef?: Ref<HTMLDivElement>;
 }) {
   const sheet = SHEETS[kind];
+  const shade = DARK_TONES.has(sheet.tone) ? "white" : "black";
   return (
     <div ref={slideRef} className="wr-slide" data-tone={sheet.tone}>
       <Contours seed={sheet.seed} cx={sheet.summit[0]} cy={sheet.summit[1]} />
@@ -73,15 +78,15 @@ export function WrappedSlide({
       ) : null}
       <div className="wr-slide-in">
         <header className="wr-top">
-          <img
-            className="wr-wordmark"
-            src={
-              DARK_TONES.has(sheet.tone)
-                ? "/brand/openseo-wordmark-white.png"
-                : "/brand/openseo-wordmark-black.png"
-            }
-            alt="OpenSEO"
-          />
+          {WORDMARK_SHADES.map((option) => (
+            <img
+              key={option}
+              className="wr-wordmark"
+              src={`/brand/openseo-wordmark-${option}.png`}
+              alt={option === shade ? "OpenSEO" : ""}
+              hidden={option !== shade}
+            />
+          ))}
           <span className="wr-folio">
             <b>{index + 1}</b> / {total}
           </span>
