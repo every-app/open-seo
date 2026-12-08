@@ -67,7 +67,7 @@ beforeEach(() => {
 
 describe("rendering estimate", () => {
   it("ranges from every page on Cloudflare to every page on Context", () => {
-    expect(estimateRenderingCredits(100)).toEqual({ low: 64, high: 384 });
+    expect(estimateRenderingCredits(100)).toEqual({ low: 64, high: 180 });
   });
 });
 
@@ -132,7 +132,7 @@ describe("rendering settlement", () => {
   const locks = [monthlyLock, topupLock];
 
   it("confirms the credits used from the monthly hold and releases the rest", async () => {
-    // 10 Cloudflare attempts and 2 Context credits cost $0.01: 13 credits.
+    // 10 Cloudflare attempts and 2 Context credits cost $0.0068: 9 credits.
     await settleRenderingLocks({
       customer,
       auditId: "audit",
@@ -145,7 +145,7 @@ describe("rendering settlement", () => {
         credits,
       ]),
     ).toEqual([
-      ["monthly", 13],
+      ["monthly", 9],
       ["topup", 0],
     ]);
   });
@@ -160,7 +160,7 @@ describe("rendering settlement", () => {
       customer,
       auditId: "audit",
       locks,
-      usage: { cloudflareAttempts: 200, contextCredits: 200 },
+      usage: { cloudflareAttempts: 200, contextCredits: 300 },
     });
     expect(mocks.finalizeHold).toHaveBeenLastCalledWith(
       topupLock,

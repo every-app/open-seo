@@ -7,6 +7,7 @@ import {
   CLOUDFLARE_RENDER_TIMEOUT_MS,
   type RenderUsage,
 } from "@/shared/audit-rendering";
+import { callContext } from "@/server/lib/context/client";
 import { classifyFetch } from "./classify-fetch";
 import { MAX_HTML_BYTES, readTextUpTo, truncateToBytes } from "./html-response";
 import { isCrawlableUrl } from "./url-policy";
@@ -34,12 +35,6 @@ const cloudflareSchema = z.object({
     headers: z.record(z.string(), z.string()).optional(),
   }),
 });
-// Context includes key_metadata on every authenticated response, error or not.
-const usageSchema = z.object({
-  key_metadata: z
-    .object({ credits_consumed: z.number().nonnegative().optional() })
-    .optional(),
-});
 const contextSchema = z.object({
   success: z.literal(true),
   type: z.literal("html"),
@@ -52,9 +47,7 @@ const contextSchema = z.object({
 // JSON.parse as well as the decoded HTML before it reaches the parser.
 // A body cut off at the bound is incomplete JSON, so parsing rejects it.
 const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;
-async function readProviderJson(
-  response: Response | BrowserResponse,
-): Promise<unknown> {
+async function readProviderJson(response: BrowserResponse): Promise<unknown> {
   return JSON.parse(await readTextUpTo(response, MAX_RESPONSE_BYTES));
 }
 
@@ -121,33 +114,28 @@ async function renderWithContext(
   credits: number;
   httpStatus: number | null;
 }> {
-  const endpoint = new URL("https://api.context.dev/v1/web/scrape/html");
-  endpoint.search = new URLSearchParams({
-    url,
-    maxAgeMs: "0",
-    useMainContentOnly: "false",
-    waitForMs: "1000",
-    "pdf[shouldParse]": "false",
-    "timeoutOpts[milliseconds]": "30000",
-    "timeoutOpts[behavior]": "fail",
-  }).toString();
-
   let html: string | null = null;
   let creditsUsed: number | null = null;
   let httpStatus: number | null = null;
   try {
-    const response = await contextFetch(endpoint, {
-      signal: AbortSignal.timeout(35_000),
+    const response = await callContext(contextFetch, {
+      path: "/web/scrape/html",
+      query: {
+        url,
+        maxAgeMs: "0",
+        useMainContentOnly: "false",
+        waitForMs: "1000",
+        "pdf[shouldParse]": "false",
+        "timeoutOpts[milliseconds]": "30000",
+        "timeoutOpts[behavior]": "fail",
+      },
+      timeoutMs: 35_000,
     });
     httpStatus = response.status;
-    const json = await readProviderJson(response);
     // Usage first: a rejected or partial document still cost a credit.
-    const usage = usageSchema.safeParse(json);
-    creditsUsed = usage.success
-      ? (usage.data.key_metadata?.credits_consumed ?? null)
-      : null;
+    creditsUsed = response.credits;
     if (!response.ok) throw new Error(`Rendering provider HTTP ${httpStatus}`);
-    const data = contextSchema.parse(json);
+    const data = contextSchema.parse(response.json);
     html = usableHtml(url, data.metadata.finalUrl, data.html);
   } catch {
     // Provider bodies/errors can contain page data or credentials. Nothing

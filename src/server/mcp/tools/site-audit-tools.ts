@@ -168,7 +168,7 @@ export const runSiteAuditTool = {
   config: {
     title: "Run site audit",
     description:
-      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues.",
+      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues. To read what a few pages say rather than check a site for issues, use crawl_website or scrape_page.",
     inputSchema: runInputSchema,
     outputSchema: z
       .object({

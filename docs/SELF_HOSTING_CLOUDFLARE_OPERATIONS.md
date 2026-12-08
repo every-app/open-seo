@@ -75,6 +75,8 @@ Some sites block Cloudflare's browser. To render those pages through [Context.de
 
 Docker deployments have no browser. On Docker, set `CONTEXT_API_KEY` in `deploy/standalone/.env` and apply it as described in [Enable features](./SELF_HOSTING_DOCKER.md#enable-features) to render every page through Context. On the [older Docker image](./SELF_HOSTING_DOCKER_LEGACY.md), set it in `.env` and run `docker compose up -d --force-recreate open-seo`. Until the key is set, the **Render JavaScript** toggle stays disabled with a setup note.
 
+The same key turns on the web research MCP tools: `search_web`, `scrape_page`, `map_website`, `crawl_website`, `search_news` and `get_brand_profile`. Each call uses credits on your Context account. Without the key, those tools answer with a note to set it.
+
 ## Telemetry
 
 OpenSEO collects anonymized telemetry for core usage events: heartbeats with aggregate counts (installs, users, projects, feature usage) tied to a random install ID, sent every 5 minutes during the first two hours after install, then at most once daily. No URLs, keywords, prompts, emails, or IP-derived location are collected, and idle installs send nothing.

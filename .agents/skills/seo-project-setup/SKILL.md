@@ -89,7 +89,7 @@ Probe for:
 - Existing content that already converts
 - Topics they do not want to target
 
-If the user has not done this yet, offer to help research positioning using the company website, competitor pages, reviews, forums, and web search.
+If the user has not done this yet, offer to help research positioning: read the company website and competitor pages with `scrape_page`, and find reviews and forum threads with `search_web`. Each costs a few credits, so log the spend.
 
 Write to `positioning`: audience, the problem, the differentiator, and any claims the user wants defended. Ask about voice, banned words or phrases, and topics to avoid, and write those to `writing_preferences` — content-drafting workflows read that section.
 
@@ -190,5 +190,5 @@ Tell the user they can read and edit everything saved here on the project's Cont
 - Confirm facts with the user before writing them. Inferences from the site are fine to propose, but they get saved as agreed answers, not guesses.
 - Do not pretend a GSC CSV has been uploaded unless you can see it, and do not claim Search Console is connected unless `get_search_console_performance` confirms it (it returns a "not connected" message otherwise).
 - Keep project setup focused on setup and context unless the user asks for live research. If a step does spend credits, append a research log entry so other skills do not re-buy it.
-- If web search or scraping is used for positioning research, distinguish source evidence from inference.
+- If `search_web` or `scrape_page` is used for positioning research, distinguish source evidence from inference.
 - Overwriting a section replaces it. When context already exists, merge the new answers into the existing prose instead of discarding it.

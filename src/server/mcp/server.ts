@@ -51,6 +51,25 @@ import { setRankTrackerScheduleTool } from "@/server/mcp/tools/set-rank-tracker-
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
 import {
+  crawlWebsiteTool,
+  mapWebsiteTool,
+  searchWebTool,
+} from "@/server/mcp/tools/web-research-tools";
+import { scrapePageTool } from "@/server/mcp/tools/scrape-page-tool";
+import {
+  getBrandProfileTool,
+  searchNewsTool,
+} from "@/server/mcp/tools/company-research-tools";
+import {
+  enrichPersonTool,
+  searchPeopleTool,
+} from "@/server/mcp/tools/people-research-tools";
+import {
+  getWebsiteStyleguideTool,
+  researchWebTool,
+  searchCompaniesTool,
+} from "@/server/mcp/tools/web-insights-tools";
+import {
   getGoogleAnalyticsAudienceBreakdownTool,
   getGoogleAnalyticsEcommercePerformanceTool,
   getGoogleAnalyticsKeyEventsTool,
@@ -283,6 +302,17 @@ export function registerOpenSeoTools(
   register(getBacklinksProfileTool);
   register(getSerpResultsTool);
   register(searchSerpLocationsTool);
+  register(searchWebTool);
+  register(scrapePageTool);
+  register(mapWebsiteTool);
+  register(crawlWebsiteTool);
+  register(researchWebTool);
+  register(searchNewsTool);
+  register(getBrandProfileTool);
+  register(getWebsiteStyleguideTool);
+  register(searchCompaniesTool);
+  register(searchPeopleTool);
+  register(enrichPersonTool);
   register(getAiVisibilityTrackerTool);
   register(explorePromptTool);
   register(generateAiVisibilityPromptsTool);
