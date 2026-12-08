@@ -25,9 +25,9 @@
   "interface": {
     "displayName": "OpenSEO",
     "shortDescription": "SEO made simple.",
-    "longDescription": "Get found on Google and recommended by AI.\n\nWith the OpenSEO plugin, ChatGPT can use SEO data and your saved project context to give advice tailored to your business.\n\nResearch keywords, analyze competitors and backlinks, run technical site audits, and track AI visibility directly in ChatGPT.",
+    "longDescription": "Get found on Google and recommended by AI.\n\nWith the OpenSEO plugin, ChatGPT can use SEO data and your saved project context to give advice tailored to your business.\n\nResearch keywords, analyze competitors and backlinks, run technical site audits, and track AI visibility directly in ChatGPT.\n\nOther capabilities: rank tracking, local SEO and Google Maps rankings, Google Search Console and Google Analytics insights, AI prompt tracking for GEO and AEO, content gap analysis, and shareable SEO reports.",
     "developerName": "OpenSEO",
-    "category": "Productivity",
+    "category": "Business & Operations",
     "capabilities": [
       "Keyword research",
       "Competitor analysis",
@@ -40,9 +40,7 @@
     "defaultPrompt": [
       "Research keywords for my site and shortlist the best opportunities.",
       "Audit my site and give me a one-page report with a single next action.",
-      "Track my rankings for these keywords and summarize what changed.",
-      "Suggest prompts to track in AI answers for my business and show me the cost.",
-      "Which sources and competitors appear in my saved AI answers?"
+      "Track my rankings for these keywords and summarize what changed."
     ],
     "supportURL": "https://openseo.so/support",
     "composerIcon": "./assets/icon.png",

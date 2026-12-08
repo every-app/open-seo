@@ -66,7 +66,8 @@
     "standalone:admin": "docker compose -f deploy/standalone/compose.yaml exec -T runtime node /opt/standalone/admin.mjs",
     "selfhost:admin": "node --env-file=.env.selfhost scripts/celld/runtime/admin.mjs",
     "ci:check": "prettier --check . && knip && tsc --noEmit && tsc --noEmit -p tests/badseo/tsconfig.json && tsc --noEmit -p tsconfig.report-widgets.json && oxlint . --type-aware && pnpm sync-plugin-skills && test -z \"$(git status --porcelain -- plugins/openseo/skills)\"",
-    "openclaw:publish": "node scripts/publish-openclaw-plugin.mjs"
+    "openclaw:publish": "node scripts/publish-openclaw-plugin.mjs",
+    "chatgpt:zip": "node scripts/build-chatgpt-plugin-zip.mjs"
   },
   "cloudflare": {
     "bindings": {
@@ -168,6 +169,7 @@
     "drizzle-kit": "^0.31.10",
     "effect": "4.0.0-beta.93",
     "everyapp": "0.4.2",
+    "fflate": "^0.8.3",
     "jsonc-parser": "^3.3.1",
     "knip": "^6.47.0",
     "oxlint": "^1.50.0",

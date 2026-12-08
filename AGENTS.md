@@ -48,6 +48,7 @@ OpenSEO also runs behind an Every App Gateway (`AUTH_MODE=everyapp`; how it work
 - When a bump is warranted, keep `plugins/openseo/.codex-plugin/plugin.json`, `plugins/openseo/.claude-plugin/plugin.json`, and `plugins/openseo/.cursor-plugin/plugin.json` on the same version. Default to a patch bump unless the maintainer requests a minor or major bump.
 - Bump once per PR relative to `origin/main`, not once per edit or tool. For a PR that requires a bump, if main advances the plugin version before merge, update the branch to a version newer than main. Otherwise, keep main's version. The app's `package.json` version follows its separate release process.
 - Run `pnpm sync-plugin-skills` after changing a shipped skill and include the updated plugin copy, even when no version bump is needed. Call out plugin version and instruction changes for maintainer review.
+- A maintainer uploads the ChatGPT plugin by hand as a zip built with `pnpm chatgpt:zip`. Only changes to shipped skills, `plugins/openseo/assets`, `.mcp.json`, or the Codex manifest's listing (`interface`) need a new upload. MCP tool changes need none: OpenAI rescans the hosted server daily, so they reach ChatGPT after a production deploy.
 
 ## Documentation audience
 
