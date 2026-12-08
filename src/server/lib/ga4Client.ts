@@ -221,9 +221,14 @@ export function createGa4AdminClient(opts: {
       );
     }
     if (!response.ok) {
+      const body = await response
+        .text()
+        .then((text) => text.slice(0, MAX_ERROR_BODY_LENGTH))
+        .catch(() => "");
       throw new Ga4AdminApiError(
         response.status,
         adminMessageForStatus(response.status),
+        body,
       );
     }
     return response.json();

@@ -4,6 +4,7 @@ import { requireOrgPermission } from "@/server/auth/org-gate";
 import { markOnboardingMilestone } from "@/server/email/onboarding-drip";
 import { Ga4Service } from "@/server/features/ga4/services/Ga4Service";
 import { GscService } from "@/server/features/gsc/services/GscService";
+import { GA4_ADMIN_API_DISABLED_MESSAGE } from "@/server/lib/ga4Errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
@@ -16,6 +17,7 @@ import {
   buildGuestSignUpUrl,
   GUEST_SIGN_UP_NOTE,
 } from "@/server/mcp/urls";
+import { GA4_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/ga4";
 
 // MCP counterparts of the dashboard's "pick a Search Console property / GA4
 // property" screens, so an agent can finish project setup after the user has
@@ -233,6 +235,7 @@ export const listGoogleAnalyticsPropertiesTool = {
       accounts: z.array(
         z.looseObject({
           ...grantOutputShape,
+          apiDisabled: z.boolean(),
           properties: z.array(
             z.looseObject({
               propertyId: z.string(),
@@ -277,7 +280,10 @@ export const listGoogleAnalyticsPropertiesTool = {
                 ),
               ].join("\n"),
             )
-            .join("\n");
+            .join("\n") +
+          (accounts.some((grant) => grant.apiDisabled)
+            ? `\n${GA4_ADMIN_API_DISABLED_MESSAGE} Setup docs: ${GA4_SELF_HOSTED_SETUP_DOCS_URL}`
+            : "");
     return mcpResponse({
       text,
       meta: buildProjectMeta(context, args.projectId),

@@ -10,6 +10,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/client/components/ui/popover";
+import { GA4_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/ga4";
 import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
 import type { GooglePickerAccount } from "./GooglePropertyPicker";
 
@@ -36,9 +37,10 @@ export function accountStatus(
 ) {
   if (account.requiresReconnect) return "Connection expired";
   if (account.unavailable) {
-    return account.apiDisabled
+    if (!account.apiDisabled) return "Couldn't load properties";
+    return provider === "gsc"
       ? "Search Console API isn't enabled"
-      : "Couldn't load properties";
+      : "Google Analytics Admin API isn't enabled";
   }
   if (account.properties.length === 0) {
     return provider === "gsc" ? "No websites found" : "No properties found";
@@ -197,7 +199,7 @@ function AccountRow({
           <>
             {" "}
             <a
-              href={`${GSC_SELF_HOSTED_SETUP_DOCS_URL}#troubleshooting`}
+              href={`${provider === "gsc" ? GSC_SELF_HOSTED_SETUP_DOCS_URL : GA4_SELF_HOSTED_SETUP_DOCS_URL}#troubleshooting`}
               target="_blank"
               rel="noopener noreferrer"
               className="o-ws-link"

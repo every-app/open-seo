@@ -75,15 +75,21 @@ async function listPropertiesForUserWithGrantStatus(userId: string) {
           email,
           requiresReconnect: false,
           propertiesUnavailable: false,
+          apiDisabled: false,
           properties,
         };
       } catch (error) {
         const reconnect = requiresReconnect(error);
+        // A disabled API is a self-host setup fault, not a dead grant:
+        // reconnecting can't fix it, so show the setup message instead.
+        const apiDisabled =
+          error instanceof Ga4AdminApiError && error.apiDisabled;
         if (!reconnect) {
           console.error("ga4.property_discovery_failed", {
             errorName: error instanceof Error ? error.name : "UnknownError",
             status:
               error instanceof Ga4AdminApiError ? error.status : undefined,
+            apiDisabled,
           });
         }
         return {
@@ -91,6 +97,7 @@ async function listPropertiesForUserWithGrantStatus(userId: string) {
           email: null,
           requiresReconnect: reconnect,
           propertiesUnavailable: !reconnect,
+          apiDisabled,
           properties: [],
         };
       }

@@ -165,6 +165,12 @@ export function mapGa4ReportError(error: unknown): never {
           "The Google Analytics Data API is not enabled for this OAuth application.",
         );
       }
+      if (error instanceof Ga4AdminApiError && error.apiDisabled) {
+        throw new Ga4ReportError(
+          "ga4_upstream_unavailable",
+          "The Google Analytics Admin API is not enabled for this OAuth application.",
+        );
+      }
       throw new Ga4ReportError(
         "ga4_property_inaccessible",
         "The connected Google account can no longer access this property.",

@@ -78,6 +78,10 @@ account. Disconnecting GA4 does not disconnect Search Console.
 **`redirect_uri_mismatch`** — make sure the registered URI exactly matches the
 scheme, host, port, and `/api/ga4/oauth/callback` path used by the deployment.
 
+**"Google Analytics Admin API isn't enabled"**: the API isn't enabled in the
+Google Cloud project that owns your OAuth client. Enable it (step 1), wait a
+minute, then click **Try again**.
+
 **No properties appear** — confirm that the Analytics Admin API is enabled and
 the connected Google account has access to the property.
 

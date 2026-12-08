@@ -1,10 +1,20 @@
+export const GA4_ADMIN_API_DISABLED_MESSAGE =
+  "The Google Analytics Admin API isn't enabled in the Google Cloud project that owns this deployment's OAuth client. Enable it, then retry.";
+
 export class Ga4AdminApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly body?: string,
   ) {
     super(message);
     this.name = "Ga4AdminApiError";
+  }
+
+  /** Google's 403 when the API isn't enabled in the OAuth client's Cloud
+   *  project: a self-host setup fault, not a dead grant. */
+  get apiDisabled(): boolean {
+    return this.status === 403 && !!this.body?.includes("SERVICE_DISABLED");
   }
 }
 
