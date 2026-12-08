@@ -2,7 +2,9 @@ import type { getSeoWrapped } from "@/serverFunctions/wrapped";
 import { WRAPPED_LINK } from "@/client/features/wrapped/wrappedLinks";
 import { WrappedPeriodMode, WrappedWin } from "@/shared/seo-wrapped";
 
-export type WrappedDeckData = Awaited<ReturnType<typeof getSeoWrapped>>;
+export type WrappedDeckData = NonNullable<
+  Awaited<ReturnType<typeof getSeoWrapped>>
+>;
 
 export enum WrappedSlideKind {
   Intro = "intro",

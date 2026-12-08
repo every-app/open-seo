@@ -43,6 +43,7 @@ export function GoogleAccountRemovalDialog({
               "searchPerformanceTable",
               "dashboardGscReport",
               "dashboardActivation",
+              "seoWrapped",
             ]
           : [
               "ga4Connection",

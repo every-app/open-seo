@@ -100,14 +100,15 @@ function WrappedContent({
   deck,
 }: {
   projectId: string;
-  deck: WrappedDeckData;
+  deck: WrappedDeckData | null;
 }) {
-  const slides = buildSlides(deck);
-  // Connecting here keeps a visitor from a shared slide on this page: the
-  // months of history Search Console holds make a whole deck at once.
-  if (slides.length === 0 && !deck.searchConnected) {
+  // No deck until the project has a Search Console property. Connecting here
+  // keeps a visitor from a shared slide on this page: the months of history
+  // Search Console holds make a whole deck at once.
+  if (!deck) {
     return <GoogleConnectionCard provider="gsc" projectId={projectId} start />;
   }
+  const slides = buildSlides(deck);
   if (slides.length === 0) {
     return (
       <Panel>

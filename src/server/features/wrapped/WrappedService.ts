@@ -202,16 +202,12 @@ type WrappedProject = Pick<
  *  the wins, and the biggest gains. A project made without a website, by
  *  someone who went straight to SEO Wrapped, goes by its Search Console
  *  property. */
-async function buildDeck(
-  project: WrappedProject,
-  connection: GscConnection | null,
-) {
+async function buildDeck(project: WrappedProject, connection: GscConnection) {
   const site = {
     ...project,
     domain:
       project.domain ??
-      (connection &&
-        normalizeDomain(connection.siteUrl.replace(/^sc-domain:/, ""))),
+      normalizeDomain(connection.siteUrl.replace(/^sc-domain:/, "")),
   };
   const period = resolveWrappedPeriod(site.createdAt);
   const [dailyRows, rankings] = await Promise.all([
@@ -236,7 +232,6 @@ async function buildDeck(
     period,
     wins: findWins(search, rankings),
     project: { name: site.name, domain: site.domain },
-    searchConnected: connection !== null,
     search: search && {
       ...search,
       topQuery: highlights?.topQuery ?? null,
@@ -255,24 +250,26 @@ const DECK_CACHE_VERSION = "v1";
 /** The project's SEO Wrapped deck, worked out once per Search Console
  *  connection and kept: the popup check on every app open reads it instead
  *  of querying Google again. It sits with the project's other Search Console
- *  copies, which disconnecting or deleting the project removes. */
+ *  copies, which disconnecting or deleting the project removes. Null until
+ *  the project has a Search Console property. */
 async function getDeck(project: WrappedProject) {
   const connection = await GscService.getConnection(project.id);
+  if (!connection) return null;
   const { value } = await DashboardCacheService.readThrough({
     namespace: DashboardCacheService.gscNamespace(project.id, "wrapped"),
     organizationId: project.organizationId,
     params: {
       version: DECK_CACHE_VERSION,
-      siteUrl: connection?.siteUrl ?? null,
-      accountId: connection?.gscAccountId ?? null,
-      updatedAt: connection?.updatedAt ?? null,
+      siteUrl: connection.siteUrl,
+      accountId: connection.gscAccountId,
+      updatedAt: connection.updatedAt,
     },
     // Only this function writes the entry.
     schema: z.custom<WrappedDeck>(),
     maxAgeMs: Number.POSITIVE_INFINITY,
     // Connected without Search Console numbers means the Google grant is
     // gone; reconnecting only rewrites the account row, not the key.
-    shouldCache: (deck) => !connection || deck.search !== null,
+    shouldCache: (deck) => deck.search !== null,
     load: () => buildDeck(project, connection),
   });
   return value;
@@ -282,7 +279,7 @@ async function getDeck(project: WrappedProject) {
  *  shows. */
 async function getPositiveDeck(project: WrappedProject) {
   const deck = await getDeck(project);
-  return deck.wins.length > 0 ? deck : null;
+  return deck && deck.wins.length > 0 ? deck : null;
 }
 
 export const WrappedService = { getDeck, getPositiveDeck };

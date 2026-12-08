@@ -97,7 +97,7 @@ describe("WrappedService.getPositiveDeck", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-09T12:00:00Z") });
     getConfigsForProject.mockResolvedValue([]);
-    getConnection.mockResolvedValue(null);
+    getConnection.mockResolvedValue({ siteUrl: "sc-domain:acme.com" });
     getEarliest.mockResolvedValue([]);
     getLatest.mockResolvedValue([]);
   });
@@ -159,7 +159,21 @@ describe("WrappedService.getDeck", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-09T12:00:00Z") });
     getConfigsForProject.mockResolvedValue([]);
+    getConnection.mockResolvedValue({ siteUrl: "sc-domain:acme.com" });
+  });
+
+  it("has no deck until the project has a Search Console property", async () => {
     getConnection.mockResolvedValue(null);
+    getPerformance.mockRejectedValue(new GscNotConnectedError("p1"));
+    // A rank tracking win alone used to make a deck.
+    getConfigsForProject.mockResolvedValue([{ id: "c1", domain: "acme.com" }]);
+    getEarliest.mockResolvedValue([
+      snapshot("desktop", 30, "2026-10-01 00:00:00"),
+    ]);
+    getLatest.mockResolvedValue([
+      snapshot("desktop", 2, "2026-12-01 00:00:00"),
+    ]);
+    expect(await WrappedService.getDeck(project)).toBeNull();
   });
 
   it("picks the biggest gainer that doesn't name the project as the breakout search", async () => {
@@ -181,7 +195,7 @@ describe("WrappedService.getDeck", () => {
     );
 
     const deck = await WrappedService.getDeck(project);
-    expect(deck.search?.topQuery?.key).toBe("blue widgets");
+    expect(deck?.search?.topQuery?.key).toBe("blue widgets");
   });
 
   it("gives a project made this week its Search Console history, without its few days of activity", async () => {
@@ -190,21 +204,20 @@ describe("WrappedService.getDeck", () => {
       ...project,
       createdAt: "2026-12-05 12:00:00",
     });
-    expect(deck.period).toMatchObject({
+    expect(deck?.period).toMatchObject({
       mode: WrappedPeriodMode.New,
       days: 240,
     });
-    expect(deck.activity).toBeNull();
+    expect(deck?.activity).toBeNull();
   });
 
   it("names a project without a website by its Search Console property", async () => {
     searchTotals(100, 200);
-    getConnection.mockResolvedValue({ siteUrl: "sc-domain:acme.com" });
     const deck = await WrappedService.getDeck({
       ...project,
       name: "Default",
       domain: null,
     });
-    expect(deck.project.domain).toBe("acme.com");
+    expect(deck?.project.domain).toBe("acme.com");
   });
 });
