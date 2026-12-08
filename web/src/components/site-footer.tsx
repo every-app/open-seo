@@ -42,6 +42,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/google-search-console-mcp">
                 Google Search Console MCP
               </Link>
+              <Link to="/keyword-research-mcp">Keyword Research MCP</Link>
             </div>
           </div>
 
@@ -53,6 +54,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/semrush-pricing">Semrush pricing</Link>
               <Link to="/ahrefs-alternative">Ahrefs alternative</Link>
               <Link to="/ahrefs-pricing">Ahrefs pricing</Link>
+              <Link to="/ahrefs-free-trial">Ahrefs free trial</Link>
             </div>
           </div>
         </div>

@@ -72,6 +72,8 @@ export type FeaturePage = {
   contextSections?: Array<{
     title: string;
     body: string;
+    /** A link shown at the end of the body. */
+    link?: { label: string; href: string };
   }>;
   /** A data image shown with the context sections. */
   contextImage?: {
@@ -92,9 +94,9 @@ export const featurePages = {
     navDescription: "Find keyword ideas and SERPs.",
     title: "Keyword research tool that shows the SERP behind every number",
     description:
-      "Find keyword ideas, compare search volume and difficulty, inspect SERP results, and save the opportunities worth building around.",
+      "Find SEO keyword ideas, compare search volume and difficulty, inspect SERP results, and save the opportunities worth building around.",
     seoDescription:
-      "Find keyword ideas with search volume and difficulty, check the Google results behind each one, and save the ones worth writing. Free to start, then $10/month.",
+      "SEO keyword research and analysis software: discover keywords, check volume, difficulty and the live SERP, or run it from Claude over MCP. From $10/month.",
     primaryKeyword: "keyword research tool",
     secondaryKeywords: [
       "seo keyword research tool",
@@ -139,7 +141,7 @@ export const featurePages = {
       "MCP access so AI agents can research and save keywords for you.",
     ],
     headings: {
-      workflows: "Find ideas, check the SERP, save what's worth writing",
+      workflows: "Keyword discovery and analysis in one place",
       metrics: "What comes with every keyword",
       useCases: "When teams open keyword research",
       differentiators: "Why research here instead of a $100+ suite",
@@ -174,8 +176,20 @@ export const featurePages = {
         body: "Google Keyword Planner is the free option most guides point to, and it sits inside Google Ads. OpenSEO's free keyword generator is the quick version of this tool: one topic in, up to 20 ideas out, with volume and difficulty and no account. The full tool returns up to 500 ideas per search and adds CPC, search intent and the live results page for each keyword. Keyword data covers 211 countries. 94 of them have full metrics. In the other 117 the data comes from Google Ads, which has volume and CPC but no difficulty or intent.",
       },
       {
-        title: "Keyword research with ChatGPT or Claude, using real numbers",
+        title: "Keyword research MCP for Claude and ChatGPT",
         body: "Ask a chat assistant for search volumes and it will guess. Connect OpenSEO over MCP and the assistant pulls keyword ideas and metrics from the same data this page uses. The keyword research skill gives it an order of work: expand a seed, check who ranks, then save the keepers to your list. You keep the conversation, and every number can be checked.",
+        link: {
+          label: "Set up the keyword research MCP server",
+          href: "/keyword-research-mcp",
+        },
+      },
+      {
+        title: "Find the keywords a website already ranks for",
+        body: "Keyword research can start from a site instead of a topic. Enter a domain in Domain Overview and OpenSEO lists the keywords it ranks for, with the position, search volume and ranking page for each. Run it on a competitor to see what brings them traffic, or on your own site to find pages sitting just off page one.",
+        link: {
+          label: "Try the free competitor keyword finder",
+          href: "/competitor-keyword-finder",
+        },
       },
     ],
     contextImage: {
@@ -264,9 +278,9 @@ export const featurePages = {
     title:
       "SEO audit tool that crawls, renders and sorts every issue by severity",
     description:
-      "Crawl a site, check every page for 32 types of technical issue, and work through them in order: critical first, then warnings, then info. Optional Lighthouse checks add performance, accessibility and best-practice findings.",
+      "Crawl a site, check every page for 33 types of technical issue, and work through them in order: critical first, then warnings, then info. Optional Lighthouse checks add performance, accessibility and best-practice findings.",
     seoDescription:
-      "Crawl your site and get every technical issue sorted by severity: broken links, blocked pages, missing titles, optional Lighthouse checks. Free up to 50 pages.",
+      "Open source SEO audit tool. Crawl your site and get every technical and on-page issue sorted by severity, in the app or over MCP. Free up to 50 pages.",
     primaryKeyword: "seo audit tool",
     secondaryKeywords: [
       "seo site audit",
@@ -312,7 +326,7 @@ export const featurePages = {
     ],
     headings: {
       workflows: "Run a crawl, get a ranked work queue",
-      metrics: "What one audit covers",
+      metrics: "What one technical site audit covers",
       useCases: "When to run an audit",
       differentiators: "Why audit here",
       related: "Tools to use alongside the audit",
@@ -332,7 +346,7 @@ export const featurePages = {
     },
     contextSections: [
       {
-        title: "33 issue types, sorted by what to fix first",
+        title: "33 technical and on-page checks, sorted by what to fix first",
         body: "Every issue the crawler reports carries a severity. Four are critical: the crawler was blocked, a server error, a broken internal link, or a missing title. Twenty are warnings, including duplicate titles and content, redirect chains and loops, conflicting canonicals, thin content and orphan pages. Four of those warnings tell you when the crawl itself stopped early, so a short report never passes for a clean one. The other nine are info, like title length and pages buried deep in the site. Each issue opens to the URLs it affects.",
       },
       {
@@ -340,7 +354,7 @@ export const featurePages = {
         body: "A crawler that reads only raw HTML sees an empty shell on many modern sites. Turn on rendering and OpenSEO loads each page in a browser before checking it, up to your plan's page limit. Pages that come back as a bot challenge get a second try with a different renderer. Rendered audits use credits for the pages they render and stop after 22 hours. When a site rate-limits the crawl, the audit slows down and retries instead of marking every page blocked, and site owners can verify the OpenSEO-Audit crawler before letting it through.",
       },
       {
-        title: "Run an audit from your AI agent",
+        title: "Run an SEO audit over MCP",
         body: "Connect OpenSEO to Claude, Cursor or ChatGPT over MCP and the agent can start an audit, check its progress and read the issues by severity. Ask it which critical issues to fix first, or to draft new titles for every page flagged as too long, and it works from the same report you see in the app.",
       },
     ],

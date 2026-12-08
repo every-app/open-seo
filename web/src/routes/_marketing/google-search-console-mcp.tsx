@@ -107,7 +107,8 @@ const softwareApplicationLd = {
 export const Route = createFileRoute("/_marketing/google-search-console-mcp")({
   head: () =>
     buildPageSeo({
-      title: frontmatter.title,
+      // The H1 keeps ChatGPT. The title tag has room for one agent name.
+      title: "Google Search Console (GSC) MCP Server for Claude",
       description: frontmatter.description,
       path: PATH,
       titleSuffix: "OpenSEO",

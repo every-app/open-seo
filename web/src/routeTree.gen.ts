@@ -18,6 +18,7 @@ import { Route as CampaignAgentsRouteImport } from './routes/_campaign/agents'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as MarketingAboutRouteImport } from './routes/_marketing/about'
 import { Route as MarketingAhrefsAlternativeRouteImport } from './routes/_marketing/ahrefs-alternative'
+import { Route as MarketingAhrefsFreeTrialRouteImport } from './routes/_marketing/ahrefs-free-trial'
 import { Route as MarketingAhrefsPricingRouteImport } from './routes/_marketing/ahrefs-pricing'
 import { Route as MarketingBacklinkCheckerRouteImport } from './routes/_marketing/backlink-checker'
 import { Route as MarketingCompetitorAnalysisRouteImport } from './routes/_marketing/competitor-analysis'
@@ -25,6 +26,7 @@ import { Route as MarketingCompetitorKeywordFinderRouteImport } from './routes/_
 import { Route as MarketingDomainAgeCheckerRouteImport } from './routes/_marketing/domain-age-checker'
 import { Route as MarketingGoogleSearchConsoleMcpRouteImport } from './routes/_marketing/google-search-console-mcp'
 import { Route as MarketingKeywordGeneratorRouteImport } from './routes/_marketing/keyword-generator'
+import { Route as MarketingKeywordResearchMcpRouteImport } from './routes/_marketing/keyword-research-mcp'
 import { Route as MarketingOpenSourceSeoRouteImport } from './routes/_marketing/open-source-seo'
 import { Route as MarketingOpenseoVsDataforseoRouteImport } from './routes/_marketing/openseo-vs-dataforseo'
 import { Route as MarketingPartnerTermsRouteImport } from './routes/_marketing/partner-terms'
@@ -154,6 +156,12 @@ const MarketingAhrefsAlternativeRoute =
     path: '/ahrefs-alternative',
     getParentRoute: () => MarketingRoute,
   } as any)
+const MarketingAhrefsFreeTrialRoute =
+  MarketingAhrefsFreeTrialRouteImport.update({
+    id: '/ahrefs-free-trial',
+    path: '/ahrefs-free-trial',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingAhrefsPricingRoute = MarketingAhrefsPricingRouteImport.update({
   id: '/ahrefs-pricing',
   path: '/ahrefs-pricing',
@@ -193,6 +201,12 @@ const MarketingKeywordGeneratorRoute =
   MarketingKeywordGeneratorRouteImport.update({
     id: '/keyword-generator',
     path: '/keyword-generator',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingKeywordResearchMcpRoute =
+  MarketingKeywordResearchMcpRouteImport.update({
+    id: '/keyword-research-mcp',
+    path: '/keyword-research-mcp',
     getParentRoute: () => MarketingRoute,
   } as any)
 const MarketingOpenSourceSeoRoute = MarketingOpenSourceSeoRouteImport.update({
@@ -677,6 +691,7 @@ export interface FileRoutesByFullPath {
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
   '/ahrefs-alternative': typeof MarketingAhrefsAlternativeRoute
+  '/ahrefs-free-trial': typeof MarketingAhrefsFreeTrialRoute
   '/ahrefs-pricing': typeof MarketingAhrefsPricingRoute
   '/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
@@ -684,6 +699,7 @@ export interface FileRoutesByFullPath {
   '/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
+  '/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/partner-terms': typeof MarketingPartnerTermsRoute
@@ -776,6 +792,7 @@ export interface FileRoutesByTo {
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
   '/ahrefs-alternative': typeof MarketingAhrefsAlternativeRoute
+  '/ahrefs-free-trial': typeof MarketingAhrefsFreeTrialRoute
   '/ahrefs-pricing': typeof MarketingAhrefsPricingRoute
   '/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
@@ -783,6 +800,7 @@ export interface FileRoutesByTo {
   '/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
+  '/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/partner-terms': typeof MarketingPartnerTermsRoute
@@ -878,6 +896,7 @@ export interface FileRoutesById {
   '/_campaign/agents': typeof CampaignAgentsRoute
   '/_marketing/about': typeof MarketingAboutRoute
   '/_marketing/ahrefs-alternative': typeof MarketingAhrefsAlternativeRoute
+  '/_marketing/ahrefs-free-trial': typeof MarketingAhrefsFreeTrialRoute
   '/_marketing/ahrefs-pricing': typeof MarketingAhrefsPricingRoute
   '/_marketing/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/_marketing/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
@@ -885,6 +904,7 @@ export interface FileRoutesById {
   '/_marketing/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/_marketing/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/_marketing/keyword-generator': typeof MarketingKeywordGeneratorRoute
+  '/_marketing/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
   '/_marketing/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/_marketing/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/_marketing/partner-terms': typeof MarketingPartnerTermsRoute
@@ -981,6 +1001,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/about'
     | '/ahrefs-alternative'
+    | '/ahrefs-free-trial'
     | '/ahrefs-pricing'
     | '/backlink-checker'
     | '/competitor-analysis'
@@ -988,6 +1009,7 @@ export interface FileRouteTypes {
     | '/domain-age-checker'
     | '/google-search-console-mcp'
     | '/keyword-generator'
+    | '/keyword-research-mcp'
     | '/open-source-seo'
     | '/openseo-vs-dataforseo'
     | '/partner-terms'
@@ -1080,6 +1102,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/about'
     | '/ahrefs-alternative'
+    | '/ahrefs-free-trial'
     | '/ahrefs-pricing'
     | '/backlink-checker'
     | '/competitor-analysis'
@@ -1087,6 +1110,7 @@ export interface FileRouteTypes {
     | '/domain-age-checker'
     | '/google-search-console-mcp'
     | '/keyword-generator'
+    | '/keyword-research-mcp'
     | '/open-source-seo'
     | '/openseo-vs-dataforseo'
     | '/partner-terms'
@@ -1181,6 +1205,7 @@ export interface FileRouteTypes {
     | '/_campaign/agents'
     | '/_marketing/about'
     | '/_marketing/ahrefs-alternative'
+    | '/_marketing/ahrefs-free-trial'
     | '/_marketing/ahrefs-pricing'
     | '/_marketing/backlink-checker'
     | '/_marketing/competitor-analysis'
@@ -1188,6 +1213,7 @@ export interface FileRouteTypes {
     | '/_marketing/domain-age-checker'
     | '/_marketing/google-search-console-mcp'
     | '/_marketing/keyword-generator'
+    | '/_marketing/keyword-research-mcp'
     | '/_marketing/open-source-seo'
     | '/_marketing/openseo-vs-dataforseo'
     | '/_marketing/partner-terms'
@@ -1367,6 +1393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingAhrefsAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
+    '/_marketing/ahrefs-free-trial': {
+      id: '/_marketing/ahrefs-free-trial'
+      path: '/ahrefs-free-trial'
+      fullPath: '/ahrefs-free-trial'
+      preLoaderRoute: typeof MarketingAhrefsFreeTrialRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/_marketing/ahrefs-pricing': {
       id: '/_marketing/ahrefs-pricing'
       path: '/ahrefs-pricing'
@@ -1414,6 +1447,13 @@ declare module '@tanstack/react-router' {
       path: '/keyword-generator'
       fullPath: '/keyword-generator'
       preLoaderRoute: typeof MarketingKeywordGeneratorRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/keyword-research-mcp': {
+      id: '/_marketing/keyword-research-mcp'
+      path: '/keyword-research-mcp'
+      fullPath: '/keyword-research-mcp'
+      preLoaderRoute: typeof MarketingKeywordResearchMcpRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/open-source-seo': {
@@ -2026,6 +2066,7 @@ const CampaignRouteWithChildren = CampaignRoute._addFileChildren(
 interface MarketingRouteChildren {
   MarketingAboutRoute: typeof MarketingAboutRoute
   MarketingAhrefsAlternativeRoute: typeof MarketingAhrefsAlternativeRoute
+  MarketingAhrefsFreeTrialRoute: typeof MarketingAhrefsFreeTrialRoute
   MarketingAhrefsPricingRoute: typeof MarketingAhrefsPricingRoute
   MarketingBacklinkCheckerRoute: typeof MarketingBacklinkCheckerRoute
   MarketingCompetitorAnalysisRoute: typeof MarketingCompetitorAnalysisRoute
@@ -2033,6 +2074,7 @@ interface MarketingRouteChildren {
   MarketingDomainAgeCheckerRoute: typeof MarketingDomainAgeCheckerRoute
   MarketingGoogleSearchConsoleMcpRoute: typeof MarketingGoogleSearchConsoleMcpRoute
   MarketingKeywordGeneratorRoute: typeof MarketingKeywordGeneratorRoute
+  MarketingKeywordResearchMcpRoute: typeof MarketingKeywordResearchMcpRoute
   MarketingOpenSourceSeoRoute: typeof MarketingOpenSourceSeoRoute
   MarketingOpenseoVsDataforseoRoute: typeof MarketingOpenseoVsDataforseoRoute
   MarketingPartnerTermsRoute: typeof MarketingPartnerTermsRoute
@@ -2100,6 +2142,7 @@ interface MarketingRouteChildren {
 const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingAboutRoute: MarketingAboutRoute,
   MarketingAhrefsAlternativeRoute: MarketingAhrefsAlternativeRoute,
+  MarketingAhrefsFreeTrialRoute: MarketingAhrefsFreeTrialRoute,
   MarketingAhrefsPricingRoute: MarketingAhrefsPricingRoute,
   MarketingBacklinkCheckerRoute: MarketingBacklinkCheckerRoute,
   MarketingCompetitorAnalysisRoute: MarketingCompetitorAnalysisRoute,
@@ -2107,6 +2150,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingDomainAgeCheckerRoute: MarketingDomainAgeCheckerRoute,
   MarketingGoogleSearchConsoleMcpRoute: MarketingGoogleSearchConsoleMcpRoute,
   MarketingKeywordGeneratorRoute: MarketingKeywordGeneratorRoute,
+  MarketingKeywordResearchMcpRoute: MarketingKeywordResearchMcpRoute,
   MarketingOpenSourceSeoRoute: MarketingOpenSourceSeoRoute,
   MarketingOpenseoVsDataforseoRoute: MarketingOpenseoVsDataforseoRoute,
   MarketingPartnerTermsRoute: MarketingPartnerTermsRoute,

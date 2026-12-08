@@ -7,11 +7,15 @@ const SIGNUP_URL = "https://app.openseo.so/sign-up";
 
 type ToolHighlight = { title: string; description: string };
 
+/** A longer answer to a question people bring to the tool, shown above the FAQ. */
+type ToolSection = { heading: string; body: ReactNode };
+
 type ToolFrameProps = {
   tool: FreeTool;
   heading: string;
   subhead: string;
   highlights: ToolHighlight[];
+  sections?: ToolSection[];
   faqs: ToolFaq[];
   cta: { heading: string; body: string; featureLabel: string };
   children: ReactNode;
@@ -19,13 +23,14 @@ type ToolFrameProps = {
 
 /**
  * The shared shape of a free tool page: hero, the tool itself, what you get,
- * FAQ, closing CTA, sibling tools, and the JSON-LD blocks.
+ * any longer sections, FAQ, closing CTA, sibling tools, and the JSON-LD blocks.
  */
 export function ToolFrame({
   tool,
   heading,
   subhead,
   highlights,
+  sections,
   faqs,
   cta,
   children,
@@ -69,6 +74,17 @@ export function ToolFrame({
           ))}
         </ol>
       </section>
+
+      {sections?.map((section) => (
+        <section key={section.heading} className="mt-12 max-w-3xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
+            {section.heading}
+          </h2>
+          <div className="mt-3 space-y-3 text-base leading-7 text-neutral-700 [&_a]:font-medium [&_a]:text-neutral-950 [&_a]:underline [&_a]:decoration-[var(--color-brand-accent)] [&_a]:underline-offset-4 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_strong]:text-neutral-950 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
+            {section.body}
+          </div>
+        </section>
+      ))}
 
       <section className="mt-12">
         <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">

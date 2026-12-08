@@ -62,7 +62,7 @@ The **Google Analytics** card on the project dashboard shows organic search over
 
 With [OpenSEO MCP](/docs/mcp) connected, your agent can read both, with no credits:
 
-- **Search Console:** performance by query, page, country, device or date, for web, web multimodal (searches made with an image, such as Google Lens), image, video, news and Discover search, up to 16 months back. It can also check whether specific URLs are indexed, up to 10 at a time.
+- **Search Console:** performance by query, page, country, device or date, for web, web multimodal (searches made with an image, such as Google Lens), image, video, news and Discover search, up to 16 months back. It can also check whether specific URLs are indexed, up to 10 at a time. The [Google Search Console MCP](/google-search-console-mcp) page has setup steps and questions to try.
 - **Analytics:** organic overview, landing pages, page performance, key events, traffic acquisition, ecommerce, site search, audience and measurement health.
 - **Both together:** pages ranking 4th to 20th in Search Console, with what their visitors did in Analytics.
 

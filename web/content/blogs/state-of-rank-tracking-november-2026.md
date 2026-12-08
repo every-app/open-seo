@@ -74,3 +74,5 @@ Every tracker is dealing with the same Google changes. Here's what some of the l
 ## Do I need to do anything?
 
 No. Your keywords, history, and schedules are unchanged. A check only starts if your balance covers the price shown, so large trackers may need more credits than before. If anything looks wrong, [tell us](/support).
+
+To trim a large tracker down to the keywords worth checking, see the [rank tracking strategy library](/library/rank-tracking).

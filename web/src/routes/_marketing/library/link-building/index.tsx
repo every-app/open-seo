@@ -172,9 +172,17 @@ function LinkBuildingLibraryPage() {
           >
             free backlink checker
           </a>{" "}
-          shows the summary and top 15 links for any domain without an account.
-          In the app, a domain overview costs about 50 credits and a page of 100
-          backlink rows about 30.
+          shows the summary and top 15 links for any domain without an account,
+          and the{" "}
+          <a
+            href="/spam-score-checker"
+            className="font-medium text-neutral-950 underline decoration-[var(--color-brand-accent)] underline-offset-4"
+          >
+            free spam score checker
+          </a>{" "}
+          shows its spam score and ten spammiest referring domains. In the app,
+          a domain overview costs about 50 credits and a page of 100 backlink
+          rows about 30.
         </p>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
           You can run all of it from the{" "}

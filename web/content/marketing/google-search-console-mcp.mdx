@@ -1,13 +1,13 @@
 ---
 title: "Google Search Console MCP Server for Claude and ChatGPT"
-description: "Connect Google Search Console to Claude, ChatGPT or Cursor by signing in with Google. Ask about clicks, impressions, rankings and indexing. Read-only."
+description: "A hosted GSC MCP server: connect Google Search Console to Claude, ChatGPT or Cursor by signing in with Google. No Cloud project. Read-only."
 ---
 
 ## Is there a Google Search Console MCP server?
 
-There are several, all from other developers. As of November 2026, Google does not publish an official MCP server for Search Console. It does publish [one for Google Analytics](https://github.com/googleanalytics/google-analytics-mcp), which is why many people expect a Search Console one too.
+There are several, all from other developers. As of December 2026, Google does not publish an official MCP server for Search Console. It does publish [one for Google Analytics](https://github.com/googleanalytics/google-analytics-mcp), which is why many people expect a Search Console one too.
 
-You have two kinds of option:
+A GSC MCP server lets an AI assistant such as Claude or ChatGPT read your Search Console data, so you can ask about clicks, impressions, rankings and indexing in plain English. You have two kinds of option:
 
 - An open-source server you run yourself. These are free. You create a Google Cloud project, enable the Search Console API, make your own credentials, and keep the server running on your computer.
 - A hosted server. The provider handles the Google connection, and you sign in with Google. OpenSEO is one of these.
@@ -16,7 +16,7 @@ You have two kinds of option:
 
 These are the two that come up most often when people compare:
 
-- [mcp-gsc](https://github.com/AminForou/mcp-gsc) is written in Python, MIT-licensed, and the most starred, with about 2,200 GitHub stars. It covers search analytics, URL inspection and sitemaps. You sign in with your own OAuth client or a service account. It is read-only unless you turn on the tools that add or remove properties and sitemaps.
+- [mcp-gsc](https://github.com/AminForou/mcp-gsc) is written in Python, MIT-licensed, and the most starred, with about 2,400 GitHub stars. It covers search analytics, URL inspection and sitemaps. You sign in with your own OAuth client or a service account. It is read-only unless you turn on the tools that add or remove properties and sitemaps.
 - [mcp-server-gsc](https://github.com/ahonn/mcp-server-gsc) is written in TypeScript and MIT-licensed. It focuses on search analytics, with up to 25,000 rows per request and regex filters. It signs in with a service account that you add to your property.
 
 Both are good if you are comfortable in the Google Cloud console and only need Search Console data. Both need a Google Cloud project.
@@ -105,7 +105,7 @@ The agent can read and inspect. It cannot change anything in your account.
 
 The Search Console tools use zero credits — Google doesn't charge you to read your own data, so reading it through OpenSEO never burns usage. They're included with the OpenSEO plan ($10/month, which includes monthly usage credits for the research tools), alongside the credit-based tools (keyword research, rank tracking, backlinks) that run through the same MCP endpoint. OpenSEO is also open source, so you can self-host it instead. See the FAQ below.
 
-## OpenSEO vs. the alternatives
+## The best Google Search Console MCP servers compared
 
 <ComparisonTable />
 

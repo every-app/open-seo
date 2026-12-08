@@ -8,8 +8,7 @@ const page = featurePages.keywordResearch;
 export const Route = createFileRoute("/_marketing/features/keyword-research")({
   head: () =>
     buildPageSeo({
-      title:
-        "Open Source Keyword Research Tool with Live SERPs: Volume, Difficulty and Saved Lists",
+      title: "Open Source SEO Keyword Research Tool",
       description: page.seoDescription ?? page.description,
       path: "/features/keyword-research",
       titleSuffix: "OpenSEO",
