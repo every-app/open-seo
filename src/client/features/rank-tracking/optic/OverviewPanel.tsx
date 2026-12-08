@@ -7,7 +7,10 @@ import { Seg } from "@/client/components/optic";
 import { CountryFlag } from "@/client/components/CountryFlag";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { getRankConfigTrend } from "@/serverFunctions/rank-tracking";
-import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
+import {
+  getLocationCountryCode,
+  SERP_LANGUAGE_OPTIONS,
+} from "@/shared/keyword-locations";
 import { devicesLabel } from "@/shared/rank-tracking";
 import type {
   RankTrackingConfig,
@@ -170,7 +173,10 @@ function TrackerMeta({
       className="rt-meta-market"
       title={config.locationName ?? undefined}
     >
-      <CountryFlag locationCode={config.locationCode} className="o-flag" />
+      <CountryFlag
+        locationCode={getLocationCountryCode(config)}
+        className="o-flag"
+      />
       {market}
     </span>,
     <span key="language">{language}</span>,

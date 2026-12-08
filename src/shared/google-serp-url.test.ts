@@ -19,4 +19,14 @@ describe("googleSerpUrl", () => {
       googleSerpUrl("café", { locationCode: 2826, languageCode: "en" }),
     ).toBe("https://www.google.com/search?q=caf%C3%A9&hl=en&gl=gb&pws=0");
   });
+
+  it("uses the same Google search for legacy city codes and country codes", () => {
+    const market = {
+      languageCode: "pt",
+      locationName: "Curitiba,State of Parana,Brazil",
+    };
+    expect(googleSerpUrl("coffee", { ...market, locationCode: 1001634 })).toBe(
+      googleSerpUrl("coffee", { ...market, locationCode: 2076 }),
+    );
+  });
 });

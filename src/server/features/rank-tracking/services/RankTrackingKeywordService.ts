@@ -12,7 +12,7 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
-  getKeywordDataCountryCode,
+  getLocationCountryCode,
   resolveKeywordDataLanguage,
 } from "@/shared/keyword-locations";
 import {
@@ -344,7 +344,7 @@ async function refreshKeywordMetrics(
   const keywords = await RankTrackingRepository.getKeywordsForConfig(configId);
   if (keywords.length === 0) return { updated: 0 };
 
-  const countryCode = getKeywordDataCountryCode(config);
+  const countryCode = getLocationCountryCode(config);
   const client = createDataforseoClient(billingCustomer);
   const lower = (text: string) => text.toLocaleLowerCase(config.languageCode);
   const metrics = await fetchKeywordMetricsForList(client, {

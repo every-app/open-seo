@@ -2,6 +2,7 @@ import { CountryFlag } from "@/client/components/CountryFlag";
 import { Checkbox } from "@/client/components/optic";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import {
+  getLocationCountryCode,
   isSupportedLocationCode,
   LOCATION_OPTIONS,
   SERP_LANGUAGE_OPTIONS,
@@ -30,10 +31,12 @@ export function buildTrackerFormDefaults({
   initialMarket: ProjectMarket;
 }): FormValues {
   const isAddLocation = !existingConfig && !!sourceConfig;
-  const sourceLocationCode =
-    sourceConfig && isSupportedLocationCode(sourceConfig.locationCode)
-      ? sourceConfig.locationCode
-      : 2840;
+  const sourceCountryCode = sourceConfig
+    ? getLocationCountryCode(sourceConfig)
+    : 2840;
+  const sourceLocationCode = isSupportedLocationCode(sourceCountryCode)
+    ? sourceCountryCode
+    : 2840;
   return {
     domain: existingConfig?.domain ?? sourceConfig?.domain ?? "",
     locationCode:
@@ -71,9 +74,10 @@ export function LockedMarketRow({
   config: RankTrackingConfig;
   onAddLocation?: () => void;
 }) {
+  const countryCode = getLocationCountryCode(config);
   const country =
-    LOCATION_OPTIONS.find((option) => option.code === config.locationCode)
-      ?.label ?? String(config.locationCode);
+    LOCATION_OPTIONS.find((option) => option.code === countryCode)?.label ??
+    String(countryCode);
   const language =
     SERP_LANGUAGE_OPTIONS.find((option) => option.code === config.languageCode)
       ?.label ?? config.languageCode;
@@ -99,10 +103,7 @@ export function LockedMarketRow({
         <div>
           <dt>Country</dt>
           <dd className="rt-locked-country">
-            <CountryFlag
-              locationCode={config.locationCode}
-              className="o-flag"
-            />
+            <CountryFlag locationCode={countryCode} className="o-flag" />
             {country}
           </dd>
         </div>
