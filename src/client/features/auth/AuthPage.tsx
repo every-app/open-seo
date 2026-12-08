@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { Btn } from "@/client/components/optic";
+import { Wordmark } from "@/client/components/Wordmark";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
 import {
   getCurrentAuthRedirect,
@@ -196,11 +197,7 @@ export function AuthPageCard({
   return (
     <div className="o-auth-card">
       <div className="o-auth-head">
-        <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
-          className="o-auth-logo"
-        />
+        <Wordmark className="o-auth-logo" />
         <h1 className="o-auth-title">{title}</h1>
         {helperText ? <p className="o-auth-helper">{helperText}</p> : null}
       </div>

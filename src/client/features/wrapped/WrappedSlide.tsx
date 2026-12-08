@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { fmtCompact, fmtInt } from "@/client/components/optic";
+import { WORDMARK_SRC } from "@/client/components/Wordmark";
 import {
   ActivityCalendar,
   AreaTrend,
@@ -82,7 +83,7 @@ export function WrappedSlide({
             <img
               key={option}
               className="wr-wordmark"
-              src={`/brand/openseo-wordmark-${option}.png`}
+              src={WORDMARK_SRC[option]}
               alt={option === shade ? "OpenSEO" : ""}
               hidden={option !== shade}
             />

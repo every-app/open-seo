@@ -20,14 +20,14 @@
   max-width: 320px;
 }
 .o-auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 .o-auth-logo {
-  display: block;
-  width: 40px;
-  height: 40px;
-  margin: 0 auto 12px;
-  border-radius: 8px;
+  height: 24px;
+  margin-bottom: 16px;
 }
 .o-auth-title {
   font-size: var(--o-t-lg);
@@ -222,14 +222,10 @@
 /* ═══════════════ Onboarding ═══════════════ */
 .o-ob-brand {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-weight: 600;
 }
-.o-ob-brand img {
-  width: 28px;
-  height: 28px;
+.o-ob-brand .o-wordmark {
+  height: 24px;
 }
 .o-ob-card {
   margin-top: 48px;
@@ -453,6 +449,9 @@
 
 /* ═══════════════ Plans ═══════════════ */
 .o-plan-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   max-width: 448px;
   margin: 0 auto;
   text-align: center;

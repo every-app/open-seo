@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "cn";
 import { Spinner } from "@/client/components/optic";
+import { Wordmark } from "@/client/components/Wordmark";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
 
 const WIDTHS = {
@@ -45,13 +46,7 @@ export function StatusScreen({
           WIDTHS[size],
         )}
       >
-        {logo ? (
-          <img
-            src="/transparent-logo.png"
-            alt="OpenSEO"
-            className="size-10 rounded-lg"
-          />
-        ) : null}
+        {logo ? <Wordmark className="h-6" /> : null}
         {title ? (
           <h1 className="text-center text-xl font-semibold">{title}</h1>
         ) : null}

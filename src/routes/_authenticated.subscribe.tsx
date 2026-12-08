@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { StatusScreen } from "@/client/components/StatusScreen";
+import { Wordmark } from "@/client/components/Wordmark";
 import {
   billingAccountQueryOptions,
   prefetchBillingAccount,
@@ -286,11 +287,7 @@ function SubscribePage() {
 
       <div className="flex flex-col items-center gap-6">
         <div className="o-plan-head">
-          <img
-            src="/transparent-logo.png"
-            alt="OpenSEO"
-            className="o-auth-logo"
-          />
+          <Wordmark className="o-auth-logo" />
           <h1>
             {isChangingPlan
               ? "Change your plan"

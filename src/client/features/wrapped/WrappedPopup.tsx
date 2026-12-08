@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import { WORDMARK_SRC } from "@/client/components/Wordmark";
 import { WrappedDeck } from "@/client/features/wrapped/WrappedDeck";
 import { WRAPPED_LINK } from "@/client/features/wrapped/wrappedLinks";
 import { Contours, Ridge } from "@/client/features/wrapped/wrappedCharts";
@@ -144,11 +145,7 @@ function WrappedTeaser({ deck }: { deck: WrappedDeckData }) {
       <Ridge {...introSeries(deck)} seed={11} />
       <div className="wr-slide-in">
         <header className="wr-top">
-          <img
-            className="wr-wordmark"
-            src="/brand/openseo-wordmark-white.png"
-            alt=""
-          />
+          <img className="wr-wordmark" src={WORDMARK_SRC.white} alt="" />
         </header>
         <div className="wr-main">
           <p className="wr-title">{headline(deck)}</p>

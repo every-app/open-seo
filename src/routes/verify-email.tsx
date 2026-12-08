@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 
 const verificationIssueSchema = z
@@ -27,7 +28,10 @@ const verifyEmailSearchSchema = authRedirectSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/verify-email")({
-  head: () => pageHead("Verify email"),
+  head: () => ({
+    ...pageHead("Verify email"),
+    links: wordmarkPreloadLinks,
+  }),
   validateSearch: verifyEmailSearchSchema,
   component: VerifyEmailPage,
 });
