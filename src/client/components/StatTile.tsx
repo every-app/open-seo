@@ -1,7 +1,14 @@
-import { cn } from "cn";
+import type { ReactNode } from "react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
+
+/** A row of headline numbers, at the top of a panel. */
+export function StatTiles({ children }: { children: ReactNode }) {
+  return <dl className="fk-stats">{children}</dl>;
+}
 
 /**
- * One metric: a muted uppercase label over a big tabular number.
+ * One headline number inside `StatTiles`: a quiet label over a big tabular
+ * number.
  *
  * `delta` compares the value with the previous period and shows the percent
  * change. It shows nothing when either side is missing or the previous value
@@ -23,32 +30,39 @@ export function StatTile({
 }) {
   const percent = delta ? percentChange(delta.current, delta.previous) : null;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
-      <p
-        className={cn(
-          "text-2xl leading-tight font-semibold tabular-nums",
-          tone === "success" && "text-success",
-          tone === "destructive" && "text-destructive",
-        )}
+    <div className="fk-stat">
+      <dt>{label}</dt>
+      <dd
+        className="o-v"
+        data-tone={
+          tone === "success"
+            ? "good"
+            : tone === "destructive"
+              ? "bad"
+              : undefined
+        }
       >
         {value}
-      </p>
+      </dd>
       {percent === null ? null : (
-        <p
-          className={cn(
-            "text-xs tabular-nums",
-            percent > 0 && "text-success",
-            percent < 0 && "text-destructive",
-          )}
-        >
-          {percent > 0 ? "▲ " : percent < 0 ? "▼ " : ""}
-          {Math.abs(percent)}%
-        </p>
+        <dd>
+          <span
+            className="fk-delta"
+            data-tone={percent > 0 ? "good" : percent < 0 ? "bad" : undefined}
+          >
+            {percent > 0 ? (
+              <ArrowUpIcon aria-hidden />
+            ) : percent < 0 ? (
+              <ArrowDownIcon aria-hidden />
+            ) : null}
+            <span className="o-sr">
+              {percent > 0 ? "Up " : percent < 0 ? "Down " : ""}
+            </span>
+            {Math.abs(percent)}%
+          </span>
+        </dd>
       )}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <dd className="fk-stat-hint">{hint}</dd> : null}
     </div>
   );
 }

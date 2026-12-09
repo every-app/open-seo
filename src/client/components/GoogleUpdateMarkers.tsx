@@ -53,13 +53,7 @@ function UpdateMarker({
     <a href={updates[0].source} target="_blank" rel="noreferrer">
       <title>{`Google update: ${title}`}</title>
       <circle cx={x} cy={y + 4} r={8} fill="transparent" />
-      <circle
-        cx={x}
-        cy={y + 4}
-        r={3}
-        fill="var(--muted-foreground)"
-        fillOpacity={0.7}
-      />
+      <circle cx={x} cy={y + 4} r={3} fill="var(--o-ink-3)" fillOpacity={0.7} />
     </a>
   );
 }
@@ -81,8 +75,8 @@ export function GoogleUpdateMarkers({
       key={x}
       x={x}
       yAxisId={yAxisId}
-      stroke="var(--muted-foreground)"
-      strokeOpacity={0.35}
+      stroke="var(--o-ink-3)"
+      strokeOpacity={0.5}
       strokeDasharray="2 3"
       label={<UpdateMarker updates={updates} />}
     />

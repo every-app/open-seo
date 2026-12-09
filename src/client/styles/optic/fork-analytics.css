@@ -1,0 +1,138 @@
+/* Optic styles for the fork: analytics. Shared fork rules are in fork.css. */
+
+/* ═══════════════ Page ═══════════════ */
+/* The dates on the left, the traffic switch and the range on the right. */
+.fk-an-scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--o-ink-2);
+}
+.fk-an-scope-ctl,
+.fk-an-custom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fk-an-custom .o-input {
+  width: 144px;
+  height: var(--o-h-md);
+}
+/* A tab's sub-views, over its panels. */
+.fk-an-views {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* Short lists side by side: three panels, or titled lists inside one. */
+.fk-an-cols,
+.fk-an-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+}
+.fk-an-cols {
+  gap: var(--o-gap);
+}
+.fk-an-lists {
+  gap: 20px 32px;
+}
+.fk-an-lists .o-sub-title,
+.fk-an-sheet .o-sub-title,
+.fk-an-split .o-sub-title {
+  margin-bottom: 8px;
+}
+/* A chart beside a short list. */
+.fk-an-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+@media (max-width: 899px) {
+  .fk-an-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fk-an-chart-ghost {
+  width: 100%;
+  height: 224px;
+}
+
+/* ═══════════════ Tables ═══════════════ */
+/* A number over a bar showing its share of the page's largest. */
+.fk-an-share {
+  position: relative;
+  display: block;
+  isolation: isolate;
+}
+.fk-an-share::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0 -4px auto;
+  z-index: -1;
+  width: var(--share);
+  border-radius: var(--o-r-xs);
+  background: var(--o-accent-tint);
+}
+
+/* ═══════════════ Reports ═══════════════ */
+/* A one-line form: its fields, then the button on the fields' baseline. */
+.fk-an-form {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+}
+.fk-an-step-remove {
+  margin-top: 26px;
+}
+.fk-an-funnel,
+.fk-an-journeys {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fk-an-journeys {
+  padding: 0 var(--o-pad) var(--o-pad);
+}
+.fk-an-funnel > li {
+  display: grid;
+  gap: 6px;
+}
+.fk-an-funnel-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fk-an-funnel-track {
+  height: 8px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-track);
+  overflow: hidden;
+}
+.fk-an-funnel-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--o-bar-on);
+}
+.fk-an-step {
+  padding: 2px 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  overflow-wrap: anywhere;
+}
+
+/* ═══════════════ Detail sheets ═══════════════ */
+.fk-an-sheet {
+  display: grid;
+  gap: 20px;
+  padding: 0 16px 16px;
+}
+.fk-an-sheet .fk-stats {
+  padding: 0;
+}

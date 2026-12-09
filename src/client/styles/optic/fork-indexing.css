@@ -1,0 +1,250 @@
+/* Optic styles for the fork: Indexing and Sitemaps. Shared fork rules are in
+   fork.css. Classes are prefixed fk-ix-. */
+
+/* Free content in a section body (which already has the side padding): text,
+   a form, a few lines of facts. */
+.fk-ix-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 0 20px;
+}
+.fk-ix-body > .o-ws-note {
+  margin: 0;
+}
+/* The same block inside a flush body, between tables. */
+.o-ws-flush > .fk-ix-body {
+  padding: 16px var(--o-pad) 20px;
+}
+.fk-ix-body form {
+  max-width: 640px;
+}
+/* The setup panel while it loads. */
+.fk-ix-wait {
+  padding: 0 var(--o-pad);
+}
+
+/* A row of buttons, or a value with its copy button. */
+.fk-ix-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fk-ix-code {
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: var(--o-r-sm);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+pre.fk-ix-code {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+.fk-ix-sub {
+  font-weight: 500;
+}
+
+/* Label and value pairs. */
+.fk-ix-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.fk-ix-facts dt {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.fk-ix-facts dd {
+  margin: 2px 0 0;
+}
+@container (max-width: 480px) {
+  .fk-ix-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A table's title row inside a section that holds several. */
+.fk-ix-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-ix-head h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+}
+.fk-ix-head h3 .o-count {
+  color: var(--o-ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fk-ix-head-note {
+  padding: 0 var(--o-pad) 10px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.fk-ix-head + .o-tbl .o-thead,
+.fk-ix-head-note + .o-tbl .o-thead,
+.fk-ix-head + .fk-ix-rows,
+.fk-ix-head-note + .fk-ix-rows {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+/* A filter row over a table sits under the stats, not under a head. */
+.fk-stats + .fk-tools,
+.fk-ix-head + .fk-tools {
+  padding-top: 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-tools .o-input {
+  width: min(260px, 100%);
+  height: var(--o-h-sm);
+}
+/* A monospace URL in a table cell. */
+.fk-ix-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--o-t-xs);
+}
+a.fk-ix-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+a.fk-ix-url:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fk-ix-tags {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* ═══════════════ Sitemaps ═══════════════ */
+.fk-ix-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fk-ix-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  min-height: 48px;
+  padding: 8px var(--o-pad);
+}
+.fk-ix-row + .fk-ix-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-ix-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fk-ix-row-main > p {
+  overflow-wrap: anywhere;
+}
+.fk-ix-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.fk-ix-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.fk-ix-ignored > summary {
+  padding: 12px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-2);
+  cursor: pointer;
+}
+.fk-ix-ignored > summary:hover {
+  color: var(--o-ink);
+}
+.fk-ix-ignored > .fk-ix-rows {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+/* The add form: the field grows, the button sits on the field's line. */
+.fk-ix-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 640px;
+}
+.fk-ix-add > div {
+  flex: 1;
+  min-width: 220px;
+}
+.fk-ix-add > .o-btn {
+  margin-top: 26px;
+}
+.fk-ix-foot {
+  padding: 16px var(--o-pad) 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-ix-foot > * + * {
+  margin-top: 12px;
+}
+/* URLs a sitemap check would send. */
+.fk-ix-urls {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--o-ink-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+/* A switch with its label and help, in a form. */
+.o-toggle-row.fk-ix-toggle {
+  padding: 4px 0;
+}
+.fk-ix-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+/* A switch or a small select stays beside its label in a half-width section. */
+.o-area-workspace .fk-ix-auto .o-ws-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.o-area-workspace .fk-ix-auto .o-ws-row .o-ws-row-ctl {
+  align-items: flex-end;
+}

@@ -129,10 +129,10 @@ export function TrendLines({
             d={`M0 ${H} ${data.map((_, i) => `L${x(i)} ${y(series[0].key, i)}`).join(" ")} L100 ${H} Z`}
             fill={`url(#dash-fill-${series[0].key})`}
           />
-          {data.map((point, i) =>
-            updates.has(point.date) ? (
+          {data.map((entry, i) =>
+            updates.has(entry.date) ? (
               <line
-                key={`update-${point.date}`}
+                key={`update-${entry.date}`}
                 x1={x(i)}
                 x2={x(i)}
                 y1={0}

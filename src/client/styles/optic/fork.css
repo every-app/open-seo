@@ -1,0 +1,387 @@
+/* Optic styles for the fork's own pages: Bing Insights, Analytics (Umami),
+   Indexing and Agent Readiness. They sit in the workspace frame
+   (.o-area-workspace, wide) and reuse its sections, rows and notes; the rules
+   here cover what those pages add. Classes are prefixed fk-. */
+
+/* ═══════════════ Page ═══════════════ */
+/* View tabs under the page head (a Seg, where settings have route tabs). */
+.o-area-workspace .o-ws-top > .fk-tabs {
+  max-width: 100%;
+  margin-top: 20px;
+  overflow-x: auto;
+}
+/* Free content in a panel or a flush section: text, a form, a chart. */
+.fk-pad {
+  padding: var(--o-pad);
+}
+.fk-pad > * + * {
+  margin-top: 12px;
+}
+.o-res-head + .fk-pad {
+  padding-top: 0;
+}
+.fk-text {
+  max-width: 720px;
+  color: var(--o-ink-2);
+}
+.fk-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--o-t-xs);
+}
+/* A panel head's second line: what the table shows. */
+.o-res-head .fk-head-note {
+  flex-basis: 100%;
+  color: var(--o-ink-2);
+}
+/* Panels side by side when there is room. */
+.fk-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--o-gap);
+  align-items: start;
+}
+@media (max-width: 899px) {
+  .fk-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ Headline numbers ═══════════════ */
+.fk-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin: 0;
+  padding: var(--o-pad);
+}
+.fk-stat {
+  min-width: 0;
+}
+.fk-stat dt {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.fk-stat dd {
+  margin: 0;
+}
+.fk-stat .o-v {
+  margin-top: 4px;
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.fk-stat .o-v[data-tone="good"] {
+  color: var(--o-good);
+}
+.fk-stat .o-v[data-tone="bad"] {
+  color: var(--o-bad);
+}
+.fk-stat .fk-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fk-stat .fk-delta[data-tone="good"] {
+  color: var(--o-good);
+}
+.fk-stat .fk-delta[data-tone="bad"] {
+  color: var(--o-bad);
+}
+.fk-stat .fk-delta svg {
+  width: 12px;
+  height: 12px;
+}
+.fk-stat .fk-stat-hint {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* ═══════════════ Charts (Recharts) ═══════════════ */
+/* The shadcn chart container reads these; under Optic they follow its ink
+   and hairlines, and the tooltip is a glass float. */
+:root[data-finish="optic"] {
+  --trend-grid-color: var(--o-line-2);
+  --trend-axis-color: var(--o-ink-3);
+  --trend-tooltip-bg: var(--o-float-face);
+  --trend-tooltip-border: var(--o-line-2);
+  --trend-tooltip-shadow: var(--o-shade-1);
+}
+.fk-chart {
+  padding: 0 var(--o-pad) var(--o-pad);
+}
+.fk-chart-empty {
+  display: grid;
+  place-items: center;
+  height: 224px;
+  color: var(--o-ink-3);
+  text-align: center;
+}
+
+/* ═══════════════ Tables ═══════════════ */
+/* The row above a table: a filter box, a switch, a note. */
+.fk-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 0 var(--o-pad) 12px;
+  color: var(--o-ink-2);
+}
+.fk-filter {
+  position: relative;
+  width: min(320px, 100%);
+}
+.fk-filter > svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.fk-filter > .o-input {
+  width: 100%;
+  height: var(--o-h-md);
+  padding-left: 34px;
+}
+/* A cell whose text is a link or a button. */
+.fk-cell-link {
+  color: inherit;
+  text-decoration: none;
+}
+.fk-cell-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A ranked list with proportional bars, for short breakdowns. */
+.fk-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fk-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+}
+button.fk-bar {
+  cursor: pointer;
+}
+button.fk-bar:hover {
+  background: var(--o-hover);
+}
+button.fk-bar:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.fk-bar > i {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  border-radius: var(--o-r-xs);
+  background: var(--o-accent-tint);
+}
+.fk-bar > span {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fk-bar > span small {
+  margin-left: 8px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.fk-bar > b {
+  position: relative;
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fk-foot-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A titled block inside a panel that holds several: its title, a line on what
+   it shows, then a table or text. */
+.fk-sub {
+  padding: 14px var(--o-pad) 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-sub h3 {
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+}
+.fk-sub p {
+  max-width: 720px;
+  color: var(--o-ink-2);
+}
+.fk-sub + .fk-text,
+.fk-sub + form {
+  padding: 0 var(--o-pad) var(--o-pad);
+}
+/* Not connected: the connection card, at a readable width. */
+.fk-connect {
+  max-width: 720px;
+}
+/* The page while its first read loads. */
+.fk-wait {
+  padding: 0 var(--o-pad);
+}
+/* Tags side by side in a cell. */
+.fk-tags {
+  display: inline-flex;
+  gap: 4px;
+}
+.o-ws-tag.fk-tag-warn {
+  background: var(--o-warn-tint);
+  box-shadow: none;
+  color: var(--o-warn);
+}
+/* Link-style row actions keep the button's look. */
+.o-cell.o-act a.o-btn {
+  text-decoration: none;
+}
+
+/* ═══════════════ Detail sheets ═══════════════ */
+/* The shadcn sheet portals out of the page: its body brings its own layout. */
+.fk-sheet {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+  font-size: var(--o-t-sm);
+}
+.fk-sheet .o-tbl {
+  border-radius: var(--o-r-ctl);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.fk-sheet .o-res-foot {
+  padding: 0;
+  box-shadow: none;
+}
+.fk-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--o-r-ctl);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.fk-links > li {
+  min-width: 0;
+  padding: 8px 12px;
+}
+.fk-links > li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-links .fk-link {
+  display: block;
+  overflow: hidden;
+  color: var(--o-accent-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fk-links .fk-link svg {
+  display: inline;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+.fk-links small {
+  display: block;
+  overflow: hidden;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two tables side by side inside one panel, a hairline between them. */
+.fk-pair.fk-pair-flush {
+  gap: 0;
+}
+.fk-pair.fk-pair-flush > * + * {
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+@media (max-width: 899px) {
+  .fk-pair.fk-pair-flush > * + * {
+    box-shadow: none;
+  }
+}
+/* A disclosure that ends a panel: "Import another export". */
+.fk-more {
+  padding: 14px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.fk-more-body {
+  padding-top: 12px;
+}
+.fk-more-body > * + * {
+  margin-top: 12px;
+}
+
+/* ═══════════════ Connection cards ═══════════════ */
+/* Bing and Umami sit beside upstream's Google cards and share their frame
+   (.o-ws-gcard); these are the parts the Google cards don't have. */
+.fk-bing-logo {
+  color: light-dark(#008373, #35c3ad);
+}
+/* A saved key or login, with its actions. */
+.fk-keyline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+/* Inside a card the switch row lines up with the card's text. */
+.o-ws-gcard .o-toggle-row {
+  padding: 0;
+}
+/* A website list grouped by owner. */
+.fk-group-label {
+  padding: 8px 8px 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+}
+/* Numbers right under a head or a titled block sit closer to it. */
+.o-res-head + .fk-stats,
+.fk-sub + .fk-stats {
+  padding-top: 4px;
+}

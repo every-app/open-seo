@@ -18,6 +18,10 @@
 @import "./optic/status.css";
 @import "./optic/plan-gate.css";
 @import "./optic/setup.css";
+@import "./optic/fork.css";
+@import "./optic/fork-analytics.css";
+@import "./optic/fork-indexing.css";
+@import "./optic/fork-readiness.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */
