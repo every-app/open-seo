@@ -109,6 +109,39 @@ describe("applyDomainListFilters", () => {
       }).map((summary) => summary.id),
     ).toEqual(["alpha-fr-mobile"]);
   });
+
+  it("matches city locationName in the search query", () => {
+    const summaries = [
+      {
+        id: "national",
+        domain: "acme.com",
+        devices: "mobile" as const,
+        locationCode: 2840,
+        locationName: null,
+      },
+      {
+        id: "austin",
+        domain: "acme.com",
+        devices: "mobile" as const,
+        locationCode: 2840,
+        locationName: "Austin,Texas,United States",
+      },
+      {
+        id: "dallas",
+        domain: "acme.com",
+        devices: "mobile" as const,
+        locationCode: 2840,
+        locationName: "Dallas,Texas,United States",
+      },
+    ];
+
+    expect(
+      applyDomainListFilters(summaries, {
+        ...EMPTY_DOMAIN_LIST_FILTERS,
+        query: "austin",
+      }).map((summary) => summary.id),
+    ).toEqual(["austin"]);
+  });
 });
 
 describe("applyFilters metric ranges", () => {

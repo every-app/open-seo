@@ -1,3 +1,4 @@
+import { AuditStatus } from "@/shared/audit-status";
 import { markOnboardingMilestone } from "@/server/email/onboarding-drip";
 import {
   auditRenderingUnavailableMessage,
@@ -34,6 +35,7 @@ import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { reconcileRunningAudit } from "@/server/features/audit/services/auditReconciler";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { startWorkflow } from "@/server/lib/startWorkflow";
+import { findExcludingPath } from "@/shared/audit-exclude-paths";
 
 // Free accounts keep bounded audit capacity; rendering reserves usage credits.
 async function resolveAuditLimitTier(
@@ -53,6 +55,7 @@ async function startAudit(input: {
   lighthouseStrategy?: LighthouseStrategy;
   limitTier: AuditLimitTier;
   renderJavaScript?: boolean;
+  excludePaths?: string[];
 }) {
   const renderJavaScript = input.renderJavaScript ?? false;
   if (renderJavaScript && !(await isAuditRenderingAllowed())) {
@@ -78,6 +81,14 @@ async function startAudit(input: {
   // The site itself is first contacted by the workflow's first step
   // (resolveAuditStart), so starting an audit never waits on a slow site.
   const startUrl = await normalizeAndValidateStartUrl(input.startUrl);
+  const excludePaths = Array.from(new Set(input.excludePaths));
+  const excludingPath = findExcludingPath(excludePaths, startUrl);
+  if (excludingPath) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `The start URL is excluded by "${excludingPath}". Remove that path or start from a different URL.`,
+    );
+  }
   const credential = await CrawlerCredentialService.resolveCrawlerAccess(
     organizationId,
     input.projectId,
@@ -89,6 +100,7 @@ async function startAudit(input: {
     lighthouseStrategy,
     renderJavaScript,
     crawlerCredentialId: credential?.id,
+    ...(excludePaths.length > 0 && { excludePaths }),
   };
 
   await AuditRepository.createAudit({
@@ -176,7 +188,7 @@ async function getStatus(auditId: string, projectId: string) {
   // Self-heal audits whose workflow died without reaching the mark-failed
   // step (instance terminated/errored, instance expired from retention, ...).
   // Without this they stay "running" forever and hold capacity.
-  if (audit.status === "running") {
+  if (audit.status === AuditStatus.Running) {
     const reconciled = await reconcileRunningAudit(audit);
     if (reconciled) {
       audit =
@@ -194,37 +206,10 @@ async function getStatus(auditId: string, projectId: string) {
     lighthouseCompleted: audit.lighthouseCompleted,
     lighthouseFailed: audit.lighthouseFailed,
     currentPhase: audit.currentPhase,
+    excludePaths: parseAuditConfig(audit.config)?.excludePaths ?? [],
     errorCode: audit.errorCode,
     startedAt: audit.startedAt,
     completedAt: audit.completedAt,
-  };
-}
-
-async function getResults(auditId: string, projectId: string) {
-  const { audit, pages, lighthouse, issues } =
-    await AuditRepository.getAuditResultsForProject(auditId, projectId);
-
-  if (!audit) throw new AppError("NOT_FOUND");
-
-  const parsedConfig = parseAuditConfig(audit.config);
-  if (!parsedConfig) {
-    throw new AppError("INTERNAL_ERROR", "Invalid audit configuration");
-  }
-
-  return {
-    audit: {
-      id: audit.id,
-      startUrl: audit.startUrl,
-      status: audit.status,
-      pagesCrawled: audit.pagesCrawled,
-      pagesTotal: audit.pagesTotal,
-      startedAt: audit.startedAt,
-      completedAt: audit.completedAt,
-      config: parsedConfig,
-    },
-    pages,
-    lighthouse,
-    issues,
   };
 }
 
@@ -234,6 +219,7 @@ async function getHistory(projectId: string) {
   return auditList.map((audit) => {
     const parsedConfig = parseAuditConfig(audit.config);
     const ranLighthouse = parsedConfig?.lighthouseStrategy !== "none";
+    const renderedJavaScript = parsedConfig?.renderJavaScript === true;
 
     return {
       id: audit.id,
@@ -242,6 +228,7 @@ async function getHistory(projectId: string) {
       pagesCrawled: audit.pagesCrawled,
       pagesTotal: audit.pagesTotal,
       ranLighthouse,
+      renderedJavaScript,
       startedAt: audit.startedAt,
       completedAt: audit.completedAt,
     };
@@ -263,7 +250,7 @@ async function remove(auditId: string, projectId: string) {
     throw new AppError("NOT_FOUND");
   }
 
-  if (audit.status === "running") {
+  if (audit.status === AuditStatus.Running) {
     if (!audit.workflowInstanceId) {
       throw new AppError(
         "CONFLICT",
@@ -320,7 +307,6 @@ export const AuditService = {
   startAudit,
   getStatus,
   getCrawlProgress,
-  getResults,
   getHistory,
   remove,
 } as const;

@@ -112,8 +112,13 @@ describe("whoami", () => {
       }
       return { allowed: true, balance: { remaining: 75 } };
     });
+    // A fail-open read is retried for Autumn's outage window first.
+    vi.useFakeTimers();
 
-    const result = await whoamiTool.handler({}, context);
+    const pending = whoamiTool.handler({}, context);
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    vi.useRealTimers();
 
     expect(result.structuredContent.creditsRemaining).toBeNull();
     expect(result._meta).toBeUndefined();

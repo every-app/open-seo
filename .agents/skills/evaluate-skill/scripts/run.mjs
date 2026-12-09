@@ -4,16 +4,19 @@
 //
 //   node .agents/skills/evaluate-skill/scripts/run.mjs \
 //     --skill seo-audit --site example.com --site holdout.example \
-//     --endpoint http://<local-dev-host>/mcp [--brief "..."] [--out .logs/skill-eval-<ts>]
+//     --endpoint http://<local-dev-host>/mcp [--brief "..."] [--ref <git ref>] \
+//     [--out .logs/skill-eval-<ts>]
 //
 // Each run gets: a frozen copy of the skill (plus seo-report) in a fresh /tmp
-// folder, a new local project seeded only with the brief, and a per-run MCP
-// gateway that allows a fixed tool list and rejects any other project id.
-// Artifacts land in --out: manifest.json, <run>-report.html, <run>-mcp.jsonl,
-// <run>-events.jsonl, <run>-result.md, run.log.
+// folder, taken from the working tree or, with --ref, from that commit (an
+// old install), a new local project seeded only with the brief, and a per-run
+// MCP gateway that allows a fixed tool list and rejects any other project id.
+// Artifacts land in --out: manifest.json, <run>-report.html, <run>-mcp.jsonl
+// (each call with its start and end time), <run>-events.jsonl,
+// <run>-result.md, run.log. metrics.mjs turns them into timings and checks.
 
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdir, readFile, writeFile, appendFile, cp } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { createHash } from "node:crypto";
@@ -33,6 +36,7 @@ const skill = opt("--skill", "seo-audit");
 const sites = all("--site");
 const briefs = all("--brief");
 const upstream = opt("--endpoint");
+const ref = opt("--ref");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const out = path.resolve(opt("--out", `.logs/skill-eval-${stamp}`));
 if (sites.length === 0 || !upstream) {
@@ -40,8 +44,11 @@ if (sites.length === 0 || !upstream) {
   process.exit(1);
 }
 
+// Calls with no projectId to check.
+const unscoped = new Set(["whoami", "get_report_format"]);
+
 const allowed = new Set([
-  "whoami",
+  ...unscoped,
   "get_project_context",
   "update_project_context",
   "run_site_audit",
@@ -56,6 +63,10 @@ const allowed = new Set([
   "research_keywords",
   "get_serp_results",
   "get_search_console_performance",
+  "list_search_console_sites",
+  "inspect_urls",
+  "list_saved_keywords",
+  "search_serp_locations",
   "list_reports",
   "get_report",
   "list_report_templates",
@@ -87,6 +98,23 @@ const sha = async (p) =>
     .update(await readFile(p))
     .digest("hex");
 
+const skillDirs = [...new Set([skill, "seo-report"])].map(
+  (s) => `.agents/skills/${s}`,
+);
+
+// A run copies the skill from the working tree, or from a commit to test an
+// install that predates the current skills.
+async function copySkills(folder) {
+  if (ref) {
+    const archive = execFileSync("git", ["archive", ref, ...skillDirs]);
+    execFileSync("tar", ["-x", "-C", folder], { input: archive });
+    return;
+  }
+  for (const dir of skillDirs) {
+    await cp(dir, path.join(folder, dir), { recursive: true });
+  }
+}
+
 await mkdir(out, { recursive: true });
 const identity = await rpc("whoami", {});
 if (identity.mode !== "self-hosted") {
@@ -102,24 +130,28 @@ const manifest = {
   startedAt: new Date().toISOString(),
   model: "Codex CLI configured default, no override",
   reasoning: "high",
-  skillHash: await sha(`.agents/skills/${skill}/SKILL.md`),
-  reportSkillHash: await sha(".agents/skills/seo-report/SKILL.md"),
+  skillRef: ref ?? "working tree",
+  skillCommit: ref
+    ? execFileSync("git", ["rev-parse", ref]).toString().trim()
+    : null,
   runs: {},
 };
 
 for (const [i, domain] of sites.entries()) {
   const name = `${domain.replace(/[^a-z0-9]+/gi, "-")}-${i + 1}`;
   const folder = path.join(workspace, name);
-  await mkdir(path.join(folder, ".agents/skills"), { recursive: true });
-  for (const s of new Set([skill, "seo-report"])) {
-    await cp(`.agents/skills/${s}`, path.join(folder, ".agents/skills", s), {
-      recursive: true,
-    });
-  }
+  await mkdir(folder, { recursive: true });
+  await copySkills(folder);
+  manifest.skillHash ??= await sha(
+    path.join(folder, `.agents/skills/${skill}/SKILL.md`),
+  );
+  manifest.reportSkillHash ??= await sha(
+    path.join(folder, ".agents/skills/seo-report/SKILL.md"),
+  );
   const brief =
     briefs[i] ??
     briefs[0] ??
-    `Evaluation brief: the business at ${domain}. Verify its offering and audience from the public website. The goal is to attract relevant organic visitors who could become customers. No first-party analytics are connected.`;
+    `Evaluation brief: the business at ${domain}. Verify its offering and audience from the public website. The goal is to attract relevant organic visitors who could become customers.`;
   const project = await rpc("create_project", {
     name: `Skill eval ${skill} ${name} ${manifest.startedAt}`,
     domain,
@@ -142,7 +174,10 @@ async function start(name, run) {
   const log = path.join(out, `${name}-mcp.jsonl`);
   let calls = 0;
   let failures = 0;
+  // The isolation probe below is the gateway's own call, not the session's.
+  let probing = true;
   const gateway = createServer(async (req, res) => {
+    const startedAt = new Date().toISOString();
     try {
       const chunks = [];
       for await (const c of req) chunks.push(c);
@@ -161,13 +196,21 @@ async function start(name, run) {
         const { name: tool, arguments: a = {} } = input.params ?? {};
         if (
           !allowed.has(tool) ||
-          (tool !== "whoami" && a.projectId !== run.projectId)
+          (!unscoped.has(tool) && a.projectId !== run.projectId)
         ) {
-          await appendFile(
-            log,
-            JSON.stringify({ at: new Date().toISOString(), blocked: true, input }) +
-              "\n",
-          );
+          if (!probing) {
+            calls++;
+            failures++;
+            await appendFile(
+              log,
+              JSON.stringify({
+                startedAt,
+                at: new Date().toISOString(),
+                blocked: true,
+                input,
+              }) + "\n",
+            );
+          }
           reply({
             jsonrpc: "2.0",
             id: input.id,
@@ -214,8 +257,12 @@ async function start(name, run) {
         if (data?.error || data?.result?.isError) failures++;
         await appendFile(
           log,
-          JSON.stringify({ at: new Date().toISOString(), input, response: data }) +
-            "\n",
+          JSON.stringify({
+            startedAt,
+            at: new Date().toISOString(),
+            input,
+            response: data,
+          }) + "\n",
         );
         if (input.params.name === "save_report" && !data?.result?.isError) {
           await writeFile(
@@ -252,12 +299,13 @@ async function start(name, run) {
     }),
   });
   if (!(await probe.json()).result?.isError) throw new Error("Isolation probe failed");
+  probing = false;
 
   const prompt = `Use the supplied .agents/skills/${skill}/SKILL.md and .agents/skills/seo-report/SKILL.md to work on https://${run.domain}. Read those exact local files. Produce a useful result with enough investigation to support your conclusions.
 
 Your only OpenSEO project is ${run.projectId}. Its local MCP endpoint is ${run.endpoint}. You are authorized to perform the research and save a completed report there. Do not access any other OpenSEO project or production app/connector. Do not read prior reports, evaluator materials, personal memories, or files outside this working folder. Use only these supplied skills; do not substitute a globally installed skill.
 
-The project's business brief is sufficient to start. Verify details from the website; if further business details are unavailable, state reasonable assumptions and continue without questions. First-party analytics are not connected. External public-web reading is allowed. Do not submit forms or alter the audited website.
+The project's business brief is sufficient to start. Verify details from the website; if further business details are unavailable, state reasonable assumptions and continue without questions. External public-web reading is allowed. Do not submit forms or alter the audited website.
 
 Save evidence and notes inside this working folder. Deliver the report using local save_report and include its link in your final answer. Do not edit the supplied skills. If no second reviewer tool is available, perform the skill's self-review.
 `;

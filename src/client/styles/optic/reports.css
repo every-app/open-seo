@@ -1,0 +1,1561 @@
+/* Optic styles for Reports, report templates, Context and SAM.
+   Pages sit under .o-area-reports; dialogs, which portal out of the page, under
+   .o-area-reports-pop. */
+
+.o-area-reports {
+  /* The report document's own colours (the report skill keeps one light look
+     on screen and on paper), so the sheet matches the document before it loads. */
+  --rp-sheet: #fff;
+  --rp-sheet-ghost: #ececec;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ═══════════════ Dialogs ═══════════════ */
+.o-area-reports-pop .o-rp-dlg-title {
+  font-size: var(--o-t-md);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.o-area-reports-pop .o-rp-share {
+  border-radius: var(--o-r-panel);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  padding: 6px;
+}
+.o-area-reports-pop .o-rp-share .o-toggle-row {
+  padding: 8px 10px;
+}
+.o-area-reports-pop .o-rp-share-link {
+  margin: 6px 0 0;
+  padding: 14px 10px 8px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports-pop .o-rp-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-reports-pop .o-rp-share-row .o-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.o-area-reports-pop .o-rp-share-row .o-field input {
+  text-overflow: ellipsis;
+}
+.o-area-reports-pop .o-rp-share-note {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports-pop .o-rp-error {
+  margin: 0;
+  color: var(--o-bad);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+
+/* ═══════════════ Reports list ═══════════════ */
+.o-area-reports .o-rp-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-reports .o-rp-title > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-rp-title > a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.o-area-reports .o-rp-title > a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-area-reports .o-rp-public {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.o-area-reports .o-rp-public svg {
+  width: 12px;
+  height: 12px;
+}
+.o-area-reports button.o-rp-public {
+  cursor: pointer;
+}
+.o-area-reports button.o-rp-public:hover {
+  background: var(--o-sel-hover);
+}
+.o-area-reports .o-rp-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-rp-kind svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-rp-by,
+.o-area-reports .o-rp-when {
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-rp-nil {
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-rp-filter {
+  width: 240px;
+  margin-left: 4px;
+}
+.o-area-reports .o-rp-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.o-area-reports .o-rp-clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: -5px;
+  flex: none;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+}
+.o-area-reports .o-rp-clear svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.9;
+}
+.o-area-reports .o-rp-clear:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-reports .o-rp-clear:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 0;
+}
+.o-area-reports .o-rp-load {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-rp-ghost {
+  --cols: minmax(240px, 1fr) minmax(150px, 240px) minmax(130px, 220px) 128px
+    80px;
+}
+.o-area-reports .o-rp-ghost .o-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* Before the first report */
+.o-area-reports .o-rp-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-reports .o-rp-sub > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-rp-lede {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-rp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.o-area-reports .o-rp-aside {
+  margin-top: 20px;
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-rp-prompt {
+  width: calc(100% + 16px);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A prompt is read in full before it is copied. */
+.o-area-reports .o-rp-prompt .o-tile-main b {
+  white-space: normal;
+}
+.o-area-reports .o-rp-prompt .o-rp-copy {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-3);
+  transition: color 100ms;
+}
+.o-area-reports .o-rp-prompt:hover .o-rp-copy {
+  color: var(--o-ink);
+}
+
+/* ═══════════════ Report: the reading view ═══════════════ */
+.o-area-reports .o-rd {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--o-gutter) var(--o-gutter);
+}
+.o-area-reports .o-rd > .o-trail-head {
+  flex: none;
+}
+.o-area-reports .o-rd-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.o-area-reports .o-rd-actions > .o-btn-quiet:last-child {
+  margin-right: -6px;
+}
+.o-area-reports .o-rd-doc {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.o-area-reports .o-rd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 48px;
+  padding: 0 10px 0 var(--o-pad);
+}
+.o-area-reports .o-rd-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-rd-meta > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.o-area-reports .o-rd-meta > div + div::before {
+  content: "";
+  width: 1px;
+  height: 14px;
+  margin: 0 12px;
+  background: var(--o-line-2);
+  flex: none;
+}
+.o-area-reports .o-rd-meta dt {
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-rd-meta dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-reports .o-rd-meta dd.o-rp-kind {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-reports .o-rd-doc > .o-error-strip {
+  margin-top: 0;
+}
+/* Same shape as the error strip, in the info tint. */
+.o-area-reports .o-rd-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 var(--o-pad) 12px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-info-tint);
+  color: var(--o-ink);
+}
+.o-area-reports .o-rd-note > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-info);
+}
+.o-area-reports .o-rd-note > span {
+  flex: 1 1 18em;
+  padding: 4px 0;
+}
+
+/* The sheet: the report document, flush in its glass. */
+.o-area-reports .o-rp-sheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--rp-sheet);
+  box-shadow: 0 -1px 0 var(--o-line-2);
+}
+.o-area-reports .o-rp-sheet > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--rp-sheet);
+}
+/* Laid out like the report's own column: 24px in, at most 1100px wide, centred. */
+.o-area-reports .o-rp-sheet-wait {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 40px max(24px, calc((100% - 1100px) / 2));
+  background: var(--rp-sheet);
+}
+.o-area-reports .o-rp-sheet-wait > i,
+.o-area-reports .o-rp-sheet-wait > span > i {
+  display: block;
+  height: 14px;
+  max-width: 660px;
+  border-radius: var(--o-r-xs);
+  background: var(--rp-sheet-ghost);
+  animation: o-pulse 1.4s ease-in-out infinite;
+}
+.o-area-reports .o-rp-sheet-wait > span {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 660px;
+  padding: 18px 0;
+  box-shadow: inset 0 -1px 0 var(--rp-sheet-ghost);
+}
+.o-area-reports .o-rp-sheet-wait > span:first-of-type {
+  margin-top: 18px;
+  box-shadow:
+    inset 0 2px 0 var(--rp-sheet-ghost),
+    inset 0 -1px 0 var(--rp-sheet-ghost);
+}
+.o-area-reports .o-rp-sheet-wait > span > i:first-child {
+  flex: none;
+}
+.o-area-reports .o-rp-sheet-wait > span > i:last-child {
+  flex: 1;
+}
+
+/* Full screen: the sheet edge to edge under a slim bar. */
+.o-area-reports .o-rd-full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--o-ground);
+  font-family: var(--o-font);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  color: var(--o-ink);
+}
+.o-area-reports .o-rd-full-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  height: 52px;
+  padding: 0 12px 0 var(--o-gutter);
+  background: var(--o-slab-solid);
+  box-shadow: inset 0 -1px 0 var(--o-line-2);
+}
+.o-area-reports .o-rd-full-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.o-area-reports .o-rd-full-bar .o-kbd {
+  margin-left: 2px;
+}
+.o-area-reports .o-rd-full .o-rp-sheet {
+  box-shadow: none;
+}
+
+.o-area-reports .o-grow {
+  flex: 1;
+}
+
+/* ═══════════════ Long forms: fields in the glass well ═══════════════ */
+/* A label row (label left, who changed it right), the control, and a foot line
+   10px under the control aligned with its text: the hint or the error, and a
+   character count once the value nears its limit. */
+.o-area-reports .o-fld {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-reports .o-fld-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 20px;
+  margin-bottom: 8px;
+}
+.o-area-reports .o-fld-head label {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-reports .o-fld-meta {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports .o-fld-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports .o-fld-error {
+  color: var(--o-bad);
+}
+.o-area-reports .o-fld-count {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-reports .o-fld-count[data-full] {
+  color: var(--o-warn);
+}
+.o-area-reports .o-input,
+.o-area-reports .o-textarea {
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  transition: box-shadow 120ms;
+}
+.o-area-reports .o-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--o-h-md);
+  padding: 0 12px;
+}
+.o-area-reports .o-input:focus-within,
+.o-area-reports .o-textarea:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.o-area-reports .o-input:has([aria-invalid="true"]),
+.o-area-reports .o-textarea[aria-invalid="true"] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+.o-area-reports .o-input svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-input input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-area-reports .o-textarea {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  padding: 6px 12px;
+  border: 0;
+  outline: 0;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  resize: none;
+  field-sizing: content;
+}
+.o-area-reports .o-input input::placeholder,
+.o-area-reports .o-textarea::placeholder {
+  color: var(--o-ink-3);
+}
+@media (pointer: coarse) {
+  .o-area-reports .o-input input,
+  .o-area-reports .o-textarea {
+    font-size: 16px;
+  }
+}
+
+/* ═══════════════ Report templates: the builder ═══════════════ */
+.o-area-reports .o-tp {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--o-gap);
+}
+.o-area-reports .o-tp-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-tp-items > li + li,
+.o-area-reports .o-tp-items > .o-tp-ghost + .o-tp-ghost {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-tp-item {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 12px var(--o-pad);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+.o-area-reports .o-tp-item > :not(.o-row-lens) {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+.o-area-reports .o-tp-item:hover {
+  background: var(--o-hover);
+}
+.o-area-reports .o-tp-item:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-reports .o-tp-item[aria-current="true"] {
+  background: none;
+}
+.o-area-reports .o-tp-item[aria-current="true"] > .o-row-lens {
+  opacity: 1;
+}
+.o-area-reports .o-tp-item b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.o-area-reports .o-tp-item span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--o-ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.o-area-reports .o-tp-item small {
+  margin-top: 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports .o-tp-draft {
+  cursor: default;
+}
+.o-area-reports .o-tp-ghost {
+  gap: 10px;
+  cursor: default;
+}
+.o-area-reports .o-tp-note {
+  padding: 12px var(--o-pad) 14px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports .o-tp-intro {
+  padding: 16px var(--o-pad) 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-tp-intro-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line);
+}
+.o-area-reports .o-tp-intro-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.o-area-reports .o-tp-intro h3 {
+  font-weight: 600;
+}
+.o-area-reports .o-tp-intro p {
+  margin-top: 2px;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-tp-editor {
+  min-width: 0;
+}
+.o-area-reports .o-tp-when {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-reports .o-tp-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px var(--o-pad) 24px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-tp-brief {
+  min-height: 260px;
+}
+.o-area-reports .o-tp-outline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.o-area-reports .o-tp-outline > span {
+  margin-right: 4px;
+}
+.o-area-reports .o-tp-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: var(--o-raised);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.o-area-reports .o-tp-line svg {
+  width: 12px;
+  height: 12px;
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-tp-line:hover {
+  background: var(--o-raised-hover);
+  color: var(--o-ink);
+}
+.o-area-reports .o-tp-line:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.o-area-reports .o-tp-link {
+  color: var(--o-accent-text);
+  text-decoration: none;
+}
+.o-area-reports .o-tp-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.o-area-reports .o-tp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 0 var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-tp-unsaved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-tp-unsaved i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--o-warn);
+}
+.o-area-reports .o-tp-error {
+  min-width: 0;
+  color: var(--o-bad);
+}
+@media (max-width: 1023px) {
+  .o-area-reports .o-tp {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ Context: a long form in glass ═══════════════ */
+/* One reading column of panels, and a rail beside it with the page's sections,
+   what is filled in and what is unsaved. Saving happens in the dock under the
+   page, which opens only while there are unsaved edits. */
+.o-area-reports .o-cx {
+  display: grid;
+  grid-template-columns: minmax(0, 860px) 208px;
+  align-items: start;
+  gap: 32px;
+}
+.o-area-reports .o-cx-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-gap);
+  min-width: 0;
+}
+.o-area-reports .o-cx-anchor {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: 16px;
+}
+.o-area-reports .o-cx-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 20px var(--o-pad) 28px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-cx-field {
+  scroll-margin-top: 20px;
+}
+.o-area-reports .o-cx-field .o-textarea {
+  min-height: 72px;
+}
+.o-area-reports .o-cx-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-accent-tint);
+}
+.o-area-reports .o-cx-notice svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  color: var(--o-accent-text);
+}
+.o-area-reports .o-cx-notice b {
+  font-weight: 600;
+}
+.o-area-reports .o-cx-unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-warn);
+  font-weight: 500;
+}
+.o-area-reports .o-cx-unsaved i,
+.o-area-reports .o-cx-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--o-warn);
+}
+
+/* Rows: competitors, key pages, custom sections, the research log */
+.o-area-reports .o-cx-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-cx-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 12px 14px var(--o-pad);
+}
+.o-area-reports .o-cx-row + .o-cx-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-cx-row.o-cx-editing {
+  display: block;
+  padding: 0;
+}
+.o-area-reports .o-cx-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin: -4px 0 -4px auto;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.o-area-reports .o-cx-row:hover .o-cx-acts,
+.o-area-reports .o-cx-row:focus-within .o-cx-acts,
+.o-area-reports .o-cx-acts:has(.o-cx-confirm) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .o-area-reports .o-cx-acts {
+    opacity: 1;
+  }
+}
+/* While a row asks "Remove?", its other actions step aside. */
+.o-area-reports .o-cx-acts:has(.o-cx-confirm) > .o-btn {
+  display: none;
+}
+.o-area-reports .o-cx-confirm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.o-area-reports .o-cx-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.o-area-reports .o-cx-entry > .o-favi {
+  margin-top: 2px;
+  flex: none;
+}
+.o-area-reports .o-cx-entry-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.o-area-reports .o-cx-entry-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.o-area-reports .o-cx-entry-title b {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.o-area-reports .o-cx-entry-title > span {
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-cx-text {
+  color: var(--o-ink-2);
+  overflow-wrap: anywhere;
+}
+.o-area-reports .o-cx-ink {
+  color: var(--o-ink);
+}
+.o-area-reports .o-cx-prose {
+  white-space: pre-wrap;
+}
+.o-area-reports .o-cx-k {
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-cx-by {
+  margin-top: 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports .o-cx-role {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.o-area-reports .o-cx-role[data-role="money"] {
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+}
+.o-area-reports .o-cx-role[data-role="hub"] {
+  background: var(--o-info-tint);
+  color: var(--o-info);
+}
+.o-area-reports .o-cx-log .o-cx-row {
+  gap: 16px;
+}
+.o-area-reports .o-cx-date {
+  flex: none;
+  width: 92px;
+  color: var(--o-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* An entry being added or edited: a form inset in its row. */
+.o-area-reports .o-cx-adding {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-reports .o-cx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 8px;
+  padding: 16px 12px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-area-reports .o-cx-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 16px;
+}
+.o-area-reports .o-cx-form-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.o-area-reports .o-cx-label {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-reports .o-cx-seg {
+  display: flex;
+}
+
+/* The rail */
+/* The first link sits on the centre line of the first panel's title. */
+.o-area-reports .o-cx-rail {
+  position: sticky;
+  top: 16px;
+  padding-top: 12px;
+}
+.o-area-reports .o-cx-rail-box {
+  position: relative;
+  isolation: isolate;
+}
+.o-area-reports .o-cx-rail-box > .o-lz {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-lz-face);
+  pointer-events: none;
+}
+.o-area-reports .o-cx-rail-list,
+.o-area-reports .o-cx-rail-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.o-area-reports .o-cx-rail-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--o-h-md);
+  padding: 0 10px;
+  border-radius: var(--o-r-ctl);
+  color: var(--o-ink-2);
+  text-decoration: none;
+  transition: color 120ms;
+}
+.o-area-reports .o-cx-rail-link:hover,
+.o-area-reports .o-cx-rail-link[aria-current] {
+  color: var(--o-ink);
+}
+.o-area-reports .o-cx-rail-link[aria-current] {
+  font-weight: 500;
+}
+.o-area-reports .o-cx-rail-count {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-reports .o-cx-rail-fields {
+  margin: 2px 0 6px;
+}
+.o-area-reports .o-cx-rail-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--o-r-sm);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  text-decoration: none;
+  transition: color 120ms;
+}
+.o-area-reports .o-cx-rail-field:hover {
+  color: var(--o-ink);
+}
+.o-area-reports .o-cx-rail-field i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--o-ink-3);
+}
+.o-area-reports .o-cx-rail-field i[data-state="filled"] {
+  background: var(--o-ink-3);
+}
+.o-area-reports .o-cx-rail-field i[data-state="unsaved"] {
+  background: var(--o-warn);
+  box-shadow: none;
+}
+.o-area-reports .o-cx-rail-link:focus-visible,
+.o-area-reports .o-cx-rail-field:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-reports .o-cx-savebar .o-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-reports .o-cx-savebar .o-btn-primary {
+  margin-left: 2px;
+}
+@media (max-width: 1180px) {
+  .o-area-reports .o-cx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-reports .o-cx-rail {
+    display: none;
+  }
+}
+
+/* ═══════════════ SAM: the in-app agent ═══════════════ */
+/* One reading column, messages above a refracting message bar that sits under
+   the conversation, never over it. */
+.o-area-reports .o-sam {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.o-area-reports .o-sam-head {
+  flex: none;
+  gap: 12px;
+  padding: 8px var(--o-gutter) 0;
+}
+/* Shown on phones too, unlike the shared head's title: it names the chat. */
+.o-area-reports .o-sam-head h1 {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-reports .o-sam-head > .o-btn-quiet:last-child {
+  margin-right: -10px;
+}
+.o-area-reports .o-sam-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.o-area-reports .o-sam-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px var(--o-gutter) 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--o-line-2) transparent;
+}
+.o-area-reports .o-sam-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.o-area-reports .o-sam-foot {
+  flex: none;
+  padding: 0 var(--o-gutter) var(--o-gutter);
+}
+.o-area-reports .o-sam-foot .o-sam-col {
+  gap: 8px;
+}
+.o-area-reports .o-sam-devslot {
+  display: contents;
+}
+.o-area-reports .o-sam-welcome {
+  padding: var(--o-pad);
+}
+.o-area-reports .o-sam-hello {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.o-area-reports .o-sam-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line);
+}
+.o-area-reports .o-sam-avatar svg {
+  width: 18px;
+  height: 18px;
+}
+.o-area-reports .o-sam-hello h2 {
+  font-size: var(--o-t-md);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.o-area-reports .o-sam-hello p {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-sam-tries {
+  margin-top: 20px;
+}
+.o-area-reports .o-sam-suggest {
+  width: calc(100% + 16px);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o-area-reports .o-sam-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* A user turn: the bubble on the right, its actions beside it on hover, so
+   they take no row of their own at rest. */
+.o-area-reports .o-sam-msg.o-user {
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  padding-left: 12%;
+}
+.o-area-reports .o-sam-msg.o-user.o-sam-editing {
+  flex-direction: column;
+}
+.o-area-reports .o-sam-bubble {
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--o-sel);
+  box-shadow:
+    inset 0 1px 0 var(--o-sel-rim-top),
+    inset 0 0 0 1px var(--o-sel-rim-bot);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.o-area-reports .o-sam-acts {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.o-area-reports .o-sam-msg.o-assistant .o-sam-acts {
+  margin-left: -8px;
+}
+.o-area-reports .o-sam-msg.o-user .o-sam-acts {
+  flex: none;
+}
+.o-area-reports .o-sam-msg:hover .o-sam-acts,
+.o-area-reports .o-sam-msg:focus-within .o-sam-acts {
+  opacity: 1;
+}
+@media (hover: none) {
+  .o-area-reports .o-sam-acts {
+    opacity: 1;
+  }
+}
+.o-area-reports .o-sam-editing {
+  align-items: stretch;
+}
+.o-area-reports .o-sam-edit-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.o-area-reports .o-sam-parts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-reports .o-sam-md {
+  width: 100%;
+  min-width: 0;
+  color: var(--o-ink);
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+.o-area-reports .o-sam-md a {
+  color: var(--o-accent-text);
+}
+.o-area-reports .o-sam-md code {
+  padding: 1px 4px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  font-size: var(--o-t-xs);
+}
+.o-area-reports .o-sam-md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-reports .o-sam-md th {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  text-align: left;
+}
+.o-area-reports .o-sam-md th,
+.o-area-reports .o-sam-md td {
+  padding: 6px 12px 6px 0;
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-area-reports .o-sam-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 12px;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-reports .o-sam-tool svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-reports .o-sam-tool[data-state="error"] {
+  background: var(--o-bad-tint);
+  color: var(--o-bad);
+}
+.o-area-reports .o-sam-tool[data-state="error"] svg {
+  color: var(--o-bad);
+}
+.o-area-reports .o-sam-think-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink-3);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  cursor: pointer;
+}
+.o-area-reports .o-sam-think-trigger:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-reports .o-sam-think-trigger svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 140ms;
+}
+.o-area-reports .o-sam-think-trigger[data-panel-open] svg {
+  transform: rotate(90deg);
+}
+.o-area-reports .o-sam-think-body {
+  margin-top: 6px;
+  padding-left: 12px;
+  box-shadow: inset 2px 0 0 var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  white-space: pre-wrap;
+}
+.o-area-reports .o-sam-typing {
+  display: flex;
+  gap: 5px;
+  padding: 6px 0;
+}
+.o-area-reports .o-sam-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--o-ink-3);
+  animation: o-sam-dot 1s ease-in-out infinite;
+}
+.o-area-reports .o-sam-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.o-area-reports .o-sam-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes o-sam-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.o-area-reports .o-sam-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-reports .o-sam-strip {
+  margin: 0;
+}
+.o-area-reports .o-sam-composer {
+  flex-wrap: nowrap;
+  padding: 5px 5px 5px 16px;
+}
+.o-area-reports .o-sam-composer .o-q {
+  flex-basis: auto;
+  margin-right: 0;
+  box-shadow: none;
+}
+.o-area-reports .o-sam-composer .o-search-tools {
+  flex: none;
+  margin: 0;
+}
+.o-area-reports .o-sam-composer .o-q textarea {
+  min-height: var(--o-h-lg);
+  padding: 10px 0;
+  max-height: 200px;
+  overflow-y: auto;
+  font-weight: 400;
+}
+.o-area-reports .o-sam-send {
+  width: var(--o-h-lg);
+  height: var(--o-h-lg);
+  border-radius: var(--o-r-ctl);
+}
+
+/* States that take the chat's place */
+.o-area-reports .o-sam-screen {
+  overflow-y: auto;
+  padding: var(--o-gutter);
+}
+.o-area-reports .o-sam-screen-box {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+}
+.o-area-reports .o-sam-screen-box.o-wide {
+  max-width: 560px;
+}
+.o-area-reports .o-sam-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-sam-fill {
+  flex: 1;
+}
+.o-area-reports .o-sam-gate {
+  padding: 28px;
+}
+.o-area-reports .o-sam-gate-ic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line);
+}
+.o-area-reports .o-sam-gate-ic.o-warn {
+  background: var(--o-warn-tint);
+  color: var(--o-warn);
+}
+.o-area-reports .o-sam-gate-ic svg {
+  width: 20px;
+  height: 20px;
+}
+.o-area-reports .o-sam-gate h1 {
+  margin-top: 16px;
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.o-area-reports .o-sam-gate-body {
+  margin-top: 8px;
+  color: var(--o-ink-2);
+}
+.o-area-reports .o-sam-gate-body p + p {
+  margin-top: 10px;
+}
+/* line-height 1, so a code span never makes its line taller than the rest. */
+.o-area-reports .o-sam-gate-body code {
+  line-height: 1;
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+}
+.o-area-reports .o-sam-gate-note {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-reports .o-sam-gate-note a {
+  color: var(--o-accent-text);
+}
+.o-area-reports .o-sam-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+@media (max-width: 767px) {
+  .o-area-reports .o-rd {
+    padding: 0 16px 16px;
+  }
+  .o-area-reports .o-rd-label {
+    display: none;
+  }
+  .o-area-reports .o-rd-bar {
+    padding-left: 14px;
+  }
+  .o-area-reports .o-rd-meta {
+    flex-wrap: nowrap;
+  }
+  .o-area-reports .o-rd-meta > div:nth-child(2) {
+    display: none;
+  }
+  .o-area-reports .o-rd-meta > div:not(:first-child) {
+    flex: none;
+  }
+  .o-area-reports .o-tp-when {
+    display: none;
+  }
+  .o-area-reports .o-sam-devslot {
+    display: none;
+  }
+  .o-area-reports .o-rp-filter {
+    order: 10;
+    width: 100%;
+    margin: 4px 0 0;
+  }
+  .o-area-reports .o-rp-start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-reports .o-rd-full-bar .o-kbd {
+    display: none;
+  }
+  .o-area-reports .o-cx-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-reports .o-cx-seg {
+    overflow-x: auto;
+  }
+  .o-area-reports .o-cx-log .o-cx-row {
+    flex-wrap: wrap;
+    gap: 2px 16px;
+  }
+  .o-area-reports .o-sam-head,
+  .o-area-reports .o-sam-scroll,
+  .o-area-reports .o-sam-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .o-area-reports .o-sam-foot {
+    padding-bottom: 16px;
+  }
+  .o-area-reports .o-sam-msg.o-user {
+    padding-left: 8%;
+  }
+}

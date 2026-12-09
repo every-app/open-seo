@@ -12,7 +12,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 // save reaches storage with the right attribution and reads back through the
 // real caps and the real refusal copy.
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   listReports: vi.fn(),
   getReport: vi.fn(),
   getReportWithHtml: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
@@ -65,6 +65,7 @@ const storedReport = (
   createdBy: "Claude Code",
   createdByUserId: "user_123",
   sizeBytes: 15_517,
+  skillsOutdated: false,
   shareToken: null,
   sharedAt: null,
   createdAt: "2026-09-01T10:00:00.000Z",
@@ -76,7 +77,7 @@ beforeEach(() => {
   mocks.isHostedServerAuthMode.mockResolvedValue(true);
   mocks.usesBetterAuthServer.mockResolvedValue(true);
   mocks.setShareToken.mockResolvedValue(true);
-  mocks.getProjectForOrganization.mockResolvedValue({ id: projectId });
+  mocks.getAccessibleProject.mockResolvedValue({ id: projectId });
   mocks.countReports.mockResolvedValue(3);
   mocks.sumReportBytesForOrganization.mockResolvedValue(0);
   mocks.findReportByTitle.mockResolvedValue(null);
@@ -127,11 +128,38 @@ describe("save_report", () => {
           size_bytes: new TextEncoder().encode(html).length,
           client: "Claude Code",
           is_update: false,
+          current_format: false,
           source: "mcp",
         },
       }),
     );
   });
+
+  // Only a skill copy from before the plan-first format writes a page with no
+  // verdict, and nothing else tells its user the copy is old. ChatGPT's users
+  // cannot update its skills, so they are not told to.
+  it.each([
+    { client: "Claude Code", page: html, outOfDate: true },
+    {
+      client: "Claude Code",
+      page: '<!doctype html><html><body><p class="verdict">Rewrite /pricing.</p></body></html>',
+      outOfDate: false,
+    },
+    { client: "openai-mcp", page: html, outOfDate: false },
+  ])(
+    "says the skills are out of date only when $client's user can update them ($outOfDate)",
+    async ({ client, page, outOfDate }) => {
+      const result = await saveReportTool.handler(
+        { projectId, title: "SEO audit", summary: "Verdict.", html: page },
+        makeToolContext({ clientLabel: client }),
+      );
+
+      expect(textContent(result).includes("skills are out of date")).toBe(
+        outOfDate,
+      );
+      expect("notice" in result.structuredContent).toBe(outOfDate);
+    },
+  );
 
   it("refuses a templateId that does not resolve in this project", async () => {
     // The template lookup is project-scoped, so another project's template
@@ -336,9 +364,7 @@ describe("public report sharing", () => {
   });
 
   it("authorizes the project before changing sharing", async () => {
-    mocks.getProjectForOrganization.mockRejectedValueOnce(
-      new AppError("FORBIDDEN"),
-    );
+    mocks.getAccessibleProject.mockRejectedValueOnce(new AppError("FORBIDDEN"));
     await expect(
       setReportSharingTool.handler(
         { projectId, reportId, public: true },

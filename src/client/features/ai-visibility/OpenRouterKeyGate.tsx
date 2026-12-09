@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
-import { GateCard } from "@/client/components/GateCard";
+import { KeyIcon } from "@phosphor-icons/react";
+import { Btn, btnClass, Panel } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonPageContent } from "@/client/components/SkeletonPresets";
-import { Button } from "@/client/components/ui/button";
 import { useSamAccess } from "@/client/features/sam/useSamAccess";
 
 /**
@@ -21,7 +19,7 @@ export function OpenRouterKeyGate({
 }) {
   const access = useSamAccess(projectId);
   if (access.status === "ready") return children;
-  if (access.status === "checking") return <SkeletonPageContent />;
+  if (access.status === "checking") return null;
   if (access.status === "error")
     return (
       <QueryError
@@ -33,59 +31,44 @@ export function OpenRouterKeyGate({
     );
   return (
     <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
-      <GateCard
-        className="max-w-2xl"
-        icon={KeyRound}
-        tone="warning"
-        title="Add an OpenRouter API key"
-        description={
-          <>
-            <p>
-              AI visibility uses OpenRouter to research your brand and suggest
-              the prompts worth tracking, so you don&apos;t have to write them
-              yourself. The tracking results, what ChatGPT and other AI engines
-              actually answer, come from your DataForSEO account.
-            </p>
-            <p>
-              Create a key on OpenRouter, set it as{" "}
-              <code>OPENROUTER_API_KEY</code>, restart OpenSEO, then confirm
-              here. The{" "}
-              <Link
-                className="underline underline-offset-2 hover:text-foreground"
-                to="/help/openrouter-api-key"
-              >
-                OpenRouter API key setup guide
-              </Link>{" "}
-              has the steps for each deployment.
-            </p>
-          </>
-        }
-        actions={
-          <>
-            <Button
-              size="lg"
-              pending={access.isRefetching}
-              onClick={access.onRetry}
-            >
-              Confirm API Key
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              nativeButton={false}
-              render={
-                <a
-                  href="https://openrouter.ai/settings/keys"
-                  target="_blank"
-                  rel="noreferrer"
-                />
-              }
-            >
-              Open OpenRouter Keys
-            </Button>
-          </>
-        }
-      />
+      <Panel as="div" className="o-setup">
+        <span className="o-setup-ic o-warn">
+          <KeyIcon aria-hidden />
+        </span>
+        <h2 className="o-setup-heading">Add an OpenRouter API key</h2>
+        <p className="o-setup-lede">
+          AI visibility uses OpenRouter to research your brand and suggest the
+          prompts worth tracking, so you don&apos;t have to write them yourself.
+          The tracking results, what ChatGPT and other AI engines actually
+          answer, come from your DataForSEO account.
+        </p>
+        <p className="o-setup-lede">
+          Create a key on OpenRouter, set it as <code>OPENROUTER_API_KEY</code>,
+          restart OpenSEO, then confirm here. The{" "}
+          <Link to="/help/openrouter-api-key">
+            OpenRouter API key setup guide
+          </Link>{" "}
+          has the steps for each deployment.
+        </p>
+        <div className="o-setup-actions mt-5">
+          <Btn
+            variant="primary"
+            size="lg"
+            pending={access.isRefetching}
+            onClick={access.onRetry}
+          >
+            Confirm API Key
+          </Btn>
+          <a
+            href="https://openrouter.ai/settings/keys"
+            target="_blank"
+            rel="noreferrer"
+            className={btnClass("secondary", "lg")}
+          >
+            Open OpenRouter Keys
+          </a>
+        </div>
+      </Panel>
     </div>
   );
 }

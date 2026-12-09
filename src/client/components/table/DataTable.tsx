@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-table";
 import {
   Fragment,
-  useRef,
   type ComponentProps,
   type MouseEvent,
   type MutableRefObject,
@@ -69,10 +68,6 @@ export function useDataTable<TData>(options: UseDataTableOptions<TData>) {
       ? { getPaginationRowModel: getPaginationRowModel() }
       : {}),
   });
-}
-
-export function useSelectionAnchor(): MutableRefObject<SelectionAnchor | null> {
-  return useRef<SelectionAnchor | null>(null);
 }
 
 export function makeSelectionColumn<TData>(
@@ -158,6 +153,8 @@ export type DataTableFrameProps = {
   error?: ReactNode;
   toolbar?: ReactNode;
   footer?: ReactNode;
+  /** Layout classes for the card, for example to fill a column. */
+  className?: string;
 };
 
 /**
@@ -178,6 +175,7 @@ export function DataTable<TData>({
   error,
   toolbar,
   footer,
+  className,
   onRowClick,
   activeRowId,
   scrollClassName,
@@ -205,7 +203,7 @@ export function DataTable<TData>({
   const rows = table.getRowModel().rows;
 
   return (
-    <TableCard>
+    <TableCard className={className}>
       {toolbar}
       {error ? <div className="p-4">{error}</div> : null}
       {error && !isLoading && rows.length === 0 ? null : (

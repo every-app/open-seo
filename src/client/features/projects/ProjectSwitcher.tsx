@@ -3,9 +3,13 @@ import { projectsQueryOptions } from "@/client/features/projects/projectQueries"
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { findLast } from "remeda";
-import { FolderCog, Plus, Settings } from "lucide-react";
+import { GearSixIcon, PlusIcon } from "@phosphor-icons/react";
 import { setLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
+import {
+  useIsLimitedToPickedProjects,
+  useOrgPermission,
+} from "@/client/features/team/organizationQueries";
 import {
   Combobox,
   ComboboxContent,
@@ -13,11 +17,11 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxSeparator,
   ComboboxTrigger,
 } from "@/client/components/ui/combobox";
-import { Button } from "@/client/components/ui/button";
-import { Separator } from "@/client/components/ui/separator";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import { LOCATIONS } from "@/shared/keyword-locations";
 import type { ProjectSummary } from "./types";
 
@@ -57,6 +61,8 @@ export function ProjectSwitcher({
 }) {
   const router = useRouter();
   const [creating, setCreating] = React.useState(false);
+  const canCreateProject = useOrgPermission({ project: ["create"] });
+  const canManageProjects = !useIsLimitedToPickedProjects();
   const [open, setOpen] = React.useState(false);
   const projectsQuery = useQuery({ ...projectsQueryOptions(), enabled: ready });
   const projects = projectsQuery.data ?? [];
@@ -73,10 +79,10 @@ export function ProjectSwitcher({
       >
         <div className="flex min-w-0 flex-1 flex-col px-3 py-1.5">
           <span className="flex h-5 items-center">
-            <Skeleton className="h-3.5 w-28" />
+            <span className="o-ghost" style={{ width: 112, height: 10 }} />
           </span>
           <span className="flex h-4 items-center">
-            <Skeleton className="h-3 w-20" />
+            <span className="o-ghost" style={{ width: 80, height: 8 }} />
           </span>
         </div>
         <div className="w-12 border-l border-sidebar-border" />
@@ -139,25 +145,19 @@ export function ProjectSwitcher({
             </span>
           </ComboboxTrigger>
           {activeProject ? (
-            <Button
-              nativeButton={false}
-              render={
-                <Link
-                  to="/p/$projectId/settings"
-                  params={{ projectId: activeProject.id }}
-                  aria-label="Project settings"
-                  title="Project settings"
-                  onClick={() => {
-                    setOpen(false);
-                    onCloseDrawer?.();
-                  }}
-                />
-              }
-              variant="ghost"
-              className="h-auto self-stretch rounded-l-none border-0 border-l border-sidebar-border"
+            <Link
+              to="/p/$projectId/settings"
+              params={{ projectId: activeProject.id }}
+              aria-label="Project settings"
+              title="Project settings"
+              className={cn(btnClass("quiet"), "o-icon-btn o-switcher-gear")}
+              onClick={() => {
+                setOpen(false);
+                onCloseDrawer?.();
+              }}
             >
-              <Settings className="size-4" />
-            </Button>
+              <GearSixIcon aria-hidden />
+            </Link>
           ) : null}
         </div>
         <ComboboxContent className="w-(--anchor-width)">
@@ -192,37 +192,39 @@ export function ProjectSwitcher({
               </ComboboxItem>
             )}
           </ComboboxList>
-          <Separator />
-          <div className="grid gap-0.5 p-1">
-            <Button
-              variant="ghost"
-              className="justify-start"
-              onClick={() => {
-                setOpen(false);
-                setCreating(true);
-              }}
-            >
-              <Plus className="size-4" />
-              New project
-            </Button>
-            <Button
-              nativeButton={false}
-              render={
-                <Link
-                  to="/projects"
-                  onClick={() => {
-                    setOpen(false);
-                    onCloseDrawer?.();
-                  }}
-                />
-              }
-              variant="ghost"
-              className="justify-start"
-            >
-              <FolderCog className="size-4" />
-              Manage projects
-            </Button>
-          </div>
+          {canCreateProject || canManageProjects ? (
+            <>
+              <ComboboxSeparator className="mx-0 my-0" />
+              <div className="grid gap-0.5 p-1">
+                {canCreateProject ? (
+                  <Btn
+                    variant="quiet"
+                    className="o-switcher-action"
+                    icon={<PlusIcon aria-hidden />}
+                    onClick={() => {
+                      setOpen(false);
+                      setCreating(true);
+                    }}
+                  >
+                    New project
+                  </Btn>
+                ) : null}
+                {canManageProjects ? (
+                  <Link
+                    to="/projects"
+                    className={cn(btnClass("quiet"), "o-switcher-action")}
+                    onClick={() => {
+                      setOpen(false);
+                      onCloseDrawer?.();
+                    }}
+                  >
+                    <GearSixIcon aria-hidden />
+                    Manage projects
+                  </Link>
+                ) : null}
+              </div>
+            </>
+          ) : null}
         </ComboboxContent>
       </Combobox>
       {creating ? (

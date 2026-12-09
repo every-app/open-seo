@@ -1,203 +1,144 @@
-import { SegmentedToggle } from "@/client/components/SegmentedToggle";
+import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
-  DataTableFilterGroup,
-  DataTableFilterPanel,
-  DataTableRangeFilter,
-} from "@/client/components/table/DataTableToolbar";
-import { Input } from "@/client/components/ui/input";
-import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
+  fmtCompact,
+  fmtInt,
+  RangeFilter,
+  Seg,
+} from "@/client/components/optic";
 import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
-import type { BrandLookupFiltersState } from "@/client/features/ai-search/useBrandLookupFilters";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyForm = { Field: React.ComponentType<any> };
-
-type StringField = {
-  state: { value: string };
-  handleChange: (v: string) => void;
-};
-
-function FilterTextInput({
-  form,
-  name,
-  label,
-  placeholder,
-}: {
-  form: AnyForm;
-  name: string;
-  label: string;
-  placeholder: string;
-}) {
-  return (
-    <DataTableFilterGroup label={label}>
-      <form.Field name={name}>
-        {(field: StringField) => (
-          <Input
-            className="h-7"
-            aria-label={label}
-            placeholder={placeholder}
-            value={field.state.value}
-            onChange={(event) => field.handleChange(event.target.value)}
-          />
-        )}
-      </form.Field>
-    </DataTableFilterGroup>
-  );
-}
-
-function FilterRangeInputs({
-  form,
-  title,
-  minName,
-  maxName,
-}: {
-  form: AnyForm;
-  title: string;
-  minName: string;
-  maxName: string;
-}) {
-  return (
-    <form.Field name={minName}>
-      {(minField: StringField) => (
-        <form.Field name={maxName}>
-          {(maxField: StringField) => (
-            <DataTableRangeFilter
-              label={title}
-              min={{
-                value: minField.state.value,
-                onChange: (event) => minField.handleChange(event.target.value),
-              }}
-              max={{
-                value: maxField.state.value,
-                onChange: (event) => maxField.handleChange(event.target.value),
-              }}
-            />
-          )}
-        </form.Field>
-      )}
-    </form.Field>
-  );
-}
-
-const PLATFORM_ITEMS = [
-  { value: "all", icon: null, label: "All" },
-  { value: "chat_gpt", icon: null, label: formatPlatformLabel("chat_gpt") },
-  { value: "google", icon: null, label: formatPlatformLabel("google") },
-];
-
-function PlatformToggle({ form }: { form: AnyForm }) {
-  return (
-    <DataTableFilterGroup label="Platform">
-      <form.Field name="platform">
-        {(field: StringField) => (
-          <SegmentedToggle
-            showLabels
-            items={PLATFORM_ITEMS}
-            // The stored value for "All" is the empty string.
-            value={field.state.value || "all"}
-            onChange={(value) =>
-              field.handleChange(value === "all" ? "" : value)
-            }
-          />
-        )}
-      </form.Field>
-    </DataTableFilterGroup>
-  );
-}
-
-function TopPagesFilters({
-  form,
-}: {
-  form: BrandLookupFiltersState["pages"]["form"];
-}) {
-  return (
-    <>
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        <FilterTextInput
-          form={form}
-          name="include"
-          label="Include Terms"
-          placeholder="reddit, forbes"
-        />
-        <FilterTextInput
-          form={form}
-          name="exclude"
-          label="Exclude Terms"
-          placeholder="pinterest, /tag"
-        />
-      </div>
-
-      <div className="flex flex-wrap items-stretch gap-2">
-        <PlatformToggle form={form} />
-        <div className="min-w-[220px]">
-          <FilterRangeInputs
-            form={form}
-            title="Source mentions"
-            minName="minMentions"
-            maxName="maxMentions"
-          />
-        </div>
-      </div>
-    </>
-  );
-}
-
-function QueriesFilters({
-  form,
-}: {
-  form: BrandLookupFiltersState["queries"]["form"];
-}) {
-  return (
-    <>
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        <FilterTextInput
-          form={form}
-          name="include"
-          label="Include Terms"
-          placeholder="pricing, reviews"
-        />
-        <FilterTextInput
-          form={form}
-          name="exclude"
-          label="Exclude Terms"
-          placeholder="login, download"
-        />
-      </div>
-
-      <div className="flex flex-wrap items-stretch gap-2">
-        <PlatformToggle form={form} />
-        <div className="min-w-[220px]">
-          <FilterRangeInputs
-            form={form}
-            title="AI search volume"
-            minName="minVolume"
-            maxName="maxVolume"
-          />
-        </div>
-      </div>
-    </>
-  );
-}
+import {
+  EMPTY_DRAFT,
+  type CitationDraft,
+  type RangeSpec,
+} from "./citationFilters";
 
 export function BrandLookupFilterPanel({
-  activeTab,
-  filters,
+  noun,
+  values,
+  onChange,
+  onApply,
+  shown,
+  total,
+  platforms,
+  range,
+  rangeData,
+  placeholders,
 }: {
-  activeTab: CitationTab;
-  filters: BrandLookupFiltersState;
+  noun: { one: string; many: string; title: string };
+  /** The draft being edited. */
+  values: CitationDraft;
+  onChange: (patch: Partial<CitationDraft>) => void;
+  onApply: () => void;
+  /** How many rows the draft would show, before it's applied. */
+  shown: number;
+  total: number;
+  /** The platforms these rows come from. One platform needs no filter. */
+  platforms: ("chat_gpt" | "google")[];
+  range: RangeSpec;
+  rangeData: (number | null)[];
+  placeholders: { include: string; exclude: string };
 }) {
-  const current = filters[activeTab];
-
+  const hasAny = Object.values(values).some((value) => value.trim() !== "");
   return (
-    <DataTableFilterPanel
-      activeCount={current.activeFilterCount}
-      onReset={current.reset}
-    >
-      {activeTab === "pages" ? (
-        <TopPagesFilters form={filters.pages.form} />
-      ) : (
-        <QueriesFilters form={filters.queries.form} />
-      )}
-    </DataTableFilterPanel>
+    <>
+      <div className="o-pop-h">
+        <b>Filter {noun.title}</b>
+        <span>Applies when you close</span>
+      </div>
+      <div className="o-filter-body">
+        <div className="o-fgroup">
+          <div className="o-terms">
+            <label>
+              <span>Include words</span>
+              <span className="o-field">
+                <MagnifyingGlassIcon aria-hidden />
+                <input
+                  value={values.include}
+                  placeholder={placeholders.include}
+                  aria-label="Include words, separated by commas"
+                  onChange={(event) =>
+                    onChange({ include: event.target.value })
+                  }
+                />
+              </span>
+            </label>
+            <label>
+              <span>Exclude words</span>
+              <span className="o-field">
+                <MinusIcon aria-hidden />
+                <input
+                  value={values.exclude}
+                  placeholder={placeholders.exclude}
+                  aria-label="Exclude words, separated by commas"
+                  onChange={(event) =>
+                    onChange({ exclude: event.target.value })
+                  }
+                />
+              </span>
+            </label>
+          </div>
+        </div>
+        <RangeFilter
+          title={range.title}
+          stops={range.stops}
+          openEnded
+          data={rangeData}
+          min={values.min}
+          max={values.max}
+          format={(n) => fmtCompact(n)}
+          onChange={(min, max) => onChange({ min, max })}
+          presets={range.presets}
+        />
+        {platforms.length > 1 ? (
+          <div className="o-fgroup">
+            <div className="o-fgroup-h">
+              <b>Platform</b>
+              <span className="o-hint">
+                {values.platform
+                  ? formatPlatformLabel(
+                      values.platform === "google" ? "google" : "chat_gpt",
+                    )
+                  : "Any"}
+              </span>
+            </div>
+            <Seg
+              block
+              label="Platform"
+              value={values.platform || "all"}
+              onChange={(value) =>
+                onChange({ platform: value === "all" ? "" : value })
+              }
+              options={[
+                { value: "all", label: "All" },
+                { value: "chat_gpt", label: "ChatGPT" },
+                { value: "google", label: "Google AI Overview" },
+              ]}
+            />
+          </div>
+        ) : null}
+      </div>
+      <div className="o-filter-foot">
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-sm"
+          disabled={!hasAny}
+          onClick={() => onChange(EMPTY_DRAFT)}
+        >
+          Clear all
+        </button>
+        <button
+          type="button"
+          className="o-btn o-btn-primary o-sm"
+          aria-live="polite"
+          onClick={onApply}
+        >
+          {shown === 0
+            ? `No ${noun.many} match`
+            : shown === total
+              ? `Show all ${fmtInt(shown)} ${shown === 1 ? noun.one : noun.many}`
+              : `Show ${fmtInt(shown)} of ${fmtInt(total)} ${noun.many}`}
+        </button>
+      </div>
+    </>
   );
 }

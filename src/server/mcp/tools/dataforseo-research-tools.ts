@@ -46,7 +46,10 @@ import {
   type ScopeFilter,
 } from "@/server/lib/dataforseo/researchScopeFilters";
 import { parseResearchTargetOrThrow } from "@/server/lib/domainUtils";
+import { assertLocalResearchLocation } from "@/server/features/keywords/services/research/local-volume";
+import { LOCAL_VOLUME_COST_USD, creditsForProviderUsd } from "@/shared/billing";
 import {
+  parseResearchTarget,
   RESEARCH_SCOPE_PARAM_DESCRIPTION,
   researchScopeSchema,
 } from "@/shared/researchScope";
@@ -147,21 +150,21 @@ const domainTargetSchema = z
     "Use a domain or subdomain without protocol and without www.",
   );
 
+// Accepts whatever the handler's parser reduces to a target (a www. host, a
+// URL, a host with a path); the reply names the target it used.
 const rankedTargetSchema = z
   .string()
   .min(1)
   .max(2048)
   .refine(
-    (value) =>
-      /^https?:\/\/\S+$/.test(value) ||
-      domainTargetSchema.safeParse(value).success,
-    "Use a domain without protocol/www or an absolute page URL.",
+    (value) => parseResearchTarget(value).ok,
+    "Use a domain such as example.com or a page URL such as https://example.com/pricing.",
   );
 
 const getRankedKeywordsInputSchema = {
   projectId: projectIdSchema,
   target: rankedTargetSchema.describe(
-    "Domain (no protocol/www) or absolute page URL to list ranked keywords for.",
+    "Domain (example.com) or page URL (https://example.com/pricing) to list ranked keywords for. A www. prefix is dropped.",
   ),
   scope: researchScopeSchema
     .optional()
@@ -226,14 +229,18 @@ const getRankedKeywordsInputSchema = {
     .describe("Rows to skip for pagination."),
 } as const;
 
-const searchLocalBusinessesInputSchema = {
+// Strict: the sibling local tools take `keyword`, and a stripped `keyword`
+// here returned every nearby business (hotels, hair salons) for "plumber".
+const searchLocalBusinessesInputSchema = z.strictObject({
   projectId: projectIdSchema,
   query: z
     .string()
     .min(1)
     .max(200)
     .optional()
-    .describe("Business name or title text to match."),
+    .describe(
+      "Text the business name must contain, such as a trade word. For a business type, use categories.",
+    ),
   near: nearSchema,
   categories: z
     .array(z.string().min(1).max(120))
@@ -277,7 +284,7 @@ const searchLocalBusinessesInputSchema = {
     .max(1000)
     .optional()
     .describe("Rows to skip for pagination."),
-} as const;
+});
 
 const localSearchTypeSchema = z.enum(["maps", "local_finder"]);
 
@@ -394,6 +401,13 @@ const getKeywordMetricsInputSchema = {
     .describe("Keywords to fetch metrics for (1-700)."),
   locationCode: locationCodeSchema.optional(),
   languageCode: languageCodeSchema.optional(),
+  locationName: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      `Optional city, county, or region inside the country, for local metrics. Call search_serp_locations first and pass its locationName verbatim. Volume, trend, CPC, and competition then come from Google Ads for that area; KD and intent stay national. Adds ~${creditsForProviderUsd(LOCAL_VOLUME_COST_USD)} credits per 700 keywords, except in countries served from Google Ads data.`,
+    ),
   includeMonthlyTrends: z
     .boolean()
     .optional()
@@ -402,7 +416,7 @@ const getKeywordMetricsInputSchema = {
     .boolean()
     .optional()
     .describe(
-      "Refine search volumes with clickstream data, which disaggregates Google Ads' grouped close-variant volumes (plurals/misspellings). DOUBLES the credit cost of the call. Default false. No effect for countries served from Google Ads data.",
+      "Refine search volumes with clickstream data, which disaggregates Google Ads' grouped close-variant volumes (plurals/misspellings). DOUBLES the credit cost of the call. Default false. No effect for countries served from Google Ads data or with locationName.",
     ),
   sortBy: keywordMetricsSortSchema
     .optional()
@@ -420,7 +434,7 @@ type GetKeywordMetricsArgs = z.infer<
   z.ZodObject<typeof getKeywordMetricsInputSchema>
 >;
 type SearchLocalBusinessesArgs = z.infer<
-  z.ZodObject<typeof searchLocalBusinessesInputSchema>
+  typeof searchLocalBusinessesInputSchema
 >;
 type GetLocalSerpResultsArgs = z.infer<
   z.ZodObject<typeof getLocalSerpResultsInputSchema>
@@ -699,9 +713,9 @@ const LOCAL_BUSINESS_ROW_FIELDS = [
 ] as const;
 
 // Maps SERP rows likewise ship image CDN URLs, feature ids, and contributor
-// links no consumer reads; keep identity, rank, rating, categories, and hours.
+// links no consumer reads; keep identity, position, rating, categories, and
+// hours. rank_group is left out: toLocalSerpResults derives the unpaid rank.
 const LOCAL_SERP_ROW_FIELDS = [
-  "rank_group",
   "rank_absolute",
   "title",
   "domain",
@@ -740,12 +754,31 @@ const LOCAL_BUSINESS_COLUMNS: McpTableColumn<unknown>[] = [
   { header: "place_id", value: (row) => readPath(row, "place_id") },
 ];
 
-const LOCAL_SERP_COLUMNS: McpTableColumn<unknown>[] = [
+/** Maps marks an ad with type maps_paid_item; Local Finder gives ads the same
+ *  type as unpaid listings and sets is_paid, so its rank_group counts the ads.
+ *  `rank` counts unpaid listings only, in the provider's order. */
+function toLocalSerpResults(rows: unknown[]) {
+  let unpaidRank = 0;
+  return rows.map((row) => {
+    const sponsored =
+      readPath(row, "type") === "maps_paid_item" ||
+      readPath(row, "is_paid") === true;
+    return {
+      rank: sponsored ? null : ++unpaidRank,
+      sponsored,
+      ...pickRowFields(row, LOCAL_SERP_ROW_FIELDS),
+    };
+  });
+}
+
+type LocalSerpResult = ReturnType<typeof toLocalSerpResults>[number];
+
+const LOCAL_SERP_COLUMNS: McpTableColumn<LocalSerpResult>[] = [
   {
     header: "rank",
-    value: (row) =>
-      readPath(row, "rank_absolute") ?? readPath(row, "rank_group"),
+    value: (row) => (row.sponsored ? "sponsored" : row.rank),
   },
+  { header: "position", value: (row) => readPath(row, "rank_absolute") },
   { header: "title", value: (row) => readPath(row, "title") },
   { header: "rating", value: (row) => readPath(row, "rating", "value") },
   { header: "reviews", value: (row) => readPath(row, "rating", "votes_count") },
@@ -874,7 +907,7 @@ export const getRankedKeywordsTool = {
   config: {
     title: "Get ranked keywords",
     description:
-      "Returns market-specific keyword, URL, rank, search volume, CPC, intent, and traffic rows for a domain or page. Accepts country-level DataForSEO Labs location/language codes. Use this for strategy evidence; use get_domain_overview for aggregate domain footprint. Charges credits.",
+      "List the keywords a domain or page ranks for in one country, each with its ranking URL, rank, search volume, CPC, intent, and estimated traffic. Use it as evidence for strategy: which keywords and pages earn a site its search traffic. Filter by maxRank, minSearchVolume, or excludeBrandTerms. Uses credits. For a site's total traffic and keyword count, use get_domain_overview.",
     inputSchema: getRankedKeywordsInputSchema,
     outputSchema: z.looseObject({
       keywords: z.array(looseObjectOutputSchema),
@@ -956,7 +989,7 @@ export const searchLocalBusinessesTool = {
   config: {
     title: "Search local businesses",
     description:
-      "Searches local business listings near a coordinate, with optional rating, review-count, and claimed-status filters. Use this to discover businesses you cannot name yet: local candidates, nearby competitors, or unclaimed listings. It does not run Maps rank checks or Q&A. When you already know the business, use get_business_profile instead — it returns the full profile and costs less than half the credits, so it is also the cheap way to check whether a Google Business Profile exists at all. Charges credits.",
+      "Search local business listings near a coordinate, with optional category, rating, review-count, and claimed-status filters. Use it to discover businesses you cannot name yet: local candidates, nearby competitors, or unclaimed listings. Uses credits. When you already know the business, use get_business_profile instead: it returns the full profile for less than half the credits, so it is also the cheap way to check whether a Google Business Profile exists. For Google Maps rankings, use get_local_serp_results or get_local_rank_grid.",
     inputSchema: searchLocalBusinessesInputSchema,
     outputSchema: z.looseObject({
       businesses: z.array(looseObjectOutputSchema),
@@ -989,7 +1022,9 @@ export const searchLocalBusinessesTool = {
       return mcpResponse({
         text:
           businesses.length === 0
-            ? header
+            ? args.query
+              ? `${header} Missing from the listings database doesn't mean the business has no Google Business Profile: get_business_profile with the name and \`near\` checks Google directly, for fewer credits.`
+              : header
             : `${header}\n${formatMcpTable(businesses, LOCAL_BUSINESS_COLUMNS)}`,
         meta: buildProjectMeta(context, args.projectId, `/p/${args.projectId}`),
         structuredContent: { businesses },
@@ -1003,7 +1038,7 @@ export const getLocalSerpResultsTool = {
   config: {
     title: "Get local SERP results",
     description:
-      "Fetches one Google Maps or Local Finder SERP near a coordinate. Returns trimmed provider rows (identity, rank, rating, categories, hours) with rank fields intact; callers decide how to match a target business. Charges credits.",
+      "Get the Google Maps or Local Finder results for one keyword searched from a coordinate. Returns each business's identity, rank, rating, categories, and hours; matching a target business in the rows is up to the caller. Sponsored listings have sponsored: true and rank null; rank counts unpaid listings only, and rank_absolute (position in the text table) counts every listing, sponsored ones included. Uses credits. To map one business's rank across an area, use get_local_rank_grid.",
     inputSchema: getLocalSerpResultsInputSchema,
     outputSchema: z.looseObject({
       results: z.array(looseObjectOutputSchema),
@@ -1030,9 +1065,7 @@ export const getLocalSerpResultsTool = {
         depth: args.depth ?? 20,
         searchPlaces: false,
       });
-      const results = rows.map((row) =>
-        pickRowFields(row, LOCAL_SERP_ROW_FIELDS),
-      );
+      const results = toLocalSerpResults(rows);
 
       const header = `Fetched ${results.length} local SERP rows for "${args.keyword}".`;
       return mcpResponse({
@@ -1052,7 +1085,7 @@ export const getGoogleBusinessQuestionsTool = {
   config: {
     title: "Get Google business questions",
     description:
-      "Fetches Google Business Profile questions and answers for one business (by businessName, cid, or placeId) near a coordinate. Run this only when Q&A evidence is needed. Charges credits.",
+      "Get the questions and answers on one business's Google Business Profile. Identify the business by exactly one of businessName, cid, or placeId, near a coordinate. Google stopped taking new questions in late 2025, so most profiles, especially small local businesses, have none. Run it only when Q&A evidence is needed. Uses credits, the same amount when nothing is found. For the profile itself, use get_business_profile.",
     inputSchema: getGoogleBusinessQuestionsInputSchema,
     outputSchema: z.looseObject({
       questions: z.array(looseObjectOutputSchema),
@@ -1081,7 +1114,7 @@ export const getGoogleBusinessQuestionsTool = {
       return mcpResponse({
         text:
           questions.length === 0
-            ? header
+            ? `${header} Google stopped taking new questions in late 2025, so an empty Q&A section is normal and not a gap to fix.`
             : `${header} Columns: answers = answer count, latest answer = most recent answer text (truncated; every answer is in structuredContent).\n${formatMcpTable(questions, BUSINESS_QUESTION_COLUMNS)}`,
         meta: buildProjectMeta(context, args.projectId, `/p/${args.projectId}`),
         structuredContent: { questions },
@@ -1095,7 +1128,7 @@ export const findSerpCompetitorsTool = {
   config: {
     title: "Find SERP competitors",
     description:
-      "Compares domains competing in Google results for a supplied keyword set in a country-level DataForSEO Labs market. Accepts location/language codes; not radius-based local SEO. Charges credits.",
+      "Find the domains that compete in Google results for a set of 1-100 keywords, sorted by visibility, estimated traffic, average position, or keyword count. Use it to learn who a site's real search competitors are for a topic. Works on a country-level market, not radius-based local SEO. Uses credits. For local competitors near a place, use search_local_businesses; for who ranks on one keyword, use get_serp_results.",
     inputSchema: findSerpCompetitorsInputSchema,
     outputSchema: z.looseObject({
       competitors: z.array(looseObjectOutputSchema),
@@ -1136,7 +1169,9 @@ export const findSerpCompetitorsTool = {
       return mcpResponse({
         text:
           sorted.length === 0
-            ? header
+            ? competitors.length === 0
+              ? `${header} There's no competitor data for these keywords in this market: get_keyword_metrics shows whether they have search volume, and get_serp_results reads one keyword's results live.`
+              : header
             : `${header}\n${formatMcpTable(sorted, SERP_COMPETITOR_COLUMNS)}`,
         meta: buildProjectMeta(
           context,
@@ -1154,7 +1189,7 @@ export const getKeywordMetricsTool = {
   config: {
     title: "Get keyword metrics",
     description:
-      "Hydrate up to 700 known keywords with search volume, keyword difficulty (KD), search intent, CPC, competition, and monthly trends in a single call. Use it to score candidate or known keywords — including Search Console striking-distance queries — by real demand and ranking difficulty. For countries served from Google Ads data (e.g. Iceland), KD and intent are null. Charges credits.",
+      "Get search volume, keyword difficulty (KD), search intent, CPC, competition, and monthly trends for up to 700 keywords you already have, nationally or for one city, county, or region (locationName). Use it to score candidate or known keywords, including Search Console striking-distance queries, by real demand and ranking difficulty. For countries served from Google Ads data (such as Iceland), KD and intent are null. Uses credits. To find new keyword ideas from a seed, use research_keywords.",
     inputSchema: getKeywordMetricsInputSchema,
     outputSchema: z.looseObject({
       keywords: z.array(looseObjectOutputSchema),
@@ -1171,11 +1206,15 @@ export const getKeywordMetricsTool = {
     // Assert against the RESOLVED pair: an explicit language with an omitted
     // location must validate against the project's default location.
     assertLanguageForLocation(locationCode, languageCode);
+    if (args.locationName) {
+      await assertLocalResearchLocation(locationCode, args.locationName);
+    }
     const client = createDataforseoClient(context.billing);
     const metrics = await fetchKeywordMetricsForList(client, {
       keywords: args.keywords,
       locationCode,
       languageCode,
+      locationName: args.locationName,
       includeClickstreamData: args.includeClickstreamData ?? false,
       creditFeature: "keyword_research",
     });
@@ -1190,7 +1229,19 @@ export const getKeywordMetricsTool = {
         : row,
     );
 
-    const header = `Fetched metrics for ${rows.length} keywords. Columns: volume = monthly searches, trend = search volume for the last 3 months, oldest → newest, KD = keyword difficulty (0-100), CPC in USD, competition = paid competition (0-1); "—" = unavailable.`;
+    // A local request returns a row for every keyword, with null volume where
+    // Google Ads has none, so count keywords without volume, not missing rows.
+    const missingCount =
+      new Set(args.keywords.map((keyword) => keyword.trim().toLowerCase()))
+        .size - metrics.filter((row) => row.searchVolume != null).length;
+    const scope = args.locationName
+      ? ` Volume, trend, CPC, and competition are for ${args.locationName}; KD and intent are national.`
+      : "";
+    const header =
+      `Fetched metrics for ${rows.length} keywords.${scope} Columns: volume = monthly searches, trend = search volume for the last 3 months, oldest → newest, KD = keyword difficulty (0-100), CPC in USD, competition = paid competition (0-1); "—" = unavailable.` +
+      (missingCount > 0
+        ? ` ${missingCount} requested keyword${missingCount === 1 ? "" : "s"} returned no search volume, usually because it is too low to measure; research_keywords on a broader seed finds measurable variants.`
+        : "");
     return mcpResponse({
       text:
         rows.length === 0
@@ -1201,7 +1252,7 @@ export const getKeywordMetricsTool = {
         args.projectId,
         `/p/${args.projectId}/keywords`,
       ),
-      structuredContent: { keywords: rows },
+      structuredContent: { locationName: args.locationName, keywords: rows },
     });
   }),
 };

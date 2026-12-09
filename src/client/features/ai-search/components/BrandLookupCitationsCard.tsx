@@ -1,253 +1,359 @@
 import { useMemo, useState } from "react";
-import { type SortingState } from "@tanstack/react-table";
-import { ExportMenu } from "@/client/components/ExportMenu";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
+import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import {
-  DataTableFilterToggle,
-  DataTableTabs,
-  DataTableToolbar,
-} from "@/client/components/table/DataTableToolbar";
-import { TabsTrigger } from "@/client/components/ui/tabs";
+  copyLines,
+  DataGrid,
+  ExportMenu,
+  FilterChip,
+  FilterSheet,
+  fmtInt,
+  type GridSort,
+  Seg,
+} from "@/client/components/optic";
 import { exportRows } from "@/client/lib/exportRows";
-import {
-  buildBrandLookupExport,
-  brandLookupExportFilename,
-} from "@/client/features/ai-search/components/brandLookupExport";
-import { BrandLookupFilterPanel } from "@/client/features/ai-search/components/BrandLookupFilterPanel";
-import {
-  buildTopPagesColumns,
-  buildTopQueriesColumns,
-} from "@/client/features/ai-search/components/BrandLookupCitationTables";
-import {
-  formatPlatformLabel,
-  PLATFORM_DOT_CLASS,
-} from "@/client/features/ai-search/platformLabels";
+import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
 import {
   filterQueries,
   filterTopPages,
 } from "@/client/features/ai-search/brandLookupFiltering";
-import { useBrandLookupFilters } from "@/client/features/ai-search/useBrandLookupFilters";
 import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
+import { useBrandLookupFilters } from "@/client/features/ai-search/useBrandLookupFilters";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
+import {
+  brandLookupExportFilename,
+  buildBrandLookupExport,
+} from "./brandLookupExport";
+import { BrandLookupFilterPanel } from "./BrandLookupFilterPanel";
+import {
+  chips,
+  EMPTY_DRAFT,
+  NOUNS,
+  pagesDraft,
+  PLACEHOLDERS,
+  queriesDraft,
+  RANGES,
+  sortRows,
+  toPages,
+  toQueries,
+  type CitationDraft,
+  type Chip,
+} from "./citationFilters";
+import {
+  pageColumns,
+  queryColumns,
+  type TopPageRow,
+  type TopQueryRow,
+} from "./BrandLookupCitationTables";
+import { ModelIcon } from "./marks";
 
-const DEFAULT_PAGES_SORT: SortingState = [{ id: "capturedVolume", desc: true }];
-const DEFAULT_QUERIES_SORT: SortingState = [
-  { id: "aiSearchVolume", desc: true },
-];
-
-export function CitationTabsCard({
+/**
+ * Where the brand is cited: the sampled prompts whose answers cite it, and the
+ * pages cited in those answers. Each prompt is one click from Prompt Explorer.
+ */
+export function BrandLookupCitations({
   result,
   projectId,
 }: {
   result: BrandLookupResult;
   projectId: string;
 }) {
-  const [activeTab, setActiveTab] = useState<CitationTab>("queries");
-  const [pagesSort, setPagesSort] = useState<SortingState>(DEFAULT_PAGES_SORT);
-  const [queriesSort, setQueriesSort] =
-    useState<SortingState>(DEFAULT_QUERIES_SORT);
+  const [tab, setTab] = useState<CitationTab>("queries");
   const filters = useBrandLookupFilters(projectId);
+  const [pagesSort, setPagesSort] = useState<GridSort>({
+    field: "capturedVolume",
+    dir: "desc",
+  });
+  const [queriesSort, setQueriesSort] = useState<GridSort>({
+    field: "aiSearchVolume",
+    dir: "desc",
+  });
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<CitationDraft>(EMPTY_DRAFT);
 
-  // The platform column only earns its place when a tab actually spans >1
-  // platform; otherwise it repeats one value on every row.
-  const queryPlatforms = [
-    ...new Set(result.topQueries.map((query) => query.platform)),
-  ];
-  const pagePlatforms = [
-    ...new Set(result.topPages.map((page) => page.platform)),
-  ];
-  const showQueryPlatform = queryPlatforms.length > 1;
-  const showPagePlatform = pagePlatforms.length > 1;
-  // Under a URL scope `resolvedTarget` carries the path; the "You" badge and
+  // The platform column only earns its place when a tab spans both platforms;
+  // otherwise the caption names the one platform.
+  const queryPlatforms = [...new Set(result.topQueries.map((q) => q.platform))];
+  const pagePlatforms = [...new Set(result.topPages.map((p) => p.platform))];
+  // Under a URL scope `resolvedTarget` carries the path; the "You" mark and
   // the Prompt Explorer brand highlight both want the bare hostname.
   const targetDomain =
     result.detectedTargetType === "domain"
-      ? result.resolvedTarget.split("/")[0]
+      ? (result.resolvedTarget.split("/")[0] ?? null)
       : null;
   const brand = targetDomain ?? result.resolvedTarget;
   // Page rows are already narrowed server-side; say so instead of implying the
   // pre-scope "everything cited alongside the brand" set.
   const isUrlScoped = result.aggregatesAreDomainLevel;
 
-  const filteredPages = useMemo(
-    () => filterTopPages(result.topPages, filters.pages.values),
-    [result.topPages, filters.pages.values],
-  );
-  const filteredQueries = useMemo(
-    () => filterQueries(result.topQueries, filters.queries.values),
-    [result.topQueries, filters.queries.values],
-  );
-
-  const pagesColumns = useMemo(
+  const pages = useMemo(
     () =>
-      buildTopPagesColumns({
-        showPlatform: showPagePlatform,
-        targetDomain,
-        projectId,
-        brand,
-      }),
-    [showPagePlatform, targetDomain, projectId, brand],
+      sortRows(
+        filterTopPages(result.topPages, filters.pages.values),
+        pagesSort,
+        (row: TopPageRow) =>
+          pagesSort.field === "mentions" ? row.mentions : row.capturedVolume,
+      ),
+    [result.topPages, filters.pages.values, pagesSort],
   );
-  const queriesColumns = useMemo(
+  const queries = useMemo(
     () =>
-      buildTopQueriesColumns({
-        showPlatform: showQueryPlatform,
-        projectId,
-        brand,
-      }),
-    [showQueryPlatform, projectId, brand],
+      sortRows(
+        filterQueries(result.topQueries, filters.queries.values),
+        queriesSort,
+        (row: TopQueryRow) => row.aiSearchVolume,
+      ),
+    [result.topQueries, filters.queries.values, queriesSort],
   );
 
-  const pagesTable = useDataTable({
-    data: filteredPages,
-    columns: pagesColumns,
-    state: { sorting: pagesSort },
-    onSortingChange: setPagesSort,
-    withSorting: true,
-    // Stable identity (default is the array index): KeywordsCell holds
-    // expanded state, which must follow the page when filtering/sorting
-    // reorders rows, not stick to whatever row lands in the same slot.
-    getRowId: (row) => `${row.platform}:${row.url}`,
-  });
-  const queriesTable = useDataTable({
-    data: filteredQueries,
-    columns: queriesColumns,
-    state: { sorting: queriesSort },
-    onSortingChange: setQueriesSort,
-    withSorting: true,
-  });
+  const onPages = tab === "pages";
+  const noun = NOUNS[tab];
+  const applied = onPages
+    ? pagesDraft(filters.pages.values)
+    : queriesDraft(filters.queries.values);
+  const active = chips(tab, applied);
+  const total = onPages ? result.topPages.length : result.topQueries.length;
+  const shown = onPages ? pages.length : queries.length;
+  const platforms = onPages ? pagePlatforms : queryPlatforms;
+  const onePlatform = platforms.length === 1 ? platforms[0] : null;
 
-  // Not memoized: TanStack's `getSortedRowModel()` is internally cached, and
-  // memoing on the table refs alone (which are stable across renders) would
-  // serve stale data when sort or filters change.
-  const exportTable = buildBrandLookupExport(
-    activeTab,
-    pagesTable.getSortedRowModel().rows.map((row) => row.original),
-    queriesTable.getSortedRowModel().rows.map((row) => row.original),
-  );
+  const apply = (next: CitationDraft) => {
+    if (onPages) filters.pages.set(toPages(next));
+    else filters.queries.set(toQueries(next));
+  };
+  const clearChip = (key: Chip["key"]) =>
+    apply(
+      key === "range"
+        ? { ...applied, min: "", max: "" }
+        : { ...applied, [key]: "" },
+    );
+  const openSheet = () => {
+    setDraft(applied);
+    // Bring the table up under the band first, so the sheet opens below its
+    // button with the table in view.
+    document
+      .querySelector(".bl-cites")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+    setOpen(true);
+  };
+  const applyAndClose = () => {
+    apply(draft);
+    setOpen(false);
+  };
+  const draftShown = onPages
+    ? filterTopPages(result.topPages, toPages(draft)).length
+    : filterQueries(result.topQueries, toQueries(draft)).length;
 
-  const handleExport = (format: "csv" | "sheets") => {
+  const onExport = (format: "csv" | "excel" | "sheets") => {
+    const table = buildBrandLookupExport(tab, pages, queries);
     void exportRows({
       format,
-      feature: `brand_lookup_${activeTab}`,
-      ...exportTable,
-      filename: brandLookupExportFilename(activeTab, result.resolvedTarget),
+      feature: `brand_lookup_${tab}`,
+      ...table,
+      filename: brandLookupExportFilename(tab, result.resolvedTarget),
     });
   };
 
-  const canExport = exportTable.rows.length > 0;
-
-  const currentFilterCount = filters[activeTab].activeFilterCount;
-  const pagesActive = activeTab === "pages";
-
-  // When the active tab's platform column is hidden, surface the lone platform
-  // once here instead of repeating it on every row.
-  const activePlatforms = pagesActive ? pagePlatforms : queryPlatforms;
-  const captionPlatform =
-    activePlatforms.length === 1 ? activePlatforms[0] : null;
-
-  const toolbar = (
-    <>
-      <DataTableTabs
-        value={activeTab}
-        onValueChange={(value) =>
-          setActiveTab(value === "pages" ? "pages" : "queries")
-        }
-        description={
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <p className="min-w-0 break-words">
-              {pagesActive ? (
+  return (
+    <section
+      className="o-panel o-results bl-cites o-thick o-cast"
+      aria-label="Citations"
+    >
+      <header className="o-res-head">
+        <Seg
+          label="Citations"
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: "queries",
+              label: (
                 <>
-                  {isUrlScoped
-                    ? "Cited pages within "
-                    : "Pages cited alongside "}
-                  <strong className="text-foreground">
-                    {result.resolvedTarget}
-                  </strong>
-                  {isUrlScoped ? "." : " in AI answers."} Prompt examples come
-                  from the fetched sample.
+                  Prompts{" "}
+                  <span className="bl-seg-n">{result.topQueries.length}</span>
                 </>
-              ) : (
+              ),
+            },
+            {
+              value: "pages",
+              label: (
                 <>
-                  Fetched sample of prompts whose AI answer cited{" "}
-                  {isUrlScoped ? "a page within " : null}
-                  <strong className="text-foreground">
-                    {result.resolvedTarget}
-                  </strong>
-                  {isUrlScoped ? "." : " in its text or sources."}
+                  Cited pages{" "}
+                  <span className="bl-seg-n">{result.topPages.length}</span>
                 </>
-              )}
-            </p>
-            {captionPlatform ? (
-              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs">
-                <span
-                  className={`size-1.5 rounded-full ${PLATFORM_DOT_CLASS[captionPlatform]}`}
-                />
-                {formatPlatformLabel(captionPlatform)}
-              </span>
-            ) : null}
-          </div>
-        }
-      >
-        <TabsTrigger value="queries">Queries</TabsTrigger>
-        <TabsTrigger value="pages">Cited sources</TabsTrigger>
-      </DataTableTabs>
-      <DataTableToolbar
-        actions={
-          <ExportMenu
-            actions={["sheets", "csv"]}
-            onExport={handleExport}
-            disabled={!canExport}
-          />
-        }
-      >
-        <DataTableFilterToggle
-          open={filters.showFilters}
-          activeCount={currentFilterCount}
-          onToggle={() => filters.setShowFilters((current) => !current)}
+              ),
+            },
+          ]}
         />
-      </DataTableToolbar>
-
-      {filters.showFilters ? (
-        <BrandLookupFilterPanel activeTab={activeTab} filters={filters} />
-      ) : null}
-    </>
-  );
-
-  const tableProps = {
-    toolbar,
-    isFiltered: currentFilterCount > 0,
-    onClearFilters: filters[activeTab].reset,
-  };
-
-  // The provider only returns the domain's top cited pages, so a URL scope can
-  // filter every sampled row away without meaning zero citations exist for
-  // that section.
-  return pagesActive ? (
-    <DataTable
-      table={pagesTable}
-      empty={{
-        title: isUrlScoped
-          ? `None of this domain's top cited pages fall under ${result.resolvedTarget}.`
-          : "No cited sources to show.",
-        description: isUrlScoped
-          ? "Broaden the scope to see domain-level citations."
-          : undefined,
-      }}
-      {...tableProps}
-    />
-  ) : (
-    <DataTable
-      table={queriesTable}
-      empty={{
-        title: isUrlScoped
-          ? `No sampled prompts cited a page under ${result.resolvedTarget}.`
-          : "No matching queries found.",
-        description: isUrlScoped
-          ? "Broaden the scope to see domain-level prompts."
-          : undefined,
-      }}
-      {...tableProps}
-    />
+        <div className="o-filters">
+          {active.map((chip) => (
+            <FilterChip
+              key={chip.key}
+              name={chip.name}
+              value={chip.value}
+              onEdit={openSheet}
+              onRemove={() => clearChip(chip.key)}
+            />
+          ))}
+          <FilterSheet
+            open={open}
+            onOpen={openSheet}
+            onClose={applyAndClose}
+            active={active.length}
+            disabled={total === 0}
+          >
+            <BrandLookupFilterPanel
+              noun={noun}
+              values={draft}
+              onChange={(patch) =>
+                setDraft((current) => ({ ...current, ...patch }))
+              }
+              onApply={applyAndClose}
+              shown={draftShown}
+              total={total}
+              platforms={platforms}
+              range={RANGES[tab]}
+              rangeData={
+                onPages
+                  ? result.topPages.map((row) => row.mentions)
+                  : result.topQueries.map((row) => row.aiSearchVolume)
+              }
+              placeholders={PLACEHOLDERS[tab]}
+            />
+          </FilterSheet>
+        </div>
+        <span className="o-grow" />
+        <ExportMenu
+          disabled={shown === 0}
+          label={`Export ${fmtInt(shown)} ${active.length > 0 ? "filtered " : ""}${shown === 1 ? noun.one : noun.many}`}
+          onExport={onExport}
+          onCopy={() =>
+            void copyLines(
+              onPages
+                ? pages.map((row) => row.url)
+                : queries.map((row) => row.question),
+              onPages
+                ? { one: "page URL", many: "page URLs" }
+                : { one: "prompt", many: "prompts" },
+            )
+          }
+          copyLabel={onPages ? "Copy page URLs" : "Copy prompts"}
+        />
+      </header>
+      <p className="bl-caption">
+        <span>
+          {onPages ? (
+            <>
+              {isUrlScoped ? "Cited pages within " : "Pages cited alongside "}
+              <b>{result.resolvedTarget}</b>
+              {isUrlScoped ? "." : " in AI answers."} Example prompts come from
+              the fetched sample.
+            </>
+          ) : (
+            <>
+              A fetched sample of prompts whose AI answer cited{" "}
+              {isUrlScoped ? "a page within " : null}
+              <b>{result.resolvedTarget}</b>
+              {isUrlScoped ? "." : " in its text or sources."}
+            </>
+          )}
+        </span>
+        {onePlatform ? (
+          <span className="bl-caption-platform">
+            <ModelIcon k={onePlatform} />
+            {formatPlatformLabel(onePlatform)}
+          </span>
+        ) : null}
+      </p>
+      {total === 0 ? (
+        <div className="o-msg o-msg-divider">
+          <span className="o-ic">
+            <MagnifyingGlassMinusIcon aria-hidden />
+          </span>
+          <h3>
+            {isUrlScoped
+              ? onPages
+                ? `None of this domain's top cited pages fall under ${result.resolvedTarget}`
+                : `No sampled prompts cited a page under ${result.resolvedTarget}`
+              : onPages
+                ? "No cited pages to show"
+                : "No prompts to show"}
+          </h3>
+          {isUrlScoped ? (
+            <p>Broaden the scope to see domain-level {noun.many}.</p>
+          ) : null}
+        </div>
+      ) : shown === 0 ? (
+        <div className="o-msg o-msg-divider">
+          <span className="o-ic">
+            <MagnifyingGlassMinusIcon aria-hidden />
+          </span>
+          <h3>No {noun.many} match these filters</h3>
+          <p>Try fewer words, a wider range, or both platforms.</p>
+          <div className="o-actions">
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              onClick={() => apply(EMPTY_DRAFT)}
+            >
+              Clear all filters
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {onPages ? (
+            <DataGrid
+              label="Cited pages"
+              columns={pageColumns({
+                showPlatform: pagePlatforms.length > 1,
+                targetDomain,
+                projectId,
+                brand,
+              })}
+              rows={pages}
+              getRowId={(row) => `${row.platform}:${row.url}`}
+              sort={pagesSort}
+              onSort={(field) =>
+                setPagesSort((current) => ({
+                  field,
+                  dir:
+                    current.field === field && current.dir === "desc"
+                      ? "asc"
+                      : "desc",
+                }))
+              }
+            />
+          ) : (
+            <DataGrid
+              label="Prompts"
+              columns={queryColumns({
+                showPlatform: queryPlatforms.length > 1,
+                projectId,
+                brand,
+              })}
+              rows={queries}
+              getRowId={(row) => `${row.platform}:${row.question}`}
+              sort={queriesSort}
+              onSort={(field) =>
+                setQueriesSort((current) => ({
+                  field,
+                  dir:
+                    current.field === field && current.dir === "desc"
+                      ? "asc"
+                      : "desc",
+                }))
+              }
+            />
+          )}
+          <footer className="o-res-foot">
+            <span className="o-tnum">
+              {shown === total
+                ? `${fmtInt(total)} ${total === 1 ? noun.one : noun.many}`
+                : `${fmtInt(shown)} of ${fmtInt(total)} ${noun.many}`}
+            </span>
+          </footer>
+        </>
+      )}
+    </section>
   );
 }

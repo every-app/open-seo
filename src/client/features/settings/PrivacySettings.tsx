@@ -1,15 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
+import { useId } from "react";
 import { toast } from "sonner";
-import { SectionHeader } from "@/client/components/PageHeader";
+import { Switch } from "@/client/components/optic";
 import {
   updatePrivacyChoices,
   usePrivacyChoices,
 } from "@/client/components/PrivacyChoices";
-import { Switch } from "@/client/components/ui/switch";
 import { useSession } from "@/lib/auth-client";
 import { setProductUpdatesOptIn } from "@/serverFunctions/product-updates";
+import { Row, Section } from "./optic/layout";
 
 export function PrivacySettings() {
+  const analyticsId = useId();
+  const updatesId = useId();
   const choices = usePrivacyChoices();
   const { data: session, refetch } = useSession();
   const productUpdates = useMutation({
@@ -22,31 +25,27 @@ export function PrivacySettings() {
   if (!choices || !session) return null;
 
   return (
-    <section className="space-y-3">
-      <SectionHeader title="Privacy and emails" />
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="text-sm">Usage analytics</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Share usage analytics and session replays to help improve OpenSEO.
-          </p>
-        </div>
+    <Section title="Privacy and emails">
+      <Row
+        label="Usage analytics"
+        htmlFor={analyticsId}
+        description="Share usage analytics and session replays to help improve OpenSEO."
+      >
         <Switch
+          id={analyticsId}
           checked={choices.analytics}
           onCheckedChange={(analytics) =>
             void updatePrivacyChoices({ ...choices, analytics }, true)
           }
-          aria-label="Share usage analytics"
         />
-      </div>
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="text-sm">Product updates</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Occasional emails about new features and tips. Unsubscribe anytime.
-          </p>
-        </div>
+      </Row>
+      <Row
+        label="Product updates"
+        htmlFor={updatesId}
+        description="Occasional emails about new features and tips. Unsubscribe anytime."
+      >
         <Switch
+          id={updatesId}
           checked={
             productUpdates.isPending
               ? productUpdates.variables
@@ -54,9 +53,8 @@ export function PrivacySettings() {
           }
           disabled={productUpdates.isPending}
           onCheckedChange={(optIn) => productUpdates.mutate(optIn)}
-          aria-label="Get product update emails"
         />
-      </div>
-    </section>
+      </Row>
+    </Section>
   );
 }

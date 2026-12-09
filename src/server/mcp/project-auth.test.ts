@@ -3,12 +3,12 @@ import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { makeToolContext } from "@/server/mcp/tools/tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
 }));
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -17,7 +17,7 @@ const toolContext = makeToolContext();
 describe("withMcpProjectAuth", () => {
   beforeEach(() => {
     // Default: the project belongs to the org. Individual tests override.
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: "project_123",
       name: "Test",
       locationCode: 2840,
@@ -31,8 +31,11 @@ describe("withMcpProjectAuth", () => {
     const wrapped = withMcpProjectAuth(handler);
     await wrapped({ projectId: "project_123" }, toolContext);
 
-    expect(mocks.getProjectForOrganization).toHaveBeenCalledWith(
-      "org_123",
+    expect(mocks.getAccessibleProject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org_123",
+        userId: "user_123",
+      }),
       "project_123",
     );
     expect(handler).toHaveBeenCalledWith(
@@ -63,11 +66,8 @@ describe("withMcpProjectAuth", () => {
     );
   });
 
-  // Defense-in-depth: even if the project lookup ever resolves falsy instead of
-  // throwing (e.g. a future refactor returns null), the wrapper must still deny
-  // access rather than run the handler with an unauthorized projectId.
-  it("rejects when the project lookup resolves no project, without calling the handler", async () => {
-    mocks.getProjectForOrganization.mockResolvedValue(null);
+  it("rejects a project the caller can't open, without calling the handler", async () => {
+    mocks.getAccessibleProject.mockResolvedValue(null);
     const handler = vi.fn();
 
     const wrapped = withMcpProjectAuth(handler);

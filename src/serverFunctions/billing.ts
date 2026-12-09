@@ -8,6 +8,10 @@ import {
   TOP_UP_MIN_USD,
 } from "@/shared/billing";
 import { setOrganizationAutoReload } from "@/server/billing/auto-reload";
+import {
+  previewOrganizationPlanUpgrade,
+  upgradeOrganizationPlan,
+} from "@/server/billing/plan-upgrade";
 import { getOrganizationBillingAccount } from "@/server/billing/billing-account";
 import {
   createBillingPortalUrl,
@@ -18,9 +22,14 @@ import {
   listOrganizationInvoices,
   setOrganizationInvoiceEmails,
 } from "@/server/billing/invoices";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { AppError } from "@/server/lib/errors";
 import { getOrganizationBillingUsage } from "@/server/billing/usage";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
-import { pinMetaCheckout } from "@/server/referrals/meta";
+import {
+  captureMetaCheckoutStart,
+  pinMetaCheckout,
+} from "@/server/referrals/meta";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 import { timeZoneSchema } from "@/types/schemas/schedule-time";
 
@@ -50,6 +59,36 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
     await pinMetaCheckout(context.organizationId, request);
     return url;
   });
+
+// The click on Subscribe. createPlanCheckout can't report it: the link is made
+// ahead of time, when /subscribe loads.
+export const reportCheckoutStart = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) }))
+  .handler(({ data }) => {
+    captureMetaCheckoutStart(getRequest(), data.planId);
+  });
+
+const upgradePlanInput = z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) });
+
+export const previewPlanUpgrade = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(upgradePlanInput)
+  .handler(({ data, context }) =>
+    previewOrganizationPlanUpgrade(context, data),
+  );
+
+// Charges the saved card at once, unlike the checkouts above: the page shows
+// the preview's charge before the click.
+export const upgradePlan = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(upgradePlanInput)
+  .handler(({ data, context }) =>
+    upgradeOrganizationPlan(context, {
+      ...data,
+      origin: getPublicOrigin(getRequest()),
+    }),
+  );
 
 export const createTopUpCheckout = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
@@ -103,6 +142,10 @@ export const setInvoiceEmails = createServerFn({ method: "POST" })
 export const getBillingUsage = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(z.object({ timezone: timeZoneSchema }))
-  .handler(({ data, context }) =>
-    getOrganizationBillingUsage(context.organizationId, data.timezone),
-  );
+  .handler(async ({ data, context }) => {
+    // Usage is broken down by project name across the organization.
+    if (await ProjectService.isLimitedToPickedProjects(context.role)) {
+      throw new AppError("FORBIDDEN");
+    }
+    return getOrganizationBillingUsage(context.organizationId, data.timezone);
+  });

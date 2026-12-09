@@ -2,7 +2,7 @@
 // the old Docker image's Miniflare state, imports it through the operator
 // endpoint, and records the result so a repeated start changes nothing.
 import { spawnSync } from "node:child_process";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -20,14 +20,17 @@ function run(script, ...args) {
     cwd: "/build",
     stdio: "inherit",
   });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0)
+    throw new Error(`${script} exited with ${result.status ?? result.signal}`);
 }
-const output = join(tmpdir(), `openseo-legacy-${process.pid}`);
+// A fresh private folder on every start, removed even when a step fails.
+const workspace = await mkdtemp(join(tmpdir(), "openseo-legacy-"));
 try {
+  const output = join(workspace, "export");
   run("scripts/celld/export-legacy.mjs", source, output);
   run("scripts/celld/runtime/import.mjs", output);
 } finally {
-  await rm(output, { recursive: true, force: true });
+  await rm(workspace, { recursive: true, force: true });
 }
 await writeFile(
   marker,

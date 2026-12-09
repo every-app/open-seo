@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import type { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { createBillingPortalSession } from "@/serverFunctions/billing";
@@ -62,27 +62,22 @@ export function AutoReloadNotice({
       saved.failure.reason,
     );
     return (
-      <Alert variant="destructive">
-        <AlertDescription className="space-y-2">
-          <p>
-            {isCardFailure ? (
-              <>
-                Auto-reload failed on {formatDate(saved.failure.at)}:{" "}
-                {CARD_FAILURES[saved.failure.reason] ?? "the charge failed"}.{" "}
-                {canRetry
-                  ? "Update your card, then retry."
-                  : "Update your card so it works the next time you run low."}
-              </>
-            ) : (
-              <>
-                Auto-reload isn&rsquo;t working right now. Buy credits above and
-                email {SUPPORT_EMAIL}.
-              </>
-            )}
-          </p>
-          {isCardFailure ? <UpdateCardButton /> : null}
-        </AlertDescription>
-      </Alert>
+      <Note tone="bad" action={isCardFailure ? <UpdateCardButton /> : null}>
+        {isCardFailure ? (
+          <>
+            Auto-reload failed on {formatDate(saved.failure.at)}:{" "}
+            {CARD_FAILURES[saved.failure.reason] ?? "the charge failed"}.{" "}
+            {canRetry
+              ? "Update your card, then retry."
+              : "Update your card so it works the next time you run low."}
+          </>
+        ) : (
+          <>
+            Auto-reload isn&rsquo;t working right now. Buy credits above and
+            email {SUPPORT_EMAIL}.
+          </>
+        )}
+      </Note>
     );
   }
   if (state === "budget_spent") {
@@ -93,26 +88,20 @@ export function AutoReloadNotice({
     // At the maximum there is nothing to raise; the reset is the way out.
     const canRaise = raised > saved.monthlyLimitUsd;
     return (
-      <Alert variant="warning">
-        <AlertDescription className="space-y-2">
-          <p>
-            You&rsquo;ve hit your ${saved.monthlyLimitUsd} monthly budget, so
-            top-up credits are paused{resetDate ? ` until ${resetDate}` : ""}.
-            {canRaise ? " Raise it to keep going." : ""}
-          </p>
-          {onRaise && canRaise ? (
-            <Button
-              variant="outline"
-              size="sm"
-              pending={pending}
-              disabled={pending}
-              onClick={() => onRaise(raised)}
-            >
+      <Note
+        tone="warn"
+        action={
+          onRaise && canRaise ? (
+            <Btn size="sm" pending={pending} onClick={() => onRaise(raised)}>
               Raise budget to ${raised}
-            </Button>
-          ) : null}
-        </AlertDescription>
-      </Alert>
+            </Btn>
+          ) : null
+        }
+      >
+        You&rsquo;ve hit your ${saved.monthlyLimitUsd} monthly budget, so top-up
+        credits are paused{resetDate ? ` until ${resetDate}` : ""}.
+        {canRaise ? " Raise it to keep going." : ""}
+      </Note>
     );
   }
   return null;
@@ -140,13 +129,8 @@ export function UpdateCardButton() {
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      pending={isOpening}
-      onClick={() => void openPortal()}
-    >
+    <Btn size="sm" pending={isOpening} onClick={() => void openPortal()}>
       {isOpening ? "Opening Stripe..." : "Update card"}
-    </Button>
+    </Btn>
   );
 }

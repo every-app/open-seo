@@ -1,19 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, Check, Database, KeyRound, User } from "lucide-react";
+import { CheckIcon, UserIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { useSession } from "@/lib/auth-client";
+import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { QueryState } from "@/client/components/QueryState";
+import { cn } from "cn";
+import { Btn, btnClass, Panel, Spinner } from "@/client/components/optic";
 import {
   Select,
   SelectContent,
@@ -21,46 +16,80 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
+import { AuthPageCard } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { getMcpConsentRequest } from "@/serverFunctions/mcp-connections";
 import { switchOrganization } from "@/serverFunctions/organization";
+import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_authenticated/oauth-consent")({
+  head: () => pageHead("Authorize MCP access"),
+  // Reads the authorize params from window.location, which only the browser
+  // has.
+  ssr: false,
   component: OAuthConsentPage,
 });
 
-const SCOPES = [
-  {
-    icon: Database,
-    label: "Read your OpenSEO data",
-    description: "Projects, keyword reports, and audit results.",
-  },
-  {
-    icon: KeyRound,
-    label: "Act on your behalf via MCP",
-    description: "Run tools and save results in this workspace.",
-  },
+const PERMISSIONS = [
+  "Read your projects, keywords, and audits",
+  "Run tools and save results",
 ];
 
+// Where the approval is sent. Only https is left out, so an app link or a
+// plain http address never reads as a website.
+function redirectTarget(redirectUri: string) {
+  const url = new URL(redirectUri);
+  return url.protocol === "https:" ? url.host : `${url.protocol}//${url.host}`;
+}
+
 function OAuthConsentPage() {
+  const query = window.location.search;
+  const requestQuery = useQuery({
+    queryKey: ["mcpConsentRequest", query],
+    queryFn: () => getMcpConsentRequest({ data: { query } }),
+  });
+
+  useEffect(() => {
+    captureClientEvent("mcp:consent_viewed");
+  }, []);
+
+  return (
+    // One column for the request and for the error that replaces it.
+    <div className="flex w-full max-w-md flex-col items-center">
+      <QueryState
+        query={requestQuery}
+        errorFallback="We couldn't load this request."
+        loading={<Spinner label="Loading" />}
+      >
+        {(request) => <ConsentRequest query={query} request={request} />}
+      </QueryState>
+    </div>
+  );
+}
+
+function ConsentRequest({
+  query,
+  request,
+}: {
+  query: string;
+  request: { clientName?: string; redirectUri: string };
+}) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const { data: organizationContext } = useQuery(
     organizationContextQueryOptions(),
   );
   const organizations = organizationContext?.organizations ?? [];
-  const [pendingAction, setPendingAction] = useState<
-    "authorize" | "cancel" | null
-  >(null);
+  const [pendingAction, setPendingAction] = useState<"allow" | "deny" | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [appRedirectUrl, setAppRedirectUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    captureClientEvent("mcp:consent_viewed");
-  }, []);
-
-  // The grant binds to the session's active workspace when Authorize is
-  // clicked, so switching here is the same switch as the account menu's and
-  // carries over to the app.
+  // The grant binds to the session's active workspace when Allow is clicked,
+  // so switching here is the same switch as the account menu's and carries
+  // over to the app.
   const switchWorkspace = useMutation({
     mutationFn: (organizationId: string) =>
       switchOrganization({ data: { organizationId } }),
@@ -75,7 +104,7 @@ function OAuthConsentPage() {
 
   async function respond(accept: boolean) {
     setError(null);
-    setPendingAction(accept ? "authorize" : "cancel");
+    setPendingAction(accept ? "allow" : "deny");
     if (!accept) {
       captureClientEvent("mcp:consent_denied");
     }
@@ -86,10 +115,7 @@ function OAuthConsentPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          accept,
-          query: window.location.search,
-        }),
+        body: JSON.stringify({ accept, query }),
       });
       const data: {
         redirectTo?: string;
@@ -114,145 +140,127 @@ function OAuthConsentPage() {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="flex flex-col items-center text-center">
-        <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
-          className="size-10 rounded-lg"
-        />
-        <CardTitle className="mt-5 text-xl">
-          <h1>Authorize MCP access</h1>
-        </CardTitle>
-        <p className="mt-2 text-sm text-muted-foreground">
-          An MCP client is requesting access to your OpenSEO workspace.
-        </p>
-      </CardHeader>
-      <CardContent>
-        {/* _authenticated only renders this page with a signed-in user. */}
-        <div className="mt-6 flex items-center gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm">
-          <div className="flex size-7 items-center justify-center rounded-full bg-muted">
-            <User className="size-4" />
+    <Panel as="div" className="o-auth-consent">
+      <AuthPageCard
+        title={`Allow ${request.clientName ?? "this app"} to access your OpenSEO account?`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="o-auth-avatar">
+            <UserIcon aria-hidden />
           </div>
-          <div className="flex-1">
-            <div className="text-xs text-muted-foreground">Signed in as</div>
-            <div className="font-medium">{session?.user.email}</div>
+          {/* _authenticated only renders this page with a signed-in user. */}
+          <div className="min-w-0 flex-1 truncate font-medium">
+            {session?.user.email}
           </div>
+          {/* Signing in again comes back to this same request. */}
+          <button
+            type="button"
+            className="o-auth-link o-auth-link-accent"
+            disabled={pendingAction !== null}
+            onClick={() => signOutAndRedirect()}
+          >
+            Switch account
+          </button>
         </div>
-        {/* The grant is bound to the active workspace. Which one only
+
+        <dl className="o-auth-box space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <dt className="o-auth-text shrink-0">Redirects to</dt>
+            <dd className="truncate font-medium" title={request.redirectUri}>
+              {redirectTarget(request.redirectUri)}
+            </dd>
+          </div>
+          {/* The grant is bound to the active workspace. Which one only
             matters to people in more than one, the same rule as the account
             menu switcher and the Settings organization columns. */}
-        {organizations.length > 1 ? (
-          <div className="mt-2 flex items-center gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm">
-            <div className="flex size-7 items-center justify-center rounded-full bg-muted">
-              <Building2 className="size-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs text-muted-foreground">Workspace</div>
-              <Select
-                items={organizations.map((organization) => ({
-                  value: organization.organizationId,
-                  label: organization.organizationName,
-                }))}
-                value={organizationContext?.organizationId ?? null}
-                disabled={switchWorkspace.isPending || pendingAction !== null}
-                onValueChange={(organizationId) => {
-                  if (
-                    organizationId &&
-                    organizationId !== organizationContext?.organizationId
-                  ) {
-                    switchWorkspace.mutate(organizationId);
-                  }
-                }}
-              >
-                <SelectTrigger
-                  size="sm"
-                  aria-label="Workspace"
-                  className="mt-0.5 w-full font-medium"
+          {organizations.length > 1 ? (
+            <div className="flex items-center justify-between gap-4">
+              <dt className="o-auth-text shrink-0">Workspace</dt>
+              <dd className="min-w-0">
+                <Select
+                  items={organizations.map((organization) => ({
+                    value: organization.organizationId,
+                    label: organization.organizationName,
+                  }))}
+                  value={organizationContext?.organizationId ?? null}
+                  disabled={switchWorkspace.isPending || pendingAction !== null}
+                  onValueChange={(organizationId) => {
+                    if (
+                      organizationId &&
+                      organizationId !== organizationContext?.organizationId
+                    ) {
+                      switchWorkspace.mutate(organizationId);
+                    }
+                  }}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {organizations.map((organization) => (
-                    <SelectItem
-                      key={organization.organizationId}
-                      value={organization.organizationId}
-                    >
-                      {organization.organizationName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="Workspace"
+                    className="max-w-full font-medium"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {organizations.map((organization) => (
+                      <SelectItem
+                        key={organization.organizationId}
+                        value={organization.organizationId}
+                      >
+                        {organization.organizationName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </dd>
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </dl>
 
-        <div className="mt-6">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            This will allow it to
-          </div>
-          <ul className="mt-3 space-y-3">
-            {SCOPES.map((scope) => (
-              <li key={scope.label} className="flex gap-3">
-                <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div>
-                  <div className="text-sm font-medium">{scope.label}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {scope.description}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="o-auth-box space-y-2 text-pretty">
+          {PERMISSIONS.map((permission) => (
+            <li key={permission} className="flex gap-2.5">
+              <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {permission}
+            </li>
+          ))}
+        </ul>
 
-        {error ? (
-          <Alert variant="destructive" className="mt-6">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : null}
+        {error ? <Note tone="bad">{error}</Note> : null}
 
         {appRedirectUrl ? (
-          <div className="mt-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              Opening your app... Didn't open?
-            </p>
-            <Button
-              className="mt-3 w-full"
-              nativeButton={false}
-              render={<a href={appRedirectUrl} />}
+          <div className="space-y-3 text-center">
+            <p className="o-auth-text">Opening your app... Didn't open?</p>
+            <a
+              href={appRedirectUrl}
+              className={cn(btnClass("primary", "lg"), "w-full")}
             >
               Open app
-            </Button>
+            </a>
           </div>
         ) : (
-          <div className="mt-8 flex gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              className="flex-1"
-              pending={pendingAction === "cancel"}
-              disabled={pendingAction !== null}
-              onClick={() => void respond(false)}
-            >
-              {pendingAction === "cancel" ? "Canceling..." : "Cancel"}
-            </Button>
-            <Button
-              type="button"
-              className="flex-1"
-              pending={pendingAction === "authorize"}
+          <div className="flex flex-col gap-2">
+            <Btn
+              variant="primary"
+              size="lg"
+              className="w-full"
+              pending={pendingAction === "allow"}
               disabled={pendingAction !== null || switchWorkspace.isPending}
               onClick={() => void respond(true)}
             >
-              {pendingAction === "authorize" ? "Authorizing..." : "Authorize"}
-            </Button>
+              Allow
+            </Btn>
+            <Btn
+              size="lg"
+              className="w-full"
+              pending={pendingAction === "deny"}
+              disabled={pendingAction !== null}
+              onClick={() => void respond(false)}
+            >
+              Deny
+            </Btn>
           </div>
         )}
-
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          You can disconnect it anytime in Settings under Connected agents.
-        </p>
-      </CardContent>
-    </Card>
+      </AuthPageCard>
+    </Panel>
   );
 }

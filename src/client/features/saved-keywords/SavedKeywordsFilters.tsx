@@ -1,70 +1,81 @@
-import {
-  DataTableFilterToggle,
-  DataTableToolbar,
-} from "@/client/components/table/DataTableToolbar";
+import { useState } from "react";
+import { FilterChip, FilterSheet } from "@/client/components/optic";
+import type { SavedKeywordRow } from "@/types/keywords";
 import { SavedKeywordsFilterPanel } from "./SavedKeywordsFilterPanel";
-import { SavedKeywordsTagFilter } from "./SavedKeywordsTagFilter";
-import type { TagColorKey } from "@/shared/tag-colors";
-import type { SavedKeywordTagSummary } from "@/types/keywords";
-import type { SavedKeywordsFilterForm } from "./useSavedKeywordsFilters";
+import {
+  activeGroups,
+  groupSummary,
+  withoutGroup,
+  type SavedKeywordsFilterValues,
+} from "./savedKeywordsFilterTypes";
 
+/**
+ * The applied filters as chips, and the Filter button that opens the sheet.
+ * The sheet edits a draft, so the table doesn't change under it; closing it
+ * applies the draft.
+ */
 export function SavedKeywordsFilters({
-  filtersForm,
-  activeFilterCount,
-  showFilters,
-  onToggleFilters,
-  onResetFilters,
-  availableTags,
-  selectedTagIds,
-  busyTagIds,
-  onSelectedTagIdsChange,
-  onUpdateTag,
-  onDeleteTag,
+  values,
+  onApply,
+  rows,
+  onOpen,
 }: {
-  filtersForm: SavedKeywordsFilterForm;
-  activeFilterCount: number;
-  showFilters: boolean;
-  onToggleFilters: () => void;
-  onResetFilters: () => void;
-  availableTags: SavedKeywordTagSummary[];
-  selectedTagIds: string[];
-  busyTagIds: Set<string>;
-  onSelectedTagIdsChange: (tagIds: string[]) => void;
-  onUpdateTag: (input: {
-    tagId: string;
-    name?: string;
-    color?: TagColorKey | null;
-  }) => void;
-  onDeleteTag: (tagId: string) => void;
+  values: SavedKeywordsFilterValues;
+  onApply: (values: SavedKeywordsFilterValues) => void;
+  /** Every saved keyword in the chosen tags, for the sheet's counts. */
+  rows: SavedKeywordRow[] | undefined;
+  /** Opening the sheet asks for `rows`. */
+  onOpen: () => void;
 }) {
-  return (
-    <>
-      <DataTableToolbar
-        actions={
-          <SavedKeywordsTagFilter
-            availableTags={availableTags}
-            selectedTagIds={selectedTagIds}
-            busyTagIds={busyTagIds}
-            onSelectedTagIdsChange={onSelectedTagIdsChange}
-            onUpdateTag={onUpdateTag}
-            onDeleteTag={onDeleteTag}
-          />
-        }
-      >
-        <DataTableFilterToggle
-          open={showFilters}
-          activeCount={activeFilterCount}
-          onToggle={onToggleFilters}
-        />
-      </DataTableToolbar>
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(values);
+  const groups = activeGroups(values);
 
-      {showFilters ? (
+  const openSheet = () => {
+    setDraft(values);
+    onOpen();
+    // Bring the panel to the top first, so the sheet opens under its button
+    // with the table in view.
+    document
+      .querySelector(".o-sk-panel")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+    setOpen(true);
+  };
+  const applyAndClose = () => {
+    if (JSON.stringify(draft) !== JSON.stringify(values)) onApply(draft);
+    setOpen(false);
+  };
+
+  return (
+    <div className="o-filters">
+      {groups.map((group) => {
+        const [name, value] = groupSummary(group, values);
+        return (
+          <FilterChip
+            key={group}
+            name={name}
+            value={value}
+            onEdit={openSheet}
+            onRemove={() => onApply(withoutGroup(values, group))}
+          />
+        );
+      })}
+      <FilterSheet
+        open={open}
+        onOpen={openSheet}
+        onClose={applyAndClose}
+        active={groups.length}
+        className="o-area-saved-keywords o-sk-filter-pop"
+      >
         <SavedKeywordsFilterPanel
-          form={filtersForm}
-          activeFilterCount={activeFilterCount}
-          onReset={onResetFilters}
+          rows={rows}
+          values={draft}
+          onChange={(patch) =>
+            setDraft((current) => ({ ...current, ...patch }))
+          }
+          onApply={applyAndClose}
         />
-      ) : null}
-    </>
+      </FilterSheet>
+    </div>
   );
 }

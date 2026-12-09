@@ -1,34 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Unplug } from "lucide-react";
+import { TerminalWindowIcon, PlugsIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { SectionHeader } from "@/client/components/PageHeader";
-import { QueryState } from "@/client/components/QueryState";
-import { RowActionsMenu } from "@/client/components/RowActionsMenu";
-import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
 import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  ConfirmAction,
+  DataGrid,
+  type GridColumn,
+  SectionMessage,
+} from "@/client/components/optic";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   listMcpConnections,
   revokeMcpConnection,
 } from "@/serverFunctions/mcp-connections";
+import { GhostRows, LoadError, Section } from "./optic/layout";
+
+type McpConnection = Awaited<ReturnType<typeof listMcpConnections>>[number];
 
 export function McpConnectionsSettings() {
   const queryClient = useQueryClient();
-  const [disconnecting, setDisconnecting] = useState<{
-    id: string;
-    clientName: string;
-  } | null>(null);
+  const [disconnecting, setDisconnecting] = useState<McpConnection | null>(
+    null,
+  );
   const { hasMultiple: showOrganization, organizationName } =
     useOrganizations();
 
@@ -38,95 +32,119 @@ export function McpConnectionsSettings() {
   });
 
   const disconnectMutation = useMutation({
-    mutationFn: (grantId: string) => revokeMcpConnection({ data: { grantId } }),
-    onSuccess: () => {
-      captureClientEvent("mcp:connection_revoked");
+    mutationFn: (connection: McpConnection) =>
+      revokeMcpConnection({
+        data:
+          connection.kind === "oauth"
+            ? { kind: "oauth", grantId: connection.id }
+            : {
+                kind: "stripe",
+                organizationId: connection.organizationId,
+                stripeAccountId: connection.stripeAccountId,
+              },
+      }),
+    onSuccess: (_, connection) => {
+      captureClientEvent("mcp:connection_revoked", { kind: connection.kind });
       toast.success("Agent disconnected");
       setDisconnecting(null);
       void queryClient.invalidateQueries({ queryKey: ["mcpConnections"] });
     },
   });
 
-  return (
-    <section className="space-y-3">
-      <SectionHeader title="Connected agents" />
-      <p className="text-sm">AI clients signed in to OpenSEO with OAuth.</p>
+  const columns: GridColumn<McpConnection>[] = [
+    {
+      id: "client",
+      header: "Client",
+      width: "minmax(180px, 1fr)",
+      cell: (connection) => (
+        <span className="o-ws-strong">{connection.clientName}</span>
+      ),
+    },
+    ...(showOrganization
+      ? [
+          {
+            id: "organization",
+            header: "Organization",
+            width: "minmax(140px, 0.8fr)",
+            hideBelow: 560,
+            cell: (connection: McpConnection) => (
+              <span className="o-ws-muted">
+                {organizationName(connection.organizationId) ?? "—"}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "connected",
+      header: "Connected",
+      width: "120px",
+      cell: (connection) => (
+        <span className="o-ws-muted">
+          {new Date(connection.createdAt).toLocaleDateString()}
+        </span>
+      ),
+    },
+  ];
 
-      <QueryState
-        query={connectionsQuery}
-        errorFallback="We couldn't load your connected agents."
-      >
-        {(connections) =>
-          connections.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No agents connected yet.
-            </p>
-          ) : (
-            <TableCard>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Client</TableHead>
-                    {showOrganization ? (
-                      <TableHead>Organization</TableHead>
-                    ) : null}
-                    <TableHead>Connected</TableHead>
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {connections.map((connection) => (
-                    <TableRow key={connection.id}>
-                      <TableCell className="max-w-[220px] truncate font-medium">
-                        {connection.clientName}
-                      </TableCell>
-                      {showOrganization ? (
-                        <TableCell className="text-xs text-muted-foreground">
-                          {organizationName(connection.organizationId) ?? "—"}
-                        </TableCell>
-                      ) : null}
-                      <TableCell className="text-xs text-muted-foreground">
-                        {new Date(connection.createdAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>
-                        <RowActionsMenu
-                          label={`Actions for ${connection.clientName}`}
-                        >
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() =>
-                              setDisconnecting({
-                                id: connection.id,
-                                clientName: connection.clientName,
-                              })
-                            }
-                          >
-                            <Unplug />
-                            Disconnect
-                          </DropdownMenuItem>
-                        </RowActionsMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
-          )
-        }
-      </QueryState>
+  return (
+    <Section
+      title="Connected agents"
+      count={connectionsQuery.data?.length || undefined}
+      description="AI clients signed in to OpenSEO with OAuth or added through Stripe Projects."
+      flush
+    >
+      {connectionsQuery.isPending ? (
+        <GhostRows rows={2} label="Loading connected agents" />
+      ) : connectionsQuery.data === undefined ? (
+        <LoadError
+          error={connectionsQuery.error}
+          fallback="We couldn't load your connected agents."
+          onRetry={() => void connectionsQuery.refetch()}
+          retrying={connectionsQuery.isFetching}
+        />
+      ) : connectionsQuery.data.length === 0 ? (
+        <SectionMessage
+          compact
+          icon={TerminalWindowIcon}
+          title="No agents connected yet"
+        >
+          Agents you sign in from Agent setup show up here.
+        </SectionMessage>
+      ) : (
+        <DataGrid
+          label="Connected agents"
+          columns={columns}
+          rows={connectionsQuery.data}
+          getRowId={(connection) => connection.id}
+          actionsWidth="48px"
+          rowActions={(connection) => (
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm o-icon-btn o-ws-quiet-danger"
+              aria-label={`Disconnect ${connection.clientName}`}
+              title="Disconnect"
+              onClick={() => setDisconnecting(connection)}
+            >
+              <PlugsIcon aria-hidden />
+            </button>
+          )}
+        />
+      )}
 
       {disconnecting ? (
-        <ConfirmDialog
+        <ConfirmAction
           title={`Disconnect “${disconnecting.clientName}”?`}
           confirmLabel="Disconnect"
-          destructive
           pending={disconnectMutation.isPending}
           onClose={() => setDisconnecting(null)}
-          onConfirm={() => disconnectMutation.mutate(disconnecting.id)}
+          onConfirm={() => disconnectMutation.mutate(disconnecting)}
         >
-          It will have to sign in to OpenSEO again.
-        </ConfirmDialog>
+          {disconnecting.kind === "oauth"
+            ? "It will have to sign in to OpenSEO again."
+            : "Stripe can't create new keys, and the keys it created stop working. Run stripe projects add openseo/api to connect again."}
+        </ConfirmAction>
       ) : null}
-    </section>
+    </Section>
   );
 }

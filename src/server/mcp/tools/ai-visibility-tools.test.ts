@@ -30,7 +30,7 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
-  ProjectService: { getProjectForOrganization: mocks.authorize },
+  ProjectService: { getAccessibleProject: mocks.authorize },
 }));
 vi.mock("@/server/features/ai-visibility/services/AiVisibilityService", () => ({
   AiVisibilityService: mocks.service,
@@ -165,7 +165,7 @@ describe("AI visibility assistant tools", () => {
     mocks.authorize.mockResolvedValue(null);
     await expect(
       definitions.getAiVisibilityTrackerTool.handler({ projectId }, context),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.service.getTracker).not.toHaveBeenCalled();
   });
   it("reads existing progress once without starting another check", async () => {
@@ -221,6 +221,20 @@ describe("AI visibility assistant tools", () => {
       ).success,
     ).toBe(true);
     expect(mocks.service.runCheck).toHaveBeenCalledTimes(1);
+  });
+  it("doesn't send a prompt-cap refusal to the cost estimate", async () => {
+    mocks.service.saveTracker.mockRejectedValue(
+      new AiVisibilityError(
+        "PROMPT_LIMIT",
+        "Tracking supports up to 300 unarchived prompts per project. Archive unused prompts first.",
+      ),
+    );
+    const result = await definitions.saveAiVisibilityTrackerTool.handler(
+      { projectId },
+      context,
+    );
+    expect(textContent(result)).not.toContain("cost estimate");
+    expect(textContent(result)).toContain("get_ai_visibility_tracker");
   });
   it("keeps gap-only source scope visible in structured and text-only MCP clients", async () => {
     const sourceData = {

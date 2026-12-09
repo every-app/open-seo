@@ -3,7 +3,8 @@ import { getEveryAppAccount } from "@/serverFunctions/everyApp";
 
 /**
  * The member's Every App account and the gateway to link back to; null off
- * Every App. Read by the sidebar footer and the settings page.
+ * Every App. Read by the sidebar footer, the settings page and the Google
+ * property picker.
  */
 export const everyAppAccountQueryOptions = () =>
   queryOptions({

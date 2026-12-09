@@ -1,18 +1,20 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { passwordSchema } from "@/client/features/auth/passwordSchema";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
+import { pageHead } from "@/client/lib/pageHead";
 
 const resetPasswordSchema = z
   .object({
@@ -30,6 +32,7 @@ const resetPasswordSearchSchema = authRedirectSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/reset-password")({
+  head: () => pageHead("Reset password"),
   validateSearch: resetPasswordSearchSchema,
   component: ResetPasswordPage,
 });
@@ -157,11 +160,11 @@ function ResetPasswordPage() {
               helperText={pageCopy.helperText}
               footer={
                 isComplete ? undefined : (
-                  <p className="text-sm">
+                  <p>
                     <Link
                       to="/sign-in"
                       search={getSignInSearch(redirectTo)}
-                      className="text-muted-foreground hover:text-foreground transition-colors"
+                      className="o-auth-link o-auth-link-quiet"
                     >
                       Sign in
                     </Link>
@@ -170,30 +173,21 @@ function ResetPasswordPage() {
               }
             >
               {!isHostedMode ? null : isComplete ? (
-                <Button
-                  nativeButton={false}
-                  variant="secondary"
-                  className="w-full"
-                  render={
-                    <Link to="/sign-in" search={getSignInSearch(redirectTo)} />
-                  }
+                <Link
+                  to="/sign-in"
+                  search={getSignInSearch(redirectTo)}
+                  className={cn(btnClass("secondary", "lg"), "w-full")}
                 >
                   Continue to sign in
-                </Button>
+                </Link>
               ) : routeError || !token ? (
-                <Button
-                  nativeButton={false}
-                  variant="secondary"
-                  className="w-full"
-                  render={
-                    <Link
-                      to="/forgot-password"
-                      search={getSignInSearch(redirectTo)}
-                    />
-                  }
+                <Link
+                  to="/forgot-password"
+                  search={getSignInSearch(redirectTo)}
+                  className={cn(btnClass("secondary", "lg"), "w-full")}
                 >
                   Request a new reset link
-                </Button>
+                </Link>
               ) : (
                 <form.AppForm>
                   <form.Form className="space-y-4">
@@ -221,20 +215,18 @@ function ResetPasswordPage() {
                     </form.AppField>
 
                     {errorMessage ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>{errorMessage}</AlertDescription>
-                      </Alert>
+                      <Note tone="bad">{errorMessage}</Note>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
+                      size="lg"
                       className="w-full"
                       pending={isSubmitting}
                     >
                       {isSubmitting
                         ? "Updating password..."
                         : "Update password"}
-                    </Button>
+                    </Btn>
                   </form.Form>
                 </form.AppForm>
               )}

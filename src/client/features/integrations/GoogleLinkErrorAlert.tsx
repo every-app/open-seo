@@ -1,12 +1,6 @@
 import * as React from "react";
-import { X } from "lucide-react";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { WarningIcon, XIcon } from "@phosphor-icons/react";
+import { Btn } from "@/client/components/optic";
 import { googleAuthErrorCopy } from "./googleAuthErrorCopy";
 import {
   clearGoogleLinkError,
@@ -30,10 +24,8 @@ const PROVIDER_LABELS: Record<GoogleLinkProvider, string> = {
  */
 export function GoogleLinkErrorAlert({
   provider,
-  className,
 }: {
   provider: GoogleLinkProvider;
-  className?: string;
 }) {
   const [error] = React.useState(() => getGoogleLinkError(provider));
   const [dismissed, setDismissed] = React.useState(false);
@@ -45,23 +37,27 @@ export function GoogleLinkErrorAlert({
   if (!error || dismissed) return null;
   const copy = googleAuthErrorCopy(error.code, PROVIDER_LABELS[provider]);
 
+  // A bad note, written out rather than `Note` so the dismiss stays in the
+  // corner on a phone instead of wrapping under the text like a note action.
   return (
-    <Alert variant="destructive" className={className}>
-      <AlertTitle>{copy.title}</AlertTitle>
-      <AlertDescription>{copy.description}</AlertDescription>
-      <AlertAction>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Dismiss"
-          onClick={() => {
-            setDismissed(true);
-            clearGoogleLinkError();
-          }}
-        >
-          <X />
-        </Button>
-      </AlertAction>
-    </Alert>
+    <div className="o-ws-note o-ws-note-bad" role="alert">
+      <WarningIcon aria-hidden />
+      <div className="o-ws-note-text">
+        <p className="font-medium">{copy.title}</p>
+        <p>{copy.description}</p>
+      </div>
+      <Btn
+        variant="quiet"
+        size="sm"
+        className="o-icon-btn -my-1 flex-none"
+        aria-label="Dismiss"
+        onClick={() => {
+          setDismissed(true);
+          clearGoogleLinkError();
+        }}
+      >
+        <XIcon aria-hidden />
+      </Btn>
+    </div>
   );
 }

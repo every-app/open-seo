@@ -1,17 +1,23 @@
 import {
-  AGENCY_PLAN_OFFER,
+  MAX_PLAN_OFFER,
   BASE_PLAN_OFFER,
   PRO_PLAN_OFFER,
   type PlanOffer,
 } from "@/client/features/billing/plan-offers";
+import {
+  AUTUMN_MAX_ANNUAL_PLAN_ID,
+  AUTUMN_PAID_ANNUAL_PLAN_ID,
+  AUTUMN_PRO_ANNUAL_PLAN_ID,
+  type CheckoutPlanId,
+} from "@/shared/billing";
 
 // The tiers on openseo.so/pricing, with the same copy. Its "Get started"
-// links highlight one with ?plan=. Annual prices are the hidden yearly plans
-// in Autumn, which support sets up by email until checkout can sell them.
+// links highlight one with ?plan=. Each tier's yearly plan costs ten months
+// and grants the same monthly credits.
 export const TIERS = {
   base: {
     offer: BASE_PLAN_OFFER,
-    annualPriceUsd: 100,
+    annual: { planId: AUTUMN_PAID_ANNUAL_PLAN_ID, priceUsd: 100 },
     description: "For your own website.",
     features: [
       "Keyword research, backlinks, rank tracking, and site audits",
@@ -22,7 +28,7 @@ export const TIERS = {
   },
   pro: {
     offer: PRO_PLAN_OFFER,
-    annualPriceUsd: 300,
+    annual: { planId: AUTUMN_PRO_ANNUAL_PLAN_ID, priceUsd: 300 },
     description: "For freelancers and growing teams.",
     features: [
       "Everything in Base",
@@ -30,10 +36,10 @@ export const TIERS = {
       "Priority email support",
     ],
   },
-  agency: {
-    offer: AGENCY_PLAN_OFFER,
-    annualPriceUsd: 2000,
-    description: "For agencies with many clients.",
+  max: {
+    offer: MAX_PLAN_OFFER,
+    annual: { planId: AUTUMN_MAX_ANNUAL_PLAN_ID, priceUsd: 1000 },
+    description: "For teams running SEO at scale.",
     features: [
       "Everything in Pro",
       "20% more usage than you pay for",
@@ -45,7 +51,7 @@ export const TIERS = {
   string,
   {
     offer: PlanOffer;
-    annualPriceUsd: number;
+    annual: { planId: CheckoutPlanId; priceUsd: number };
     description: string;
     features: string[];
   }

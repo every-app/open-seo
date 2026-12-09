@@ -1,0 +1,1046 @@
+/* Optic styles for Prompt Explorer and Brand Lookup. Every rule sits under
+   .o-area-prompt-explorer so nothing leaks into other pages. */
+
+/* ═══════════════ Area ═══════════════ */
+.o-area-prompt-explorer {
+  height: 100%;
+}
+/* The setup and website gates render in place of the page: give them the gutter. */
+.o-area-prompt-explorer > :not(.o-page) {
+  padding: var(--o-gutter);
+}
+
+/* ═══════════════ Search bar ═══════════════ */
+/* Chips in the bar: a value, or a muted name when empty. Once a value is set, a
+   clear button takes the chevron's place (see .o-market .o-clear). */
+.o-area-prompt-explorer .pe-chip .pe-chip-text {
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-prompt-explorer .pe-chip-empty .pe-chip-text {
+  color: var(--o-ink-2);
+  font-weight: 400;
+}
+.o-area-prompt-explorer .pe-chip-set {
+  padding-right: 4px;
+}
+.o-area-prompt-explorer .pe-chip > svg:first-child {
+  color: var(--o-ink-3);
+}
+.o-area-prompt-explorer .pe-count {
+  justify-content: flex-end;
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Model logos: a row in the Models chip, one per option in its menu. */
+.o-area-prompt-explorer .pe-model-ics {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.o-area-prompt-explorer .pe-model-ics:empty {
+  display: none;
+}
+:is(.o-area-prompt-explorer, .pe-pop) .pe-model-ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-2);
+}
+.pe-pop .pe-model-opt-main .pe-model-ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* Popover content (in a portal, so under .pe-pop). */
+.pe-pop .pe-model-opt-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pe-pop .pe-model-opt[aria-disabled="true"] {
+  cursor: default;
+}
+.pe-pop .pe-model-opt[aria-disabled="true"]:hover {
+  background: none;
+}
+.pe-pop .pe-pop-hint {
+  margin-top: 10px;
+  padding: 0 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.pe-pop .o-pop-field[data-disabled] .o-pop-label {
+  color: var(--o-ink-3);
+}
+.pe-pop .pe-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px;
+}
+.pe-pop .pe-picks .o-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--o-t-sm);
+}
+.pe-pop .pe-pick-note {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+}
+
+/* ═══════════════ Answers: the comparison ═══════════════ */
+.o-area-prompt-explorer .pe-model {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-prompt-explorer .pe-model b {
+  flex: none;
+  font-weight: 500;
+}
+.o-area-prompt-explorer .pe-model-id {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.o-area-prompt-explorer .pe-state {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-area-prompt-explorer .pe-state.pe-bad {
+  color: var(--o-bad);
+}
+.o-area-prompt-explorer .pe-yes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-good);
+  font-weight: 500;
+}
+.o-area-prompt-explorer .pe-yes svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+.o-area-prompt-explorer .pe-no {
+  color: var(--o-ink-3);
+}
+.o-area-prompt-explorer .pe-when {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+
+/* ═══════════════ Answers: the reader ═══════════════ */
+/* The picked answer and its sources, like the keyword overview and its SERP. */
+.o-area-prompt-explorer .pe-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 32%, 420px);
+}
+.o-area-prompt-explorer .pe-reader-main {
+  min-width: 0;
+  padding: var(--o-pad);
+}
+.o-area-prompt-explorer .pe-reader-solo .pe-reader-head {
+  padding: var(--o-pad) var(--o-pad) 16px;
+}
+.o-area-prompt-explorer .pe-reader-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+.o-area-prompt-explorer .pe-reader-head h2 {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .pe-reader-head .pe-model-ic {
+  width: 18px;
+  height: 18px;
+}
+.o-area-prompt-explorer .pe-reader-head .pe-model-id {
+  margin-left: 2px;
+  font-size: var(--o-t-sm);
+}
+.o-area-prompt-explorer .pe-reader-head .o-grow {
+  flex: 1;
+}
+.o-area-prompt-explorer .pe-reader-head .o-btn {
+  margin-right: -6px;
+}
+.o-area-prompt-explorer .pe-answer {
+  margin-top: 16px;
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* The answer's Markdown, set for reading. */
+.o-area-prompt-explorer .pe-md {
+  max-width: 760px;
+  font-size: var(--o-t-sm);
+  line-height: 22px;
+  color: var(--o-ink);
+}
+.o-area-prompt-explorer .pe-md p {
+  margin: 0 0 12px;
+  line-height: 22px;
+}
+.o-area-prompt-explorer .pe-md > :last-child {
+  margin-bottom: 0;
+}
+.o-area-prompt-explorer .pe-md :is(h1, h2, h3, h4) {
+  margin: 22px 0 8px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.o-area-prompt-explorer .pe-md h1,
+.o-area-prompt-explorer .pe-md h2 {
+  font-size: var(--o-t-md);
+  letter-spacing: -0.01em;
+}
+.o-area-prompt-explorer .pe-md > :first-child {
+  margin-top: 0;
+}
+.o-area-prompt-explorer .pe-md :is(ul, ol) {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.o-area-prompt-explorer .pe-md li {
+  margin: 4px 0;
+  line-height: 22px;
+}
+.o-area-prompt-explorer .pe-md li > p {
+  margin: 0;
+}
+.o-area-prompt-explorer .pe-md li::marker {
+  color: var(--o-ink-3);
+}
+.o-area-prompt-explorer .pe-md strong {
+  font-weight: 600;
+}
+.o-area-prompt-explorer .pe-md a {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.o-area-prompt-explorer .pe-md a:hover {
+  text-decoration-color: currentColor;
+}
+.o-area-prompt-explorer .pe-md hr {
+  margin: 20px 0;
+  border: 0;
+  height: 1px;
+  background: var(--o-line-2);
+}
+.o-area-prompt-explorer .pe-md blockquote {
+  margin: 0 0 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--o-line-2);
+  color: var(--o-ink-2);
+  font-style: normal;
+}
+.o-area-prompt-explorer .pe-md code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  font-size: var(--o-t-xs);
+}
+.o-area-prompt-explorer .pe-md pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-prompt-explorer .pe-md pre code {
+  padding: 0;
+  background: none;
+}
+/* Tables: hairlines, no box. */
+.o-area-prompt-explorer .pe-md div:has(> table) {
+  margin: 4px 0 16px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.o-area-prompt-explorer .pe-md table {
+  width: 100%;
+  border: 0;
+  border-collapse: collapse;
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-prompt-explorer .pe-md :is(th, td) {
+  padding: 8px 12px 8px 0;
+  border: 0;
+  box-shadow: inset 0 -1px 0 var(--o-line);
+  text-align: left;
+  vertical-align: top;
+  background: none;
+}
+.o-area-prompt-explorer .pe-md th {
+  color: var(--o-ink-2);
+  font-weight: 500;
+  box-shadow: inset 0 -1px 0 var(--o-line-2);
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .pe-md tr:last-child td {
+  box-shadow: none;
+}
+.o-area-prompt-explorer .pe-empty-answer {
+  color: var(--o-ink-2);
+}
+.o-area-prompt-explorer .pe-think {
+  margin: 0 0 16px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-area-prompt-explorer .pe-think summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--o-h-md);
+  padding: 0 10px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.o-area-prompt-explorer .pe-think summary::-webkit-details-marker {
+  display: none;
+}
+.o-area-prompt-explorer .pe-think summary svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+  transition: transform 140ms;
+}
+.o-area-prompt-explorer .pe-think[open] summary svg {
+  transform: rotate(90deg);
+}
+.o-area-prompt-explorer .pe-think summary:hover {
+  color: var(--o-ink);
+}
+.o-area-prompt-explorer .pe-think summary:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+  border-radius: var(--o-r-ctl);
+}
+.o-area-prompt-explorer .pe-think pre {
+  margin: 0;
+  padding: 10px 12px 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-2);
+  font-family: inherit;
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Sources alongside the answer. They stay in view while the answer scrolls. */
+.o-area-prompt-explorer .pe-reader-side {
+  min-width: 0;
+  padding: var(--o-pad) var(--o-pad) 12px;
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-prompt-explorer .pe-reader-side > * {
+  position: relative;
+}
+.o-area-prompt-explorer .pe-match-count {
+  color: var(--o-accent-text);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .pe-sources,
+.o-area-prompt-explorer .pe-queries {
+  margin-top: 8px;
+}
+.o-area-prompt-explorer .pe-sources .o-serp-row {
+  grid-template-columns: 20px 16px minmax(0, 1fr) auto auto;
+}
+.o-area-prompt-explorer .pe-sources li[data-match] .o-url {
+  color: var(--o-accent-text);
+}
+.o-area-prompt-explorer .pe-match {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.o-area-prompt-explorer .pe-queries .o-serp-row {
+  grid-template-columns: 16px minmax(0, 1fr);
+}
+.o-area-prompt-explorer .pe-queries .o-serp-row > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+}
+.o-area-prompt-explorer .pe-side-gap {
+  margin-top: 16px;
+}
+.o-area-prompt-explorer .pe-side-empty {
+  margin-top: 8px;
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Loading ═══════════════ */
+.o-area-prompt-explorer .pe-ghost-grid {
+  --cols: minmax(220px, 1fr) minmax(132px, 200px) 132px 96px;
+}
+.o-area-prompt-explorer .pe-ghost-grid .o-row:first-child {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-prompt-explorer .pe-ghost-lines {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+.o-area-prompt-explorer .pe-reader-side .o-serp-ghost:first-of-type {
+  margin-top: 8px;
+  box-shadow: none;
+}
+
+/* ═══════════════ Start ═══════════════ */
+.o-area-prompt-explorer .o-tile .o-tile-main small .pe-model-ics {
+  margin-right: 2px;
+}
+.o-area-prompt-explorer .pe-tile-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  margin-left: 6px;
+}
+.o-area-prompt-explorer .o-tile .o-tile-main small .pe-tile-brand svg {
+  width: 11px;
+  height: 11px;
+}
+.o-area-prompt-explorer .pe-head-link {
+  margin-right: -8px;
+  color: var(--o-ink-2);
+}
+.o-area-prompt-explorer .pe-head-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ═══════════════ Error strip ═══════════════ */
+.o-area-prompt-explorer .pe-strip {
+  padding: 12px 0 0;
+}
+
+/* ═══════════════ Brand Lookup: search bar ═══════════════ */
+.o-area-prompt-explorer .o-head .bl-grow {
+  flex: 1;
+}
+/* A single-line brand or domain, set like the keyword field. */
+.o-area-prompt-explorer .bl-q-field input {
+  flex: 1;
+  min-width: 0;
+  height: var(--o-h-lg);
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-md);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-prompt-explorer .bl-q-field input::placeholder {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-prompt-explorer .o-search:has(.bl-q-field input:focus-visible) {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .o-area-prompt-explorer .bl-q-field input {
+    font-size: 16px;
+  }
+}
+.o-area-prompt-explorer .bl-cost {
+  padding: 0 4px 0 6px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+  cursor: default;
+}
+/* Wide enough for every scope, so the bar doesn't shift as the derived scope
+   changes while you type. */
+.o-area-prompt-explorer .bl-scope {
+  min-width: 124px;
+  justify-content: space-between;
+}
+.o-area-prompt-explorer .bl-chip-more {
+  flex: none;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-area-prompt-explorer .bl-chip-bad,
+.o-area-prompt-explorer .bl-chip-bad > svg:first-child {
+  color: var(--o-bad);
+}
+.pe-pop .bl-scope-eg {
+  display: block;
+  color: var(--o-ink-3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+.pe-pop.bl-comp-pop {
+  width: 360px;
+}
+.pe-pop .bl-comp-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0 8px;
+  list-style: none;
+}
+.pe-pop .bl-comp-list .o-chip {
+  max-width: 100%;
+}
+.pe-pop .bl-comp-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 2px;
+}
+.pe-pop .o-field[data-disabled] {
+  opacity: 0.6;
+}
+
+/* ═══════════════ Brand Lookup: overview ═══════════════ */
+.o-area-prompt-explorer .bl-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 32%, 420px);
+}
+.o-area-prompt-explorer .bl-ov-main {
+  min-width: 0;
+}
+.o-area-prompt-explorer .bl-ov-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--o-pad) var(--o-pad) 16px;
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-prompt-explorer .bl-tag-sep {
+  color: var(--o-ink-4);
+}
+.o-area-prompt-explorer .bl-domain-tag {
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: var(--o-info-tint);
+  color: var(--o-info);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  cursor: help;
+}
+.o-area-prompt-explorer .bl-domain-tag:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-prompt-explorer .bl-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-prompt-explorer .bl-split span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .bl-split .pe-model-ic {
+  width: 12px;
+  height: 12px;
+}
+.o-area-prompt-explorer .bl-split b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-prompt-explorer .bl-bad {
+  color: var(--o-bad);
+  font-style: normal;
+}
+.o-area-prompt-explorer .bl-trend-note {
+  margin-top: 8px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* Share of voice: a short leaderboard, bars scaled to the leader. */
+.o-area-prompt-explorer .bl-sov {
+  flex: 1;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-prompt-explorer .bl-sov li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.o-area-prompt-explorer .bl-sov li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-prompt-explorer .bl-sov-rank {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  text-align: right;
+}
+.o-area-prompt-explorer .bl-sov-main {
+  min-width: 0;
+}
+.o-area-prompt-explorer .bl-sov-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-prompt-explorer .bl-sov-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .bl-sov li[data-you] .bl-sov-name {
+  font-weight: 600;
+}
+.o-area-prompt-explorer .bl-sov-mentions {
+  margin-left: auto;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .bl-sov-track {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--o-track);
+  overflow: hidden;
+}
+.o-area-prompt-explorer .bl-sov-track i {
+  display: block;
+  width: var(--w);
+  min-width: 2px;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--o-bar);
+}
+.o-area-prompt-explorer .bl-sov li[data-you] .bl-sov-track i {
+  background: var(--o-bar-on);
+}
+.o-area-prompt-explorer .bl-sov-pct {
+  font-weight: 600;
+  text-align: right;
+}
+.o-area-prompt-explorer .bl-you {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.o-area-prompt-explorer .bl-side-foot {
+  margin-top: 8px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-prompt-explorer .bl-invite {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  flex: 1;
+  padding: 16px 8px;
+  text-align: center;
+}
+.o-area-prompt-explorer .bl-invite-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+}
+.o-area-prompt-explorer .bl-invite-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.o-area-prompt-explorer .bl-invite h3 {
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-area-prompt-explorer .bl-invite p {
+  max-width: 280px;
+  margin: 2px 0 16px;
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Brand Lookup: citations ═══════════════ */
+.o-area-prompt-explorer .bl-seg-n {
+  margin-left: 4px;
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-prompt-explorer .bl-cites .o-res-head > .o-seg {
+  margin-right: 8px;
+}
+.o-area-prompt-explorer .bl-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: -4px;
+  padding: 0 var(--o-pad) 12px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-prompt-explorer .bl-caption b {
+  color: var(--o-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.o-area-prompt-explorer .bl-caption-platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+/* Rows grow to fit a prompt's second line or a page's path. Numbers sit on the
+   first line, level with the text they belong to. */
+.o-area-prompt-explorer .bl-cites .o-tbody .o-row {
+  height: auto;
+  min-height: var(--o-row);
+  align-items: start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.o-area-prompt-explorer .bl-cites .o-tbody .o-cell {
+  white-space: normal;
+}
+.o-area-prompt-explorer .bl-cites .o-tbody .o-cell.o-num {
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .bl-platform {
+  display: flex;
+  height: 20px;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+  white-space: nowrap;
+}
+.o-area-prompt-explorer .bl-q {
+  display: block;
+  min-width: 0;
+}
+.o-area-prompt-explorer .bl-q-text {
+  display: block;
+  color: var(--o-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.o-area-prompt-explorer a.bl-q-text:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--o-ink-3);
+  text-underline-offset: 3px;
+}
+.o-area-prompt-explorer a.bl-q-text:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+.o-area-prompt-explorer .bl-q-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-prompt-explorer .bl-page {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.o-area-prompt-explorer .bl-page-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-prompt-explorer .bl-page-top b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.o-area-prompt-explorer a.bl-page:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-area-prompt-explorer a.bl-page:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+.o-area-prompt-explorer .bl-ext {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--o-ink-3);
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.o-area-prompt-explorer a.bl-page:hover .bl-ext,
+.o-area-prompt-explorer a.bl-page:focus-visible .bl-ext {
+  opacity: 1;
+}
+.o-area-prompt-explorer .bl-page-path {
+  display: block;
+  margin: 2px 0 0 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-prompt-explorer .bl-cited {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-prompt-explorer .bl-cited li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-prompt-explorer .bl-cited a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-2);
+  text-decoration: none;
+}
+.o-area-prompt-explorer .bl-cited a:hover {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-area-prompt-explorer .bl-cited-vol {
+  flex: none;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-prompt-explorer .bl-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--o-accent-text);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+.o-area-prompt-explorer .bl-more:hover {
+  text-decoration: underline;
+}
+.o-area-prompt-explorer .bl-more:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+
+/* ═══════════════ Brand Lookup: start ═══════════════ */
+.o-area-prompt-explorer .bl-gets {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.o-area-prompt-explorer .bl-gets li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 12px;
+}
+.o-area-prompt-explorer .bl-gets svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--o-ink-3);
+}
+.o-area-prompt-explorer .bl-gets b {
+  display: block;
+  font-weight: 500;
+}
+.o-area-prompt-explorer .bl-gets small {
+  display: block;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-prompt-explorer .bl-tile-scope {
+  margin-left: 8px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+}
+
+/* ═══════════════ Brand Lookup: loading ═══════════════ */
+.o-area-prompt-explorer .bl-ghost-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4%;
+  height: 184px;
+  margin-top: 12px;
+  padding: 0 2% 24px;
+}
+.o-area-prompt-explorer .bl-ghost-chart .o-ghost {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+}
+.o-area-prompt-explorer .bl-ghost-sov {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0 10px;
+}
+.o-area-prompt-explorer .bl-ghost-sov + .bl-ghost-sov {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-prompt-explorer .bl-ghost-grid {
+  --cols: minmax(0, 1fr) 144px;
+}
+
+/* ═══════════════ Responsive ═══════════════ */
+@media (max-width: 1100px) {
+  .o-area-prompt-explorer .pe-reader,
+  .o-area-prompt-explorer .bl-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-prompt-explorer .pe-reader-side,
+  .o-area-prompt-explorer .bl-ov-side {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+.o-area-prompt-explorer .bl-cost-note {
+  display: none;
+}
+.o-area-prompt-explorer .pe-compare .o-th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .o-area-prompt-explorer .pe-chip .pe-chip-text {
+    max-width: 96px;
+  }
+  .o-area-prompt-explorer .bl-scope {
+    min-width: 0;
+  }
+  .o-area-prompt-explorer .bl-cost,
+  .o-area-prompt-explorer .o-search-tools .o-vsep:has(+ .bl-cost) {
+    display: none;
+  }
+  /* Aligned with the field's text, like Keyword Research's key hint. */
+  .o-area-prompt-explorer .bl-cost-note {
+    display: flex;
+    padding-left: 42px;
+    color: var(--o-ink-3);
+  }
+  .o-area-prompt-explorer .bl-overview .o-ov-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .o-area-prompt-explorer .bl-overview .o-ov-head h2 {
+    flex-basis: 100%;
+  }
+  .o-area-prompt-explorer .bl-overview .o-ov-head .o-grow {
+    display: none;
+  }
+}
+
+/* The country combobox, matched to the Optic text field (32px, field face). */
+.pe-pop .o-pop-field > [data-slot="input-group"] {
+  height: var(--o-h-md);
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+}
+.pe-pop .o-pop-field > [data-slot="input-group"]:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.pe-pop .o-pop-field [data-slot="input-group-control"] {
+  font-size: var(--o-t-sm);
+}

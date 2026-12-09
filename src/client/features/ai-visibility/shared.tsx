@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { QueryError } from "@/client/components/QueryState";
-import { Spinner } from "@/client/components/Spinner";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import { Progress } from "@/client/components/ui/progress";
+import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
+import { Spinner as OpticSpinner } from "@/client/components/optic";
+import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import {
   getAiResearchSetup,
   getAiVisibilityRun,
@@ -22,7 +22,7 @@ export const aiVisibilityKey = (projectId: string) => [
   projectId,
 ];
 
-const isRunPending = (run: AiRun | null | undefined) =>
+export const isRunPending = (run: AiRun | null | undefined) =>
   run?.status === "running" || run?.status === "queued";
 
 export const aiTrackerQueryOptions = (projectId: string) =>
@@ -160,52 +160,148 @@ export function useAiRunProgress(projectId: string, initialRun: AiRun | null) {
   return { run, error: query.error };
 }
 
+/**
+ * A failed load or save, as a strip with a retry. Out of credits, a retry
+ * can't succeed, so it offers credits instead.
+ */
 export function AiQueryError({
   error,
   retry,
+  retrying = false,
 }: {
   error: unknown;
   retry?: () => void;
+  retrying?: boolean;
 }) {
+  const outOfCredits = getErrorCode(error) === "INSUFFICIENT_CREDITS";
   return (
-    <QueryError
-      error={error}
-      fallback="Could not load AI visibility. Please try again."
-      onRetry={retry}
-    />
-  );
-}
-
-export function AiLoading() {
-  return (
-    <div className="flex justify-center py-12">
-      <Spinner size="sm" label="Loading AI visibility…" />
+    <div className="o-error-strip av-error" role="alert">
+      <WarningIcon aria-hidden />
+      <span>
+        {outOfCredits
+          ? "You're out of credits."
+          : getStandardErrorMessage(
+              error,
+              "Could not load AI visibility. Please try again.",
+            )}
+      </span>
+      {outOfCredits ? (
+        <GetCreditsButton />
+      ) : retry ? (
+        <button
+          type="button"
+          className="o-btn o-btn-secondary o-sm"
+          disabled={retrying}
+          onClick={retry}
+        >
+          {retrying ? (
+            <OpticSpinner size="xs" />
+          ) : (
+            <ArrowClockwiseIcon aria-hidden />
+          )}
+          Try again
+        </button>
+      ) : null}
     </div>
   );
 }
 
-export function AiMatchBadge({
-  value,
-  positive = "Mentioned",
+/** A page or panel that couldn't load at all: icon, title, reason, retry. */
+export function AiLoadFailed({
+  title,
+  error,
+  retry,
+  retrying = false,
 }: {
-  value: boolean;
-  positive?: "Mentioned" | "Cited";
+  title: string;
+  error: unknown;
+  retry: () => void;
+  retrying?: boolean;
 }) {
+  if (getErrorCode(error) === "INSUFFICIENT_CREDITS")
+    return (
+      <div className="o-msg" role="alert">
+        <span className="o-ic o-warn">
+          <WarningIcon aria-hidden />
+        </span>
+        <h3>You're out of credits</h3>
+        <div className="o-actions">
+          <GetCreditsButton />
+        </div>
+      </div>
+    );
   return (
-    <Badge variant={value ? "success" : "secondary"}>
-      {value ? positive : positive === "Cited" ? "Not cited" : "Not mentioned"}
-    </Badge>
+    <div className="o-msg" role="alert">
+      <span className="o-ic o-bad">
+        <WarningIcon aria-hidden />
+      </span>
+      <h3>{title}</h3>
+      <p>
+        {getStandardErrorMessage(
+          error,
+          "Could not load AI visibility. Please try again.",
+        )}
+      </p>
+      <div className="o-actions">
+        <button
+          type="button"
+          className="o-btn o-btn-secondary o-sm"
+          disabled={retrying}
+          onClick={retry}
+        >
+          {retrying ? (
+            <OpticSpinner size="xs" />
+          ) : (
+            <ArrowClockwiseIcon aria-hidden />
+          )}
+          Try again
+        </button>
+      </div>
+    </div>
   );
 }
 
-export function aiDate(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unavailable" : date.toLocaleString();
+/** A small waiting line, for a dialog or a section that loads on its own. */
+export function AiLoading({ label = "Loading" }: { label?: string }) {
+  return (
+    <div className="o-load-line av-loading" role="status">
+      <OpticSpinner />
+      <span>{label}</span>
+    </div>
+  );
 }
 
-export function aiRate(count: number, eligible: number) {
-  return eligible ? `${Math.round((count / eligible) * 100)}%` : "—";
+const dateTime = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const dateTimeYear = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const day = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+});
+
+/** "Nov 29, 9:22 AM", with the year when it isn't this year. */
+export function aiDate(value: string | null) {
+  if (!value) return "–";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unavailable";
+  return date.getFullYear() === new Date().getFullYear()
+    ? dateTime.format(date)
+    : dateTimeYear.format(date);
+}
+
+/** "Nov 29" */
+export function aiDay(value: string | number) {
+  return day.format(new Date(value));
 }
 
 export function aiMoney(value: number) {
@@ -215,59 +311,4 @@ export function aiMoney(value: number) {
     minimumFractionDigits: 2,
     maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
   }).format(value);
-}
-
-export function AiRunStatus({ run }: { run: AiRun }) {
-  const pending = run.status === "running" || run.status === "queued";
-  return (
-    <div
-      className="space-y-2 rounded-lg border bg-card px-4 py-3 border-border"
-      aria-live="polite"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-2 font-medium">
-          {pending && <Loader2 className="size-4 animate-spin" />}
-          {run.trigger === "manual"
-            ? "One-off run"
-            : run.trigger === "baseline"
-              ? "First scheduled run"
-              : "Scheduled run"}
-          <Badge variant="secondary">{run.status}</Badge>
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {aiDate(run.createdAt)}
-        </span>
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-        <span>
-          {run.completed} of {run.expected} answers collected
-        </span>
-        {run.pending > 0 && <span>{run.pending} pending</span>}
-        {run.failed > 0 && (
-          <span className="text-destructive">{run.failed} failed</span>
-        )}
-      </div>
-      {pending && (
-        <Progress value={run.completed + run.failed} max={run.expected || 1} />
-      )}
-    </div>
-  );
-}
-
-/** The paid-plan gate's way out on AI pages: tracking needs only credits. */
-export function PromptTrackingWithoutUpgradeButton({
-  projectId,
-}: {
-  projectId: string;
-}) {
-  return (
-    <Button
-      size="lg"
-      variant="outline"
-      nativeButton={false}
-      render={<Link to="/p/$projectId/ai-visibility" params={{ projectId }} />}
-    >
-      Use Prompt Tracking without upgrading
-    </Button>
-  );
 }

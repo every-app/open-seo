@@ -1,19 +1,16 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Archive, Plus, X } from "lucide-react";
+import { ArchiveIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { archiveSamSession } from "@/serverFunctions/sam";
 import {
   invalidateSamSessions,
   samSessionsQueryOptions,
 } from "@/client/features/sam/samQueries";
 import { QueryState } from "@/client/components/QueryState";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import {
-  SidebarMenu,
-  SidebarMenuSkeleton,
-} from "@/client/components/ui/sidebar";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
+import { SidebarMenu } from "@/client/components/ui/sidebar";
 import { useSamBetaOptIn } from "./samBetaOptIn";
 import { useSamSessions } from "./useSamSessions";
 
@@ -31,30 +28,26 @@ function BetaNotice() {
   if (dismissed) return null;
 
   return (
-    <div className="mx-2 mb-2 rounded-lg border border-border bg-card p-3">
+    <div className="o-sam-beta mx-2 mb-2 p-3 text-xs">
       <div className="flex items-center justify-between">
-        <Badge>Beta</Badge>
-        <Button
-          variant="ghost"
-          size="icon-xs"
+        <span className="o-badge">Beta</span>
+        <button
+          type="button"
           aria-label="Dismiss"
-          className="text-muted-foreground"
+          className={cn(btnClass("quiet", "sm"), "o-icon-btn -my-1 -mr-1")}
           onClick={() => {
             localStorage.setItem(BETA_NOTICE_DISMISSED_KEY, "1");
             setDismissed(true);
           }}
         >
-          <X />
-        </Button>
+          <XIcon aria-hidden />
+        </button>
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
         For more powerful AI workflows, use the OpenSEO MCP with your own agent
         like Claude Code or Hermes.
       </p>
-      <Link
-        to="/ai"
-        className="mt-1.5 inline-block text-xs text-primary underline-offset-4 hover:underline"
-      >
+      <Link to="/ai" className="o-ws-link mt-1.5 inline-block">
         Set up the MCP →
       </Link>
     </div>
@@ -76,11 +69,15 @@ function ageLabel(timestamp: string): string {
 }
 
 /** The chat list's rows while the chats load. */
+const SKELETON_WIDTHS = ["72%", "58%", "80%", "64%"];
+
 export function SamChatListSkeleton() {
   return (
     <SidebarMenu aria-busy>
-      {Array.from({ length: 4 }, (_, index) => (
-        <SidebarMenuSkeleton key={index} />
+      {SKELETON_WIDTHS.map((width) => (
+        <div key={width} className="flex h-8 items-center px-2">
+          <span className="o-ghost" style={{ width, height: 10 }} />
+        </div>
       ))}
     </SidebarMenu>
   );
@@ -137,16 +134,16 @@ export function SamSidebarPanel({
       <div className="px-2 pb-1">
         {/* Ghost row styled like a list item so the sidebar header doesn't
             stack three heavy full-width controls. */}
-        <Button
-          variant="ghost"
+        <Btn
+          variant="quiet"
           size="sm"
-          className="w-full justify-start gap-2 font-normal text-muted-foreground"
+          className="o-sam-new"
+          icon={<PlusIcon aria-hidden />}
           pending={createSession.isPending}
           onClick={() => createSession.mutate()}
         >
-          {createSession.isPending ? null : <Plus />}
           New chat
-        </Button>
+        </Btn>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
@@ -185,16 +182,18 @@ export function SamSidebarPanel({
                       <span className="pointer-events-none text-xs text-muted-foreground/75 transition-opacity group-hover:opacity-0 group-focus-within:opacity-0 pointer-coarse:opacity-0">
                         {ageLabel(session.updatedAt)}
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
+                      <button
+                        type="button"
                         aria-label="Archive chat"
-                        className="text-muted-foreground reveal-on-hover"
+                        className={cn(
+                          btnClass("quiet", "sm"),
+                          "o-icon-btn reveal-on-hover",
+                        )}
                         disabled={archiveSession.isPending}
                         onClick={() => archiveSession.mutate(session.id)}
                       >
-                        <Archive />
-                      </Button>
+                        <ArchiveIcon aria-hidden />
+                      </button>
                     </div>
                   </div>
                 );

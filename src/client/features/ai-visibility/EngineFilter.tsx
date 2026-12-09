@@ -1,14 +1,14 @@
 import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
 import type { AiEngine } from "@/shared/ai-visibility";
-import { EngineLabel } from "./EngineLabel";
+import { EngineMark, EngineName } from "./marks";
 
+/** Picks which AI models a view counts. */
 export function EngineFilter({
   engines,
   value,
@@ -20,22 +20,37 @@ export function EngineFilter({
   onChange: (value: AiEngine[]) => void;
   label: string;
 }) {
+  const all = value.length === engines.length;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={label}
-        render={<Button variant="outline" className="h-10 gap-2 px-3" />}
+        render={
+          <button
+            type="button"
+            className="o-btn o-btn-secondary av-engine-filter"
+          />
+        }
       >
-        {value.length === 1 ? (
-          <EngineLabel engine={value[0]} />
+        {all ? (
+          <>
+            <span className="av-engine-stack" aria-hidden>
+              {engines.map((engine) => (
+                <EngineMark key={engine} engine={engine} />
+              ))}
+            </span>
+            All AI models
+          </>
+        ) : value.length === 1 && value[0] ? (
+          <EngineName engine={value[0]} />
         ) : value.length ? (
-          `${value.length} engines`
+          `${value.length} AI models`
         ) : (
-          "No engines"
+          "No AI models"
         )}
-        <ChevronDown className="size-4 text-muted-foreground" />
+        <CaretDownIcon aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto min-w-56">
+      <DropdownMenuContent align="start" className="w-auto min-w-60 p-1.5">
         {engines.map((engine) => {
           const checked = value.includes(engine);
           return (
@@ -46,20 +61,20 @@ export function EngineFilter({
               onCheckedChange={(next) =>
                 onChange(
                   next
-                    ? [...value, engine]
+                    ? engines.filter(
+                        (item) => item === engine || value.includes(item),
+                      )
                     : value.filter((selected) => selected !== engine),
                 )
               }
-              className="flex cursor-default items-center gap-3 rounded-md px-3 py-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground"
+              className="av-check-item"
             >
               <span
-                className={`flex size-4 shrink-0 items-center justify-center rounded border ${checked ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
-              >
-                <Menu.CheckboxItemIndicator className="flex items-center justify-center">
-                  <Check className="size-3" />
-                </Menu.CheckboxItemIndicator>
-              </span>
-              <EngineLabel engine={engine} />
+                className="av-box"
+                data-on={checked ? "" : undefined}
+                aria-hidden
+              />
+              <EngineName engine={engine} />
             </Menu.CheckboxItem>
           );
         })}

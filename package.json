@@ -4,7 +4,7 @@
   "sideEffects": [
     "./src/standalone-server.ts"
   ],
-  "version": "0.1.24",
+  "version": "0.1.34",
   "type": "module",
   "packageManager": "pnpm@10.30.1",
   "scripts": {
@@ -65,7 +65,8 @@
     "seed:projects": "tsx scripts/seed-projects.ts",
     "standalone:admin": "docker compose -f deploy/standalone/compose.yaml exec -T runtime node /opt/standalone/admin.mjs",
     "selfhost:admin": "node --env-file=.env.selfhost scripts/celld/runtime/admin.mjs",
-    "ci:check": "prettier --check . && knip && tsc --noEmit && tsc --noEmit -p tests/badseo/tsconfig.json && tsc --noEmit -p tsconfig.report-widgets.json && oxlint . --type-aware && pnpm sync-plugin-skills && test -z \"$(git status --porcelain -- plugins/openseo/skills)\""
+    "ci:check": "prettier --check . && knip && tsc --noEmit && tsc --noEmit -p tests/badseo/tsconfig.json && tsc --noEmit -p tsconfig.report-widgets.json && oxlint . --type-aware && pnpm sync-plugin-skills && test -z \"$(git status --porcelain -- plugins/openseo/skills)\"",
+    "openclaw:publish": "node scripts/publish-openclaw-plugin.mjs"
   },
   "cloudflare": {
     "bindings": {
@@ -92,12 +93,13 @@
     "@better-auth/api-key": "1.6.22",
     "@cloudflare/think": "0.19.0",
     "@cloudflare/workers-oauth-provider": "^1.2.3",
-    "@every-app/sdk": "0.3.0-rc.14",
+    "@every-app/sdk": "0.4.2",
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/ext-apps": "2.0.3",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@modelcontextprotocol/server": "2.3.1",
     "@openrouter/ai-sdk-provider": "^2.9.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@tanstack/query-core": "^5.103.2",
     "@tanstack/react-form": "^1.33.5",
     "@tanstack/react-query": "^5.103.2",
@@ -110,15 +112,15 @@
     "autumn-js": "^1.3.26",
     "better-auth": "^1.6.22",
     "class-variance-authority": "^0.7.1",
-    "cloudflare": "^5.2.0",
     "cn": "^0.3.0",
+    "country-flag-icons": "^1.6.20",
+    "disposable-email-domains-js": "2.3.0",
     "drizzle-orm": "^0.45.2",
     "fast-xml-parser": "^5.4.1",
     "htmlparser2": "^10.1.0",
     "http-message-sig": "0.3.0",
     "jose": "^6.0.12",
     "leaflet": "^1.9.4",
-    "lucide-react": "^0.542.0",
     "papaparse": "^5.5.3",
     "postgres": "^3.4.9",
     "posthog-js": "^1.395.0",
@@ -136,6 +138,7 @@
     "takumi-js": "2.13.7",
     "tldts": "^7.0.25",
     "tw-animate-css": "^1.4.0",
+    "uuid": "^14.0.3",
     "web-bot-auth": "0.2.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -158,27 +161,23 @@
     "@types/react-dom": "^19.0.3",
     "@vitejs/plugin-react": "^6.1.2",
     "alchemy": "2.0.0-beta.61",
-    "chalk": "^5.6.2",
     "cf": "1.0.0-beta.14",
+    "chalk": "^5.6.2",
     "cheerio": "^1.2.0",
     "drizzle-kit": "^0.31.10",
     "effect": "4.0.0-beta.93",
-    "everyapp": "0.3.0-rc.14",
-    "knip": "^5.88.1",
+    "everyapp": "0.4.2",
+    "jsonc-parser": "^3.3.1",
+    "knip": "^6.47.0",
     "oxlint": "^1.50.0",
     "oxlint-tsgolint": "^0.15.0",
     "portless": "^0.5.2",
     "prettier": "^3.6.2",
     "shadcn": "^4.21.0",
     "tsx": "^4.22.4",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitest": "^5.0.4",
     "wrangler": "^4.149.0"
-  },
-  "pnpm": {
-    "overrides": {
-      "zod@4": "4.6.7"
-    }
   }
 }

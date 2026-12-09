@@ -36,6 +36,7 @@ jobs:
       HYPERDRIVE_ID: ${{ vars.HYPERDRIVE_ID }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      OPENAI_SIWC_CLIENT_ID: ${{ vars.OPENAI_SIWC_CLIENT_ID }}
       LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID: ${{ vars.LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID }}
       LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID: ${{ vars.LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID }}
       LOOPS_TRANSACTIONAL_INVITATION_ID: ${{ vars.LOOPS_TRANSACTIONAL_INVITATION_ID }}
@@ -47,10 +48,13 @@ jobs:
       POSTHOG_PROJECT_ID: ${{ vars.POSTHOG_PROJECT_ID }}
       OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
       OPENSEO_TELEMETRY_DISABLED: ${{ vars.OPENSEO_TELEMETRY_DISABLED }}
+      TRUSTPILOT_BUSINESS_UNIT_ID: ${{ vars.TRUSTPILOT_BUSINESS_UNIT_ID }}
+      TRUSTPILOT_BUSINESS_USER_ID: ${{ vars.TRUSTPILOT_BUSINESS_USER_ID }}
+      TRUSTPILOT_TEMPLATE_ID: ${{ vars.TRUSTPILOT_TEMPLATE_ID }}
 
     steps:
       - name: Checkout dispatched commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -64,7 +68,10 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           CRAWLER_ACCESS_SECRET: ${{ secrets.CRAWLER_ACCESS_SECRET }}
           WEB_BOT_AUTH_JWK: ${{ secrets.WEB_BOT_AUTH_JWK }}
+          STRIPE_PROJECTS_SIGNING_SECRET: ${{ secrets.STRIPE_PROJECTS_SIGNING_SECRET }}
+          STRIPE_PROJECTS_API_KEY: ${{ secrets.STRIPE_PROJECTS_API_KEY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OPENAI_SIWC_CLIENT_SECRET: ${{ secrets.OPENAI_SIWC_CLIENT_SECRET }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           LOOPS_API_KEY: ${{ secrets.LOOPS_API_KEY }}
           AUTUMN_SECRET_KEY: ${{ secrets.AUTUMN_SECRET_KEY }}
@@ -75,6 +82,8 @@ jobs:
           META_CONVERSIONS_API_TOKEN: ${{ secrets.META_CONVERSIONS_API_TOKEN }}
           POSTHOG_ACCOUNT_DELETION_API_KEY: ${{ secrets.POSTHOG_ACCOUNT_DELETION_API_KEY }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          TRUSTPILOT_API_KEY: ${{ secrets.TRUSTPILOT_API_KEY }}
+          TRUSTPILOT_API_SECRET: ${{ secrets.TRUSTPILOT_API_SECRET }}
         run: |
           # Alchemy replaces the worker's complete var/secret set on every
           # deploy, and most values are optional-with-empty-default in the
@@ -92,11 +101,16 @@ jobs:
             POSTHOG_HOST POSTHOG_PROJECT_ID POSTHOG_ACCOUNT_DELETION_API_KEY
             AUTUMN_SECRET_KEY AUTUMN_WEBHOOK_SECRET)
           optional=(CONTEXT_API_KEY OPENROUTER_API_KEY DUB_API_KEY
+            OPENAI_SIWC_CLIENT_ID OPENAI_SIWC_CLIENT_SECRET
             META_CONVERSIONS_API_TOKEN GOOGLE_MAPS_API_KEY
-            WEB_BOT_AUTH_JWK
+            WEB_BOT_AUTH_JWK STRIPE_PROJECTS_SIGNING_SECRET
+            STRIPE_PROJECTS_API_KEY
             LOOPS_PRODUCT_UPDATES_LIST_ID META_PIXEL_ID
             POSTHOG_PUBLIC_KEY OPENROUTER_MODEL
-            OPENSEO_TELEMETRY_DISABLED)
+            OPENSEO_TELEMETRY_DISABLED
+            TRUSTPILOT_API_KEY TRUSTPILOT_API_SECRET
+            TRUSTPILOT_BUSINESS_UNIT_ID TRUSTPILOT_BUSINESS_USER_ID
+            TRUSTPILOT_TEMPLATE_ID)
           failed=0
           for name in "${required[@]}"; do
             if [[ -z "${!name}" ]]; then
@@ -115,10 +129,10 @@ jobs:
           exit "$failed"
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -164,7 +178,10 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           CRAWLER_ACCESS_SECRET: ${{ secrets.CRAWLER_ACCESS_SECRET }}
           WEB_BOT_AUTH_JWK: ${{ secrets.WEB_BOT_AUTH_JWK }}
+          STRIPE_PROJECTS_SIGNING_SECRET: ${{ secrets.STRIPE_PROJECTS_SIGNING_SECRET }}
+          STRIPE_PROJECTS_API_KEY: ${{ secrets.STRIPE_PROJECTS_API_KEY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OPENAI_SIWC_CLIENT_SECRET: ${{ secrets.OPENAI_SIWC_CLIENT_SECRET }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           LOOPS_API_KEY: ${{ secrets.LOOPS_API_KEY }}
           AUTUMN_SECRET_KEY: ${{ secrets.AUTUMN_SECRET_KEY }}
@@ -175,3 +192,5 @@ jobs:
           META_CONVERSIONS_API_TOKEN: ${{ secrets.META_CONVERSIONS_API_TOKEN }}
           POSTHOG_ACCOUNT_DELETION_API_KEY: ${{ secrets.POSTHOG_ACCOUNT_DELETION_API_KEY }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          TRUSTPILOT_API_KEY: ${{ secrets.TRUSTPILOT_API_KEY }}
+          TRUSTPILOT_API_SECRET: ${{ secrets.TRUSTPILOT_API_SECRET }}

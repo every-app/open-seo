@@ -14,3 +14,6 @@ export * from "./local-seo.schema";
 export * from "./catalog.schema";
 export * from "./insight-dashboards.schema";
 export * from "./competitive.schema";
+export * from "./stripe-projects.schema";
+export * from "./embeds.schema";
+export * from "./every-app-transfer.schema";

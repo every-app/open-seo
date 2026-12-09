@@ -7,13 +7,20 @@ import type {
 } from "@/types/schemas/projects";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
+import { isUniqueViolation } from "@/db/isUniqueViolation";
 import { AppError } from "@/server/lib/errors";
 import { assertLanguageForLocation } from "@/server/lib/market";
 import { getLanguageCode } from "@/shared/keyword-locations";
+import { hasOrgPermission } from "@/lib/org-permissions";
+import { usesBetterAuthServer } from "@/server/lib/runtime-env";
+
+/** Who is asking for a project: the caller's organization, user and role. */
+type ProjectAccess = { organizationId: string; userId: string; role: string };
 
 function mapProject(project: {
   id: string;
   name: string;
+  brandName: string | null;
   domain: string | null;
   locationCode: number;
   languageCode: string;
@@ -22,6 +29,7 @@ function mapProject(project: {
   return {
     id: project.id,
     name: project.name,
+    brandName: project.brandName,
     domain: project.domain,
     // Default market for the project's data calls (MCP tools and the web UI
     // fall back to these when a call omits locationCode/languageCode).
@@ -47,15 +55,6 @@ function resolveMarketInput(input: {
   return { locationCode, languageCode };
 }
 
-// Drizzle wraps the driver error in a "Failed query" error, so check the cause
-// chain. SQLite reports the violation in the message, Postgres as code 23505.
-function isUniqueViolation(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  if (error.message.includes("UNIQUE constraint failed")) return true;
-  if ("code" in error && error.code === "23505") return true;
-  return isUniqueViolation(error.cause);
-}
-
 // The projects table's only unique index guards the auto-created ("Default",
 // null) singleton. A UNIQUE violation while writing exactly that name/domain
 // therefore means one already exists — gating on the input (not just the error
@@ -70,22 +69,57 @@ function isReservedDefaultConflict(
 const RESERVED_DEFAULT_MESSAGE =
   'A project named "Default" with no domain already exists. Pick a different name or add a domain.';
 
-export async function listProjects(organizationId: string) {
-  const rows = await ProjectRepository.listProjects(organizationId);
+// Owners and admins open every project in their organization. A member opens
+// only the projects picked for them, which live beside OpenSEO's own member
+// rows (hosted and password modes). Behind an Every App gateway there are no
+// member rows to pick from, so its members keep every project.
+export async function isLimitedToPickedProjects(role: string) {
+  return (
+    !hasOrgPermission(role, { project: ["accessAll"] }) &&
+    (await usesBetterAuthServer())
+  );
+}
+
+/** The canonical project-access check: the live project, if this caller may
+ *  open it, else null. */
+export async function getAccessibleProject(
+  access: ProjectAccess,
+  projectId: string,
+) {
+  return (await isLimitedToPickedProjects(access.role))
+    ? ProjectRepository.getProjectForMember(
+        projectId,
+        access.organizationId,
+        access.userId,
+      )
+    : ProjectRepository.getProjectForOrganization(
+        projectId,
+        access.organizationId,
+      );
+}
+
+export async function listProjects(access: ProjectAccess) {
+  const rows = (await isLimitedToPickedProjects(access.role))
+    ? await ProjectRepository.listProjectsForMember(
+        access.organizationId,
+        access.userId,
+      )
+    : await ProjectRepository.listProjects(access.organizationId);
   return rows.map(mapProject);
 }
 
-// Source of truth for "which projects does this org have", guaranteeing at least
-// one. Count-based — never matches on the "Default" name — so renaming the last
-// project does not cause a spurious second Default to be created on next visit.
-export async function listProjectsEnsuringOne(organizationId: string) {
-  const existing = await listProjects(organizationId);
-  if (existing.length > 0) {
+// Source of truth for "which projects can this caller open", guaranteeing the
+// org at least one. Count-based — never matches on the "Default" name — so
+// renaming the last project does not cause a spurious second Default to be
+// created on next visit. A member with no projects picked gets none.
+export async function listProjectsEnsuringOne(access: ProjectAccess) {
+  const existing = await listProjects(access);
+  if (existing.length > 0 || (await isLimitedToPickedProjects(access.role))) {
     return existing;
   }
 
-  await ProjectRepository.tryCreateDefaultProject(organizationId);
-  return listProjects(organizationId);
+  await ProjectRepository.tryCreateDefaultProject(access.organizationId);
+  return listProjects(access);
 }
 
 /**
@@ -136,6 +170,7 @@ export async function updateProject(
       organizationId,
       {
         name: input.name,
+        brandName: input.brandName,
         domain: normalizeProjectDomain(input.domain),
         market: resolveMarketInput(input),
       },
@@ -204,6 +239,14 @@ export async function getProjectForOrganization(
   }
 
   return mapProject(project);
+}
+
+/** The organization a live project belongs to, without scoping to one. Only
+ *  for picking which of the caller's organizations to open; access to the
+ *  project itself is still checked against that organization. */
+export async function getProjectOrganizationId(projectId: string) {
+  const project = await ProjectRepository.getProjectById(projectId);
+  return project?.organizationId ?? null;
 }
 
 export async function setProjectWebsite(

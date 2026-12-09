@@ -91,7 +91,3 @@ export function filterQueries(
     return true;
   });
 }
-
-export function countActiveFilters(values: Record<string, string>): number {
-  return Object.values(values).filter((v) => v.trim() !== "").length;
-}

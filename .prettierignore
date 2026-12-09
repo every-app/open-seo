@@ -4,6 +4,9 @@ pnpm-lock.yaml
 # no parser for dotenv files; explicit `prettier <file>` aborts without this
 .env*
 routeTree.gen.ts
+# served verbatim by get_report_format; reformatting it pushes the text past
+# the MCP text budget (MCP_TEXT_CHAR_BUDGET)
+src/server/mcp/report-format.md
 
 # vendored skills are hash-pinned by the skills CLI; don't reformat them
 .agents/skills/
@@ -17,3 +20,5 @@ drizzle/pg/
 planning/
 src/worker-configuration.d.ts
 web/
+# rewritten by `stripe apps upload` in its own format
+deploy/stripe-app/stripe-app.json

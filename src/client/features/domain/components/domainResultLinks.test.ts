@@ -8,9 +8,11 @@ import { DomainKeywordsTable } from "./DomainKeywordsTable";
 const tableProps = {
   domain: "zumvu.com",
   sortMode: "traffic" as const,
-  currentSortOrder: "desc" as const,
-  onSortClick: vi.fn(),
+  sortOrder: "desc" as const,
+  onSort: vi.fn(),
 };
+// The links inside the table body (the header has none).
+const BODY_LINK = '[role="rowgroup"] a';
 
 describe("domain result links", () => {
   it.each([
@@ -34,8 +36,8 @@ describe("domain result links", () => {
       ),
     );
 
-    expect($("tbody a").attr("href")).toBe(page);
-    expect($("tbody a").text()).toBe("/pounds-to-ounces/");
+    expect($(BODY_LINK).attr("href")).toBe(page);
+    expect($(BODY_LINK).text()).toBe("/pounds-to-ounces/");
   });
 
   it.each([
@@ -50,9 +52,6 @@ describe("domain result links", () => {
       renderToStaticMarkup(
         createElement(DomainKeywordsTable, {
           ...tableProps,
-          selectedKeywords: new Set<string>(),
-          visibleKeywords: ["pounds to ounces"],
-          onToggleKeyword: vi.fn(),
           rows: [
             {
               keyword: "pounds to ounces",
@@ -69,7 +68,7 @@ describe("domain result links", () => {
       ),
     );
 
-    expect($("tbody a").attr("href")).toBe(expectedHref);
-    expect($("tbody a").text()).toBe("/pounds-to-ounces/");
+    expect($(BODY_LINK).attr("href")).toBe(expectedHref);
+    expect($(BODY_LINK).text()).toBe("/pounds-to-ounces/");
   });
 });

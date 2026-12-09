@@ -29,14 +29,14 @@ import {
 } from "@/server/lib/dataforseo/google-ads";
 import {
   clampSerpDepth,
-  fetchLiveSerp,
   fetchLocalSerp,
-  fetchRankCheckSerp,
   postLocalSerpTasks,
   postRankCheckTasks,
+  postSerpTask,
   SERP_ANALYSIS_DEPTH,
 } from "@/server/lib/dataforseo/serp";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
+import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
   fetchLlmAggregatedMetrics,
   fetchLlmCrossAggregatedMetrics,
@@ -56,7 +56,7 @@ import {
   AI_RECORD_COST_USD,
 } from "@/shared/ai-visibility";
 import {
-  costPerSerpAtDepth,
+  costPerSerpRead,
   serpKeywordCostMultiplier,
 } from "@/shared/rank-tracking";
 
@@ -111,6 +111,10 @@ const UPDATES_PRIORITY_PER_10_USD = 0.0015;
 // OnPage Lighthouse, live (dataforseo.com/pricing/on-page/lighthouse-api);
 // fixtures show $0.00425 billed.
 const LIGHTHOUSE_LIVE_USD = 0.005;
+
+// Appendix goto URL converter: $0.001 per request of up to 100 URLs, from
+// DataForSEO's Nov 30, 2026 pricing notice (free before then).
+const GOTO_URL_CONVERTER_USD = 0.001;
 
 // AI Optimization (dataforseo.com/pricing/ai-optimization/llm-mentions):
 // $0.1 per request + $0.001 per row on every llm_mentions endpoint.
@@ -171,10 +175,13 @@ function backlinksUsd(rows: number) {
   return BACKLINKS_TASK_USD + rows * BACKLINKS_ROW_USD;
 }
 
-/** SERP endpoints bill per page of 10; a partial page is a full page. */
-function serpUsd(depth: number, method: "live" | "queued", keyword: string) {
+/**
+ * One standard-queue organic SERP read with resolve_poisoned_results. SERP
+ * endpoints bill per page of 10; a partial page is a full page.
+ */
+function serpUsd(depth: number, keyword: string) {
   return (
-    costPerSerpAtDepth(Math.ceil(depth / 10) * 10, method) *
+    costPerSerpRead(Math.ceil(depth / 10) * 10) *
     serpKeywordCostMultiplier(keyword)
   );
 }
@@ -252,20 +259,20 @@ export const dataforseoPricing = {
     relevantPages: priced(fetchRelevantPages, (input) => labsUsd(input.limit)),
   },
   serp: {
-    live: priced(fetchLiveSerp, (input) =>
-      serpUsd(
-        clampSerpDepth(input.depth ?? SERP_ANALYSIS_DEPTH),
-        "live",
-        input.keyword,
-      ),
-    ),
-    rankCheck: priced(fetchRankCheckSerp, (input) =>
-      serpUsd(clampSerpDepth(input.depth), "live", input.keyword),
+    // High priority (priority 2) doubles the standard-queue rate; finalUrls
+    // searches go on the standard queue.
+    taskPost: priced(
+      postSerpTask,
+      (input) =>
+        (input.finalUrls ? 1 : 2) *
+        serpUsd(
+          clampSerpDepth(input.depth ?? SERP_ANALYSIS_DEPTH),
+          input.keyword,
+        ),
     ),
     rankCheckTaskPost: priced(postRankCheckTasks, (input) =>
       input.tasks.reduce(
-        (sum, task) =>
-          sum + serpUsd(clampSerpDepth(input.depth), "queued", task.keyword),
+        (sum, task) => sum + serpUsd(clampSerpDepth(input.depth), task.keyword),
         0,
       ),
     ),
@@ -274,6 +281,7 @@ export const dataforseoPricing = {
         ? LOCAL_SERP_PAGE_USD
         : Math.ceil(input.depth / 10) * LOCAL_SERP_PAGE_USD,
     ),
+    gotoUrls: priced(resolveGotoUrls, () => GOTO_URL_CONVERTER_USD),
     localTaskPost: priced(
       postLocalSerpTasks,
       (input) => input.locationCoordinates.length * LOCAL_SERP_TASK_USD,

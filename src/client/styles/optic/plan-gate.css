@@ -1,0 +1,87 @@
+/* Optic styles for the paid-plan gate (PlanGate), which stands in for Prompt
+   Explorer, Brand Lookup and Prompt Research on the free plan. Those pages sit
+   in different areas, so nothing here is under an area class. */
+
+.o-plan-gate {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.o-plan-gate-main {
+  padding: 32px;
+}
+.o-plan-gate-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 16px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+}
+.o-plan-gate-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.o-plan-gate-main h2 {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.o-plan-gate-main p {
+  max-width: 520px;
+  margin-top: 8px;
+  color: var(--o-ink-2);
+}
+.o-plan-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.o-plan-gate-list {
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  margin: 0;
+  padding: 32px;
+  list-style: none;
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-plan-gate-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 12px;
+}
+.o-plan-gate-list svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--o-ink-3);
+}
+.o-plan-gate-list b {
+  display: block;
+  font-weight: 600;
+}
+.o-plan-gate-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+@media (max-width: 860px) {
+  .o-plan-gate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-plan-gate-list {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+@media (max-width: 767px) {
+  .o-plan-gate-main,
+  .o-plan-gate-list {
+    padding: 20px;
+  }
+}

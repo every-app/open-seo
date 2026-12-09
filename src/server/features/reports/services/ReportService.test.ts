@@ -23,6 +23,12 @@ vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
   ReportRepository: mocks,
 }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerEvent: vi.fn() }));
+// No request context here, so runAfterResponse awaits the capture.
+vi.mock("cloudflare:workers", () => ({
+  waitUntil: () => {
+    throw new Error("waitUntil() called outside a request context");
+  },
+}));
 vi.mock("@/server/lib/runtime-env", () => ({
   usesBetterAuthServer: vi.fn(),
 }));
@@ -74,6 +80,8 @@ describe("saveReport", () => {
       title: "New title",
       created: false,
       htmlBytes: html.length,
+      currentFormat: false,
+      skillsOutdated: true,
     });
     expect(mocks.insertReport).not.toHaveBeenCalled();
     // Exact payload: the attribution columns are absent, so an overwrite keeps
@@ -87,6 +95,7 @@ describe("saveReport", () => {
       html,
       skill: "seo-audit",
       sizeBytes: html.length,
+      skillsOutdated: true,
     });
   });
 

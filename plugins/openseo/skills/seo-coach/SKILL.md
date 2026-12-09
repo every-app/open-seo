@@ -40,10 +40,10 @@ When the user wants to go deeper, hand off to a skill instead of doing the full 
 
 The project-context tools are free and shared with the app and other agents.
 
-1. Call `get_project_context` first (resolve the project with `list_projects` if needed) and ground the coaching in it — the business, goal, positioning, competitors, and key pages tell you what the user actually needs next.
+1. Call `get_project_context` first (resolve the project with `list_projects` if needed, passing the site's `domain` when you know it) and ground the coaching in it — the business, goal, positioning, competitors, and key pages tell you what the user actually needs next. It also says whether Search Console and Google Analytics are connected, and the recent reports, so skip `list_reports` and `list_search_console_sites`.
 2. This skill requires no section. Read whatever is there, and let the `missingSections` list shape the recommendation: empty context usually means the next step is `seo-project-setup`. Never front-load the full interview.
 3. Before spending credits, check the research log. If the same research ran within the last 30 days, reuse that result and say so instead of re-buying it.
-4. On finish, write back what is durable — anything the user tells you about the business, goal, or positioning, via `update_project_context` — and append a research log entry when a session spends credits: `{ appendResearchLog: { summary: "<what>: <inputs>. Verdict: <conclusion>" } }`.
+4. On finish, write back what is durable — anything the user tells you about the business, goal, or positioning, via `update_project_context` — and append a research log entry when a session spends credits: `{ updates: [{ appendResearchLog: { summary: "<what>: <inputs>. Verdict: <conclusion>" } }] }`.
 
 ## First response
 
@@ -94,7 +94,7 @@ Want to go deeper?
 - `competitor-analysis`: studies one competitor's keywords, content themes, backlink profile, and gaps.
 - `local-seo`: audits a Google Business Profile against local competitors and maps Maps visibility around a location.
 - `link-prospecting`: finds likely link opportunities, discovers contact paths, and drafts outreach.
-- `seo-report`: the report-writing skill the workflows above deliver through. It carries the starter template and the save rules; users do not run it on its own.
+- `seo-report`: the report-writing skill the workflows above deliver through. It fetches the current report format from the server with `get_report_format`; users do not run it on its own.
 
 ## Tool coaching
 
@@ -106,7 +106,7 @@ Explain the difference between data sources:
 - Browser/page scraping can extract page copy, headings, author names, contact links, schema, and content structure.
 - Project context (`get_project_context` / `update_project_context`) is the project's shared memory: business, goal, positioning, writing preferences, competitors, key pages, and a research log. It is free, every skill reads it, and the user can edit it on the project's Context page (in the sidebar under AI).
 - Local files are for file work: GSC CSVs, crawls, and drafts.
-- Reports are where finished work lives: each workflow saves its deliverable to the project's Reports page as an HTML page anyone on the team can open and print. Before starting a workflow, call `list_reports` to see what already exists and point the user at it instead of re-running research they already paid for.
+- Reports are where finished work lives: each workflow saves its deliverable to the project's Reports page as an HTML page anyone on the team can open and print. Before starting a workflow, check the recent reports `get_project_context` lists (`list_reports` has the rest) and point the user at what already exists instead of re-running research they already paid for.
 
 Encourage the user to keep project knowledge in project context rather than in a local file, so it follows them across sessions and agents.
 

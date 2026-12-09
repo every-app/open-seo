@@ -26,8 +26,6 @@ const domainOverviewResultSchema = z.object({
   domain: z.string(),
   organicTraffic: z.number().nullable(),
   organicKeywords: z.number().nullable(),
-  backlinks: z.number().nullable(),
-  referringDomains: z.number().nullable(),
   hasData: z.boolean(),
   fetchedAt: z.string(),
 });
@@ -98,8 +96,6 @@ async function getOverview(
     domain,
     organicTraffic,
     organicKeywords,
-    backlinks: null,
-    referringDomains: null,
     hasData: organicKeywords != null && organicKeywords > 0,
     fetchedAt: nowIso,
   };
@@ -177,6 +173,7 @@ async function getSuggestedKeywords(
     locationCode: input.locationCode,
     languageCode: input.languageCode,
     limit: 100,
+    itemTypes: ["organic"],
     orderBy: ["ranked_serp_element.serp_item.etv,desc"],
     filters:
       scopeFilter.clauses.length > 0

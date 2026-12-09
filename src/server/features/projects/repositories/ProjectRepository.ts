@@ -1,6 +1,15 @@
-import { and, count, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { projects, samSessions } from "@/db/schema";
+import { member, memberProjects, projects, samSessions } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 
 async function listProjects(organizationId: string) {
@@ -11,6 +20,51 @@ async function listProjects(organizationId: string) {
     ),
     orderBy: [desc(projects.createdAt), desc(projects.id)],
   });
+}
+
+// The live projects picked for one member of the organization.
+function selectMemberProjects(organizationId: string, userId: string) {
+  return db
+    .select(getTableColumns(projects))
+    .from(projects)
+    .innerJoin(memberProjects, eq(memberProjects.projectId, projects.id))
+    .innerJoin(
+      member,
+      and(
+        eq(member.id, memberProjects.memberId),
+        eq(member.organizationId, organizationId),
+        eq(member.userId, userId),
+      ),
+    )
+    .$dynamic();
+}
+
+async function listProjectsForMember(organizationId: string, userId: string) {
+  return selectMemberProjects(organizationId, userId)
+    .where(
+      and(
+        eq(projects.organizationId, organizationId),
+        isNull(projects.archivedAt),
+      ),
+    )
+    .orderBy(desc(projects.createdAt), desc(projects.id));
+}
+
+async function getProjectForMember(
+  projectId: string,
+  organizationId: string,
+  userId: string,
+) {
+  const [project] = await selectMemberProjects(organizationId, userId)
+    .where(
+      and(
+        eq(projects.id, projectId),
+        eq(projects.organizationId, organizationId),
+        isNull(projects.archivedAt),
+      ),
+    )
+    .limit(1);
+  return project ?? null;
 }
 
 async function countProjects(organizationId: string) {
@@ -98,6 +152,8 @@ async function updateProject(
   organizationId: string,
   input: {
     name: string;
+    // Omitted leaves the brand name untouched.
+    brandName?: string;
     domain?: string;
     // Omitted leaves the market columns untouched.
     market?: { locationCode: number; languageCode: string };
@@ -105,7 +161,12 @@ async function updateProject(
 ) {
   const [row] = await db
     .update(projects)
-    .set({ name: input.name, domain: input.domain ?? null, ...input.market })
+    .set({
+      name: input.name,
+      brandName: input.brandName,
+      domain: input.domain ?? null,
+      ...input.market,
+    })
     .where(
       and(
         eq(projects.id, projectId),
@@ -254,9 +315,11 @@ async function deleteArchivedProject(
 
 export const ProjectRepository = {
   listProjects,
+  listProjectsForMember,
   listArchivedProjects,
   countProjects,
   getProjectForOrganization,
+  getProjectForMember,
   getArchivedProjectForOrganization,
   getProjectById,
   createProject,

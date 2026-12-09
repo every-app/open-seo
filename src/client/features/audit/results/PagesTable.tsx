@@ -1,273 +1,256 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  createColumnHelper,
-  type ColumnDef,
-  type SortingState,
-} from "@tanstack/react-table";
-import { ExternalLink } from "lucide-react";
-import { Badge } from "@/client/components/ui/badge";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
+  WarningIcon,
+  TreeStructureIcon,
+  ArrowClockwiseIcon,
+  MagnifyingGlassIcon,
+  MagnifyingGlassMinusIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import {
-  extractHostname,
-  extractPathname,
-  HttpStatusBadge,
-} from "@/client/features/audit/shared";
-import type { AuditResultsData } from "@/client/features/audit/results/types";
-import {
-  countActiveFilters,
-  PagesFilterBar,
-  ResultsTableToolbar,
-} from "@/client/features/audit/results/AuditResultsTableFilters";
+  DataGrid,
+  fmtInt,
+  Pager,
+  SectionMessage,
+  Spinner,
+  type GridSort,
+} from "@/client/components/optic";
+import { getAuditPages } from "@/serverFunctions/audit";
+import { auditPagesSortFields } from "@/types/schemas/audit";
 import {
   EMPTY_PAGES_FILTERS,
-  filterPages,
-  type PageRow,
+  toPagesQuery,
   type PagesFilters,
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
 import {
-  numericNullsLast,
-  stringNullsLast,
-} from "@/client/components/table/nullSafeSort";
+  displayPath,
+  useIssueCountsByPage,
+  type AuditRef,
+} from "@/client/features/audit/results/issueData";
+import { pageColumns } from "@/client/features/audit/results/pageColumns";
+import { errorText } from "@/client/features/audit/display";
+import { FilterChips } from "@/client/features/audit/results/filterParts";
+import {
+  chipsFor,
+  PagesFilterSheet,
+  PagesGhost,
+} from "@/client/features/audit/results/pagesFilters";
 
-const pageColumnHelper = createColumnHelper<PageRow>();
-
-/**
- * Path shown in the URL/redirect cells. Redirect sources on another host
- * (e.g. the apex domain 301ing to www) would otherwise render identically
- * to their target, so include the host whenever it differs from the
- * site's canonical host.
- */
-function displayPath(url: string, canonicalHost: string): string {
-  const host = extractHostname(url);
-  const path = extractPathname(url);
-  return host === canonicalHost ? path : host + path;
-}
+const PAGE_SIZE = 100;
 
 /**
- * The host most of the site's real (2xx) pages live on. The start URL's host
- * is only a fallback: audits often start from the apex domain of a site that
- * canonicalizes to www, and prefixing every row with the host is exactly the
- * noise this display is meant to avoid.
+ * Every crawled page. Filtering, sorting and paging run in the database: a
+ * 10,000-page audit is too big to send to the browser in one response.
  */
-function predominantHost(pages: PageRow[], startUrl: string): string {
-  const counts = new Map<string, number>();
-  for (const page of pages) {
-    if (page.statusCode === null || page.statusCode >= 300) continue;
-    const host = extractHostname(page.url);
-    counts.set(host, (counts.get(host) ?? 0) + 1);
-  }
-  let best = extractHostname(startUrl);
-  let bestCount = 0;
-  for (const [host, count] of counts) {
-    if (count > bestCount) {
-      best = host;
-      bestCount = count;
-    }
-  }
-  return best;
-}
-
-function isRedirect(row: PageRow): boolean {
-  return (
-    row.statusCode !== null && row.statusCode >= 300 && row.statusCode < 400
-  );
-}
-
-/** Redirects and blocked/errored fetches have no analyzed content — their
- * zero H1/word/image counts are an artifact, not a finding. */
-function hasAnalyzedContent(row: PageRow): boolean {
-  return row.fetchClass === "ok" && !isRedirect(row);
-}
-
-const EmptyCell = () => (
-  <span className="text-xs text-muted-foreground">-</span>
-);
-
-function buildPagesColumns({
-  canonicalHost,
-  missingTitlePageIds,
-}: {
-  canonicalHost: string;
-  missingTitlePageIds: Set<string>;
-}): ColumnDef<PageRow>[] {
-  return [
-    pageColumnHelper.accessor("url", {
-      header: ({ column }) => <SortableHeader column={column} label="URL" />,
-      cell: ({ getValue }) => {
-        const url = getValue();
-        return (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-          >
-            <span className="truncate">{displayPath(url, canonicalHost)}</span>
-            <ExternalLink className="size-3 shrink-0" />
-          </a>
-        );
-      },
-      meta: { cellClassName: "max-w-[240px] truncate" },
-    }),
-    pageColumnHelper.accessor("statusCode", {
-      header: ({ column }) => <SortableHeader column={column} label="Status" />,
-      // A failed fetch or render has no HTTP status to show.
-      cell: ({ getValue, row }) =>
-        row.original.fetchClass === "error" ? (
-          <Badge
-            variant="destructive"
-            size="sm"
-            title="Fetching or rendering failed, so this page was not checked for content issues."
-          >
-            Failed
-          </Badge>
-        ) : (
-          <HttpStatusBadge code={getValue()} />
-        ),
-      sortingFn: numericNullsLast,
-    }),
-    pageColumnHelper.accessor("title", {
-      header: ({ column }) => <SortableHeader column={column} label="Title" />,
-      cell: ({ getValue, row }) => {
-        if (isRedirect(row.original)) {
-          const target = row.original.redirectUrl;
-          return (
-            <span className="text-xs text-muted-foreground">
-              → {target ? displayPath(target, canonicalHost) : "redirect"}
-            </span>
-          );
-        }
-        const title = getValue();
-        if (title) {
-          return <span className="break-words">{title}</span>;
-        }
-        // Red only when the engine flagged it — a 200 that isn't an HTML
-        // document (robots.txt, security.txt) legitimately has no title.
-        return missingTitlePageIds.has(row.original.id) ? (
-          <span className="text-destructive text-xs">missing</span>
-        ) : (
-          <EmptyCell />
-        );
-      },
-      sortingFn: stringNullsLast,
-      meta: { cellClassName: "max-w-[360px]" },
-    }),
-    pageColumnHelper.accessor("h1Count", {
-      header: ({ column }) => <SortableHeader column={column} label="H1" />,
-      cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
-    }),
-    pageColumnHelper.accessor("wordCount", {
-      header: ({ column }) => <SortableHeader column={column} label="Words" />,
-      cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
-    }),
-    pageColumnHelper.display({
-      id: "images",
-      header: ({ column }) => <SortableHeader column={column} label="Images" />,
-      cell: ({ row }) => {
-        if (!hasAnalyzedContent(row.original)) return <EmptyCell />;
-        return row.original.imagesMissingAlt > 0 ? (
-          <span className="text-warning">
-            {row.original.imagesMissingAlt}/{row.original.imagesTotal}
-          </span>
-        ) : (
-          row.original.imagesTotal
-        );
-      },
-      enableSorting: true,
-      sortingFn: (left, right) =>
-        left.original.imagesMissingAlt - right.original.imagesMissingAlt ||
-        left.original.imagesTotal - right.original.imagesTotal,
-    }),
-    pageColumnHelper.accessor("responseTimeMs", {
-      header: ({ column }) => <SortableHeader column={column} label="Speed" />,
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value ? (
-          <span className="text-xs">{value}ms</span>
-        ) : (
-          <EmptyCell />
-        );
-      },
-      sortingFn: numericNullsLast,
-    }),
-  ];
-}
-
 export function PagesTable({
-  pages,
-  startUrl,
-  issues,
-  tabs,
+  auditRef,
+  canonicalHost,
+  totalCount,
+  issueCount,
+  onShowPage,
 }: {
-  pages: AuditResultsData["pages"];
-  startUrl: string;
-  issues: AuditResultsData["issues"];
-  tabs: ReactNode;
+  auditRef: AuditRef;
+  canonicalHost: string;
+  totalCount: number;
+  issueCount: number;
+  onShowPage: (url: string) => void;
 }) {
+  const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<PagesFilters>(EMPTY_PAGES_FILTERS);
-  const [showFilters, setShowFilters] = useState(false);
-  // URL order reads as a site inventory; status-first would open the table
-  // on its most boring rows (redirects) whenever a site has no errors.
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "url", desc: false },
-  ]);
-  const activeFilterCount = countActiveFilters(filters, EMPTY_PAGES_FILTERS);
-  const filteredPages = useMemo(
-    () => filterPages(pages, filters),
-    [filters, pages],
-  );
-  const columns = useMemo(
-    () =>
-      buildPagesColumns({
-        canonicalHost: predominantHost(pages, startUrl),
-        missingTitlePageIds: new Set(
-          issues
-            .filter((issue) => issue.issueType === "missing-title")
-            .map((issue) => issue.pageId)
-            .filter((pageId): pageId is string => pageId !== null),
-        ),
-      }),
-    [issues, pages, startUrl],
-  );
-  const table = useDataTable({
-    data: filteredPages,
-    columns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    withSorting: true,
-  });
+  const [search, setSearch] = useState("");
+  // URL order reads as a site inventory.
+  const [sort, setSort] = useState<GridSort>({ field: "url", dir: "asc" });
+  const issueCounts = useIssueCountsByPage(auditRef, issueCount);
 
-  const resetFilters = () => setFilters(EMPTY_PAGES_FILTERS);
+  // The search box filters after a short pause, not on every key.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setFilters((current) =>
+        current.query === search ? current : { ...current, query: search },
+      );
+      setPage(1);
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [search]);
+
+  const applyFilters = (patch: Partial<PagesFilters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(1);
+  };
+
+  const pagesQuery = useQuery({
+    queryKey: ["audit-pages", auditRef, filters, sort, page],
+    queryFn: () =>
+      getAuditPages({
+        data: {
+          ...auditRef,
+          ...toPagesQuery(filters),
+          sort:
+            auditPagesSortFields.find((field) => field === sort.field) ?? "url",
+          order: sort.dir,
+          page,
+          pageSize: PAGE_SIZE,
+        },
+      }),
+    placeholderData: keepPreviousData,
+  });
+  const rows = pagesQuery.data?.rows ?? [];
+  const filteredCount = pagesQuery.data?.totalCount ?? 0;
+  const pageCount = Math.ceil(filteredCount / PAGE_SIZE);
+  const chips = chipsFor(filters, applyFilters);
+  const filtered = chips.length > 0 || filters.query.trim() !== "";
+
+  const columns = pageColumns(canonicalHost, issueCounts);
 
   return (
-    <DataTable
-      table={table}
-      empty={{ title: "No pages crawled" }}
-      isFiltered={activeFilterCount > 0}
-      onClearFilters={resetFilters}
-      toolbar={
-        <>
-          {tabs}
-          <ResultsTableToolbar
-            showFilters={showFilters}
-            onToggle={() => setShowFilters((current) => !current)}
-            activeFilterCount={activeFilterCount}
-            resultCount={filteredPages.length}
-            totalCount={pages.length}
+    <>
+      <div className="o-tab-tools">
+        <label className="o-field o-search-field">
+          <MagnifyingGlassIcon aria-hidden />
+          <input
+            value={search}
+            placeholder="Search URLs and titles"
+            aria-label="Search pages by URL or title"
+            onChange={(event) => setSearch(event.target.value)}
           />
-          {showFilters ? (
-            <PagesFilterBar
-              filters={filters}
-              onChange={setFilters}
-              activeFilterCount={activeFilterCount}
-              onReset={resetFilters}
-            />
+          {search ? (
+            <button
+              type="button"
+              className="o-clear"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+            >
+              <XIcon aria-hidden />
+            </button>
           ) : null}
+        </label>
+        <FilterChips chips={chips} />
+        <PagesFilterSheet
+          auditRef={auditRef}
+          filters={filters}
+          hasChips={chips.length > 0}
+          totalCount={totalCount}
+          onApply={(next) => applyFilters(next)}
+        />
+        <span className="o-grow" />
+        <span className="o-tools-count o-tnum" aria-live="polite">
+          {pagesQuery.isFetching && !pagesQuery.isPending ? (
+            <Spinner size="xs" label="Updating" />
+          ) : null}
+          {filtered
+            ? `${fmtInt(filteredCount)} of ${fmtInt(totalCount)} pages`
+            : `${fmtInt(totalCount)} pages`}
+        </span>
+      </div>
+
+      {pagesQuery.isError && rows.length > 0 ? (
+        <div className="o-error-strip" role="alert">
+          <WarningIcon aria-hidden />
+          <span>Couldn't update the pages. Showing the last results.</span>
+          <button
+            type="button"
+            className="o-btn o-btn-secondary o-sm"
+            onClick={() => void pagesQuery.refetch()}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      {pagesQuery.isPending ? (
+        <PagesGhost />
+      ) : pagesQuery.isError && rows.length === 0 ? (
+        <SectionMessage
+          icon={WarningIcon}
+          tone="bad"
+          title="Couldn't load the pages"
+          divider
+          actions={
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              disabled={pagesQuery.isFetching}
+              onClick={() => void pagesQuery.refetch()}
+            >
+              {pagesQuery.isFetching ? (
+                <Spinner size="xs" />
+              ) : (
+                <ArrowClockwiseIcon aria-hidden />
+              )}
+              Try again
+            </button>
+          }
+        >
+          {errorText(pagesQuery.error, "Something went wrong.")}
+        </SectionMessage>
+      ) : rows.length === 0 ? (
+        <SectionMessage
+          icon={MagnifyingGlassMinusIcon}
+          title={filtered ? "No pages match" : "No pages crawled"}
+          divider
+          actions={
+            filtered ? (
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={() => {
+                  setSearch("");
+                  applyFilters({ ...EMPTY_PAGES_FILTERS });
+                }}
+              >
+                Clear search and filters
+              </button>
+            ) : null
+          }
+        />
+      ) : (
+        <>
+          <div data-refreshing={pagesQuery.isPlaceholderData ? "" : undefined}>
+            <DataGrid
+              label="Pages"
+              columns={columns}
+              rows={rows}
+              getRowId={(row) => row.id}
+              sort={sort}
+              onSort={(field) => {
+                setSort((current) =>
+                  current.field === field
+                    ? { field, dir: current.dir === "asc" ? "desc" : "asc" }
+                    : {
+                        field,
+                        dir:
+                          field === "url" || field === "title" ? "asc" : "desc",
+                      },
+                );
+                setPage(1);
+              }}
+              actionsWidth="48px"
+              rowActions={(row) =>
+                issueCounts?.has(row.url) ? (
+                  <button
+                    type="button"
+                    className="o-btn o-btn-quiet o-sm o-icon-btn"
+                    aria-label={`Every issue on ${displayPath(row.url, canonicalHost)}`}
+                    title="Every issue on this page"
+                    onClick={() => onShowPage(row.url)}
+                  >
+                    <TreeStructureIcon aria-hidden />
+                  </button>
+                ) : null
+              }
+            />
+          </div>
+          <footer className="o-res-foot">
+            <span className="o-tnum">
+              {pageCount > 1
+                ? `${fmtInt((page - 1) * PAGE_SIZE + 1)}–${fmtInt(Math.min(page * PAGE_SIZE, filteredCount))} of ${fmtInt(filteredCount)} pages`
+                : `${fmtInt(filteredCount)} ${filteredCount === 1 ? "page" : "pages"}`}
+            </span>
+            <Pager page={page} pageCount={pageCount} onPage={setPage} />
+          </footer>
         </>
-      }
-    />
+      )}
+    </>
   );
 }

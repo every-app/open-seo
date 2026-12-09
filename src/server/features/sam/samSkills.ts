@@ -29,6 +29,9 @@ const SAM_SURFACE_NOTE = `> Surface note: you are SAM, running inside the OpenSE
 > back with update_project_context. You have no report tools: skip any step
 > that says to deliver through the seo-report skill or to save a report, and
 > give the findings in chat, short and scannable.
+> Where a step waits for get_project_context to say Search Console or Google
+> Analytics is connected, call that read anyway: a "not connected" answer is a
+> coverage gap, not an error.
 > If a skill step needs a tool you don't have (e.g. project creation), say so
 > and point the user at the app page rather than improvising.`;
 

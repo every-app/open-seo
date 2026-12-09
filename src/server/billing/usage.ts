@@ -6,6 +6,7 @@ import {
 } from "@/shared/billing";
 import { creditFeatureLabel } from "@/shared/billing-credit-features";
 import { autumn } from "@/server/billing/autumn";
+import { errorBodyIncludes } from "@/server/billing/autumnErrors";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 
 const USAGE_DAYS = 30;
@@ -30,8 +31,15 @@ export async function getOrganizationBillingUsage(
     binSize: "day" as const,
     timezone,
   };
+  // The Autumn customer is created lazily, on an org's first billed action,
+  // so an org that has never been billed has none yet: no usage to show.
+  const aggregate = (request: Parameters<typeof autumn.events.aggregate>[0]) =>
+    autumn.events.aggregate(request).catch((error: unknown) => {
+      if (!errorBodyIncludes(error, "customer_not_found")) throw error;
+      return { list: [], total: {} };
+    });
   const groupedBy = (property: string) =>
-    autumn.events.aggregate({
+    aggregate({
       ...params,
       groupBy: `properties.${property}`,
       // More groups than credit features, so Autumn never folds one into its
@@ -40,7 +48,7 @@ export async function getOrganizationBillingUsage(
     });
   const [byDay, byFeature, byProject, projects, archivedProjects] =
     await Promise.all([
-      autumn.events.aggregate(params),
+      aggregate(params),
       // Every billed usage event names its feature, and its project when it
       // has one.
       groupedBy("creditFeature"),

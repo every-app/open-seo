@@ -1,79 +1,58 @@
 import type { ReactNode } from "react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
-import type { PlanOffer } from "@/client/features/billing/plan-offers";
-import { Card, CardContent } from "@/client/components/ui/card";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/client/components/ui/tooltip";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+  monthlyCreditsFeature,
+  type PlanOffer,
+} from "@/client/features/billing/plan-offers";
+import { Panel } from "@/client/components/optic";
 
-// Shared card for the full-page checkout screens (/subscribe, /yc). Callers
+// Shared card for the full-page checkout screens (/subscribe). Callers
 // pass the CTA and any extra notes as children.
 export function PlanOfferCard({
   offer,
   description,
-  priceLabel = `$${offer.priceUsd}/month`,
+  priceUsd = offer.priceUsd,
+  period = "month",
   features,
   highlighted = false,
   children,
 }: {
   offer: PlanOffer;
   description?: string;
-  priceLabel?: string;
+  priceUsd?: number;
+  period?: "month" | "year";
   features: string[];
   highlighted?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card className={cn(highlighted && "ring-2 ring-primary")}>
-      <CardContent className="flex flex-1 flex-col gap-4">
-        <div>
-          <div className="flex items-baseline justify-between gap-4">
-            <span className="font-semibold">{offer.name}</span>
-            <span className="text-lg font-semibold tabular-nums">
-              {priceLabel}
-            </span>
-          </div>
-          {description ? (
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-          ) : null}
-        </div>
+    <Panel
+      as="div"
+      className={cn("o-plan-card", highlighted && "o-plan-highlighted")}
+    >
+      <div>
+        <h2 className="o-panel-title">{offer.name}</h2>
+        {description ? <p className="o-plan-desc">{description}</p> : null}
+        {/* The credits are what sets the plans apart, so they sit with
+            the price instead of at the end of the list. */}
+        <p className="o-plan-price">
+          <b>${priceUsd.toLocaleString()}</b>
+          <span>/{period}</span>
+        </p>
+        <p className="o-plan-credits">{monthlyCreditsFeature(offer)}</p>
+      </div>
 
-        <ul className="flex-1 space-y-2">
-          {features.map((item) => (
-            <li
-              key={item}
-              className="flex gap-2.5 text-sm text-muted-foreground"
-            >
-              <span className="text-muted-foreground/60 mt-[2px] shrink-0">
-                &mdash;
-              </span>
-              {item}
-            </li>
-          ))}
-        </ul>
+      <ul className="o-plan-features">
+        {features.map((item) => (
+          <li key={item}>
+            <CheckIcon aria-hidden />
+            {item}
+          </li>
+        ))}
+      </ul>
 
-        {children}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function PlanGuarantee() {
-  return (
-    <p className="text-center text-xs text-muted-foreground">
-      <Tooltip>
-        <TooltipTrigger className="cursor-help underline decoration-dotted">
-          30-day money-back guarantee
-        </TooltipTrigger>
-        <TooltipContent>
-          Not for you yet? Email {SUPPORT_EMAIL} within 30 days of your charge
-          and we'll refund your subscription.
-        </TooltipContent>
-      </Tooltip>
-      . Cancel anytime. Powered by Stripe.
-    </p>
+      {children}
+    </Panel>
   );
 }

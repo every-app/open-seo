@@ -30,7 +30,7 @@ describe("deriveBillingLifecycleEvents", () => {
     ]);
   });
 
-  it("ignores unpriced paid plans and upgrades between priced plans", () => {
+  it("ignores unpriced paid plans", () => {
     expect(
       deriveBillingLifecycleEvents(
         free,
@@ -40,12 +40,15 @@ describe("deriveBillingLifecycleEvents", () => {
         }),
       ),
     ).toEqual([]);
+  });
+
+  it("reports a move between priced plans as a plan change", () => {
     expect(
       deriveBillingLifecycleEvents(
         snapshot(),
-        snapshot({ paidPlanId: "pro-plan-annual" }),
+        snapshot({ paidPlanId: "agency-plan" }),
       ),
-    ).toEqual([]);
+    ).toEqual([{ name: "plan_changed", planId: "agency-plan" }]);
   });
 
   it("judges a row stored without plan pricing by the plan it moves to", () => {

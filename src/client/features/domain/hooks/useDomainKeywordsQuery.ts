@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { keepSameTarget } from "./keepSameTarget";
 import { getDomainKeywordsPage } from "@/serverFunctions/domain";
 import type { ResearchScope } from "@/shared/researchScope";
 import type {
@@ -48,20 +49,21 @@ function toFiltersPayload(
 
 export function useDomainKeywordsQuery(input: DomainKeywordsQueryInput) {
   const filtersPayload = toFiltersPayload(input.appliedFilters);
+  const queryKey = [
+    "domain-keywords",
+    input.projectId,
+    input.domain,
+    input.scope,
+    input.locationCode,
+    input.page,
+    input.pageSize,
+    input.sortMode,
+    input.sortOrder,
+    filtersPayload,
+  ];
   return useQuery({
     enabled: input.enabled && Boolean(input.domain),
-    queryKey: [
-      "domain-keywords",
-      input.projectId,
-      input.domain,
-      input.scope,
-      input.locationCode,
-      input.page,
-      input.pageSize,
-      input.sortMode,
-      input.sortOrder,
-      filtersPayload,
-    ],
+    queryKey,
     queryFn: () =>
       getDomainKeywordsPage({
         data: {
@@ -77,5 +79,7 @@ export function useDomainKeywordsQuery(input: DomainKeywordsQueryInput) {
         },
       }),
     staleTime: 60_000,
+    // A new page, sort or filter keeps the rows on screen until it arrives.
+    placeholderData: keepSameTarget(queryKey),
   });
 }

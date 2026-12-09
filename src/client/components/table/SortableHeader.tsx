@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { HelpLabel } from "@/client/components/HelpLabel";
 
 type SortableColumn = {
@@ -34,9 +34,9 @@ export function SortableHeader({
     >
       {helpText ? <HelpLabel label={label} helpText={helpText} /> : label}
       {sorted === "asc" ? (
-        <ArrowUp className="size-3 shrink-0" />
+        <ArrowUpIcon className="size-3 shrink-0" />
       ) : sorted === "desc" ? (
-        <ArrowDown className="size-3 shrink-0" />
+        <ArrowDownIcon className="size-3 shrink-0" />
       ) : null}
     </button>
   );

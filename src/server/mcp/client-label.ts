@@ -22,6 +22,12 @@ const KNOWN_CLIENTS: [RegExp, string][] = [
 ];
 
 /**
+ * ChatGPT's calls, from the plugin and from custom connections alike, carry an
+ * `openai-mcp/<version>` User-Agent, which resolves to this label.
+ */
+export const CHATGPT_CLIENT_LABEL = "openai-mcp";
+
+/**
  * What a call with no usable User-Agent and no client info is labelled. API-key
  * calls are the realistic case: they reach the same entry point as every other
  * request, carrying whatever (or no) User-Agent the caller sent.

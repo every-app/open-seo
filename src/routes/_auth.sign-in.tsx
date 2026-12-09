@@ -2,18 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
   TermsAgreementNotice,
-  authInputClassName,
-  authSubmitClassName,
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
 import { signUpStatusQueryOptions } from "@/client/features/auth/signUpStatus";
-import { useGoogleAuth } from "@/client/features/auth/useGoogleAuth";
+import { useSocialAuth } from "@/client/features/auth/useSocialAuth";
 import { getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
@@ -22,14 +20,19 @@ import {
   getVerifyEmailSearch,
   toAuthCallbackURL,
 } from "@/lib/auth-redirect";
+import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
 import { z } from "zod";
+import { pageHead } from "@/client/lib/pageHead";
 
 const signInSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(1, "Enter your password."),
 });
 
+const CHATGPT_AUTO_STARTED_KEY = "chatgpt-sign-in-auto-started";
+
 export const Route = createFileRoute("/_auth/sign-in")({
+  head: () => pageHead("Sign in"),
   validateSearch: authRedirectSearchSchema,
   component: SignInPage,
 });
@@ -37,8 +40,13 @@ export const Route = createFileRoute("/_auth/sign-in")({
 function SignInPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { redirectTo, oauthQuery, isHostedMode, isBetterAuthMode } =
-    useAuthPageState(search.redirect);
+  const {
+    redirectTo,
+    oauthQuery,
+    isHostedMode,
+    isBetterAuthMode,
+    chatGptEnabled,
+  } = useAuthPageState(search.redirect);
   const [showEmailForm, setShowEmailForm] = useState(false);
   // The standalone Docker edition has accounts but no Google sign-in and no
   // emailed password reset: go straight to the email form. Accounts come from
@@ -46,7 +54,26 @@ function SignInPage() {
   // visitor is sent to create the admin account instead.
   const emailOnly = isBetterAuthMode && !isHostedMode;
   const emailFormVisible = showEmailForm || emailOnly;
-  const google = useGoogleAuth({ redirectTo });
+  const google = useSocialAuth("google", { redirectTo });
+  const chatGpt = useSocialAuth("chatgpt", { redirectTo });
+  // Someone who chose "Continue with ChatGPT" in ChatGPT's connect window has
+  // already picked how to sign in, so start it without another click. Once
+  // per connection: coming back here (the browser's back button) shows the
+  // buttons, so nobody is trapped bouncing to ChatGPT.
+  useEffect(() => {
+    if (!chatGptEnabled || !asksForChatGptSignIn(redirectTo)) return;
+    try {
+      if (sessionStorage.getItem(CHATGPT_AUTO_STARTED_KEY) === redirectTo) {
+        return;
+      }
+      sessionStorage.setItem(CHATGPT_AUTO_STARTED_KEY, redirectTo);
+    } catch {
+      // Without sessionStorage nothing stops the bounce, so leave the click.
+      return;
+    }
+    void chatGpt.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start is a new function each render
+  }, [chatGptEnabled, redirectTo]);
   const signUpStatus = useQuery({
     ...signUpStatusQueryOptions(),
     enabled: emailOnly,
@@ -126,23 +153,19 @@ function SignInPage() {
       title="Sign in"
       footer={
         emailOnly ? (
-          <p className="text-sm text-foreground/50">
+          <p>
             Need an account? Ask an administrator for an invitation. Forgot your
             password? Ask your server administrator to reset it.
           </p>
         ) : isHostedMode ? (
           <div
-            className={
-              showEmailForm
-                ? "flex w-full justify-between text-sm text-foreground/50"
-                : "w-full text-sm text-foreground/50"
-            }
+            className={showEmailForm ? "flex w-full justify-between" : "w-full"}
           >
             {showEmailForm ? (
               <Link
                 to="/forgot-password"
                 search={getSignInSearch(redirectTo)}
-                className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+                className="o-auth-link"
               >
                 Forgot password?
               </Link>
@@ -150,7 +173,7 @@ function SignInPage() {
             <Link
               to="/sign-up"
               search={getSignInSearch(redirectTo)}
-              className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+              className="o-auth-link"
             >
               Create account
             </Link>
@@ -163,20 +186,25 @@ function SignInPage() {
           <AuthMethodChooser
             googleLabel="Continue with Google"
             disabled={!isHostedMode}
-            isBusy={google.isStarting}
-            onContinueWithGoogle={() => {
-              void google.start();
-            }}
+            google={google}
+            chatGpt={chatGptEnabled ? chatGpt : undefined}
             onContinueWithEmail={() => {
               setShowEmailForm(true);
               google.clearError();
+              chatGpt.clearError();
             }}
           />
           {isHostedMode ? (
-            <TermsAgreementNotice action="By continuing with Google" />
+            <TermsAgreementNotice
+              action={
+                chatGptEnabled
+                  ? "By continuing with Google or ChatGPT"
+                  : "By continuing with Google"
+              }
+            />
           ) : null}
-          {google.error ? (
-            <p className="text-sm text-destructive">{google.error}</p>
+          {(google.error ?? chatGpt.error) ? (
+            <p className="o-auth-error">{google.error ?? chatGpt.error}</p>
           ) : null}
         </>
       ) : (
@@ -187,7 +215,6 @@ function SignInPage() {
                 <field.TextField
                   label="Email address"
                   hideLabel
-                  className={authInputClassName}
                   type="email"
                   placeholder="Email address..."
                   autoComplete="email"
@@ -200,7 +227,6 @@ function SignInPage() {
                 <field.TextField
                   label="Password"
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder="Password..."
                   autoComplete="current-password"
@@ -220,16 +246,16 @@ function SignInPage() {
                 return (
                   <>
                     {errorMessage ? (
-                      <p className="text-sm text-destructive">{errorMessage}</p>
+                      <p className="o-auth-error">{errorMessage}</p>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
-                      className={authSubmitClassName}
+                      size="lg"
+                      className="w-full"
                       pending={isSubmitting}
                     >
                       {isSubmitting ? "Signing in..." : "Sign in"}
-                    </Button>
+                    </Btn>
                   </>
                 );
               }}

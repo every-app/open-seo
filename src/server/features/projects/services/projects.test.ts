@@ -16,12 +16,19 @@ const mocks = vi.hoisted(() => ({
   restoreProject: vi.fn(),
   countProjects: vi.fn(),
   listProjects: vi.fn(),
+  listProjectsForMember: vi.fn(),
   tryCreateDefaultProject: vi.fn(),
 }));
 
 vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
   ProjectRepository: mocks,
 }));
+
+vi.mock("@/server/lib/runtime-env", () => ({
+  usesBetterAuthServer: async () => true,
+}));
+
+const admin = { organizationId: "org_1", userId: "user_1", role: "admin" };
 
 const defaultProject = {
   id: "project_default",
@@ -47,7 +54,7 @@ describe("project service", () => {
     it("returns existing projects without creating a Default", async () => {
       mocks.listProjects.mockResolvedValue([namedProject]);
 
-      await expect(listProjectsEnsuringOne("org_1")).resolves.toEqual([
+      await expect(listProjectsEnsuringOne(admin)).resolves.toEqual([
         namedProject,
       ]);
       expect(mocks.tryCreateDefaultProject).not.toHaveBeenCalled();
@@ -60,11 +67,24 @@ describe("project service", () => {
         .mockResolvedValueOnce([defaultProject]);
       mocks.tryCreateDefaultProject.mockResolvedValue("project_default");
 
-      await expect(listProjectsEnsuringOne("org_1")).resolves.toEqual([
+      await expect(listProjectsEnsuringOne(admin)).resolves.toEqual([
         defaultProject,
       ]);
       expect(mocks.tryCreateDefaultProject).toHaveBeenCalledWith("org_1");
       expect(mocks.listProjects).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives a member with no projects picked none, without creating one", async () => {
+      mocks.listProjectsForMember.mockResolvedValue([]);
+
+      await expect(
+        listProjectsEnsuringOne({ ...admin, role: "member" }),
+      ).resolves.toEqual([]);
+      expect(mocks.listProjectsForMember).toHaveBeenCalledWith(
+        "org_1",
+        "user_1",
+      );
+      expect(mocks.tryCreateDefaultProject).not.toHaveBeenCalled();
     });
   });
 

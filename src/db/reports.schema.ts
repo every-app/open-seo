@@ -46,6 +46,10 @@ export const reports = sqliteTable(
     // UTF-8 byte length of `html`, so readers can detect a truncated read
     // without loading the document.
     sizeBytes: integer("size_bytes").notNull(),
+    // Whether the last save came from an out-of-date skill copy the person can
+    // update, which the report page then says. Null for reports saved before
+    // this was recorded.
+    skillsOutdated: integer("skills_outdated", { mode: "boolean" }),
     // Public share link. Null means not shared: the capability IS the token, so
     // nulling it is what revokes the link. 192 bits of base64url, stored in
     // plaintext — it is an unguessable URL, not a credential to compare against

@@ -3,10 +3,10 @@ import {
   listSearchConsoleSitesTool,
   setSearchConsoleSiteTool,
 } from "./google-connection-tools";
-import { makeToolContext } from "./tool-test-support";
+import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   GscService: {
     listSitesForUserWithGrantStatus: vi.fn(),
     getConnection: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("@/server/email/onboarding-drip", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
@@ -53,7 +53,7 @@ const setSiteArgs = {
 
 describe("Google connection MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
     mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
       accounts: [gscAccount("acct_a"), gscAccount("acct_b")],
     });
@@ -79,6 +79,21 @@ describe("Google connection MCP tools", () => {
         (account) => account.sites[0]?.isSelected,
       ),
     ).toEqual([false, true]);
+  });
+
+  it("gives the agent a connect link when no Google account is connected", async () => {
+    mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
+      accounts: [],
+    });
+
+    const result = await listSearchConsoleSitesTool.handler(
+      { projectId: "project_1" },
+      toolContext,
+    );
+
+    expect(textContent(result)).toContain(
+      "https://open-seo.test/p/project_1/search-performance",
+    );
   });
 
   it("binds the project through the requested Google account", async () => {

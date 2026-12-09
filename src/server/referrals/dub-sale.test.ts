@@ -41,9 +41,9 @@ describe("buildDubSaleRequest", () => {
     ).toBe(1999);
   });
 
-  it("tracks the yearly Agency plan, the largest invoice we sell", () => {
-    expect(buildDubSaleRequest(invoice({ total: 2000 }), "org_1")?.amount).toBe(
-      200000,
+  it("tracks the yearly Max plan, the largest invoice we sell", () => {
+    expect(buildDubSaleRequest(invoice({ total: 1000 }), "org_1")?.amount).toBe(
+      100000,
     );
   });
 
