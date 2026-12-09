@@ -1,3 +1,4 @@
+import type { AuditStatus } from "@/shared/audit-status";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { sort } from "remeda";
 import { safeHostname } from "@/shared/safe-url";
@@ -7,6 +8,7 @@ import { getIssueTypePageCountsForAudit } from "@/server/features/audit/reposito
 import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
 import { GscConnectionRepository } from "@/server/features/gsc/repositories/GscConnectionRepository";
 import { UmamiConnectionRepository } from "@/server/features/umami/repositories/UmamiConnectionRepository";
+import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 
 export type DashboardActivation = {
   domain: string | null;
@@ -24,10 +26,11 @@ export type DashboardActivation = {
     // The agent cards above the checklist, separate from the agent step.
     cardDismissed: boolean;
   };
-  // Workspace-wide: research and audits on any project count.
+  // Workspace-wide: research, audits, and skill reports on any project count.
   competitorResearchedAt: string | null;
   keywordsResearchedAt: string | null;
   hasAudit: boolean;
+  hasSkillReport: boolean;
   hasMultipleProjects: boolean;
   hasTeammate: boolean;
   dismissedSteps: string[];
@@ -35,7 +38,7 @@ export type DashboardActivation = {
 
 export type DashboardAuditSummary = {
   id: string;
-  status: "running" | "completed" | "failed";
+  status: AuditStatus;
   pagesCrawled: number;
   // The crawl's page limit; small sites finish below it.
   pagesTotal: number;
@@ -71,6 +74,7 @@ async function getActivation(input: {
     research,
     hasAudit,
     umami,
+    hasSkillReport,
   ] = await Promise.all([
     Ga4ConnectionRepository.getByProjectId(input.projectId),
     GscConnectionRepository.getByProjectId(input.projectId),
@@ -82,6 +86,7 @@ async function getActivation(input: {
     ActivationRepository.getWorkspaceResearch(input.organizationId),
     AuditRepository.hasAuditInOrganization(input.organizationId),
     UmamiConnectionRepository.getByProjectId(input.projectId),
+    ReportRepository.hasSkillReportInOrganization(input.organizationId),
   ]);
 
   return {
@@ -107,6 +112,7 @@ async function getActivation(input: {
     competitorResearchedAt: research.competitorResearchedAt,
     keywordsResearchedAt: research.keywordResearchedAt,
     hasAudit,
+    hasSkillReport,
   };
 }
 

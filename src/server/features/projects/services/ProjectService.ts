@@ -1,8 +1,10 @@
 import {
   archiveProject,
   createProject,
+  getAccessibleProject,
   getProjectForOrganization,
   getProjectOrganizationId,
+  isLimitedToPickedProjects,
   listArchivedProjects,
   listProjects,
   listProjectsEnsuringOne,
@@ -23,5 +25,7 @@ export const ProjectService = {
   deleteArchivedProject,
   listArchivedProjects,
   getProjectForOrganization,
+  getAccessibleProject,
   getProjectOrganizationId,
+  isLimitedToPickedProjects,
 } as const;

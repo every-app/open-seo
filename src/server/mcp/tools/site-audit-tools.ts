@@ -33,7 +33,9 @@ import {
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { guidelineEnginesSchema, projectIdSchema } from "@/server/mcp/schemas";
 import { buildDashboardUrl } from "@/server/mcp/urls";
+import { describeRefusedAudit } from "@/server/mcp/tools/guideline-tool-support";
 import { renderingEstimateText } from "@/shared/audit-rendering";
+import { AuditStatus } from "@/shared/audit-status";
 import {
   excludePathsSchema,
   MAX_EXCLUDE_PATHS,
@@ -41,6 +43,8 @@ import {
 import {
   DEFAULT_AUDIT_PAGES,
   FREE_MAX_AUDIT_PAGES,
+  MIN_AUDIT_PAGES,
+  PAID_MAX_AUDIT_PAGES,
   RENDERED_CRAWL_TIME_LIMIT_HOURS,
 } from "@/shared/audit-limits";
 import { BILLING_ROUTE } from "@/shared/billing";
@@ -78,17 +82,15 @@ const runInputSchema = {
   maxPages: z
     .number()
     .int()
-    .min(10)
-    .max(10_000)
     .optional()
     .describe(
-      `Page budget for the crawl (default ${DEFAULT_AUDIT_PAGES}). Free plans audit at most ${FREE_MAX_AUDIT_PAGES} pages: a larger budget runs at ${FREE_MAX_AUDIT_PAGES} and the reply says so.`,
+      `Page budget for the crawl (default ${DEFAULT_AUDIT_PAGES}). A crawl covers ${MIN_AUDIT_PAGES} to ${PAID_MAX_AUDIT_PAGES.toLocaleString("en-US")} pages, and free plans at most ${FREE_MAX_AUDIT_PAGES}: a budget outside the account's range runs at its nearest end and the reply says so.`,
     ),
   renderJavaScript: z
     .boolean()
     .optional()
     .describe(
-      `Render JavaScript before auditing, for sites whose content or links load client-side or whose bot protection blocks the plain crawler. Slower. On hosted plans, for 100 pages: ${renderingEstimateText(100)} Hosted plans hold that amount until the audit ends; an account that cannot cover it is refused. A hosted rendered crawl stops after ${RENDERED_CRAWL_TIME_LIMIT_HOURS} hours. Default false.`,
+      `Render JavaScript before auditing, for sites whose content or links load client-side or whose bot protection blocks the plain crawler, or a Shopify store that refuses the plain crawler. Slower. On hosted plans, for 100 pages: ${renderingEstimateText(100)} Hosted plans hold that amount until the audit ends; an account that cannot cover it is refused. A hosted rendered crawl stops after ${RENDERED_CRAWL_TIME_LIMIT_HOURS} hours. Default false.`,
     ),
   excludePaths: excludePathsSchema
     .optional()
@@ -126,7 +128,7 @@ export const runSiteAuditTool = {
   config: {
     title: "Run site audit",
     description:
-      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited rather than misreported. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues.",
+      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues.",
     inputSchema: runInputSchema,
     outputSchema: z
       .object({
@@ -150,12 +152,13 @@ export const runSiteAuditTool = {
     const guidelinesStrategy =
       (args.evaluateContent ?? false) ? "sample" : "none";
     const limitTier = await AuditService.resolveAuditLimitTier(context.billing);
-    // Agents can't see the account's plan, so an oversized budget runs at the
-    // plan limit instead of failing. The app's launch form keeps its refusal.
+    // A budget outside the account's range runs at its nearest end instead
+    // of failing, and the reply says so. The app's launch form keeps its
+    // refusal.
     const requestedPages = args.maxPages ?? DEFAULT_AUDIT_PAGES;
-    const maxPages = Math.min(
-      requestedPages,
-      AUDIT_LIMITS[limitTier].maxPagesPerAudit,
+    const maxPages = Math.max(
+      MIN_AUDIT_PAGES,
+      Math.min(requestedPages, AUDIT_LIMITS[limitTier].maxPagesPerAudit),
     );
     let auditId: string;
     try {
@@ -217,9 +220,13 @@ export const runSiteAuditTool = {
     );
 
     const capNote =
-      maxPages < requestedPages
-        ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
-        : "";
+      maxPages > requestedPages
+        ? ` Audits crawl at least ${MIN_AUDIT_PAGES} pages, so this one has a budget of ${maxPages}, not the ${requestedPages} requested.`
+        : maxPages < requestedPages
+          ? limitTier === "free"
+            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
+            : ` Audits are limited to ${maxPages.toLocaleString("en-US")} pages, so this audit covers at most ${maxPages.toLocaleString("en-US")} of the ${requestedPages.toLocaleString("en-US")} requested.`
+          : "";
 
     const excludeNote = args.excludePaths?.length
       ? ` Skipping URLs that match: ${args.excludePaths.join(", ")}.`
@@ -232,7 +239,11 @@ export const runSiteAuditTool = {
         args.projectId,
         auditPath(args.projectId, auditId),
       ),
-      structuredContent: { auditId },
+      // Clients that read only structured content still see the adjustment.
+      structuredContent: {
+        auditId,
+        ...(capNote && { adjusted: capNote.trim() }),
+      },
     });
   }),
 };
@@ -264,7 +275,7 @@ export const getAuditStatusTool = {
   config: {
     title: "Get site audit status",
     description:
-      "Check the progress of a site audit: phase, pages crawled, and Lighthouse progress. Pass waitSeconds to wait for it to finish within the call instead of polling. Omit auditId for the most recent audit. An audit whose run has died is marked failed. Uses no credits. When the audit has finished, read it with get_audit_issues and get_audit_pages.",
+      "Check the progress of a site audit: phase, pages crawled, and Lighthouse progress. Pass waitSeconds to wait for it to finish within the call instead of polling. Omit auditId for the most recent audit. An audit whose run has died is marked failed; one the site turned away before any page was read is marked refused, with what to do about it. Uses no credits. When the audit has finished, read it with get_audit_issues and get_audit_pages.",
     inputSchema: statusInputSchema,
     outputSchema: z
       .object({
@@ -284,11 +295,26 @@ export const getAuditStatusTool = {
     const auditId = args.auditId ?? (await resolveAudit(args.projectId)).id;
     let status = await AuditService.getStatus(auditId, args.projectId);
     const deadline = Date.now() + (args.waitSeconds ?? 0) * 1000;
-    while (status.status === "running" && Date.now() < deadline) {
+    while (status.status === AuditStatus.Running && Date.now() < deadline) {
       await new Promise((resolve) =>
         setTimeout(resolve, Math.min(WAIT_POLL_MS, deadline - Date.now())),
       );
       status = await AuditService.getStatus(auditId, args.projectId);
+    }
+
+    const meta = buildProjectMeta(
+      context,
+      args.projectId,
+      auditPath(args.projectId, status.id),
+    );
+    if (status.status === AuditStatus.Refused) {
+      return mcpResponse({
+        text: await describeRefusedAudit(
+          await resolveAudit(args.projectId, status.id),
+        ),
+        meta,
+        structuredContent: { status: { ...status, crawlStop: null } },
+      });
     }
 
     const lighthouseNote =
@@ -298,7 +324,7 @@ export const getAuditStatusTool = {
     // A completed audit can still have stopped with URLs left unvisited. Say
     // so here, or "completed" reads as "the whole site".
     const crawlStop =
-      status.status === "completed"
+      status.status === AuditStatus.Completed
         ? (await getAuditIssueGroups(status.id)).find((group) =>
             CRAWL_STOP_ISSUE_TYPES.some((type) => type === group.issueType),
           )?.issueType
@@ -313,18 +339,14 @@ export const getAuditStatusTool = {
         ? ` Excluded paths: ${status.excludePaths.join(", ")}.`
         : "";
     const nextStep =
-      status.status === "completed"
+      status.status === AuditStatus.Completed
         ? ` Call get_audit_issues for the issue report${status.lighthouseTotal > 0 ? " and get_audit_lighthouse for the Lighthouse results" : ""}.`
-        : status.status === "failed" && status.pagesCrawled > 0
+        : status.status === AuditStatus.Failed && status.pagesCrawled > 0
           ? ` The audit stopped early but kept results for the ${status.pagesCrawled} pages it crawled — call get_audit_issues for the partial issue report.`
           : "";
     return mcpResponse({
       text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${excludeNote}${partialNote}${nextStep}`,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        auditPath(args.projectId, status.id),
-      ),
+      meta,
       structuredContent: {
         status: { ...status, crawlStop: crawlStop ?? null },
       },
@@ -658,7 +680,7 @@ export const getAuditLighthouseTool = {
         .map(toLighthouseResult);
       return mcpResponse({
         text: [
-          `Audit ${audit.id} (${audit.startUrl}): ${results.length} Lighthouse result${results.length === 1 ? "" : "s"}. Scores are 0–100.${audit.status === "running" ? " The audit is still running, so more results may follow." : ""}`,
+          `Audit ${audit.id} (${audit.startUrl}): ${results.length} Lighthouse result${results.length === 1 ? "" : "s"}. Scores are 0–100.${audit.status === AuditStatus.Running ? " The audit is still running, so more results may follow." : ""}`,
           formatMcpTable(results, LIGHTHOUSE_COLUMNS),
           "Pass url to list the issues Lighthouse found on a page.",
         ].join("\n"),

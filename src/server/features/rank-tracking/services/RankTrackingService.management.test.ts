@@ -354,6 +354,33 @@ describe("RankTrackingService management invariants", () => {
     ]);
   });
 
+  it("fetches keyword stats for a city-code tracker by its country", async () => {
+    mocks.isHostedServerAuthMode.mockResolvedValue(false);
+    mocks.createDataforseoClient.mockReturnValue({});
+    mocks.fetchKeywordMetricsForList.mockResolvedValue([]);
+    // Saved before location codes were validated: Curitiba's own code.
+    mocks.getConfigById.mockResolvedValue({
+      ...config,
+      locationCode: 1001634,
+      languageCode: "pt",
+      locationName: "Curitiba,State of Parana,Brazil",
+    });
+
+    await RankTrackingService.refreshKeywordMetrics(
+      "config_1",
+      "project_1",
+      billingCustomer,
+    );
+    expect(mocks.fetchKeywordMetricsForList).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        locationCode: 2076,
+        languageCode: "pt",
+        locationName: "Curitiba,State of Parana,Brazil",
+      }),
+    );
+  });
+
   it("rejects missing or foreign trackers with NOT_FOUND before mutation", async () => {
     mocks.getConfigById.mockResolvedValue(null);
 
@@ -380,8 +407,8 @@ describe("RankTrackingService keyword limit", () => {
     ["the base plan", true, "base-plan", 1000],
     ["a plan granted by hand", true, null, 1000],
     ["the annual Pro plan", true, "pro-plan-annual", 2500],
-    ["the Agency plan", true, "agency-plan", 5000],
-    ["the annual Agency plan", true, "agency-plan-annual", 5000],
+    ["the Max plan", true, "agency-plan", 5000],
+    ["the annual Max plan", true, "agency-plan-annual", 5000],
     ["a deployment without billing", false, null, 5000],
   ])(
     "fills a tracker to its limit on %s and reports what did not fit",

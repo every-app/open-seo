@@ -1,11 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
-import { createLink } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
-import { cn } from "cn";
+import type { ReactNode } from "react";
 
 /**
  * The page title, with an optional subtitle and actions on the right. A
- * `backLink` (a `BackLink` or `BackButton`) sits above the title.
+ * `backLink` sits above the title.
  */
 export function PageHeader({
   title,
@@ -61,42 +58,5 @@ export function SectionHeader({
       </div>
       {action}
     </div>
-  );
-}
-
-const BACK_LINK_CLASS =
-  "inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground";
-
-function BackLinkAnchor({
-  className,
-  children,
-  ...props
-}: ComponentProps<"a">) {
-  return (
-    <a {...props} className={cn(BACK_LINK_CLASS, className)}>
-      <ChevronLeft className="size-4" aria-hidden />
-      {children}
-    </a>
-  );
-}
-
-/** A router link back to the parent page, with a chevron before its label. */
-export const BackLink = createLink(BackLinkAnchor);
-
-/** `BackLink` for a page whose way back is a callback, not a route. */
-export function BackButton({
-  className,
-  children,
-  ...props
-}: ComponentProps<"button">) {
-  return (
-    <button
-      type="button"
-      {...props}
-      className={cn(BACK_LINK_CLASS, "cursor-pointer", className)}
-    >
-      <ChevronLeft className="size-4" aria-hidden />
-      {children}
-    </button>
   );
 }

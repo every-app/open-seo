@@ -18,7 +18,7 @@ const sandboxTaskSchema = z.object({
  * means the live endpoint will take the name too.
  */
 export function probeSerpLocation(
-  locationName: string,
+  location: string | { location_code: number },
   languageCode: string,
   options: { signal?: AbortSignal } = {},
 ) {
@@ -27,7 +27,9 @@ export function probeSerpLocation(
     [
       {
         keyword: "pizza",
-        location_name: locationName,
+        ...(typeof location === "string"
+          ? { location_name: location }
+          : location),
         language_code: languageCode,
         depth: 10,
       },
@@ -82,4 +84,35 @@ export async function assertSerpLocationNameAccepted(input: {
     "VALIDATION_ERROR",
     `"${input.locationName}" is not a Google location name. Call search_serp_locations({ query: "${input.locationName.split(",")[0].trim()}"${input.countryCode ? `, countryCode: "${input.countryCode}"` : ""} }) and pass the returned locationName exactly.`,
   );
+}
+
+/**
+ * Whether DataForSEO has no Google results for this `location_code`, so a rank
+ * check would have every task rejected with 40501. The supported-country list
+ * can't answer this: trackers also hold city, state and unlisted-country codes
+ * that DataForSEO serves.
+ *
+ * Fails open like the name check: only a rejection that names `location_code`
+ * counts.
+ */
+export async function isSerpLocationCodeRejected(
+  locationCode: number,
+  languageCode: string,
+): Promise<boolean> {
+  try {
+    const task = await probeSerpLocation(
+      { location_code: locationCode },
+      languageCode,
+      { signal: AbortSignal.timeout(SANDBOX_TIMEOUT_MS) },
+    );
+    return (
+      task.status_code !== 20000 &&
+      invalidFieldName(task.status_message) === "location_code"
+    );
+  } catch (error) {
+    console.warn("[serp-location-validate] sandbox unavailable, skipping", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
 }

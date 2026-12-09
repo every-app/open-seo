@@ -3,7 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import type { EnsuredProject } from "@/middleware/ensure-user/types";
 import { AppError } from "@/server/lib/errors";
-import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
 
 function extractProjectId(data: unknown) {
   if (!data || typeof data !== "object" || !("projectId" in data)) {
@@ -29,10 +29,9 @@ export const ensureUserMiddleware = createMiddleware({
     // ADR 0001 intentionally keeps project authorization here so every
     // project-scoped server function gets the same request-scoped org+project
     // check before handlers run. Function-level middleware narrows the type.
-    project = await ProjectRepository.getProjectForOrganization(
-      projectId,
-      context.organizationId,
-    );
+    project =
+      (await ProjectService.getAccessibleProject(context, projectId)) ??
+      undefined;
 
     if (!project) {
       throw new AppError("NOT_FOUND");

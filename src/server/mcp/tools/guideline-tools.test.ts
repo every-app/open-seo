@@ -4,7 +4,7 @@ import { getGuidelineResultsTool } from "./guideline-tools";
 import { makeToolContext } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getAuditForProject: vi.fn(),
   getEvaluationResultsForProject: vi.fn(),
 }));
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({
@@ -34,7 +34,7 @@ const result = (ruleId: string, status: string, severity: string) => ({
 });
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getAuditForProject.mockResolvedValue({
     id: "audit_1",
     config: JSON.stringify({

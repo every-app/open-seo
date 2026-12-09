@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: async () => ({ id: "project_1" }),
+    getAccessibleProject: async () => ({ id: "project_1" }),
   },
 }));
 vi.mock("@/server/features/umami/services/UmamiReportingService", () => ({

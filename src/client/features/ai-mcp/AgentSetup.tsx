@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { AgentList } from "./AgentList";
 import { ONE_CLICK_INSTALLS } from "./agentInstalls";
 import { AgentSetupPanel, AGENT_SETUP_DESCRIPTION } from "./AgentSetupPanel";
 import { getAgentSetupPrompt } from "./agentSetupPrompt";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
-import { Button } from "@/client/components/ui/button";
+import { Btn, btnClass } from "@/client/components/optic";
 import { getMcpAuthorizedAt } from "@/serverFunctions/onboarding";
 
 /** Last onboarding step. Onboarding finishes when the user clicks Go to
@@ -46,75 +46,60 @@ export function AgentSetup({
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Set up your agent
-        </h1>
-        <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground">
-          {AGENT_SETUP_DESCRIPTION}
-        </p>
+        <h1 className="o-ob-title">Set up your agent</h1>
+        <p className="o-ob-lede">{AGENT_SETUP_DESCRIPTION}</p>
         <AgentList />
       </div>
       <AgentSetupPanel
         prompt={prompt}
-        copyVariant={startedSetup ? "outline" : "default"}
+        copyVariant={startedSetup ? "secondary" : "primary"}
         onCopy={() => {
           setCopied(true);
           setStartedSetup(true);
           captureClientEvent("onboarding:setup_prompt_copy");
         }}
         actions={ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
-          <Button
+          <a
             key={agent}
-            variant="outline"
-            size="lg"
-            className="w-full"
-            nativeButton={false}
-            render={<a href={href} target="_blank" rel="noreferrer" />}
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className={btnClass("secondary", "lg")}
             onClick={() => {
               setStartedSetup(true);
               captureClientEvent("onboarding:add_to_agent_click", { agent });
             }}
           >
-            <Icon data-icon="inline-start" />
+            <Icon aria-hidden />
             {/* "Add to" drops on narrow screens so both buttons fit one row. */}
             <span>
               <span className="max-sm:sr-only">Add to </span>
               {name}
             </span>
-          </Button>
+          </a>
         ))}
       >
         {connected ? (
-          <p
-            role="status"
-            className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-success"
-          >
-            <Check className="size-4" aria-hidden />
+          <p role="status" className="o-ob-plugin-ok">
+            <CheckIcon aria-hidden />
             Connected
           </p>
         ) : copied ? (
-          <p className="mt-3 text-center text-xs text-muted-foreground">
+          <p className="o-ob-plugin-note">
             Paste it into your agent and approve the connection.
           </p>
         ) : null}
       </AgentSetupPanel>
-      <div className="mt-7 border-t border-border pt-5">
+      <div className="o-ob-agent-foot">
         <WizardFooter
-          className="mt-0"
           onBack={onBack}
           continueAction={
-            <Button
-              type="button"
-              variant={startedSetup ? "default" : "ghost"}
-              className={
-                startedSetup
-                  ? "font-semibold"
-                  : "h-8 gap-2 px-3 text-xs font-semibold"
-              }
+            <Btn
+              variant={startedSetup ? "primary" : "quiet"}
               onClick={onFinish}
             >
-              Go to dashboard <ArrowRight className="size-4" />
-            </Button>
+              Go to dashboard <ArrowRightIcon aria-hidden />
+            </Btn>
           }
         />
       </div>

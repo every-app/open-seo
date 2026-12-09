@@ -1,6 +1,6 @@
 import { useMemo, type MutableRefObject } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Star } from "lucide-react";
+import { StarIcon } from "@phosphor-icons/react";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { Badge } from "@/client/components/ui/badge";
@@ -197,7 +197,7 @@ function PinButton({
         pinned ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground"
       }
     >
-      <Star className={pinned ? "fill-current" : undefined} />
+      <StarIcon className={pinned ? "fill-current" : undefined} />
     </Button>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import {
   Popover,
   PopoverContent,
@@ -18,6 +19,8 @@ type AccountsProps = {
   loading: boolean;
   linking: boolean;
   saving: boolean;
+  /** Where the account is switched or removed instead, behind Every App. */
+  manageAccountsUrl: string | null;
   onReconnect: () => void;
   onRetry: () => void;
   onRemove: (account: GooglePickerAccount) => void;
@@ -77,10 +80,9 @@ export function GoogleAccounts({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button
-              variant="ghost"
-              size="xs"
-              className="-ml-2 max-w-full text-muted-foreground"
+            <button
+              type="button"
+              className={cn(btnClass("quiet", "sm"), "-ml-2.5 max-w-full")}
             />
           }
         >
@@ -89,7 +91,7 @@ export function GoogleAccounts({
               ? accountLabel(props.accounts[0])
               : `${props.accounts.length} Google accounts`}
           </span>
-          <ChevronDown className="size-3.5 shrink-0" />
+          <CaretDownIcon className="size-3.5 shrink-0" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80">
           <PopoverHeader>
@@ -119,7 +121,9 @@ function AccountList(props: AccountsProps) {
           key={account.accountId}
           {...props}
           account={account}
-          onRemove={() => props.onRemove(account)}
+          onRemove={
+            props.manageAccountsUrl ? undefined : () => props.onRemove(account)
+          }
         />
       ))}
       <AddAccountButton {...props} />
@@ -130,21 +134,39 @@ function AccountList(props: AccountsProps) {
 function AddAccountButton({
   linking,
   saving,
+  manageAccountsUrl,
   onReconnect,
-}: Pick<AccountsProps, "linking" | "saving" | "onReconnect">) {
+}: Pick<
+  AccountsProps,
+  "linking" | "saving" | "manageAccountsUrl" | "onReconnect"
+>) {
+  if (manageAccountsUrl) {
+    return (
+      <div>
+        <a
+          href={manageAccountsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(btnClass("quiet", "sm"), "-ml-2.5")}
+        >
+          Change Google account ↗
+        </a>
+      </div>
+    );
+  }
   return (
     <div>
-      <Button
-        variant="ghost"
-        size="xs"
-        className="-ml-2"
+      <Btn
+        variant="quiet"
+        size="sm"
+        className="-ml-2.5"
         onClick={onReconnect}
         disabled={saving || linking}
         pending={linking}
+        icon={<PlusIcon aria-hidden />}
       >
-        {linking ? null : <Plus className="size-4" />}
         {linking ? "Opening Google…" : "Add Google account"}
-      </Button>
+      </Btn>
     </div>
   );
 }
@@ -178,7 +200,7 @@ function AccountRow({
               href={`${GSC_SELF_HOSTED_SETUP_DOCS_URL}#troubleshooting`}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-4"
+              className="o-ws-link"
             >
               How to enable it ↗
             </a>
@@ -187,37 +209,36 @@ function AccountRow({
       </span>
       <span className="flex shrink-0 items-center">
         {account.requiresReconnect ? (
-          <Button
-            variant="ghost"
-            size="xs"
+          <Btn
+            variant="quiet"
+            size="sm"
             onClick={onReconnect}
             aria-label={`Reconnect ${label}`}
             disabled={linking}
             aria-busy={linking}
           >
             {linking ? "Opening Google…" : "Reconnect"}
-          </Button>
+          </Btn>
         ) : account.unavailable ? (
-          <Button
-            variant="ghost"
-            size="xs"
+          <Btn
+            variant="quiet"
+            size="sm"
             onClick={onRetry}
             aria-label={`Retry ${label}`}
           >
             Try again
-          </Button>
+          </Btn>
         ) : null}
         {onRemove ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground hover:text-destructive"
+          <Btn
+            variant="quiet"
+            size="sm"
             disabled={saving}
             onClick={onRemove}
             aria-label={`Remove ${label}`}
           >
             Remove
-          </Button>
+          </Btn>
         ) : null}
       </span>
     </div>

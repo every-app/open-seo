@@ -48,10 +48,10 @@ const contextSchema = z.object({
   finalDOMState: z.literal("loaded"),
 });
 
-// JSON escaping can expand an HTML byte up to sixfold. Bound the transport
-// before JSON.parse as well as the decoded HTML before it reaches the parser.
+// JSON escaping can expand HTML several-fold. Bound the transport before
+// JSON.parse as well as the decoded HTML before it reaches the parser.
 // A body cut off at the bound is incomplete JSON, so parsing rejects it.
-const MAX_RESPONSE_BYTES = 8 * MAX_HTML_BYTES;
+const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;
 async function readProviderJson(
   response: Response | BrowserResponse,
 ): Promise<unknown> {
@@ -59,8 +59,8 @@ async function readProviderJson(
 }
 
 /**
- * The rendered HTML to analyze: the same first 1 MiB the direct crawl keeps,
- * which still holds the metadata and navigation the audit reads.
+ * The rendered HTML to analyze: the same first MAX_HTML_BYTES the direct
+ * crawl keeps.
  */
 function usableHtml(url: string, finalUrl: string, html: string) {
   // The existing direct fetch records redirects one hop at a time. A browser

@@ -1,235 +1,185 @@
-import { Minus, Plus, X } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useMemo } from "react";
+import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
-  DataTableFilterGroup,
-  DataTableFilterPanel,
-  DataTableRangeFilter,
-} from "@/client/components/table/DataTableToolbar";
-import type { SavedKeywordsFilterValues } from "./savedKeywordsFilterTypes";
-import type { SavedKeywordsFilterForm } from "./useSavedKeywordsFilters";
+  fmtCompact,
+  fmtInt,
+  RangeFilter,
+  Spinner,
+} from "@/client/components/optic";
+import type { SavedKeywordRow } from "@/types/keywords";
+import {
+  activeGroups,
+  compileSavedKeywordsFilters,
+  EMPTY_SAVED_KEYWORDS_FILTERS,
+  matchesSavedKeywordFilters,
+  type SavedKeywordsFilterValues,
+} from "./savedKeywordsFilterTypes";
 
+const VOLUME_STOPS = [
+  0, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000,
+];
+const CPC_STOPS = [0, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 35, 50];
+const KD_STOPS = Array.from({ length: 21 }, (_, index) => index * 5);
+
+/**
+ * The filter sheet's body. It edits a draft; the apply button counts what the
+ * draft would show among `rows` (every saved keyword in the chosen tags).
+ */
 export function SavedKeywordsFilterPanel({
-  form,
-  activeFilterCount,
-  onReset,
+  rows,
+  values,
+  onChange,
+  onApply,
 }: {
-  form: SavedKeywordsFilterForm;
-  activeFilterCount: number;
-  onReset: () => void;
+  /** Undefined while every saved keyword is still loading. */
+  rows: SavedKeywordRow[] | undefined;
+  values: SavedKeywordsFilterValues;
+  onChange: (patch: Partial<SavedKeywordsFilterValues>) => void;
+  onApply: () => void;
 }) {
-  return (
-    <DataTableFilterPanel activeCount={activeFilterCount} onReset={onReset}>
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        <TermsTokenInput
-          form={form}
-          name="include"
-          label="Include"
-          variant="include"
-          placeholder="Must contain… e.g. audit"
-        />
-        <TermsTokenInput
-          form={form}
-          name="exclude"
-          label="Exclude"
-          variant="exclude"
-          placeholder="Must not contain… e.g. jobs"
-        />
-      </div>
+  const shown = useMemo(() => {
+    if (!rows) return null;
+    const filters = compileSavedKeywordsFilters(values);
+    return rows.filter((row) => matchesSavedKeywordFilters(row, filters, []))
+      .length;
+  }, [rows, values]);
+  const loaded = rows ?? [];
+  const hasAny = activeGroups(values).length > 0;
+  const words = [values.include, values.exclude]
+    .flatMap((value) => value.split(/[,+]/))
+    .filter((term) => term.trim() !== "").length;
 
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
-        <FilterRangeInputs
-          form={form}
-          title="Search Volume"
-          minName="minVol"
-          maxName="maxVol"
-          min={0}
+  return (
+    <>
+      <div className="o-pop-h">
+        <b>Filter saved keywords</b>
+        <span>Applies when you close</span>
+      </div>
+      <div className="o-filter-body">
+        <div className="o-fgroup">
+          <div className="o-fgroup-h">
+            <b>Words</b>
+            <span className="o-hint o-tnum">
+              {words === 0 ? "Any" : words === 1 ? "1 word" : `${words} words`}
+            </span>
+            {words > 0 ? (
+              <button
+                type="button"
+                onClick={() => onChange({ include: "", exclude: "" })}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+          <div className="o-terms">
+            <label>
+              <span>Include</span>
+              <span className="o-field">
+                <MagnifyingGlassIcon aria-hidden />
+                <input
+                  value={values.include}
+                  placeholder="audit, checker"
+                  aria-label="Include words, separated by commas"
+                  onChange={(event) =>
+                    onChange({ include: event.target.value })
+                  }
+                />
+              </span>
+            </label>
+            <label>
+              <span>Exclude</span>
+              <span className="o-field">
+                <MinusIcon aria-hidden />
+                <input
+                  value={values.exclude}
+                  placeholder="jobs, free"
+                  aria-label="Exclude words, separated by commas"
+                  onChange={(event) =>
+                    onChange({ exclude: event.target.value })
+                  }
+                />
+              </span>
+            </label>
+          </div>
+        </div>
+        <RangeFilter
+          title="Search volume"
+          stops={VOLUME_STOPS}
+          openEnded
+          data={loaded.map((row) => row.searchVolume)}
+          min={values.minVol}
+          max={values.maxVol}
+          format={(n) => fmtCompact(n)}
+          onChange={(min, max) => onChange({ minVol: min, maxVol: max })}
+          presets={[
+            { label: "Under 1K", min: "", max: "999" },
+            { label: "100+", min: "100", max: "" },
+            { label: "1K+", min: "1000", max: "" },
+            { label: "10K+", min: "10000", max: "" },
+          ]}
         />
-        <FilterRangeInputs
-          form={form}
-          title="CPC (USD)"
-          minName="minCpc"
-          maxName="maxCpc"
+        <RangeFilter
+          title="Keyword difficulty"
+          stops={KD_STOPS}
+          data={loaded.map((row) => row.keywordDifficulty)}
+          min={values.minKd}
+          max={values.maxKd}
+          format={(n) => String(n)}
+          onChange={(min, max) => onChange({ minKd: min, maxKd: max })}
+          presets={[
+            { label: "Easy", min: "", max: "29" },
+            { label: "Medium", min: "30", max: "49" },
+            { label: "Hard", min: "50", max: "69" },
+            { label: "Very hard", min: "70", max: "" },
+          ]}
+        />
+        <RangeFilter
+          title="Cost per click"
+          unit="$"
+          stops={CPC_STOPS}
+          openEnded
           step="0.01"
-          min={0}
-        />
-        <FilterRangeInputs
-          form={form}
-          title="Difficulty"
-          minName="minKd"
-          maxName="maxKd"
-          min={0}
-          max={100}
+          data={loaded.map((row) => row.cpc)}
+          min={values.minCpc}
+          max={values.maxCpc}
+          format={(n) => `$${n}`}
+          onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
+          presets={[
+            { label: "Under $1", min: "", max: "0.99" },
+            { label: "$1–$5", min: "1", max: "5" },
+            { label: "$5+", min: "5", max: "" },
+          ]}
         />
       </div>
-    </DataTableFilterPanel>
-  );
-}
-
-type TermsVariant = "include" | "exclude";
-
-const VARIANT_STYLES: Record<
-  TermsVariant,
-  { icon: typeof Plus; chip: string; iconBg: string }
-> = {
-  include: {
-    icon: Plus,
-    chip: "tag-chip-emerald ring-1 ring-inset",
-    iconBg: "tag-chip-emerald ring-1 ring-inset",
-  },
-  exclude: {
-    icon: Minus,
-    chip: "tag-chip-rose ring-1 ring-inset",
-    iconBg: "tag-chip-rose ring-1 ring-inset",
-  },
-};
-
-function splitTerms(value: string): string[] {
-  return value
-    .split(/[,+]/)
-    .map((term) => term.trim())
-    .filter(Boolean);
-}
-
-function joinTerms(terms: string[]): string {
-  return terms.join(", ");
-}
-
-function TermsTokenInput({
-  form,
-  name,
-  label,
-  variant,
-  placeholder,
-}: {
-  form: SavedKeywordsFilterForm;
-  name: "include" | "exclude";
-  label: string;
-  variant: TermsVariant;
-  placeholder: string;
-}) {
-  const [draft, setDraft] = useState("");
-  const styles = VARIANT_STYLES[variant];
-  const Icon = styles.icon;
-
-  return (
-    <DataTableFilterGroup
-      label={label}
-      icon={
-        <span
-          className={`inline-flex size-4 items-center justify-center rounded ${styles.iconBg}`}
+      <div className="o-filter-foot">
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-sm"
+          disabled={!hasAny}
+          onClick={() => onChange(EMPTY_SAVED_KEYWORDS_FILTERS)}
         >
-          <Icon className="size-2.5" />
-        </span>
-      }
-    >
-      <form.Field name={name}>
-        {(field) => {
-          const terms = splitTerms(field.state.value);
-          const commit = (next: string[]) => {
-            field.handleChange(joinTerms([...new Set(next)]));
-          };
-          const addFromDraft = () => {
-            const parsed = splitTerms(draft);
-            if (parsed.length > 0) {
-              commit([...terms, ...parsed]);
-              setDraft("");
-            }
-          };
-          const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === "Enter" || event.key === ",") {
-              event.preventDefault();
-              addFromDraft();
-            } else if (
-              event.key === "Backspace" &&
-              draft.length === 0 &&
-              terms.length > 0
-            ) {
-              commit(terms.slice(0, -1));
-            }
-          };
-          return (
-            <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 focus-within:border-ring">
-              {terms.map((term) => (
-                <span
-                  key={term}
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs ${styles.chip}`}
-                >
-                  {term}
-                  <button
-                    type="button"
-                    className="opacity-70 hover:opacity-100"
-                    aria-label={`Remove ${term}`}
-                    onClick={() =>
-                      commit(terms.filter((existing) => existing !== term))
-                    }
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              ))}
-              <input
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={handleKeyDown}
-                onBlur={addFromDraft}
-                placeholder={terms.length === 0 ? placeholder : ""}
-                // data-slot opts out of the global 16px input rule, so the
-                // text matches the shadcn inputs: 16px on phones, 14px from md.
-                data-slot="input"
-                className="min-w-[6rem] flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
-              />
-            </div>
-          );
-        }}
-      </form.Field>
-    </DataTableFilterGroup>
-  );
-}
-
-type RangeFieldName = Extract<
-  keyof SavedKeywordsFilterValues,
-  "minVol" | "maxVol" | "minCpc" | "maxCpc" | "minKd" | "maxKd"
->;
-
-function FilterRangeInputs({
-  form,
-  title,
-  minName,
-  maxName,
-  step,
-  min,
-  max,
-}: {
-  form: SavedKeywordsFilterForm;
-  title: string;
-  minName: Extract<RangeFieldName, "minVol" | "minCpc" | "minKd">;
-  maxName: Extract<RangeFieldName, "maxVol" | "maxCpc" | "maxKd">;
-  step?: string;
-  min?: number;
-  max?: number;
-}) {
-  const limits = { step, min, max };
-  return (
-    <form.Field name={minName}>
-      {(minField) => (
-        <form.Field name={maxName}>
-          {(maxField) => (
-            <DataTableRangeFilter
-              label={title}
-              min={{
-                ...limits,
-                value: minField.state.value,
-                onChange: (event) => minField.handleChange(event.target.value),
-              }}
-              max={{
-                ...limits,
-                value: maxField.state.value,
-                onChange: (event) => maxField.handleChange(event.target.value),
-              }}
-            />
+          Clear all
+        </button>
+        <button
+          type="button"
+          className="o-btn o-btn-primary o-sm"
+          aria-live="polite"
+          onClick={onApply}
+        >
+          {shown == null ? (
+            <>
+              <Spinner size="xs" />
+              Counting keywords
+            </>
+          ) : shown === 0 ? (
+            "No keywords match"
+          ) : shown === loaded.length ? (
+            `Show all ${fmtInt(shown)} keywords`
+          ) : (
+            `Show ${fmtInt(shown)} of ${fmtInt(loaded.length)} keywords`
           )}
-        </form.Field>
-      )}
-    </form.Field>
+        </button>
+      </div>
+    </>
   );
 }

@@ -1,0 +1,1712 @@
+/* Optic styles for the rank-tracking pages. Every rule sits under
+   .o-area-rank-tracking: the route root, and the dialogs, popovers and
+   tooltips it portals out carry the class too. */
+
+/* ═══════════════ Tokens ═══════════════ */
+/* Position bands: the distribution chart, the table's pips and the history
+   cells share one scale. Not checked is hatched, because it is missing data,
+   not a ranking. */
+.o-area-rank-tracking {
+  --rt-top3: #1e40af;
+  --rt-top10: #56b4e9;
+  --rt-top20: #e69f00;
+  --rt-below20: #6b7280;
+  --rt-hatch: repeating-linear-gradient(
+    135deg,
+    var(--o-line-2) 0 1.5px,
+    transparent 1.5px 4px
+  );
+  --rt-star: light-dark(#c48606, #f0b43c);
+  --rt-desktop: #2563eb;
+  --rt-mobile: #e69f00;
+}
+.o-area-rank-tracking.rt-root {
+  height: 100%;
+}
+.o-area-rank-tracking :is(i, span)[data-b="top3"] {
+  background: var(--rt-top3);
+}
+.o-area-rank-tracking :is(i, span)[data-b="top4to10"] {
+  background: var(--rt-top10);
+}
+.o-area-rank-tracking :is(i, span)[data-b="top11to20"] {
+  background: var(--rt-top20);
+}
+.o-area-rank-tracking :is(i, span)[data-b="notRanking"] {
+  background: var(--rt-below20);
+}
+.o-area-rank-tracking :is(i, span)[data-b="notChecked"] {
+  background: var(--rt-hatch);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+}
+
+/* ═══════════════ Shared bits ═══════════════ */
+.o-area-rank-tracking .rt-dim {
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-dim2 {
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--o-accent-text);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.o-area-rank-tracking .rt-link:hover {
+  text-decoration-color: currentColor;
+}
+.o-area-rank-tracking .rt-field-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: -5px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+}
+.o-area-rank-tracking .rt-field-clear:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-rank-tracking .rt-field-clear:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-rank-tracking .rt-field-clear svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+/* The shared select, as a glass control. */
+.o-area-rank-tracking [data-slot="select-trigger"].rt-select {
+  height: var(--o-h-md);
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  font-size: var(--o-t-sm);
+}
+.o-area-rank-tracking [data-slot="select-trigger"].rt-select:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.o-area-rank-tracking [data-slot="select-trigger"].rt-select svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+}
+
+/* ═══════════════ Notices ═══════════════ */
+.o-area-rank-tracking .rt-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 12px;
+}
+.o-area-rank-tracking .rt-notice-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-start;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: var(--o-r-sm);
+  background: var(--o-info-tint);
+  color: var(--o-info);
+}
+.o-area-rank-tracking .rt-notice[data-tone="warn"] .rt-notice-ic {
+  background: var(--o-warn-tint);
+  color: var(--o-warn);
+}
+.o-area-rank-tracking .rt-notice[data-tone="bad"] .rt-notice-ic {
+  background: var(--o-bad-tint);
+  color: var(--o-bad);
+}
+.o-area-rank-tracking .rt-notice-ic svg {
+  width: 15px;
+  height: 15px;
+}
+.o-area-rank-tracking .rt-notice p {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-notice p b {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-area-rank-tracking .rt-notice-act {
+  flex: none;
+}
+
+/* ═══════════════ Tracked domains ═══════════════ */
+.o-area-rank-tracking .rt-list-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.o-area-rank-tracking .rt-find {
+  width: 220px;
+  height: var(--o-h-sm);
+  border-radius: var(--o-r-sm);
+}
+.o-area-rank-tracking .rt-list-filters .rt-select {
+  height: var(--o-h-sm);
+  border-radius: var(--o-r-sm);
+}
+.o-area-rank-tracking .rt-domain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-rank-tracking .rt-domain a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.o-area-rank-tracking .rt-domain a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-area-rank-tracking .rt-domain .o-favi {
+  flex: none;
+}
+.o-area-rank-tracking .rt-market {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-market > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-rank-tracking .rt-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-status[data-tone="warn"] {
+  color: var(--o-warn);
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-status svg,
+.o-area-rank-tracking .rt-incomplete svg {
+  width: 14px;
+  height: 14px;
+}
+.o-area-rank-tracking .rt-incomplete {
+  display: inline-grid;
+  color: var(--o-warn);
+  cursor: help;
+}
+.o-area-rank-tracking .rt-list .o-cell.o-act {
+  align-items: center;
+}
+.o-area-rank-tracking .rt-chev {
+  width: 16px;
+  height: 16px;
+  margin: 0 2px 0 4px;
+  flex: none;
+  color: var(--o-ink-3);
+  transition: transform 140ms;
+}
+.o-area-rank-tracking .o-row:hover .rt-chev {
+  transform: translateX(2px);
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-list-skeleton {
+  --cols: minmax(200px, 1.4fr) minmax(150px, 1fr) 92px minmax(150px, 0.9fr);
+}
+
+/* First visit */
+.o-area-rank-tracking .rt-start .o-msg {
+  padding: 48px 24px 36px;
+}
+.o-area-rank-tracking .rt-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 20px var(--o-pad) 22px;
+}
+.o-area-rank-tracking .rt-steps li + li {
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-step-n {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+}
+.o-area-rank-tracking .rt-steps b {
+  font-weight: 600;
+  line-height: 24px;
+}
+.o-area-rank-tracking .rt-steps li > span:last-child {
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Tracker head ═══════════════ */
+.o-area-rank-tracking .rt-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.o-area-rank-tracking .rt-switch-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 18px;
+}
+.o-area-rank-tracking .rt-switch-item small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+}
+.o-area-rank-tracking .rt-loc-btn {
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-loc-btn:hover {
+  color: var(--o-ink);
+}
+.o-area-rank-tracking .rt-loc-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-loc-text {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-loc-add {
+  font-weight: 500;
+}
+
+/* ═══════════════ Control bar ═══════════════ */
+/* The search bar's glass, holding the controls that change the whole page.
+   40px controls inset 5px in the 50px bar keep the radii concentric. */
+.o-area-rank-tracking .rt-bar {
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+}
+.o-area-rank-tracking .rt-bar .o-seg {
+  height: var(--o-h-lg);
+  flex: none;
+}
+.o-area-rank-tracking .rt-bar .o-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  font-size: var(--o-t-sm);
+}
+.o-area-rank-tracking .rt-bar .o-seg button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--o-ink-3);
+  transition: color 140ms;
+}
+.o-area-rank-tracking .rt-bar .o-seg button[aria-checked="true"] svg {
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-bar .o-vsep {
+  width: 1px;
+  height: 24px;
+  margin: 0 8px;
+  flex: none;
+  background: var(--o-line-2);
+  box-shadow: 1px 0 0 var(--o-edge-hi);
+}
+.o-area-rank-tracking .rt-bar-label {
+  padding: 0 6px 0 2px;
+  color: var(--o-ink-2);
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-bar-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--o-h-lg);
+  padding: 0 10px 0 11px;
+  color: var(--o-ink-2);
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-bar-device svg {
+  width: 15px;
+  height: 15px;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-bar-busy {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  flex: none;
+}
+.o-area-rank-tracking .rt-bar .o-grow {
+  flex: 1;
+}
+.o-area-rank-tracking .rt-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 6px;
+  color: var(--o-ink-2);
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-run > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-rank-tracking .rt-run-next {
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-check {
+  flex: none;
+  height: var(--o-h-lg);
+  padding: 0 14px;
+  color: var(--o-ink);
+}
+.o-area-rank-tracking .rt-progress {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--o-track);
+  overflow: hidden;
+}
+.o-area-rank-tracking .rt-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p);
+  border-radius: inherit;
+  background: var(--o-accent-line);
+}
+
+/* ═══════════════ Overview ═══════════════ */
+/* Every item carries its separator in front; the row is pulled left by that
+   width and clipped there, so a wrapped line never starts with a dot. */
+.o-area-rank-tracking .rt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin: 4px 0 0 -19px;
+  clip-path: inset(-4px -4px -4px 19px);
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-meta > span::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--o-ink-4);
+}
+.o-area-rank-tracking .rt-meta .o-flag {
+  width: 14px;
+  height: 14px;
+}
+.o-area-rank-tracking .rt-metrics {
+  margin-top: 20px;
+}
+.o-area-rank-tracking .rt-first-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 10px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-first-check svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-delta {
+  color: var(--o-ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-delta[data-dir="up"] {
+  color: var(--o-good);
+}
+.o-area-rank-tracking .rt-delta[data-dir="down"] {
+  color: var(--o-bad);
+}
+.o-area-rank-tracking .rt-moved {
+  display: flex;
+  gap: 18px;
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-moved [data-dir="up"] {
+  color: var(--o-good);
+}
+.o-area-rank-tracking .rt-moved [data-dir="down"] {
+  color: var(--o-bad);
+}
+
+/* Distribution chart */
+.o-area-rank-tracking .rt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-rank-tracking .rt-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-rank-tracking .rt-legend i,
+.o-area-rank-tracking.rt-dist-tip li i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 2px;
+}
+.o-area-rank-tracking .rt-dist {
+  position: relative;
+  height: 184px;
+  margin-top: 12px;
+  outline: none;
+  border-radius: var(--o-r-xs);
+}
+.o-area-rank-tracking .rt-dist:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+}
+.o-area-rank-tracking .rt-dist-plot {
+  position: absolute;
+  inset: 0 0 24px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-bottom: 1px solid var(--o-line-2);
+}
+.o-area-rank-tracking .rt-dist-col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+.o-area-rank-tracking .rt-dist-bar {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  width: var(--rt-bar-w, min(56%, 36px));
+  border-radius: var(--o-r-xs) var(--o-r-xs) 0 0;
+  overflow: hidden;
+  transition: opacity 120ms;
+}
+.o-area-rank-tracking .rt-dist[data-dense] .rt-dist-bar {
+  gap: 0;
+  border-radius: 0;
+}
+.o-area-rank-tracking .rt-dist-bar i {
+  display: block;
+  flex-basis: 0;
+  min-height: 1px;
+}
+.o-area-rank-tracking
+  .rt-dist-plot[data-active]
+  .rt-dist-col:not([data-on])
+  .rt-dist-bar {
+  opacity: 0.5;
+}
+.o-area-rank-tracking .rt-dist-x {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.o-area-rank-tracking .rt-dist-x span {
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 24px;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-dist-x span[data-on] {
+  color: var(--o-ink);
+}
+.o-area-rank-tracking .rt-dist[data-dense] .rt-dist-x span:first-child {
+  justify-content: flex-start;
+}
+.o-area-rank-tracking .rt-dist[data-dense] .rt-dist-x span:last-child {
+  justify-content: flex-end;
+}
+.o-area-rank-tracking .rt-dist-ghost .rt-dist-bar {
+  border-radius: var(--o-r-xs) var(--o-r-xs) 0 0;
+}
+.o-area-rank-tracking.rt-dist-tip,
+.o-area-rank-tracking.rt-pc-tip {
+  width: 188px;
+}
+.o-area-rank-tracking.rt-dist-tip ul,
+.o-area-rank-tracking.rt-pc-tip ul {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-rank-tracking.rt-dist-tip li,
+.o-area-rank-tracking.rt-pc-tip li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking.rt-dist-tip li b,
+.o-area-rank-tracking.rt-pc-tip li b {
+  color: var(--o-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking.rt-dist-tip li[data-zero] {
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking.rt-dist-tip li[data-zero] b {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-rank-tracking .rt-chart-msg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  text-align: center;
+}
+.o-area-rank-tracking .rt-chart-msg svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+
+/* Biggest moves */
+.o-area-rank-tracking .rt-movers-empty {
+  padding: 10px 0;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-mover-group + .rt-mover-group {
+  margin-top: 14px;
+}
+.o-area-rank-tracking .rt-mover-group h4 {
+  margin: 0 0 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-mover-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-rank-tracking .rt-mover-group li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-mover {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  height: var(--o-row);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+.o-area-rank-tracking .rt-mover:hover {
+  background: var(--o-hover);
+}
+.o-area-rank-tracking .rt-mover:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-rank-tracking .rt-mover-move {
+  display: flex;
+}
+.o-area-rank-tracking .rt-mover-kw {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-mover-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-mover-path b {
+  min-width: 18px;
+  color: var(--o-ink);
+  font-weight: 600;
+  text-align: right;
+}
+.o-area-rank-tracking .rt-mover-path svg {
+  width: 12px;
+  height: 12px;
+  color: var(--o-ink-4);
+}
+
+/* ═══════════════ Positions and change ═══════════════ */
+.o-area-rank-tracking .rt-pos {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-pos i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+}
+.o-area-rank-tracking .rt-pos[data-bucket="top3"] i {
+  background: var(--rt-top3);
+}
+.o-area-rank-tracking .rt-pos[data-bucket="top10"] i {
+  background: var(--rt-top10);
+}
+.o-area-rank-tracking .rt-pos[data-bucket="top20"] i {
+  background: var(--rt-top20);
+}
+.o-area-rank-tracking .rt-pos[data-bucket="beyond"] i {
+  background: var(--rt-below20);
+}
+.o-area-rank-tracking .rt-pos-note {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.o-area-rank-tracking .rt-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-move svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+.o-area-rank-tracking .rt-move[data-dir="up"] {
+  color: var(--o-good);
+}
+.o-area-rank-tracking .rt-move[data-dir="down"] {
+  color: var(--o-bad);
+}
+.o-area-rank-tracking .rt-move[data-dir="same"] {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-rank-tracking .rt-word {
+  font-size: var(--o-t-xs);
+  letter-spacing: 0.01em;
+}
+
+/* ═══════════════ Keywords table ═══════════════ */
+.o-area-rank-tracking .rt-kw {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.o-area-rank-tracking .rt-kw-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-pin {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 100ms,
+    color 120ms,
+    background-color 120ms;
+}
+.o-area-rank-tracking .o-row:hover .rt-pin,
+.o-area-rank-tracking .o-row:focus-within .rt-pin,
+.o-area-rank-tracking .rt-pin[aria-pressed="true"] {
+  opacity: 1;
+}
+.o-area-rank-tracking .rt-pin:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-rank-tracking .rt-pin:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-rank-tracking .rt-pin svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.8;
+}
+.o-area-rank-tracking .rt-pin[aria-pressed="true"],
+.o-area-rank-tracking .rt-pin[aria-pressed="true"]:hover {
+  color: var(--rt-star);
+}
+.o-area-rank-tracking .rt-pin[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+@media (hover: none) {
+  .o-area-rank-tracking .rt-pin {
+    opacity: 1;
+  }
+}
+.o-area-rank-tracking .rt-case {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: help;
+}
+.o-area-rank-tracking .rt-url {
+  color: var(--o-ink-2);
+  text-decoration: none;
+}
+.o-area-rank-tracking .rt-url:hover {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-area-rank-tracking .rt-serp {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.o-area-rank-tracking .rt-serp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: help;
+}
+.o-area-rank-tracking .rt-serp-tag svg {
+  width: 11px;
+  height: 11px;
+}
+.o-area-rank-tracking .rt-skeleton {
+  --cols: 36px minmax(200px, 1.3fr) 128px 84px minmax(160px, 1fr) 92px;
+}
+@container (max-width: 760px) {
+  .o-area-rank-tracking .rt-skeleton {
+    --cols: 36px minmax(160px, 1fr) 112px 72px;
+  }
+  .o-area-rank-tracking .rt-sk-wide {
+    display: none;
+  }
+}
+.o-area-rank-tracking .rt-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.o-area-rank-tracking .rt-menu-text small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
+
+/* History by check */
+.o-area-rank-tracking .rt-matrix-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0 var(--o-pad) 12px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-rank-tracking .rt-matrix-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-rank-tracking .rt-matrix-key svg {
+  width: 13px;
+  height: 13px;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-matrix-key .rt-mx {
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.o-area-rank-tracking .rt-mx {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--o-r-sm);
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-mx[data-bucket] {
+  background: color-mix(in oklab, var(--rt-band) 40%, transparent);
+}
+.o-area-rank-tracking .rt-mx[data-bucket="top3"] {
+  --rt-band: var(--rt-top3);
+}
+.o-area-rank-tracking .rt-mx[data-bucket="top10"] {
+  --rt-band: var(--rt-top10);
+}
+.o-area-rank-tracking .rt-mx[data-bucket="top20"] {
+  --rt-band: var(--rt-top20);
+}
+.o-area-rank-tracking .rt-mx[data-bucket="beyond"] {
+  --rt-band: var(--rt-below20);
+}
+.o-area-rank-tracking .rt-mx.rt-mx-nil {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-rank-tracking .rt-mx-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  cursor: help;
+}
+.o-area-rank-tracking .rt-mx-icon svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+}
+
+/* ═══════════════ Dialogs ═══════════════ */
+.o-area-rank-tracking.rt-dialog {
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-area-rank-tracking.rt-dialog [data-slot="dialog-title"] {
+  font-size: var(--o-t-md);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.o-area-rank-tracking .rt-dialog-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.o-area-rank-tracking .rt-danger-quiet,
+.o-area-rank-tracking .rt-danger-quiet svg {
+  color: var(--o-bad);
+}
+.o-area-rank-tracking .rt-danger-quiet:hover:not(:disabled) svg {
+  color: var(--o-bad);
+}
+.o-area-rank-tracking .rt-cost {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-area-rank-tracking .rt-cost > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.o-area-rank-tracking .rt-cost dt {
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-cost dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-locked-market dd {
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-locked-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-rank-tracking .rt-cost p {
+  margin: 2px 0 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* Forms */
+.o-area-rank-tracking .rt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.o-area-rank-tracking .rt-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-rank-tracking .rt-label {
+  margin-bottom: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+}
+/* A hint sits 10px under its field, in line with the field's text. */
+.o-area-rank-tracking .rt-hint {
+  margin: 10px 0 0;
+  padding: 0 10px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-rank-tracking .rt-hint[data-tone="bad"] {
+  color: var(--o-bad);
+}
+.o-area-rank-tracking .rt-hint[data-tone="warn"] {
+  color: var(--o-warn);
+}
+.o-area-rank-tracking .rt-hint + .rt-hint {
+  margin-top: 4px;
+}
+.o-area-rank-tracking .o-field[data-invalid] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+.o-area-rank-tracking .rt-textarea {
+  width: 100%;
+  min-height: 156px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  outline: 0;
+  resize: vertical;
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-area-rank-tracking .rt-textarea:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.o-area-rank-tracking .rt-textarea[aria-invalid="true"] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+.o-area-rank-tracking .rt-textarea::placeholder {
+  color: var(--o-ink-3);
+}
+@media (pointer: coarse) {
+  .o-area-rank-tracking .rt-textarea {
+    font-size: 16px;
+  }
+}
+.o-area-rank-tracking .rt-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.o-area-rank-tracking .rt-check-row .o-cbx {
+  margin-top: 2px;
+}
+.o-area-rank-tracking .rt-check-row b {
+  display: block;
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-check-row small {
+  display: block;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* Add or change a tracker */
+.o-area-rank-tracking.rt-form-dialog {
+  overflow: hidden;
+}
+.o-area-rank-tracking .rt-tracker-form {
+  gap: 0;
+  max-height: calc(100dvh - 32px);
+  min-height: 0;
+}
+.o-area-rank-tracking .rt-form-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 24px 0;
+}
+.o-area-rank-tracking .rt-form-body {
+  /* Fields fade in under the head as the form scrolls. */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 20px,
+    #000 calc(100% - 20px),
+    transparent
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.o-area-rank-tracking .rt-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px 14px 24px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-form-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.o-area-rank-tracking .rt-field > [data-slot="select-trigger"].rt-select,
+.o-area-rank-tracking .rt-form-pair [data-slot="select-trigger"].rt-select {
+  width: 100%;
+}
+.o-area-rank-tracking .rt-select-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: var(--o-h-md);
+  padding: 0 32px 0 10px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* The combobox trigger draws its own chevron; it sits at the field's end. */
+.o-area-rank-tracking .rt-select-btn > svg:last-child {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-select-btn:focus-visible {
+  outline: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.o-area-rank-tracking .rt-select-btn[aria-invalid="true"] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+.o-area-rank-tracking .rt-select-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-rank-tracking .rt-select-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-rank-tracking .rt-select-btn img {
+  width: 16px;
+  height: 16px;
+}
+.o-area-rank-tracking .rt-targeting {
+  display: flex;
+  flex-direction: column;
+}
+.o-area-rank-tracking .rt-targeting .o-seg {
+  display: flex;
+  width: 100%;
+}
+.o-area-rank-tracking .rt-city {
+  position: relative;
+  margin-top: 8px;
+}
+.o-area-rank-tracking .rt-city > div {
+  display: flex;
+}
+.o-area-rank-tracking .rt-city .rt-select-btn {
+  flex: 1;
+}
+/* With a city picked, its clear button takes the chevron's place. */
+.o-area-rank-tracking .rt-city[data-set] .rt-select-btn > svg:last-child {
+  display: none;
+}
+.o-area-rank-tracking .rt-city .rt-field-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin: -11px 0 0;
+}
+.o-area-rank-tracking .rt-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.o-area-rank-tracking .rt-time .rt-select {
+  width: 148px;
+}
+.o-area-rank-tracking .rt-time-field {
+  width: 124px;
+}
+.o-area-rank-tracking .rt-time-zone {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.o-area-rank-tracking .rt-form-wait {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 160px;
+  color: var(--o-ink-2);
+  text-align: center;
+}
+
+/* Keyword suggestions */
+.o-area-rank-tracking .rt-suggest {
+  max-height: min(420px, calc(100dvh - 260px));
+  margin-top: 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.o-area-rank-tracking .rt-suggest[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+/* The list scrolls in its own box, so its header stays on top of it. */
+.o-area-rank-tracking .rt-suggest .o-thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--o-float-face);
+  backdrop-filter: blur(16px);
+}
+.o-area-rank-tracking .rt-step-foot .rt-step-count {
+  margin-right: auto;
+  color: var(--o-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-step-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px 56px;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-step-msg {
+  padding: 44px 24px 36px;
+}
+.o-area-rank-tracking .rt-step-error {
+  margin: 12px 0 0;
+  padding: 0 24px;
+}
+
+.o-area-rank-tracking .rt-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.o-area-rank-tracking .rt-bands .o-intent-opt {
+  height: var(--o-h-sm);
+  border-radius: var(--o-r-sm);
+}
+.o-area-rank-tracking .rt-bands .o-intent-opt .o-n {
+  margin-left: 4px;
+}
+
+/* Keyword history */
+.o-area-rank-tracking .rt-history-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 16px 0 24px;
+}
+.o-area-rank-tracking .rt-history-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.o-area-rank-tracking.rt-dialog .rt-history-title [data-slot="dialog-title"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  letter-spacing: -0.015em;
+}
+.o-area-rank-tracking .rt-history-title [data-slot="dialog-description"] {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+}
+.o-area-rank-tracking .rt-history-head .o-btn {
+  margin-top: 2px;
+}
+.o-area-rank-tracking .rt-history-now {
+  margin: 16px 0 0;
+  padding: 0 24px 20px;
+}
+.o-area-rank-tracking .rt-history-now .o-v .rt-pos-note {
+  font-size: var(--o-t-sm);
+}
+.o-area-rank-tracking .rt-history-chart {
+  padding: 16px 24px 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-key {
+  display: inline-flex;
+  gap: 14px;
+  margin-left: 14px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+}
+.o-area-rank-tracking .rt-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-rank-tracking .rt-key i,
+.o-area-rank-tracking.rt-pc-tip li i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.o-area-rank-tracking :is(.rt-key, .rt-pc-tip) i[data-device="desktop"],
+.o-area-rank-tracking.rt-pc-tip i[data-device="desktop"] {
+  background: var(--rt-desktop);
+}
+.o-area-rank-tracking :is(.rt-key, .rt-pc-tip) i[data-device="mobile"],
+.o-area-rank-tracking.rt-pc-tip i[data-device="mobile"] {
+  background: var(--rt-mobile);
+}
+.o-area-rank-tracking.rt-pc-tip li {
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+}
+.o-area-rank-tracking .rt-history-list {
+  padding: 12px 24px 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-history-actions {
+  display: flex;
+  gap: 2px;
+  margin-right: -10px;
+}
+.o-area-rank-tracking .rt-history-scroll[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+.o-area-rank-tracking .rt-history-scroll {
+  max-height: 196px;
+  margin-top: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.o-area-rank-tracking .rt-history-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-history-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--o-float-face);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 -1px 0 var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  text-align: left;
+}
+.o-area-rank-tracking .rt-history-scroll td {
+  height: 36px;
+  padding: 0 12px;
+  color: var(--o-ink-2);
+}
+.o-area-rank-tracking .rt-history-scroll tr + tr td {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-rank-tracking .rt-history-scroll td.rt-num {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-rank-tracking .rt-history-scroll :is(th, td):first-child {
+  padding-left: 0;
+}
+.o-area-rank-tracking .rt-history-scroll :is(th, td):last-child {
+  padding-right: 0;
+}
+.o-area-rank-tracking .rt-history-scroll .rt-num {
+  text-align: right;
+}
+.o-area-rank-tracking .rt-history-scroll .rt-chg {
+  width: 72px;
+}
+
+/* Position chart */
+.o-area-rank-tracking .rt-pc {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: 220px 24px;
+  margin-top: 12px;
+  outline: none;
+  border-radius: var(--o-r-xs);
+}
+.o-area-rank-tracking .rt-pc:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+}
+.o-area-rank-tracking .rt-pc-y {
+  position: relative;
+}
+.o-area-rank-tracking .rt-pc-y span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-rank-tracking .rt-pc-plot {
+  position: relative;
+  height: 220px;
+}
+.o-area-rank-tracking .rt-pc-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.o-area-rank-tracking .rt-pc-grid {
+  stroke: var(--o-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.o-area-rank-tracking .rt-pc-lane {
+  fill: var(--o-fill);
+}
+.o-area-rank-tracking .rt-pc-cross {
+  stroke: var(--o-line-2);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.o-area-rank-tracking .rt-pc-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.o-area-rank-tracking .rt-pc g[data-device="desktop"] .rt-pc-line {
+  stroke: var(--rt-desktop);
+}
+.o-area-rank-tracking .rt-pc g[data-device="mobile"] .rt-pc-line {
+  stroke: var(--rt-mobile);
+}
+.o-area-rank-tracking .rt-pc-dash {
+  stroke-dasharray: 2 5;
+  opacity: 0.75;
+}
+.o-area-rank-tracking .rt-pc-dot {
+  position: absolute;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--rt-desktop);
+  pointer-events: none;
+}
+.o-area-rank-tracking .rt-pc-dot[data-device="mobile"] {
+  background: var(--rt-mobile);
+}
+.o-area-rank-tracking .rt-pc-dot[data-out] {
+  background: var(--o-float-face);
+  box-shadow: inset 0 0 0 1.5px var(--rt-desktop);
+}
+.o-area-rank-tracking .rt-pc-dot[data-out][data-device="mobile"] {
+  box-shadow: inset 0 0 0 1.5px var(--rt-mobile);
+}
+.o-area-rank-tracking .rt-pc-dot[data-on] {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+.o-area-rank-tracking .rt-pc-x {
+  position: relative;
+  grid-column: 2;
+}
+.o-area-rank-tracking .rt-pc-x span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-area-rank-tracking .rt-pc-x span[data-edge="start"] {
+  transform: none;
+}
+.o-area-rank-tracking .rt-pc-x span[data-edge="end"] {
+  transform: translateX(-100%);
+}
+.o-area-rank-tracking .rt-pc-ghost {
+  display: block;
+  height: 244px;
+}
+.o-area-rank-tracking .rt-pc-ghost .o-ghost {
+  height: 220px;
+  border-radius: var(--o-r-ctl);
+}
+.o-area-rank-tracking .rt-pc-msg {
+  height: 244px;
+}
+
+/* ═══════════════ Narrow screens ═══════════════ */
+@media (max-width: 1100px) {
+  .o-area-rank-tracking .rt-overview .o-serp-body {
+    max-height: none;
+  }
+}
+@media (max-width: 860px) {
+  .o-area-rank-tracking .rt-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .o-area-rank-tracking .rt-bar .o-grow {
+    flex-basis: 100%;
+    height: 0;
+  }
+  .o-area-rank-tracking .rt-run {
+    flex: 1;
+    padding-left: 10px;
+  }
+}
+@media (max-width: 767px) {
+  /* Keep the location switcher reachable on narrow screens. */
+  .o-area-rank-tracking .o-trail {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .o-area-rank-tracking .o-trail-head .o-trail-meta {
+    display: flex;
+    margin-left: 0;
+  }
+  .o-area-rank-tracking .rt-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-rank-tracking .rt-steps li + li {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+  .o-area-rank-tracking .rt-find {
+    width: 100%;
+  }
+  .o-area-rank-tracking .rt-list-filters {
+    flex-basis: 100%;
+  }
+  .o-area-rank-tracking .rt-bar .o-seg .rt-t,
+  .o-area-rank-tracking .rt-bar-label,
+  .o-area-rank-tracking .rt-check .rt-t {
+    display: none;
+  }
+  .o-area-rank-tracking .rt-bar .o-seg button {
+    padding: 0 12px;
+  }
+  .o-area-rank-tracking .rt-check {
+    width: var(--o-h-lg);
+    padding: 0;
+  }
+  .o-area-rank-tracking .rt-form-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-rank-tracking .rt-run-next {
+    display: none;
+  }
+  .o-area-rank-tracking .rt-notice {
+    flex-wrap: wrap;
+  }
+  .o-area-rank-tracking .rt-notice-act {
+    margin-left: 40px;
+  }
+}

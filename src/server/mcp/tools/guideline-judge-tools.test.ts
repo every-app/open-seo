@@ -45,7 +45,7 @@ const audit = {
 };
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getAuditForProject: vi.fn(),
   getPagesForAudit: vi.fn(),
   getJudgedUrls: vi.fn(),
@@ -70,7 +70,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({
@@ -106,7 +106,7 @@ function fetchedPage(url: string): FetchedPage {
 }
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getAuditForProject.mockResolvedValue(audit);
   mocks.getPagesForAudit.mockResolvedValue(inventory);
   mocks.getJudgedUrls.mockResolvedValue(new Map());

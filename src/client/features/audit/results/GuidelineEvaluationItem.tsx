@@ -1,4 +1,4 @@
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowSquareOutIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { sort } from "remeda";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
@@ -176,7 +176,7 @@ export function GuidelineEvaluationItem({
               )}
             </span>
           </span>
-          <ChevronRight
+          <CaretRightIcon
             className={`size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
           />
         </button>
@@ -192,7 +192,7 @@ export function GuidelineEvaluationItem({
               <a href={evaluation.pageUrl} target="_blank" rel="noreferrer" />
             }
           >
-            <ExternalLink className="size-3.5" />
+            <ArrowSquareOutIcon className="size-3.5" />
           </Button>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { KeyIcon } from "@phosphor-icons/react";
 import { CopyButton } from "@/client/components/CopyButton";
 import { InlineConfirm } from "@/client/components/InlineConfirm";
 import {
@@ -198,13 +198,13 @@ export function IndexingAutomationCard({
                 pending={rotate.isPending}
                 onClick={() => rotate.mutate()}
               >
-                <KeyRound data-icon="inline-start" aria-hidden />
+                <KeyIcon data-icon="inline-start" aria-hidden />
                 Create secret
               </Button>
             ))}
           {secret && (
             <Alert variant="info">
-              <KeyRound aria-hidden />
+              <KeyIcon aria-hidden />
               <AlertTitle>
                 Copy this secret now. It is shown only once.
               </AlertTitle>

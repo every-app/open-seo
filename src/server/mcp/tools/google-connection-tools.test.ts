@@ -6,7 +6,7 @@ import {
 import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   GscService: {
     listSitesForUserWithGrantStatus: vi.fn(),
     getConnection: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("@/server/email/onboarding-drip", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
@@ -53,7 +53,7 @@ const setSiteArgs = {
 
 describe("Google connection MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
     mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
       accounts: [gscAccount("acct_a"), gscAccount("acct_b")],
     });

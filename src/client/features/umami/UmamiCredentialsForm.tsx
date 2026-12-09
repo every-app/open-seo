@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Cloud, Server } from "lucide-react";
+import { CloudIcon, HardDrivesIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
@@ -77,12 +77,12 @@ export function UmamiCredentialsForm({
           {
             value: "cloud",
             label: "Umami Cloud",
-            icon: <Cloud className="size-3.5" />,
+            icon: <CloudIcon className="size-3.5" />,
           },
           {
             value: "self_hosted",
             label: "Self-hosted",
-            icon: <Server className="size-3.5" />,
+            icon: <HardDrivesIcon className="size-3.5" />,
           },
         ]}
       />

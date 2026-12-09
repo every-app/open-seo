@@ -16,6 +16,7 @@ import {
   getIssueDescriptor,
   ISSUE_SEVERITY_ORDER,
 } from "@/shared/audit-issues";
+import { AuditStatus } from "@/shared/audit-status";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { formatMcpCell } from "@/server/mcp/table";
@@ -27,6 +28,7 @@ import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
 import {
   auditIdSchema,
+  describeRefusedAudit,
   resolveAudit,
 } from "@/server/mcp/tools/guideline-tool-support";
 
@@ -301,7 +303,12 @@ export const getAuditIssuesTool = {
       const shown = samples.get(entry.issueType) ?? [];
       const remaining = entry.count - shown.length;
       if (remaining > 0) sampled = true;
-      const howToFix = getIssueDescriptor(entry.issueType)?.howToFix;
+      // A refused audit's lead paragraph already says what to do; the
+      // issue's general fix would repeat it or contradict it.
+      const howToFix =
+        audit.status === AuditStatus.Refused
+          ? null
+          : getIssueDescriptor(entry.issueType)?.howToFix;
       return [
         `[${entry.severity}] ${entry.title} (${entry.issueType}): ${entry.count} affected page${entry.count === 1 ? "" : "s"}`,
         howToFix ? `  Fix: ${howToFix}` : null,
@@ -324,13 +331,17 @@ export const getAuditIssuesTool = {
       total === 0
         ? args.severity || args.issueType
           ? `No issues found for audit ${audit.id} matching the given filters.`
-          : audit.status === "running"
+          : audit.status === AuditStatus.Running
             ? `Audit ${audit.id} is still running; issues are recorded when it finishes. Poll get_audit_status.`
-            : audit.status === "failed" && audit.pagesCrawled === 0
+            : audit.status === AuditStatus.Failed && audit.pagesCrawled === 0
               ? `Audit ${audit.id} failed before crawling any pages, so it has no results. get_audit_status shows the error; call run_site_audit to try again.`
               : `Audit ${audit.id} found no issues across ${audit.pagesCrawled} crawled page${audit.pagesCrawled === 1 ? "" : "s"}.`
         : [
-            `Audit ${audit.id} (${audit.startUrl}): ${total} issues across ${summary.length} issue type${summary.length === 1 ? "" : "s"}.`,
+            // A refused audit's one issue is the refusal itself; lead with
+            // what happened and the fix instead of an issue count.
+            audit.status === AuditStatus.Refused
+              ? await describeRefusedAudit(audit)
+              : `Audit ${audit.id} (${audit.startUrl}): ${total} issues across ${summary.length} issue type${summary.length === 1 ? "" : "s"}.`,
             ...sections,
             sampled
               ? `Up to ${ISSUE_SAMPLE_SIZE} affected URLs are listed per issue type — open the audit in the dashboard for the full list, or pass groupBy: "template" to group them by URL template.`

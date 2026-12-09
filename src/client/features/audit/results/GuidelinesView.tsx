@@ -1,6 +1,11 @@
 import { sort } from "remeda";
 import { useMemo, useState, type ReactNode } from "react";
-import { FileText, ListChecks, Search, TriangleAlert } from "lucide-react";
+import {
+  FileTextIcon,
+  ListChecksIcon,
+  MagnifyingGlassIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { EmptyState } from "@/client/components/EmptyState";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
@@ -41,8 +46,8 @@ import {
 type ViewMode = "pages" | "rules";
 
 const VIEW_MODES: { value: ViewMode; label: string; icon: ReactNode }[] = [
-  { value: "pages", label: "By page", icon: <FileText /> },
-  { value: "rules", label: "By rule", icon: <ListChecks /> },
+  { value: "pages", label: "By page", icon: <FileTextIcon /> },
+  { value: "rules", label: "By rule", icon: <ListChecksIcon /> },
 ];
 
 export function GuidelinesView({
@@ -283,7 +288,7 @@ export function GuidelinesView({
 
         {decisionOnly && (
           <Alert variant="warning">
-            <TriangleAlert />
+            <WarningIcon />
             <AlertDescription>
               Only the decision model judged these pages. It can flag problems
               but cannot quote the page, so none of its findings can block a
@@ -316,7 +321,7 @@ export function GuidelinesView({
           />
           <InputGroup className="h-7 flex-1 min-w-[10rem] max-w-xs bg-card">
             <InputGroupAddon>
-              <Search className="size-3.5" />
+              <MagnifyingGlassIcon className="size-3.5" />
             </InputGroupAddon>
             <InputGroupInput
               type="search"

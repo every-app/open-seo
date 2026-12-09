@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import {
-  ChevronRight,
-  CircleCheck,
-  Download,
-  TriangleAlert,
-} from "lucide-react";
+  CaretRightIcon,
+  CheckCircleIcon,
+  DownloadSimpleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { CopyButton } from "@/client/components/CopyButton";
@@ -67,7 +67,7 @@ function KeyFileHelp() {
   return (
     <Collapsible>
       <CollapsibleTrigger className="group inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronRight
+        <CaretRightIcon
           className="size-3.5 transition-transform group-data-[panel-open]:rotate-90"
           aria-hidden
         />
@@ -270,7 +270,7 @@ export function IndexNowKeyCard({
                     size="sm"
                     onClick={() => downloadKeyFile(indexNow.key ?? "")}
                   >
-                    <Download className="size-4" aria-hidden />
+                    <DownloadSimpleIcon className="size-4" aria-hidden />
                     Download key file
                   </Button>
                   <KeyFileHelp />
@@ -280,14 +280,14 @@ export function IndexNowKeyCard({
 
             {indexNow.verifiedAt ? (
               <Alert variant="success">
-                <CircleCheck aria-hidden />
+                <CheckCircleIcon aria-hidden />
                 <AlertTitle className="font-normal">
                   Verified {formatDateTime(indexNow.verifiedAt)}
                 </AlertTitle>
               </Alert>
             ) : indexNow.lastError ? (
               <Alert variant="warning">
-                <TriangleAlert aria-hidden />
+                <WarningIcon aria-hidden />
                 <AlertTitle className="font-normal">
                   {indexNow.lastError}
                 </AlertTitle>

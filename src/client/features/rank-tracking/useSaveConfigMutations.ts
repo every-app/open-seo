@@ -5,6 +5,7 @@ import {
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { keywordLimitMessage } from "@/shared/rank-tracking";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,
@@ -20,6 +21,7 @@ export type SaveConfigInput = {
   locationName: string | undefined;
   schedule: RankTrackingConfig["scheduleInterval"];
   scheduleTime: RankCheckScheduleTime | undefined;
+  copyKeywordsFromConfigId?: string;
 };
 
 function commonFields(input: SaveConfigInput) {
@@ -37,10 +39,12 @@ function commonFields(input: SaveConfigInput) {
 export function useSaveConfigMutations(input: {
   projectId: string;
   existingConfig?: RankTrackingConfig | null;
-  onCreated: (configId: string) => void;
+  isAddLocation?: boolean;
+  onCreated: (configId: string, meta: { copiedFromSource: boolean }) => void;
   onUpdated: () => void;
 }) {
-  const { projectId, existingConfig, onCreated, onUpdated } = input;
+  const { projectId, existingConfig, isAddLocation, onCreated, onUpdated } =
+    input;
 
   const createMutation = useMutation({
     mutationFn: (fields: SaveConfigInput) =>
@@ -50,12 +54,31 @@ export function useSaveConfigMutations(input: {
           ...commonFields(fields),
           locationName:
             fields.targetingMode === "local" ? fields.locationName : undefined,
+          copyKeywordsFromConfigId: fields.copyKeywordsFromConfigId,
         },
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, fields) => {
       captureClientEvent("rank_tracking:config_create");
-      toast.success("Domain added for rank tracking");
-      onCreated(result.id);
+      const copiedFromSource = Boolean(fields.copyKeywordsFromConfigId);
+      if (copiedFromSource && result.copiedKeywords > 0) {
+        toast.success(
+          `Location added with ${result.copiedKeywords} keyword${result.copiedKeywords === 1 ? "" : "s"}`,
+        );
+      } else if (isAddLocation) {
+        toast.success("Location added");
+      } else {
+        toast.success("Domain added for rank tracking");
+      }
+      if (result.overLimit) {
+        const { notAdded, limit } = result.overLimit;
+        toast.warning(
+          `${notAdded} keyword${notAdded === 1 ? "" : "s"} not copied. ${keywordLimitMessage(limit)}`,
+        );
+      }
+      if (result.checkScheduledSoon) {
+        toast.info("The scheduled check within the hour covers these keywords");
+      }
+      onCreated(result.id, { copiedFromSource });
     },
   });
 
@@ -65,11 +88,11 @@ export function useSaveConfigMutations(input: {
         data: {
           projectId,
           configId: existingConfig!.id,
-          ...commonFields(fields),
-          // null clears a previously-set local target; undefined would leave
-          // the old location_name in the DB and silently keep city targeting.
-          locationName:
-            fields.targetingMode === "local" ? fields.locationName : null,
+          domain: fields.domain,
+          devices: fields.devices,
+          serpDepth: fields.serpDepth,
+          scheduleInterval: fields.schedule,
+          scheduleTime: fields.scheduleTime,
         },
       }),
     onSuccess: () => {

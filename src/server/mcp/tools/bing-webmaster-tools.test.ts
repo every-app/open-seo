@@ -7,7 +7,7 @@ import {
 import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   table: vi.fn(),
   drilldown: vi.fn(),
   syncNow: vi.fn(),
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/bing/services/BingPerformanceService", () => ({
@@ -30,7 +30,7 @@ const toolContext = makeToolContext();
 
 describe("Bing Webmaster MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   });
 
   it("returns stored query rows with rounded metrics and paging", async () => {

@@ -18,6 +18,7 @@ import * as sqliteAiVisibility from "./ai-visibility.schema";
 import * as sqliteLocalSeo from "./local-seo.schema";
 import * as sqliteStripeProjects from "./stripe-projects.schema";
 import * as sqliteEmbeds from "./embeds.schema";
+import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -37,6 +38,7 @@ import * as pgAiVisibility from "./pg/ai-visibility.schema";
 import * as pgLocalSeo from "./pg/local-seo.schema";
 import * as pgStripeProjects from "./pg/stripe-projects.schema";
 import * as pgEmbeds from "./pg/embeds.schema";
+import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -66,7 +68,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteAiVisibility &
   typeof sqliteLocalSeo &
   typeof sqliteStripeProjects &
-  typeof sqliteEmbeds;
+  typeof sqliteEmbeds &
+  typeof sqliteEveryAppTransfer;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -90,6 +93,7 @@ const runtimeSchema =
         ...pgLocalSeo,
         ...pgStripeProjects,
         ...pgEmbeds,
+        ...pgEveryAppTransfer,
       }
     : {
         ...sqliteApp,
@@ -111,6 +115,7 @@ const runtimeSchema =
         ...sqliteLocalSeo,
         ...sqliteStripeProjects,
         ...sqliteEmbeds,
+        ...sqliteEveryAppTransfer,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -122,6 +127,8 @@ export const {
   accountDeletionRequests,
   guestAccounts,
   projects,
+  memberProjects,
+  invitationProjects,
   savedKeywords,
   savedKeywordTags,
   savedKeywordTagAssignments,
@@ -204,4 +211,6 @@ export const {
   stripeProjectsGrants,
   stripeProjectsResources,
   projectEmbeds,
+  everyAppTransfers,
+  everyAppTransferUsers,
 } = schema;

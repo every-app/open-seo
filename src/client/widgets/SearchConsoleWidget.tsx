@@ -3,7 +3,11 @@ import { z } from "zod";
 import { SearchConsoleConnection } from "./SearchConsoleConnection";
 import { SearchConsoleTable } from "./SearchConsoleTable";
 import { SearchConsoleDateRange } from "./SearchConsoleDateRange";
-import { ArrowLeft, MessageSquare, Save } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ChatCenteredIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
@@ -167,7 +171,7 @@ export function SearchConsoleWidget({
           }}
           disabled={busy}
         >
-          <ArrowLeft />
+          <ArrowLeftIcon />
           Back to results
         </Button>
       )}
@@ -285,7 +289,7 @@ export function SearchConsoleWidget({
             disabled={busy || keywords.length > 100}
             onClick={() => setConfirmSave(true)}
           >
-            <Save />
+            <FloppyDiskIcon />
             Save keywords
           </Button>
           {keywords.length > 100 && (
@@ -338,7 +342,7 @@ export function SearchConsoleWidget({
             )
           }
         >
-          <MessageSquare />
+          <ChatCenteredIcon />
           {conversation.clientName
             ? `Ask ${conversation.clientName} for a plan`
             : "Ask for a plan"}

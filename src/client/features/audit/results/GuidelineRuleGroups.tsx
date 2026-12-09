@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { Badge } from "@/client/components/ui/badge";
 import { RULES_BY_ID } from "@/shared/guidelines/catalog";
 import {
@@ -97,7 +97,7 @@ function RuleRow({
             {affected}/{pageCount}
           </span>
         </span>
-        <ChevronRight
+        <CaretRightIcon
           className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
         />
       </button>

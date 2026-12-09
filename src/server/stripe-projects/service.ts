@@ -20,9 +20,8 @@ import {
 export const API_SERVICE_ID = "api";
 const CODE_TTL_MS = 5 * 60 * 1000;
 const LOGIN_LINK_TTL_MS = 10 * 60 * 1000;
-// Stripe keeps the bearer in its vault and refreshes it; PostHog's provider
-// uses the same one-year lifetime. Every resource call also needs Stripe's
-// signature, so a leaked bearer alone can do nothing.
+// Stripe keeps the bearer in its vault and refreshes it. Every resource call
+// also needs Stripe's signature, so a leaked bearer alone can do nothing.
 const ACCESS_TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60;
 
 export class StripeProjectsError extends Error {
@@ -48,7 +47,7 @@ const codeSchema = z.object({
   userId: z.string(),
   organizationId: z.string(),
   stripeAccountId: z.string(),
-  codeChallenge: z.string().nullable(),
+  linkAction: z.enum(["created", "linked_existing"]),
 });
 
 const codeIdentifier = async (code: string) =>
@@ -64,7 +63,6 @@ export async function linkAccount(input: {
   name?: string;
   emailVerified: boolean;
   stripeAccountId: string;
-  codeChallenge?: string;
 }) {
   if (!input.emailVerified) {
     throw new StripeProjectsError(
@@ -113,7 +111,7 @@ export async function linkAccount(input: {
       userId: user.id,
       organizationId,
       stripeAccountId: input.stripeAccountId,
-      codeChallenge: input.codeChallenge ?? null,
+      linkAction: existing ? "linked_existing" : "created",
     } satisfies z.infer<typeof codeSchema>),
     expiresAt: new Date(Date.now() + CODE_TTL_MS),
   });
@@ -122,42 +120,15 @@ export async function linkAccount(input: {
 
 // --- Token endpoint -------------------------------------------------------
 
-export async function exchangeCode(input: {
-  code: string;
-  codeVerifier?: string;
-  signed: boolean;
-}) {
-  const store = await verification();
-  const identifier = await codeIdentifier(input.code);
-  const pending = await store.findVerificationValue(identifier);
-  if (!pending || pending.expiresAt < new Date()) throw invalidGrant();
-  const { codeChallenge } = codeSchema.parse(JSON.parse(pending.value));
-
-  // A code minted with a PKCE challenge is redeemed by its verifier; one
-  // without needs Stripe's signature. Checked before consuming, so a failed
-  // attempt does not burn a code Stripe can still redeem.
-  if (codeChallenge) {
-    if (!input.codeVerifier) {
-      throw new StripeProjectsError(
-        "invalid_request",
-        "code_verifier is required for PKCE",
-        401,
-      );
-    }
-    if ((await pkceChallenge(input.codeVerifier)) !== codeChallenge) {
-      throw invalidGrant();
-    }
-  } else if (!input.signed) {
-    throw new StripeProjectsError(
-      "invalid_request",
-      "Authentication required",
-      401,
-    );
-  }
-
+// Stripe's signature on the request and the single-use, five-minute code are
+// the authentication. Stripe also sends the OAuth client id and secret from
+// the app manifest; they are not checked.
+export async function exchangeCode(code: string) {
   // Atomic, so two concurrent exchanges of one code can't both succeed.
-  const consumed = await store.consumeVerificationValue(identifier);
-  if (!consumed) throw invalidGrant();
+  const consumed = await (
+    await verification()
+  ).consumeVerificationValue(await codeIdentifier(code));
+  if (!consumed || consumed.expiresAt < new Date()) throw invalidGrant();
   const scope = codeSchema.parse(JSON.parse(consumed.value));
 
   const tokens = await newTokenPair();
@@ -174,6 +145,7 @@ export async function exchangeCode(input: {
     ...tokens.response,
     account: {
       id: scope.organizationId,
+      link_action: scope.linkAction,
       // OpenSEO bills its own plans; Stripe sends no payment tokens.
       payment_credentials: "provider",
     },
@@ -210,18 +182,6 @@ async function newTokenPair() {
   };
 }
 
-// PKCE S256: base64url(sha256(verifier)) without padding.
-async function pkceChallenge(verifier: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier),
-  );
-  return btoa(String.fromCharCode(...new Uint8Array(digest)))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/, "");
-}
-
 function invalidGrant() {
   return new StripeProjectsError(
     "invalid_grant",
@@ -249,10 +209,14 @@ export async function authenticateBearer(
 // --- Resources ------------------------------------------------------------
 
 // Every provision is its own resource with its own key, so a second
-// `stripe projects add` never touches the first one's key.
+// `stripe projects add` never touches the first one's key. A retry of the same
+// request (same Idempotency-Key) gets the resource its first attempt created,
+// with a fresh key: the first key was never delivered, and only its hash is
+// stored.
 export async function provisionResource(
   scope: StripeProjectsScope,
   serviceId: string,
+  idempotencyKey: string | null,
 ) {
   if (serviceId !== API_SERVICE_ID) {
     throw new StripeProjectsError(
@@ -260,16 +224,37 @@ export async function provisionResource(
       `Unknown service: ${serviceId}`,
     );
   }
+  // The id comes from the Idempotency-Key, so the table's primary key is what
+  // keeps a retry, or two copies of one request, to a single resource.
+  const id = idempotencyKey
+    ? await sha256Hex(
+        [
+          scope.userId,
+          scope.organizationId,
+          scope.stripeAccountId,
+          idempotencyKey,
+        ].join("\n"),
+      )
+    : crypto.randomUUID();
+  if (await StripeProjectsRepository.findResource(scope, id)) {
+    return rotateResourceCredentials(scope, id);
+  }
+
   const created = await createApiKey(scope);
-  const id = crypto.randomUUID();
-  await StripeProjectsRepository.insertResource({
-    id,
-    userId: scope.userId,
-    organizationId: scope.organizationId,
-    stripeAccountId: scope.stripeAccountId,
-    apiKeyId: created.id,
-    createdAt: new Date().toISOString(),
-  });
+  try {
+    await StripeProjectsRepository.insertResource({
+      id,
+      userId: scope.userId,
+      organizationId: scope.organizationId,
+      stripeAccountId: scope.stripeAccountId,
+      apiKeyId: created.id,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    // Never leave a live key that no resource points at.
+    await StripeProjectsRepository.deleteApiKeys(scope.userId, [created.id]);
+    throw error;
+  }
   return { id, apiKey: created.key };
 }
 

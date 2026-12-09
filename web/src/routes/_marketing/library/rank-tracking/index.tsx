@@ -171,7 +171,7 @@ function RankTrackingLibraryPage() {
           (manual, daily, weekly, or monthly). Each check records, per keyword
           and device, the position, the previous position, the URL that ranked,
           and the SERP features on the page. A tracker holds up to 1,000
-          keywords (2,500 on the Pro plan, 5,000 on the Agency plan), and a
+          keywords (2,500 on the Pro plan, 5,000 on the Max plan), and a
           project can hold up to 500 trackers, which is how you track several
           locations for one business.
         </p>

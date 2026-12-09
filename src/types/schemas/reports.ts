@@ -58,6 +58,11 @@ export type ReportMetadata = {
   /** UTF-8 byte length of the stored document. */
   sizeBytes: number;
   /**
+   * Whether the last save came from an out-of-date skill copy the person can
+   * update. Null for reports saved before this was recorded.
+   */
+  skillsOutdated: boolean | null;
+  /**
    * The public share token, or null when the report is not shared. The app
    * builds the link from it (`<origin>/s/<token>`) rather than storing a URL,
    * so the same row works on the hosted domain and a self-hosted one.

@@ -2,11 +2,10 @@ import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   createColumnHelper,
-  type ColumnDef,
   type SortingState,
   type Updater,
 } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { QueryError } from "@/client/components/QueryState";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
@@ -50,7 +49,7 @@ const rightAligned = {
 
 const helper = createColumnHelper<BingPerformanceRow>();
 
-function buildColumns(keyLabel: string): ColumnDef<BingPerformanceRow>[] {
+function buildColumns(keyLabel: string) {
   return [
     helper.accessor("key", {
       enableSorting: false,
@@ -253,7 +252,7 @@ function SearchBox({
         onSubmit(value.trim());
       }}
     >
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
         aria-label={placeholder}

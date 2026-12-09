@@ -3,7 +3,7 @@ import { getAiBrandVisibilityTool } from "./ai-search-tools";
 import { makeToolContext } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   isHostedServerAuthMode: vi.fn(),
   customerHasPaidPlan: vi.fn(),
   getBrandLookup: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock("cloudflare:workers", () => ({ env: {} }));
 
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -32,7 +32,7 @@ vi.mock("@/server/features/ai-search/services/brandLookup", () => ({
 const toolContext = makeToolContext();
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({
+  mocks.getAccessibleProject.mockResolvedValue({
     id: "project_1",
     domain: "example.es",
     locationCode: 2724,

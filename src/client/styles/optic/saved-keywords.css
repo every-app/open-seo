@@ -1,0 +1,577 @@
+/* Optic styles for the Saved Keywords page. Every rule is scoped under
+   .o-area-saved-keywords: the page root, and the same class on the page's
+   dialogs and popovers, which render in a portal outside it. */
+
+.o-area-saved-keywords.o-sk-page {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Quiet head actions: their text, not their hover box, lines up with the
+   panel's edge (as in the Keyword Research head). */
+.o-area-saved-keywords .o-page-head-actions > .o-btn-quiet:last-child {
+  margin-right: -10px;
+}
+
+/* ─── Tag colours: one --tag per palette key, set where data-tag is ─── */
+.o-area-saved-keywords [data-tag="slate"] {
+  --tag: light-dark(#64748b, #94a3b8);
+}
+.o-area-saved-keywords [data-tag="rose"] {
+  --tag: light-dark(#e11d48, #fb7185);
+}
+.o-area-saved-keywords [data-tag="amber"] {
+  --tag: light-dark(#d97706, #fbbf24);
+}
+.o-area-saved-keywords [data-tag="lime"] {
+  --tag: light-dark(#65a30d, #a3e635);
+}
+.o-area-saved-keywords [data-tag="emerald"] {
+  --tag: light-dark(#059669, #34d399);
+}
+.o-area-saved-keywords [data-tag="sky"] {
+  --tag: light-dark(#0284c7, #38bdf8);
+}
+.o-area-saved-keywords [data-tag="violet"] {
+  --tag: light-dark(#7c3aed, #a78bfa);
+}
+.o-area-saved-keywords [data-tag="fuchsia"] {
+  --tag: light-dark(#c026d3, #e879f9);
+}
+/* A tag being created: no colour until the server gives it one. */
+.o-area-saved-keywords [data-tag="new"] {
+  --tag: var(--o-ink-3);
+}
+.o-area-saved-keywords .o-sk-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tag);
+  flex: none;
+}
+.o-area-saved-keywords .o-sk-dot[data-tag="new"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--tag);
+}
+
+/* ─── Tag rail: the project's tags, between the panel head and the table ─── */
+.o-area-saved-keywords .o-sk-rail {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 var(--o-pad) 14px;
+}
+.o-area-saved-keywords .o-sk-rail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.o-area-saved-keywords .o-sk-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 240px;
+  height: var(--o-h-sm);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms,
+    color 120ms;
+}
+.o-area-saved-keywords .o-sk-tag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-saved-keywords .o-sk-tag .o-n {
+  color: var(--o-ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-saved-keywords .o-sk-tag:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-saved-keywords .o-sk-tag[aria-pressed="true"] {
+  background: var(--o-raised);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-box-edge);
+  color: var(--o-ink);
+}
+.o-area-saved-keywords .o-sk-tag[data-tag][aria-pressed="true"] {
+  background: color-mix(in oklab, var(--tag) 16%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px color-mix(in oklab, var(--tag) 55%, transparent);
+}
+.o-area-saved-keywords .o-sk-tag[aria-pressed="true"] .o-n {
+  color: var(--o-ink-2);
+}
+.o-area-saved-keywords .o-sk-tag:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.o-area-saved-keywords .o-sk-manage {
+  flex: none;
+  margin-right: -10px;
+}
+
+/* ─── Filter sheet: three ranges and the words, two by two ─── */
+.o-area-saved-keywords.o-sk-filter-pop .o-filter-body > .o-fgroup:first-child {
+  grid-column: auto;
+}
+.o-area-saved-keywords.o-sk-filter-pop .o-terms {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+/* The second row starts under a hairline in both columns. */
+.o-area-saved-keywords.o-sk-filter-pop .o-filter-body > .o-fgroup:nth-child(2) {
+  box-shadow: none;
+}
+
+/* ─── Table ─── */
+.o-area-saved-keywords .o-sk-tags {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.o-area-saved-keywords .o-sk-more-narrow {
+  display: none;
+}
+/* Too narrow for two tags: one tag, and the rest counted. */
+@container (max-width: 150px) {
+  .o-area-saved-keywords .o-sk-chip:nth-child(2),
+  .o-area-saved-keywords .o-sk-more-wide {
+    display: none;
+  }
+  .o-area-saved-keywords .o-sk-more-narrow {
+    display: inline;
+  }
+}
+.o-area-saved-keywords .o-sk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 150px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--tag) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tag) 24%, transparent);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+/* The first tag keeps its width; later ones give way and truncate. */
+.o-area-saved-keywords .o-sk-chip:first-child {
+  flex-shrink: 0;
+}
+.o-area-saved-keywords .o-sk-chip .o-sk-dot {
+  width: 6px;
+  height: 6px;
+}
+.o-area-saved-keywords .o-sk-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-saved-keywords .o-sk-chip:hover {
+  background: color-mix(in oklab, var(--tag) 22%, transparent);
+}
+.o-area-saved-keywords .o-sk-chip[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tag) 65%, transparent);
+}
+.o-area-saved-keywords .o-sk-chip:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.o-area-saved-keywords .o-sk-more {
+  flex: none;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+/* Narrow panels: difficulty as a number, so the keyword keeps the room. */
+.o-area-saved-keywords .o-sk-panel[data-compact] .o-kd .o-mini {
+  display: none;
+}
+.o-area-saved-keywords .o-sk-date {
+  color: var(--o-ink-2);
+}
+/* While another page, sort or filter loads, the old rows stay and dim. The
+   delay keeps quick loads from flashing. */
+.o-area-saved-keywords .o-sk-panel .o-tbody {
+  transition: opacity 120ms;
+}
+.o-area-saved-keywords .o-sk-panel[aria-busy="true"] .o-tbody {
+  opacity: 0.5;
+  transition-delay: 180ms;
+}
+.o-area-saved-keywords .o-sk-skeleton {
+  --cols: 36px minmax(180px, 340px) 96px 116px minmax(120px, 1fr);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-saved-keywords .o-sk-strip {
+  margin-top: 0;
+}
+/* Quiet danger buttons keep their colour on hover. */
+.o-area-saved-keywords .o-btn-quiet.o-btn-danger:hover:not(:disabled),
+.o-area-saved-keywords .o-btn-quiet.o-btn-danger svg,
+.o-area-saved-keywords .o-btn-quiet.o-btn-danger:hover:not(:disabled) svg {
+  color: var(--o-bad);
+}
+
+/* ─── Dialogs ─── */
+.o-area-saved-keywords.o-sk-dialog {
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+/* Dialogs whose lists change as you work open near the top and grow
+   downwards, so nothing above the pointer moves. */
+.o-area-saved-keywords.o-sk-dialog-top {
+  top: max(48px, 14vh);
+  translate: -50% 0;
+  max-height: calc(100% - max(48px, 14vh) - 24px);
+}
+.o-area-saved-keywords .o-sk-dialog-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px 18px;
+}
+.o-area-saved-keywords .o-sk-dialog-title {
+  font-size: var(--o-t-md);
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.o-area-saved-keywords .o-sk-dialog-foot {
+  padding: 16px 24px 20px;
+}
+/* A short dialog: the actions follow the text without a second gap. */
+.o-area-saved-keywords .o-sk-dialog-head + .o-sk-dialog-foot {
+  padding-top: 4px;
+}
+.o-area-saved-keywords .o-sk-foot-split {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-saved-keywords .o-sk-summary {
+  flex: 1;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+.o-area-saved-keywords .o-sk-dialog-search {
+  padding: 0 24px 12px;
+}
+
+/* Lists inside dialogs: tags to pick, tags to manage */
+.o-area-saved-keywords .o-sk-list {
+  max-height: 300px;
+  margin: 0;
+  padding: 6px 16px;
+  overflow-y: auto;
+  list-style: none;
+  box-shadow:
+    inset 0 1px 0 var(--o-line),
+    inset 0 -1px 0 var(--o-line);
+  scrollbar-width: thin;
+}
+/* The tag picker keeps one height while its list filters, so the buttons
+   under it stay put. */
+.o-area-saved-keywords .o-sk-pick-list {
+  height: 240px;
+  max-height: none;
+}
+.o-area-saved-keywords .o-sk-list-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o-area-saved-keywords .o-sk-list-row:hover {
+  background: var(--o-hover);
+}
+.o-area-saved-keywords .o-sk-list-row:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-saved-keywords .o-sk-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-saved-keywords .o-sk-list-n {
+  min-width: 52px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-saved-keywords .o-sk-list-n.o-sk-adds {
+  color: var(--o-accent-text);
+  font-weight: 500;
+}
+.o-area-saved-keywords .o-sk-list-n.o-sk-removes {
+  color: var(--o-bad);
+  font-weight: 500;
+}
+.o-area-saved-keywords .o-sk-create > svg {
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 0;
+  color: var(--o-accent-text);
+  flex: none;
+}
+.o-area-saved-keywords .o-sk-create b {
+  font-weight: 600;
+}
+.o-area-saved-keywords .o-sk-list-empty {
+  padding: 32px 8px;
+  color: var(--o-ink-2);
+  text-align: center;
+}
+/* Managing: the rows hold an edit button, so they don't act as buttons. */
+.o-area-saved-keywords .o-sk-manage-list .o-sk-list-row {
+  padding-right: 2px;
+  cursor: default;
+}
+.o-area-saved-keywords .o-sk-manage-list .o-sk-list-row:hover {
+  background: none;
+}
+.o-area-saved-keywords .o-sk-manage-list {
+  max-height: min(460px, calc(100vh - 340px));
+}
+.o-area-saved-keywords .o-sk-manage-list .o-sk-list-n {
+  min-width: 32px;
+}
+.o-area-saved-keywords .o-sk-manage-list li[data-editing] .o-sk-list-row {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+
+/* Tag editor, opened under its row */
+.o-area-saved-keywords .o-sk-edit {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 10px;
+  padding: 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-area-saved-keywords .o-sk-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-saved-keywords .o-sk-edit .o-field + .o-sk-label {
+  margin-top: 14px;
+}
+.o-area-saved-keywords .o-sk-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 2px;
+}
+.o-area-saved-keywords .o-sk-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tag);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  transition: transform 100ms;
+}
+.o-area-saved-keywords .o-sk-swatch:hover {
+  transform: scale(1.1);
+}
+.o-area-saved-keywords .o-sk-swatch[aria-checked="true"] {
+  outline: 2px solid var(--tag);
+  outline-offset: 2px;
+}
+.o-area-saved-keywords .o-sk-swatch:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-saved-keywords .o-sk-edit-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.o-area-saved-keywords .o-sk-edit-foot .o-grow {
+  flex: 1;
+}
+/* A quiet button first in the row: its text, not its hover box, lines up
+   with the fields above. */
+.o-area-saved-keywords .o-sk-edit-foot > .o-btn-quiet:first-child {
+  margin-left: -10px;
+}
+.o-area-saved-keywords .o-sk-confirm {
+  margin-top: 16px;
+  padding-top: 12px;
+  box-shadow: inset 0 1px 0 var(--o-line-2);
+}
+.o-area-saved-keywords .o-sk-confirm > p {
+  color: var(--o-ink);
+}
+.o-area-saved-keywords .o-sk-confirm .o-sk-edit-foot {
+  margin-top: 10px;
+}
+
+/* Import form */
+.o-area-saved-keywords .o-sk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 24px 4px;
+}
+.o-area-saved-keywords .o-sk-form-field {
+  display: flex;
+  flex-direction: column;
+}
+.o-area-saved-keywords .o-sk-optional {
+  margin-left: 4px;
+  color: var(--o-ink-3);
+}
+.o-area-saved-keywords .o-sk-textarea {
+  display: block;
+  width: 100%;
+  min-height: 176px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  outline: 0;
+  resize: vertical;
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  transition: box-shadow 120ms;
+}
+.o-area-saved-keywords .o-sk-textarea::placeholder {
+  color: var(--o-ink-3);
+}
+.o-area-saved-keywords .o-sk-textarea:focus {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+/* A hint sits 10px under its field, in line with the field's text. */
+.o-area-saved-keywords .o-sk-field-hint {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-saved-keywords .o-sk-field-hint.o-bad {
+  color: var(--o-bad);
+}
+.o-area-saved-keywords .o-sk-toggle {
+  padding: 2px 0 0;
+}
+.o-area-saved-keywords .o-sk-toggle label {
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .o-area-saved-keywords .o-sk-textarea,
+  .o-area-saved-keywords .o-sk-edit .o-field input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 767px) {
+  /* Phones: the head actions wrap under the text, so the first one's text
+     lines up with it. */
+  .o-area-saved-keywords .o-page-head-actions > .o-btn-quiet:first-child {
+    margin-left: -10px;
+  }
+  .o-area-saved-keywords .o-page-head-actions > .o-btn-quiet:last-child {
+    margin-right: 0;
+  }
+  /* The tags scroll sideways on one line instead of stacking. */
+  .o-area-saved-keywords .o-sk-rail {
+    align-items: center;
+  }
+  .o-area-saved-keywords .o-sk-rail-tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: -2px 0;
+    padding: 2px 24px 2px 0;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .o-area-saved-keywords .o-sk-rail-tags::-webkit-scrollbar {
+    display: none;
+  }
+  .o-area-saved-keywords .o-sk-tag {
+    flex: none;
+  }
+  .o-area-saved-keywords .o-sk-manage .o-t {
+    display: none;
+  }
+  .o-area-saved-keywords .o-sk-manage {
+    width: var(--o-h-sm);
+    padding: 0;
+    margin-right: -4px;
+  }
+  .o-area-saved-keywords .o-sk-dialog-head,
+  .o-area-saved-keywords .o-sk-dialog-search,
+  .o-area-saved-keywords .o-sk-form,
+  .o-area-saved-keywords .o-sk-dialog-foot {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .o-area-saved-keywords .o-sk-list {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}

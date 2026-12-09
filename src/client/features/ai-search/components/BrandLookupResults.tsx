@@ -1,249 +1,310 @@
+import type { ReactNode } from "react";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import { Info, TriangleAlert } from "lucide-react";
-import { Alert, AlertTitle } from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Card } from "@/client/components/ui/card";
+  InfoIcon,
+  ArrowClockwiseIcon,
+  MagnifyingGlassIcon,
+  WarningIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
+import { fmtInt, SectionMessage, Spinner } from "@/client/components/optic";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/client/components/ui/tooltip";
-import { DomainLevelBadge } from "@/client/features/ai-search/components/DomainLevelBadge";
-import { BrandLookupMentionTrendCard } from "@/client/features/ai-search/components/BrandLookupMentionTrendCard";
-import { BrandLookupShareOfVoice } from "@/client/features/ai-search/components/BrandLookupShareOfVoice";
-import { CitationTabsCard } from "@/client/features/ai-search/components/BrandLookupCitationsCard";
-import {
-  formatCount,
-  formatPlatformLabel,
-  PLATFORM_DOT_CLASS,
-} from "@/client/features/ai-search/platformLabels";
-import type { BrandLookupResult } from "@/types/schemas/ai-search";
+  TrendChart,
+  trendRange,
+} from "@/client/features/keywords/optic/TrendChart";
+import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
 import { RESEARCH_SCOPE_LABELS } from "@/shared/researchScope";
-
-type Props = {
-  result: BrandLookupResult;
-  projectId: string;
-};
+import type { BrandLookupResult } from "@/types/schemas/ai-search";
+import { BrandLookupCitations } from "./BrandLookupCitationsCard";
+import {
+  BrandLookupShareOfVoice,
+  sharePercent,
+} from "./BrandLookupShareOfVoice";
+import { DomainLevelBadge } from "./DomainLevelBadge";
+import { ago, ModelIcon } from "./marks";
 
 const DOMAIN_LEVEL_TIP =
-  "AI search providers report mentions per domain, not per page. This number covers the whole domain — the cited pages below are limited to your scope.";
+  "AI search providers report mentions per domain, not per page. This number covers the whole domain; the cited pages below are limited to your scope.";
 
-export function BrandLookupResults({ result, projectId }: Props) {
+type Platform = BrandLookupResult["perPlatform"][number];
+
+/**
+ * A lookup's results, summary first: how often AI answers cite the brand, the
+ * demand behind those answers, and its share against competitors. The prompts
+ * and pages that cite it follow.
+ */
+export function BrandLookupResults({
+  result,
+  projectId,
+  onAddCompetitors,
+  onRetry,
+  retrying,
+  onSearchAgain,
+}: {
+  result: BrandLookupResult;
+  projectId: string;
+  /** Opens the competitors field in the search bar. */
+  onAddCompetitors: () => void;
+  onRetry: () => void;
+  retrying: boolean;
+  /** Focuses the search bar. */
+  onSearchAgain: () => void;
+}) {
   if (!result.hasData) {
-    const erroredPlatforms = result.perPlatform.filter(
-      (p) => p.status === "error",
-    );
-    const allPlatformsErrored =
-      erroredPlatforms.length === result.perPlatform.length &&
-      result.perPlatform.length > 0;
-
-    if (allPlatformsErrored) {
-      return (
-        <Alert variant="warning">
-          <TriangleAlert aria-hidden />
-          <AlertTitle className="font-normal">
-            AI mention data is temporarily unavailable for{" "}
-            <strong>{result.resolvedTarget}</strong>. Please try again shortly.
-          </AlertTitle>
-        </Alert>
-      );
-    }
+    const failed = result.perPlatform.filter((p) => p.status === "error");
+    const allFailed =
+      result.perPlatform.length > 0 &&
+      failed.length === result.perPlatform.length;
     return (
-      <div className="space-y-3">
-        <Alert variant="info">
-          <Info aria-hidden />
-          <AlertTitle className="font-normal">
-            No AI mentions found for <strong>{result.resolvedTarget}</strong>.
-          </AlertTitle>
-        </Alert>
-        {erroredPlatforms.length > 0 ? (
-          <p className="text-xs text-muted-foreground">
-            Note:{" "}
-            {erroredPlatforms
-              .map((p) => formatPlatformLabel(p.platform))
-              .join(" and ")}{" "}
-            {erroredPlatforms.length === 1 ? "was" : "were"} unavailable — some
-            mentions may be missing.
-          </p>
-        ) : null}
-      </div>
+      <section className="o-panel o-thick o-cast">
+        {allFailed ? (
+          <SectionMessage
+            icon={WarningIcon}
+            tone="warn"
+            title="AI mention data isn't available right now"
+            actions={
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={onRetry}
+                disabled={retrying}
+              >
+                {retrying ? (
+                  <Spinner size="xs" />
+                ) : (
+                  <ArrowClockwiseIcon aria-hidden />
+                )}
+                Try again
+              </button>
+            }
+          >
+            We couldn&apos;t reach ChatGPT or Google AI Overview data for{" "}
+            {result.resolvedTarget}. Try again in a few minutes.
+          </SectionMessage>
+        ) : (
+          <SectionMessage
+            icon={InfoIcon}
+            title={`No AI mentions found for ${result.resolvedTarget}`}
+            actions={
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={onSearchAgain}
+              >
+                <MagnifyingGlassIcon aria-hidden />
+                Look up another brand
+              </button>
+            }
+          >
+            {failed.length > 0
+              ? `${failed.map((p) => formatPlatformLabel(p.platform)).join(" and ")} ${failed.length === 1 ? "was" : "were"} unavailable, so some mentions may be missing.`
+              : "Neither ChatGPT nor Google AI Overview cites it in the answers the provider samples."}
+          </SectionMessage>
+        )}
+      </section>
     );
   }
 
-  const hasTrendData = result.monthlyVolume.length > 0;
-  const sov = result.shareOfVoice;
-
   return (
-    <Card className="gap-0 py-0">
-      <BrandHeader result={result} />
-
-      {/* One shared grid so the panels align by construction: stats left,
-          trend right, Share of Voice flowing into the next free half-width
-          cell — whichever of trend/SoV is absent, the rest stay
-          column-aligned. A lone stats panel keeps full width instead of half a
-          grid. */}
-      <div
-        className={
-          hasTrendData || sov
-            ? "grid gap-3 px-4 pb-4 lg:grid-cols-2"
-            : "px-4 pb-4"
-        }
-      >
-        <StatsCard result={result} />
-        {hasTrendData ? <MentionTrendCard result={result} /> : null}
-        {sov ? (
-          <BrandLookupShareOfVoice
-            shareOfVoice={sov}
-            isDomainLevel={result.aggregatesAreDomainLevel}
-          />
-        ) : null}
-      </div>
-
-      <div className="px-4 pb-4">
-        <CitationTabsCard result={result} projectId={projectId} />
-      </div>
-    </Card>
+    <>
+      <Overview result={result} onAddCompetitors={onAddCompetitors} />
+      <BrandLookupCitations result={result} projectId={projectId} />
+    </>
   );
 }
 
-function BrandHeader({ result }: { result: BrandLookupResult }) {
+function Overview({
+  result,
+  onAddCompetitors,
+}: {
+  result: BrandLookupResult;
+  onAddCompetitors: () => void;
+}) {
+  const sov = result.shareOfVoice;
+  const target = sov?.entries.find((entry) => entry.isTarget) ?? null;
+  const rank = target && sov ? sov.entries.indexOf(target) + 1 : null;
+  const trend = result.monthlyVolume.map((entry) => ({
+    year: entry.year,
+    month: entry.month,
+    searchVolume: entry.volume ?? 0,
+  }));
+  const range = trendRange(trend);
+  const domainLevel = result.aggregatesAreDomainLevel;
+
   return (
-    <section className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold break-all">
-          {result.resolvedTarget}
-        </h2>
-        <Badge variant="secondary">{result.detectedTargetType}</Badge>
-        {result.scope ? (
-          <Badge variant="outline">{RESEARCH_SCOPE_LABELS[result.scope]}</Badge>
-        ) : null}
+    <section
+      className="o-panel bl-overview o-thick o-cast"
+      aria-labelledby="bl-title"
+    >
+      <div className="bl-ov-main">
+        <div className="o-ov-top">
+          <div className="o-ov-head">
+            <h2 id="bl-title" title={result.resolvedTarget}>
+              {result.resolvedTarget}
+            </h2>
+            <span className="o-tag">
+              {result.detectedTargetType === "domain" ? "Domain" : "Brand name"}
+              {result.scope ? (
+                <>
+                  <span className="bl-tag-sep" aria-hidden>
+                    ·
+                  </span>
+                  {RESEARCH_SCOPE_LABELS[result.scope]}
+                </>
+              ) : null}
+            </span>
+            {domainLevel ? (
+              <DomainLevelBadge tooltip={DOMAIN_LEVEL_TIP} />
+            ) : null}
+            <span className="o-grow" />
+            <span className="pe-when">
+              Updated {ago(new Date(result.fetchedAt).getTime())}
+            </span>
+          </div>
+          <dl className="o-metrics">
+            <Metric
+              label="AI mentions"
+              help="AI answers that mention the brand or cite its website."
+              value={result.totalMentions}
+              split={result.perPlatform.map((p) => ({
+                platform: p,
+                value: p.mentions,
+              }))}
+            />
+            <Metric
+              label="AI search volume"
+              help="Estimated monthly searches for prompts where the brand appears in AI answers."
+              value={result.totalAiSearchVolume}
+              split={result.perPlatform.map((p) => ({
+                platform: p,
+                value: p.aiSearchVolume,
+              }))}
+            />
+            {target && sov ? (
+              <div className="o-metric">
+                <dt>Share of voice</dt>
+                <dd>
+                  <span
+                    className={target.sharePct == null ? "o-v o-nil" : "o-v"}
+                  >
+                    {target.sharePct == null
+                      ? "–"
+                      : sharePercent(target.sharePct)}
+                  </span>
+                </dd>
+                <p className="bl-split">
+                  {rank === 1
+                    ? `Leads ${sov.entries.length - 1} ${sov.entries.length === 2 ? "competitor" : "competitors"}`
+                    : `${ordinal(rank ?? 0)} of ${sov.entries.length}, behind ${sov.entries[0]?.label}`}
+                </p>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+        <div className="o-trend-wrap">
+          <div className="o-sub-head">
+            <h3 className="o-sub-title">
+              Search demand by month
+              {range ? <span className="o-hint">{range}</span> : null}
+            </h3>
+          </div>
+          {trend.length > 0 ? (
+            <TrendChart
+              trend={trend}
+              label={`Monthly searches for prompts whose answers cite ${result.resolvedTarget}`}
+            />
+          ) : (
+            <div className="o-chart-empty">No monthly data for this lookup</div>
+          )}
+          <p className="bl-trend-note">
+            Monthly searches for the sampled prompts whose AI answers cite{" "}
+            {result.resolvedTarget}.
+          </p>
+        </div>
       </div>
-      <p className="ml-auto text-xs text-muted-foreground">
-        Updated {formatRelative(result.fetchedAt)}
-      </p>
+      <aside className="bl-ov-side" aria-label="Share of voice">
+        {sov ? (
+          <BrandLookupShareOfVoice
+            shareOfVoice={sov}
+            isDomainLevel={domainLevel}
+          />
+        ) : (
+          <CompareInvite onAdd={onAddCompetitors} />
+        )}
+      </aside>
     </section>
   );
 }
 
-function StatsCard({ result }: { result: BrandLookupResult }) {
+function Metric({
+  label,
+  help,
+  value,
+  split,
+}: {
+  label: string;
+  help: string;
+  value: number | null;
+  split: { platform: Platform; value: number | null }[];
+}) {
   return (
-    <div className="w-full max-w-xl rounded-lg border border-border p-3">
-      {result.aggregatesAreDomainLevel && (
-        <div className="mb-2">
-          <DomainLevelBadge tooltip={DOMAIN_LEVEL_TIP} />
-        </div>
-      )}
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Platform</TableHead>
-            <TableHead className="text-right">
-              <span className="inline-flex items-center gap-1">
-                Mentions
-                <InfoTooltip text="AI answers that mention your brand or cite your website." />
-              </span>
-            </TableHead>
-            <TableHead className="text-right">
-              <span className="inline-flex items-center gap-1">
-                AI search volume
-                <InfoTooltip text="Estimated monthly searches for prompts where your brand appears in AI answers." />
-              </span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow className="font-medium">
-            <TableCell>Total</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCount(result.totalMentions)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCount(result.totalAiSearchVolume)}
-            </TableCell>
-          </TableRow>
-          {result.perPlatform.map((row) => (
-            <TableRow key={row.platform}>
-              <TableCell>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`size-1.5 rounded-full ${PLATFORM_DOT_CLASS[row.platform]}`}
-                  />
-                  {formatPlatformLabel(row.platform)}
-                  {row.platform === "chat_gpt" && (
-                    <InfoTooltip text="ChatGPT data covers US English only." />
-                  )}
-                  {row.status === "error" && (
-                    <span className="text-destructive">Unavailable</span>
-                  )}
-                </span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatCount(row.status === "error" ? null : row.mentions)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatCount(
-                  row.status === "error" ? null : row.aiSearchVolume,
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="o-metric">
+      <dt title={help}>{label}</dt>
+      <dd>
+        <span className={value == null ? "o-v o-nil" : "o-v"}>
+          {fmtInt(value)}
+        </span>
+      </dd>
+      <p className="bl-split">
+        {split.map(({ platform, value: part }) => (
+          <span
+            key={platform.platform}
+            title={
+              platform.platform === "chat_gpt"
+                ? "ChatGPT data covers US English only."
+                : undefined
+            }
+          >
+            <ModelIcon k={platform.platform} />
+            {platform.platform === "chat_gpt" ? "ChatGPT" : "Google"}{" "}
+            {platform.status === "error" ? (
+              <em className="bl-bad">unavailable</em>
+            ) : (
+              <b className="o-tnum">{fmtInt(part)}</b>
+            )}
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
 
-function MentionTrendCard({ result }: { result: BrandLookupResult }) {
+function CompareInvite({ onAdd }: { onAdd: () => void }): ReactNode {
   return (
-    <div className="rounded-lg border border-border">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h3 className="text-sm font-medium">Mention trend (last 12 months)</h3>
-        {result.aggregatesAreDomainLevel ? (
-          <DomainLevelBadge tooltip={DOMAIN_LEVEL_TIP} />
-        ) : null}
-      </div>
-      <div className="p-4">
-        <BrandLookupMentionTrendCard result={result} />
-      </div>
-    </div>
-  );
-}
-
-function InfoTooltip({ text }: { text: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        delay={150}
-        aria-label="More info"
-        className="inline-flex rounded-sm text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+    <div className="bl-invite">
+      <span className="bl-invite-ic">
+        <UsersIcon aria-hidden />
+      </span>
+      <h3>Compare with competitors</h3>
+      <p>
+        Add up to five brands or domains to see your share of AI mentions next
+        to theirs.
+      </p>
+      <button
+        type="button"
+        className="o-btn o-btn-secondary o-sm"
+        onClick={onAdd}
       >
-        <Info className="size-3" />
-      </TooltipTrigger>
-      <TooltipContent className="normal-case tracking-normal font-normal">
-        {text}
-      </TooltipContent>
-    </Tooltip>
+        Add competitors
+      </button>
+    </div>
   );
 }
 
-function formatRelative(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "just now";
-
-  const diffMs = Date.now() - date.getTime();
-  const diffMin = Math.floor(diffMs / 60_000);
-
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d ago`;
+function ordinal(n: number) {
+  const suffix =
+    n % 100 >= 11 && n % 100 <= 13
+      ? "th"
+      : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ??
+        "th");
+  return `${n}${suffix}`;
 }

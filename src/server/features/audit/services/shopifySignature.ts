@@ -23,7 +23,8 @@ const directoryKeySchema = z.object({ kid: z.string(), x: z.string() });
 
 /**
  * Null means the signature is fine for `host`, or couldn't be checked: an
- * unreachable key directory must not block a save.
+ * unreachable key directory or a runtime without Ed25519 verify must not
+ * block a save.
  */
 export async function checkShopifySignature(input: {
   host: string;
@@ -51,12 +52,22 @@ export async function checkShopifySignature(input: {
       ),
     );
 
-  if (await verifiesFor(host)) return null;
-  const twinHost = host.startsWith("www.") ? host.slice(4) : `www.${host}`;
-  if (await verifiesFor(twinHost)) {
-    return { reason: "wrong_domain", host, signedHost: twinHost };
+  try {
+    if (await verifiesFor(host)) return null;
+    const twinHost = host.startsWith("www.") ? host.slice(4) : `www.${host}`;
+    if (await verifiesFor(twinHost)) {
+      return { reason: "wrong_domain", host, signedHost: twinHost };
+    }
+    return { reason: "invalid", host };
+  } catch (error) {
+    // Some runtimes import Ed25519 keys but can't verify with them, such as
+    // celld before 0.6.0 in the Docker image.
+    if (!(error instanceof Error) || error.name !== "NotSupportedError") {
+      throw error;
+    }
+    console.warn("Skipped the Shopify signature check:", error);
+    return null;
   }
-  return { reason: "invalid", host };
 }
 
 /** The bytes of a `sig1=:<base64>:` value, or null if it isn't one. */

@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   getOrganicOverview: vi.fn(),
   getMeasurementHealth: vi.fn(),
   getOpportunities: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -35,7 +35,7 @@ vi.mock("@/server/features/ga4/services/SearchOpportunityService", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -51,7 +51,7 @@ describe("Google Analytics MCP tools", () => {
         rows: [{ hostName: "example.com", sessions: 5 }],
       }),
     );
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   });
 
   // Each tool maps its public input onto the shared report input: fixed

@@ -10,6 +10,7 @@ function renderQueryState(query: Partial<UseQueryResult<string>>) {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the fields QueryState reads
       query: query as UseQueryResult<string>,
       errorFallback: "Failed to load",
+      loading: "loading",
       children: (data) => `content:${data}`,
     }),
   );

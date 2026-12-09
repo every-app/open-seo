@@ -30,6 +30,8 @@ Not signed in bounces to sign-in and back. An unknown report and another organiz
 
 **Skills.** A new public skill, `seo-report`, owns the save rules (list first, reuse the id when redoing the same job, reply with the link and a verdict rather than the report), the writing rules (no external resources, no scripts, no backticks or `${` because some clients pass HTML through a template literal), and the single starter template with inline CSS and one light look on screen and paper. The seven workflow skills deliver through it.
 
+**Served format.** The shape, writing rules and starter page live on the server and reach agents through `get_report_format`; `seo-report` points at the tool. Skill files only change when a person updates them, so a format shipped inside the skill reached few reports: most users kept older copies. Old copies still call `list_reports` before writing and `get_project_context` first, so both answers point at the tool, and `save_report` tells an agent whose page has no verdict that its skills are out of date. An older self-hosted server without the tool gets a plain page described in the skill. Rejected: versioning the skill and refusing saves from old copies, which would fail reports people are waiting for.
+
 Both self-host modes get reports with no new binding or store. Erasing a user re-attributes their reports and revokes links on them; deleting a project cascades. Saves, deletes and opens are counted in telemetry.
 
 ## Alternatives considered

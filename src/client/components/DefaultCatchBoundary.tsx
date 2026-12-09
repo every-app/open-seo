@@ -8,8 +8,8 @@ import {
 } from "@/client/lib/error-messages";
 import { AuthErrorCard } from "@/client/components/AuthErrorCard";
 import { captureClientError } from "@/client/lib/posthog";
-import { Button } from "@/client/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/client/components/ui/card";
+import { Btn, btnClass } from "@/client/components/optic";
+import { StatusCard } from "@/client/components/StatusCard";
 
 export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   const router = useRouter();
@@ -38,48 +38,40 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
 
   const genericError = (
     <div className="flex min-w-0 flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardContent className="text-center text-destructive">
-          {message}
-        </CardContent>
-        <CardFooter className="flex flex-wrap justify-center gap-2">
-          <Button
-            onClick={() => {
-              void router.invalidate();
-            }}
-            size="sm"
-          >
-            Try Again
-          </Button>
-          {isRoot ? (
-            <Button
-              nativeButton={false}
-              render={<Link to="/" />}
+      <StatusCard
+        centered
+        actions={
+          <>
+            <Btn
               size="sm"
-              variant="outline"
+              variant="primary"
+              onClick={() => {
+                void router.invalidate();
+              }}
             >
-              Home
-            </Button>
-          ) : (
-            <Button
-              nativeButton={false}
-              render={
-                <Link
-                  to="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.history.back();
-                  }}
-                />
-              }
-              size="sm"
-              variant="outline"
-            >
-              Go Back
-            </Button>
-          )}
-        </CardFooter>
-      </Card>
+              Try Again
+            </Btn>
+            {isRoot ? (
+              <Link to="/" className={btnClass("secondary", "sm")}>
+                Home
+              </Link>
+            ) : (
+              <Link
+                to="/"
+                className={btnClass("secondary", "sm")}
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.history.back();
+                }}
+              >
+                Go Back
+              </Link>
+            )}
+          </>
+        }
+      >
+        <p className="o-status-error">{message}</p>
+      </StatusCard>
     </div>
   );
 

@@ -31,29 +31,30 @@ function ProjectIntegrationsRoute() {
   const { projectId } = Route.useParams();
 
   return (
-    <div className="space-y-8">
+    <>
       {/* The ids are the targets old #search-console / #google-analytics deep
           links are redirected to from the settings index. Each card's title
           names its integration, so the sections carry no heading. */}
-      <section id="search-console" className="scroll-mt-6">
-        <GoogleConnectionCard
-          provider="gsc"
-          projectId={projectId}
-          notice={
-            <SitemapCoverageNotice projectId={projectId} engine="google" />
-          }
-        />
-      </section>
+      <div className="o-ws-pair">
+        <section id="search-console" className="o-ws-anchor">
+          <GoogleConnectionCard
+            provider="gsc"
+            projectId={projectId}
+            notice={
+              <SitemapCoverageNotice projectId={projectId} engine="google" />
+            }
+          />
+        </section>
+        <section id="google-analytics" className="o-ws-anchor">
+          <GoogleConnectionCard provider="ga4" projectId={projectId} />
+        </section>
+      </div>
 
-      <section id="google-analytics" className="scroll-mt-6">
-        <GoogleConnectionCard provider="ga4" projectId={projectId} />
-      </section>
-
-      <section id="umami" className="scroll-mt-6">
+      <section id="umami" className="o-ws-anchor">
         <UmamiConnectionCard projectId={projectId} />
       </section>
 
-      <section id="bing-webmaster" className="scroll-mt-6">
+      <section id="bing-webmaster" className="o-ws-anchor">
         <BingConnectionCard
           projectId={projectId}
           notice={<SitemapCoverageNotice projectId={projectId} engine="bing" />}
@@ -63,6 +64,6 @@ function ProjectIntegrationsRoute() {
       <EmbedSettings projectId={projectId} />
 
       <CrawlerAccessSettings projectId={projectId} />
-    </div>
+    </>
   );
 }

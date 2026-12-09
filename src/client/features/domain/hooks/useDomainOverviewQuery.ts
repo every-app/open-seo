@@ -37,3 +37,7 @@ export function useDomainOverviewQuery(input: Input) {
       failureCount < 3 && getErrorCode(error) !== "INSUFFICIENT_CREDITS",
   });
 }
+
+export type DomainOverview = NonNullable<
+  ReturnType<typeof useDomainOverviewQuery>["data"]
+>;

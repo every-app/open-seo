@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ScanSearch } from "lucide-react";
+import { BinocularsIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { CardShell } from "@/client/components/CardShell";
 import { InlineConfirm } from "@/client/components/InlineConfirm";
@@ -57,7 +57,7 @@ export function BingConnectionCard({
   return (
     <CardShell
       title="Bing Webmaster Tools"
-      icon={<ScanSearch className="size-5 text-[#008373]" />}
+      icon={<BinocularsIcon className="size-5 text-[#008373]" />}
       action={
         connection ? (
           <Badge variant={connection.connected ? "success" : "outline"}>

@@ -1,12 +1,12 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
@@ -95,11 +95,11 @@ function ForgotPasswordPage() {
                       : "Password reset isn't available right now."
               }
               footer={
-                <p className="text-sm">
+                <p>
                   <Link
                     to="/sign-in"
                     search={getSignInSearch(redirectTo)}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="o-auth-link o-auth-link-quiet"
                   >
                     Back to sign in
                   </Link>
@@ -107,12 +107,11 @@ function ForgotPasswordPage() {
               }
             >
               {isSuccess ? (
-                <Alert variant="success">
-                  <AlertDescription>
-                    If an account exists for {submittedEmail}, you'll receive
-                    password reset instructions shortly.
-                  </AlertDescription>
-                </Alert>
+                <Note tone="ok">
+                  If an account exists for {submittedEmail}, you'll receive
+                  password reset instructions shortly. Don't see it? Check your
+                  spam folder.
+                </Note>
               ) : (
                 <form.AppForm>
                   <form.Form className="space-y-4">
@@ -130,13 +129,11 @@ function ForgotPasswordPage() {
                     </form.AppField>
 
                     {errorMessage ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>{errorMessage}</AlertDescription>
-                      </Alert>
+                      <Note tone="bad">{errorMessage}</Note>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
+                      size="lg"
                       className="w-full"
                       pending={isSubmitting}
                       disabled={!isHostedMode}
@@ -144,7 +141,7 @@ function ForgotPasswordPage() {
                       {isSubmitting
                         ? "Sending reset link..."
                         : "Send reset link"}
-                    </Button>
+                    </Btn>
                   </form.Form>
                 </form.AppForm>
               )}

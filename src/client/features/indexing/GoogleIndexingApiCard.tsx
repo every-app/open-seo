@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
@@ -151,7 +151,7 @@ function StatusDetails({ google }: { google: GoogleIndexing }) {
         ok ? "success" : google.status === "not_configured" ? "info" : "warning"
       }
     >
-      {ok ? <CircleCheck aria-hidden /> : <TriangleAlert aria-hidden />}
+      {ok ? <CheckCircleIcon aria-hidden /> : <WarningIcon aria-hidden />}
       <AlertTitle className="font-normal">{google.reason}</AlertTitle>
       {google.steps.length > 0 && (
         <AlertDescription>

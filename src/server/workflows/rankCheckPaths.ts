@@ -13,9 +13,11 @@ import type {
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { pgStep } from "@/server/workflows/pgStep";
 
-const SINGLE_ATTEMPT_STEP_CONFIG = {
+// Room for a credit hold and settle that each wait out an Autumn outage
+// (untilAutumnAnswers) around the provider call.
+export const SINGLE_ATTEMPT_STEP_CONFIG = {
   retries: { limit: 0, delay: "1 second" as const },
-  timeout: "2 minutes" as const,
+  timeout: "5 minutes" as const,
 };
 
 type KeywordEntry = { id: string; keyword: string };
@@ -118,10 +120,9 @@ const TASK_GETS_PER_COLLECT = 500;
 // it. Below 50 tasks the share rounds to none.
 const STRAGGLER_SHARE = 0.02;
 
-// Collect steps may issue hundreds of task_get calls, so they get more room
-// than SINGLE_ATTEMPT_STEP_CONFIG's 2-minute timeout. Unlike the metered
-// steps, retrying is safe and free: task_get isn't charged and snapshot
-// writes are idempotent.
+// Collect steps may issue hundreds of task_get calls, so they get 5 minutes
+// too. Unlike the metered steps, retrying is safe and free: task_get isn't
+// charged and snapshot writes are idempotent.
 export const COLLECT_STEP_CONFIG = {
   retries: { limit: 2, delay: "10 seconds" as const },
   timeout: "5 minutes" as const,

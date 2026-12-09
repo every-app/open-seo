@@ -17,6 +17,7 @@ import {
 } from "@/server/mcp/tools/guideline-tool-support";
 import type { Engine } from "@/shared/guidelines/engines";
 import { verdictsByEngine } from "@/shared/guidelines/engine-verdicts";
+import { AuditStatus } from "@/shared/audit-status";
 
 /** URL lists are capped in the response; counts are always exact. */
 const MAX_LISTED = 50;
@@ -168,7 +169,7 @@ export const compareAuditsTool = {
     // A crawl still in progress has fewer pages, so everything it has not
     // reached yet reads as "removed" or "resolved". Say so up front.
     const unfinished = [base, current].filter(
-      (audit) => audit.status !== "completed",
+      (audit) => audit.status !== AuditStatus.Completed,
     );
     const warning =
       unfinished.length > 0

@@ -48,8 +48,8 @@ New accounts start with the same free credits as any OpenSEO sign-up. Plans and 
 ## Rotate or remove the key
 
 ```bash
-stripe projects rotate openseo-api
-stripe projects remove openseo-api
+stripe projects rotate openseo/api
+stripe projects remove openseo/api
 ```
 
 Rotating replaces the key, and the old one stops working straight away. Removing revokes the key but keeps your OpenSEO account, projects and credits. The key is also listed under **Settings → API keys** in OpenSEO. To cut Stripe off entirely, disconnect **Stripe Projects** under **Settings → Connected agents**: Stripe can no longer create keys, and the keys it created stop working.

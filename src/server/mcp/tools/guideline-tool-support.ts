@@ -6,7 +6,12 @@ import { getIssuesForAudit } from "@/server/features/audit/repositories/auditIss
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { GuidelineEvaluationRepository } from "@/server/features/audit/repositories/GuidelineEvaluationRepository";
 import { parseAuditConfig } from "@/server/lib/audit/types";
+import { isAuditRenderingAllowed } from "@/server/lib/audit/rendering-policy";
 import { AppError } from "@/server/lib/errors";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
+import { renderingCostText } from "@/shared/audit-rendering";
+import { AuditRefusalReason, auditRefusalReason } from "@/shared/audit-status";
 import type { RuleJudge } from "@/server/lib/guidelines/judge";
 import type {
   PageEvaluation,
@@ -449,4 +454,47 @@ export function pageContext(
   bwt: BwtPageSnapshot | undefined,
 ): Omit<EvaluationContext, "page"> {
   return { site: { facts }, ...(bwt ? { bwt } : {}) };
+}
+
+/**
+ * What to tell an agent about an audit the site refused before the crawler
+ * read a page: what refused it and the one thing that gets through. On
+ * Shopify that is rendering, so the reply carries the exact call to make.
+ */
+export async function describeRefusedAudit(
+  audit: Awaited<ReturnType<typeof resolveAudit>>,
+) {
+  const config = parseAuditConfig(audit.config);
+  const reason = auditRefusalReason(
+    await AuditRepository.countPagesByFetchClass(audit.id),
+  );
+  const header = `Audit ${audit.id} (${audit.startUrl}): refused.`;
+  if (reason === AuditRefusalReason.BotProtection) {
+    return `${header} The site's bot protection blocked the crawler before it read a page, so there are no results. ${AUDIT_ISSUE_TYPES["blocked-page"].howToFix}`;
+  }
+  if (config?.sitePlatform !== "shopify") {
+    return `${header} The site rate limited the crawler (429 Too Many Requests) before it read a page, so there are no results. ${AUDIT_ISSUE_TYPES["rate-limited-page"].howToFix}`;
+  }
+  if (config.renderJavaScript) {
+    return `${header} Shopify refused the crawler (429 Too Many Requests) and rendering could not read the pages either, so there are no results. No setting fixes this; a later run may get through.`;
+  }
+  const refused = `${header} Shopify refused the crawler (429 Too Many Requests) before it read a page, so there are no results.`;
+  if (!(await isAuditRenderingAllowed())) {
+    return `${refused} A later run may get through.`;
+  }
+  const rerunArgs = [
+    `projectId "${audit.projectId}"`,
+    `url "${audit.startUrl}"`,
+    `maxPages ${config.maxPages}`,
+    "renderJavaScript true",
+    config.excludePaths?.length
+      ? `excludePaths ${JSON.stringify(config.excludePaths)}`
+      : null,
+    config.lighthouseStrategy === "none" ? null : "runLighthouse true",
+  ].filter((arg) => arg !== null);
+  // Only hosted plans pay for rendering, so only they are told a price.
+  const cost = (await isHostedServerAuthMode())
+    ? ` ${renderingCostText(config.maxPages)}`
+    : "";
+  return `${refused} Waiting or a crawler-access signature does not change this. Start it again with renderJavaScript: true, which loads pages in a browser: run_site_audit with ${rerunArgs.join(", ")}.${cost}`;
 }

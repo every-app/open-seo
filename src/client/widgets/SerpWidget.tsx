@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ExternalLink, MessageSquare } from "lucide-react";
+import { ArrowSquareOutIcon, ChatCenteredIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
 import { Checkbox } from "@/client/components/ui/checkbox";
@@ -157,7 +157,7 @@ export function SerpWidget({
                         />
                       </TableCell>
                       <TableCell className="text-center align-middle text-sm tabular-nums text-muted-foreground">
-                        {item.rank ?? "—"}
+                        {item.position ?? "—"}
                       </TableCell>
                       <TableCell className="min-w-40 space-y-1 whitespace-normal break-words">
                         {item.type !== "organic" && (
@@ -174,7 +174,7 @@ export function SerpWidget({
                             <span className="break-words">
                               {item.title ?? item.url}
                             </span>
-                            <ExternalLink className="mt-1 size-3 shrink-0" />
+                            <ArrowSquareOutIcon className="mt-1 size-3 shrink-0" />
                           </button>
                         ) : item.title ? (
                           <p className="font-medium">{item.title}</p>
@@ -223,7 +223,7 @@ export function SerpWidget({
                   )
                 }
               >
-                <MessageSquare />
+                <ChatCenteredIcon />
                 {host.conversation?.clientName
                   ? `Compare in ${host.conversation.clientName}`
                   : "Compare"}

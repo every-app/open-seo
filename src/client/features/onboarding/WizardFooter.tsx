@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
-import { Button } from "@/client/components/ui/button";
+import { Btn, btnClass } from "@/client/components/optic";
 
 export function WizardFooter({
   onBack,
@@ -20,51 +20,45 @@ export function WizardFooter({
   onContinue?: () => void;
   continueLabel?: string;
   continueDisabled?: boolean;
-  continueAction?: ReactNode;
+  /** Replaces the continue button; null leaves it out. */
+  continueAction?: ReactNode | null;
   continueRef?: Ref<HTMLButtonElement>;
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "mt-8 flex flex-wrap items-center justify-between gap-3",
-        className,
-      )}
-    >
+    <div className={cn("o-ob-foot", className)}>
       {onBack ? (
-        <Button
-          type="button"
-          variant="ghost"
-          className="gap-1.5 px-0 text-xs font-normal text-muted-foreground hover:bg-transparent"
+        <Btn
+          variant="quiet"
+          size="sm"
+          className="o-ob-back"
+          icon={<ArrowLeftIcon aria-hidden />}
           onClick={onBack}
         >
-          <ArrowLeft className="size-3.5" /> Back
-        </Button>
+          Back
+        </Btn>
       ) : (
         <span />
       )}
-      <div className="flex items-center gap-2">
+      <div className="o-ob-foot-actions">
         {onSkip ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-8 px-3 text-xs font-semibold text-foreground/55"
-            onClick={onSkip}
-          >
+          <Btn variant="quiet" onClick={onSkip}>
             {skipLabel}
-          </Button>
+          </Btn>
         ) : null}
-        {continueAction ?? (
-          <Button
+        {continueAction !== undefined ? (
+          continueAction
+        ) : (
+          <button
             ref={continueRef}
             type="button"
-            className="font-semibold disabled:bg-foreground/10 disabled:text-foreground/20 disabled:opacity-100"
+            className={btnClass("primary")}
             onClick={onContinue}
             disabled={continueDisabled || !onContinue}
           >
             {continueLabel}
-            <ArrowRight className="size-4" />
-          </Button>
+            <ArrowRightIcon aria-hidden />
+          </button>
         )}
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { Alert, AlertTitle } from "@/client/components/ui/alert";
 import type { SitemapEngine } from "@/shared/sitemaps";
 import { sitemapsOptions } from "./sitemapQueries";
@@ -37,7 +37,7 @@ export function SitemapCoverageNotice({
   if (!message) return null;
   return (
     <Alert variant="warning" className="mt-4">
-      <TriangleAlert aria-hidden />
+      <WarningIcon aria-hidden />
       <AlertTitle className="font-normal">
         {message}{" "}
         <Link

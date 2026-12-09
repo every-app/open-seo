@@ -161,7 +161,7 @@ describe("subscription billing", () => {
     expect(monthlyChecks).toBe(2);
   });
 
-  it("fails closed when the retry still has no monthly balance", async () => {
+  it("fails closed when the retries still have no monthly balance", async () => {
     vi.useFakeTimers();
     checkMock.mockResolvedValue({ balance: null });
 
@@ -172,7 +172,6 @@ describe("subscription billing", () => {
     await vi.runAllTimersAsync();
 
     await assertion;
-    expect(checkMock).toHaveBeenCalledTimes(3);
   });
 
   it("looks up the billing customer by organization id", async () => {
@@ -393,7 +392,7 @@ describe("reserveUsageCredits", () => {
     expect(sendCreditsExhaustedEvent).toHaveBeenCalledWith(customer);
   });
 
-  it("retries a fail-open read once with the same lock, then fails closed", async () => {
+  it("retries a fail-open read with the same lock, then fails closed", async () => {
     vi.useFakeTimers();
     checkMock.mockResolvedValue({ allowed: true, balance: null });
 
@@ -408,16 +407,37 @@ describe("reserveUsageCredits", () => {
     await vi.runAllTimersAsync();
 
     await assertion;
-    expect(checkMock).toHaveBeenCalledTimes(2);
-    const [first, second] = checkMock.mock.calls.map(
-      ([arg]) => arg.lock?.lockId,
-    );
-    expect(first).toBe(second);
-    // 429-only retry: an SDK-level 5xx replay of the same lock would throw
-    // lock_already_exists from the first attempt, outside the catch above.
+    const lockIds = checkMock.mock.calls.map(([arg]) => arg.lock?.lockId);
+    expect(lockIds.length).toBeGreaterThan(1);
+    expect(lockIds[0]).toEqual(expect.any(String));
+    expect(lockIds).toEqual(lockIds.map(() => lockIds[0]));
+    // 429-only SDK retry: untilAutumnAnswers owns the 5xx retry.
     for (const [, options] of checkMock.mock.calls) {
       expect(options).toBe(AUTUMN_TRACK_RETRY_OPTIONS);
     }
+  });
+
+  it("waits out an Autumn outage until the hold lands", async () => {
+    vi.useFakeTimers();
+    // A failed check takes a moment, as a real 503 does.
+    checkMock.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return { allowed: true, balance: null };
+    });
+
+    const result = reserveUsageCredits({
+      customer,
+      customerId: "org_123",
+      callCredits: [100],
+    });
+    // Autumn recovers just before the retry window ends.
+    await vi.advanceTimersByTimeAsync(85_000);
+    checkMock.mockResolvedValue({ allowed: true, balance: { remaining: 900 } });
+    await vi.runAllTimersAsync();
+
+    await expect(result).resolves.toMatchObject({
+      holds: [{ featureId: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID }],
+    });
   });
 
   it("treats lock_already_exists on the retry as the first hold having landed", async () => {
@@ -482,8 +502,11 @@ describe("settleUsageCredits", () => {
     const lockGone = Object.assign(new Error("Status 400"), {
       body: '{"message":"Lock not found for ID: dfs_org_123_lock","code":"invalid_request"}',
     });
+    // The SDK's response to a request that never reached Autumn.
     finalizeMock
-      .mockRejectedValueOnce(new Error("socket hang up"))
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Status 555"), { statusCode: 555 }),
+      )
       .mockRejectedValueOnce(lockGone);
 
     const result = settleUsageCredits({
@@ -503,7 +526,9 @@ describe("settleUsageCredits", () => {
   it("logs and resolves when finalize keeps failing", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    finalizeMock.mockRejectedValue(new Error("Status 503"));
+    finalizeMock.mockRejectedValue(
+      Object.assign(new Error("Status 503"), { statusCode: 503 }),
+    );
 
     const result = settleUsageCredits({
       customer,
@@ -514,7 +539,6 @@ describe("settleUsageCredits", () => {
     await vi.runAllTimersAsync();
 
     await expect(result).resolves.toBeUndefined();
-    expect(finalizeMock).toHaveBeenCalledTimes(2);
     expect(console.error).toHaveBeenCalledWith(
       "[autumn] finalize failed",
       expect.objectContaining({ lockId: hold.lockId, held: 100, actual: 64 }),

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getGuidelineResults } from "@/serverFunctions/audit";
 import { QueryState } from "@/client/components/QueryState";
@@ -15,11 +14,9 @@ import { GuidelinesView } from "@/client/features/audit/results/GuidelinesView";
 export function GuidelinesTab({
   projectId,
   auditId,
-  tabs,
 }: {
   projectId: string;
   auditId: string;
-  tabs: ReactNode;
 }) {
   const query = useQuery({
     queryKey: ["guidelineResults", projectId, auditId],
@@ -27,28 +24,25 @@ export function GuidelinesTab({
   });
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      {tabs}
-      <div className="p-4">
-        <QueryState
-          query={query}
-          errorFallback="Could not load the guideline evaluation."
-          loading={
-            <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-              <Spinner />
-              Loading content guideline verdicts…
-            </div>
-          }
-        >
-          {(data) => (
-            <GuidelinesView
-              evaluations={data?.evaluations ?? []}
-              results={data?.results ?? []}
-              engines={data?.engines ?? ["google"]}
-            />
-          )}
-        </QueryState>
-      </div>
+    <div className="p-4">
+      <QueryState
+        query={query}
+        errorFallback="Could not load the guideline evaluation."
+        loading={
+          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+            <Spinner />
+            Loading content guideline verdicts…
+          </div>
+        }
+      >
+        {(data) => (
+          <GuidelinesView
+            evaluations={data?.evaluations ?? []}
+            results={data?.results ?? []}
+            engines={data?.engines ?? ["google"]}
+          />
+        )}
+      </QueryState>
     </div>
   );
 }

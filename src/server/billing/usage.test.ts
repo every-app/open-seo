@@ -89,4 +89,13 @@ describe("getOrganizationBillingUsage", () => {
       ],
     });
   });
+
+  it("shows no usage for an organization Autumn has never billed", async () => {
+    const notFound = { body: '{"code":"customer_not_found"}' };
+    mocks.aggregate.mockRejectedValue(Object.assign(new Error(), notFound));
+
+    await expect(
+      getOrganizationBillingUsage("org_new", "UTC"),
+    ).resolves.toEqual({ days: [], features: [], projects: [] });
+  });
 });

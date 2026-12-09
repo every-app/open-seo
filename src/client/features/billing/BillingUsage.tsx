@@ -1,43 +1,45 @@
-import { Bar, BarChart } from "recharts";
-import { ChartColumn, Info } from "lucide-react";
+import { useState } from "react";
+import { ChartBarIcon } from "@phosphor-icons/react";
 import type { BillingUsage as BillingUsageData } from "@/server/billing/usage";
-import {
-  ChartGrid,
-  ChartXAxis,
-  ChartYAxis,
-} from "@/client/components/ChartAxes";
-import { EmptyState } from "@/client/components/EmptyState";
-import { QueryState } from "@/client/components/QueryState";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/client/components/ui/chart";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { SectionMessage } from "@/client/components/optic";
 import { useBillingUsage } from "@/client/features/billing/useBillingUsage";
+import { LoadError, Note } from "@/client/features/settings/optic/layout";
 
 // Usage events carry a project from Nov 1, 2026. Until that day leaves the
 // 30-day window, older usage still shows as Workspace.
 const PROJECT_USAGE_COMPLETE_AT = Date.parse("2026-12-02T00:00:00Z");
 
-const chartConfig = {
-  usd: { label: "Usage", color: "var(--chart-1)" },
-} satisfies ChartConfig;
-
 /** The billing Usage tab: the last 30 days by day, feature and project. */
 export function BillingUsage() {
   const usageQuery = useBillingUsage();
 
+  if (usageQuery.isPending) return <UsageSkeleton />;
+  if (!usageQuery.data) {
+    return (
+      <div className="o-ws-usage">
+        <LoadError
+          error={usageQuery.error}
+          fallback="Failed to load usage."
+          onRetry={() => void usageQuery.refetch()}
+          retrying={usageQuery.isFetching}
+        />
+      </div>
+    );
+  }
   return (
-    <QueryState
-      query={usageQuery}
-      errorFallback="Failed to load usage"
-      loading={<UsageSkeleton />}
-    >
-      {(usage) => <UsageReport usage={usage} />}
-    </QueryState>
+    <>
+      {usageQuery.isError ? (
+        <div className="o-ws-usage-alert">
+          <LoadError
+            error={usageQuery.error}
+            fallback="Failed to refresh usage."
+            onRetry={() => void usageQuery.refetch()}
+            retrying={usageQuery.isFetching}
+          />
+        </div>
+      ) : null}
+      <UsageReport usage={usageQuery.data} />
+    </>
   );
 }
 
@@ -47,76 +49,84 @@ function UsageReport({ usage }: { usage: BillingUsageData }) {
   // Every section would be empty, so one empty state stands for all three.
   if (totalUsd === 0) {
     return (
-      <EmptyState
-        variant="plain"
-        icon={ChartColumn}
-        title="No usage recorded yet"
-        description="What you spend over the last 30 days shows up here, by day, feature and project."
-      />
+      <SectionMessage compact icon={ChartBarIcon} title="No usage recorded yet">
+        Paid research shows up here by day, feature and project.
+      </SectionMessage>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-4">
+    <div className="o-ws-usage">
+      <div className="o-ws-usage-top">
         <div>
-          <p className="text-xs text-muted-foreground">
-            Spent in the last 30 days
-          </p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
-            ${totalUsd.toFixed(2)}
-          </p>
+          <p className="o-ws-sum-label">Spent in the last 30 days</p>
+          <p className="o-ws-usage-total o-tnum">${totalUsd.toFixed(2)}</p>
         </div>
         <UsageChart days={usage.days} />
-      </section>
+      </div>
 
       {Date.now() < PROJECT_USAGE_COMPLETE_AT ? (
-        <Alert>
-          <Info />
-          <AlertDescription>
-            Project tracking started Nov 1, so earlier usage shows as Workspace.
-          </AlertDescription>
-        </Alert>
+        <Note>
+          Project tracking started Nov 1, so earlier usage shows as Workspace.
+        </Note>
       ) : null}
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <Breakdown title="Usage by feature" rows={usage.features} />
-        <Breakdown title="Usage by project" rows={usage.projects} />
+      <div className="o-ws-breakdowns">
+        <Breakdown title="By feature" rows={usage.features} />
+        <Breakdown title="By project" rows={usage.projects} />
       </div>
     </div>
   );
 }
 
+/** Daily spend as bars; hovering or focusing a bar reads it out. */
 function UsageChart({ days }: { days: BillingUsageData["days"] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const max = Math.max(...days.map((day) => day.usd), 0.01);
+  const shown = active === null ? null : days[active];
+  const first = days[0];
+  const last = days[days.length - 1];
   return (
-    <div className="h-40 w-full min-w-0">
-      <ChartContainer config={chartConfig} className="h-full">
-        <BarChart data={days} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
-          <ChartGrid />
-          <ChartXAxis
-            dataKey="date"
-            tickFormatter={formatShortDate}
-            minTickGap={40}
-          />
-          <ChartYAxis tickFormatter={formatUsdAxis} />
-          <ChartTooltip
-            content={
-              <ChartTooltipContent
-                labelFormatter={(label: unknown) =>
-                  typeof label === "number" ? formatShortDate(label) : ""
-                }
-                valueFormatter={(value) => `$${Number(value).toFixed(2)}`}
-              />
-            }
-          />
-          <Bar
-            dataKey="usd"
-            fill="var(--color-usd)"
-            radius={[2, 2, 0, 0]}
-            maxBarSize={12}
-          />
-        </BarChart>
-      </ChartContainer>
+    <div className="o-ws-usage-chart">
+      <p className="o-ws-usage-read" aria-live="polite">
+        {shown ? (
+          <>
+            <b className="o-tnum">${shown.usd.toFixed(2)}</b>{" "}
+            {formatShortDate(shown.date)}
+          </>
+        ) : (
+          <>
+            Peak <b className="o-tnum">${max.toFixed(2)}</b> a day
+          </>
+        )}
+      </p>
+      <div
+        className="o-ws-bars"
+        role="img"
+        aria-label={`Daily spend over the last ${days.length} days, peaking at $${max.toFixed(2)}`}
+        onMouseLeave={() => setActive(null)}
+      >
+        {days.map((day, index) => (
+          <span
+            key={day.date}
+            className="o-ws-bar"
+            data-on={active === index ? "" : undefined}
+            onMouseEnter={() => setActive(index)}
+          >
+            <i
+              style={{
+                height: `${day.usd > 0 ? Math.max((day.usd / max) * 100, 3) : 0}%`,
+              }}
+            />
+          </span>
+        ))}
+      </div>
+      {first && last ? (
+        <div className="o-ws-bars-axis">
+          <span>{formatShortDate(first.date)}</span>
+          <span>{formatShortDate(last.date)}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -131,22 +141,17 @@ function Breakdown({
   const total = rows.reduce((sum, row) => sum + row.usd, 0);
 
   return (
-    <section className="space-y-3">
-      <h3 className="text-sm font-medium">{title}</h3>
-      <ul className="space-y-3">
+    <section className="o-ws-breakdown">
+      <h3>{title}</h3>
+      <ul>
         {rows.map((row) => (
-          <li key={row.label} className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-4 text-sm">
-              <span className="min-w-0 truncate">{row.label}</span>
-              <span className="text-muted-foreground tabular-nums">
-                ${row.usd.toFixed(2)}
-              </span>
+          <li key={row.label}>
+            <div className="o-ws-breakdown-line">
+              <span>{row.label}</span>
+              <span className="o-tnum">${row.usd.toFixed(2)}</span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-chart-1"
-                style={{ width: `${(row.usd / total) * 100}%` }}
-              />
+            <div className="o-ws-meter" aria-hidden>
+              <i style={{ width: `${(row.usd / total) * 100}%` }} />
             </div>
           </li>
         ))}
@@ -157,19 +162,26 @@ function Breakdown({
 
 function UsageSkeleton() {
   return (
-    <div aria-busy className="space-y-8">
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-7 w-20" />
+    <div aria-busy className="o-ws-usage">
+      <div className="o-ws-usage-top">
+        <div>
+          <span className="o-ghost" style={{ width: 140 }} />
+          <span
+            className="o-ghost"
+            style={{ width: 90, height: 18, marginTop: 12 }}
+          />
         </div>
-        <Skeleton className="h-40 w-full" />
+        <span className="o-ghost" style={{ width: "100%", height: 120 }} />
       </div>
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="o-ws-breakdowns">
         {[0, 1].map((column) => (
-          <div key={column} className="space-y-3">
+          <div key={column} className="o-ws-breakdown">
             {[0, 1, 2, 3].map((row) => (
-              <Skeleton key={row} className="h-4 w-full" />
+              <span
+                key={row}
+                className="o-ghost"
+                style={{ width: "100%", marginTop: 16 }}
+              />
             ))}
           </div>
         ))}
@@ -183,8 +195,4 @@ function formatShortDate(timestamp: number) {
     month: "short",
     day: "numeric",
   });
-}
-
-function formatUsdAxis(value: number) {
-  return `$${value % 1 === 0 ? value : value.toFixed(2)}`;
 }

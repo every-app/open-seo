@@ -22,12 +22,14 @@ export function stripeCaller(
       bearer?: string;
       signature?: string | null;
       form?: boolean;
+      headers?: Record<string, string>;
     } = {},
   ) {
     const method =
       options.method ?? (options.body === undefined ? "GET" : "POST");
     const body = options.body ?? "";
     const headers = new Headers({
+      ...options.headers,
       "api-version": "0.1d",
       "content-type": options.form
         ? "application/x-www-form-urlencoded"
@@ -50,7 +52,6 @@ export function stripeCaller(
   function accountRequest(overrides: Record<string, unknown> = {}) {
     return call("provisioning/account_requests", {
       body: JSON.stringify({
-        id: "acctreq_1",
         email: "Dev@Example.com",
         orchestrator: { type: "stripe", stripe: { account: "acct_1" } },
         kyc: { verified_fields: ["email"] },

@@ -40,10 +40,7 @@ export function FreePlanBanner() {
           <>
             You&rsquo;ve hit your ${autoReload.monthlyLimitUsd} monthly
             auto-reload budget, so credits are paused{until}.{" "}
-            <Link
-              to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
+            <Link to={BILLING_ROUTE} className="o-ws-link">
               Raise your budget
             </Link>{" "}
             to keep going.
@@ -86,18 +83,11 @@ export function FreePlanBanner() {
   }
 
   const creditsActionLink = isFreePlan ? (
-    <Link
-      to={SUBSCRIBE_ROUTE}
-      search={{ upgrade: true }}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
+    <Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} className="o-ws-link">
       Upgrade your plan
     </Link>
   ) : (
-    <Link
-      to={BILLING_ROUTE}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
+    <Link to={BILLING_ROUTE} className="o-ws-link">
       Buy more credits
     </Link>
   );
@@ -114,10 +104,7 @@ export function FreePlanBanner() {
           <>
             You&rsquo;re out of credits and auto-reload couldn&rsquo;t charge
             your card.{" "}
-            <Link
-              to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
+            <Link to={BILLING_ROUTE} className="o-ws-link">
               Update your card
             </Link>{" "}
             to keep going.
@@ -154,15 +141,12 @@ export function FreePlanBanner() {
         <Link
           to={SUBSCRIBE_ROUTE}
           search={{ upgrade: true }}
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="o-ws-link"
         >
           Upgrade anytime
         </Link>{" "}
         or{" "}
-        <Link
-          to="/support"
-          className="font-medium text-primary underline-offset-4 hover:underline"
-        >
+        <Link to="/support" className="o-ws-link">
           reach out with questions
         </Link>
         .

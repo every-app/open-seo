@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { SectionHeader } from "@/client/components/PageHeader";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
@@ -157,7 +157,7 @@ export function AgentReadinessChecks({
                               aria-expanded={isOpen}
                               className="flex items-center gap-2 text-left font-medium"
                             >
-                              <ChevronRight
+                              <CaretRightIcon
                                 aria-hidden
                                 className={cn(
                                   "size-3.5 shrink-0 text-muted-foreground transition-transform",

@@ -159,7 +159,10 @@ describe("ga4Client data API", () => {
     vi.stubGlobal("fetch", mocks.fetch);
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
   it("posts a fixed report to the selected property with its dedicated grant", async () => {
     mocks.fetch.mockResolvedValue(
@@ -219,24 +222,47 @@ describe("ga4Client data API", () => {
     expect(mocks.getAccessToken).toHaveBeenCalledTimes(1);
   });
 
-  it("classifies quota failures and retains a safe retry delay", async () => {
-    mocks.fetch.mockResolvedValue(
-      new Response('{"error":{"message":"private upstream detail"}}', {
-        status: 429,
-        headers: { "retry-after": "120" },
-      }),
-    );
+  it("returns a report Google accepts after refusing it with a 429", async () => {
+    vi.useFakeTimers();
+    mocks.fetch
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ rowCount: 0 }));
     const promise = createGa4DataClient({
       userId: "user_1",
       ga4AccountId: "account_1",
       propertyId: "properties/123",
     }).runReport(reportRequest);
 
-    await expect(promise).rejects.toBeInstanceOf(Ga4DataApiError);
-    await expect(promise).rejects.toMatchObject({
+    await vi.runAllTimersAsync();
+
+    await expect(promise).resolves.toMatchObject({ rowCount: 0 });
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up on a report Google keeps refusing, keeping a safe retry delay", async () => {
+    vi.useFakeTimers();
+    mocks.fetch.mockImplementation(
+      async () =>
+        new Response('{"error":{"message":"private upstream detail"}}', {
+          status: 429,
+          headers: { "retry-after": "120" },
+        }),
+    );
+    const promise = createGa4DataClient({
+      userId: "user_1",
+      ga4AccountId: "account_1",
+      propertyId: "properties/123",
+    }).runReport(reportRequest);
+    const rejection = expect(promise).rejects.toMatchObject({
       status: 429,
       retryAfterSeconds: 120,
     });
+
+    await vi.runAllTimersAsync();
+
+    await rejection;
+    await expect(promise).rejects.toBeInstanceOf(Ga4DataApiError);
+    expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
 
   it("retains only safe Google error categories from a rejected request", async () => {

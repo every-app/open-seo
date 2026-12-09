@@ -1,11 +1,11 @@
 import {
-  AGENCY_PLAN_OFFER,
+  MAX_PLAN_OFFER,
   BASE_PLAN_OFFER,
   PRO_PLAN_OFFER,
   type PlanOffer,
 } from "@/client/features/billing/plan-offers";
 import {
-  AUTUMN_AGENCY_ANNUAL_PLAN_ID,
+  AUTUMN_MAX_ANNUAL_PLAN_ID,
   AUTUMN_PAID_ANNUAL_PLAN_ID,
   AUTUMN_PRO_ANNUAL_PLAN_ID,
   type CheckoutPlanId,
@@ -36,10 +36,10 @@ export const TIERS = {
       "Priority email support",
     ],
   },
-  agency: {
-    offer: AGENCY_PLAN_OFFER,
-    annual: { planId: AUTUMN_AGENCY_ANNUAL_PLAN_ID, priceUsd: 1000 },
-    description: "For agencies with many clients.",
+  max: {
+    offer: MAX_PLAN_OFFER,
+    annual: { planId: AUTUMN_MAX_ANNUAL_PLAN_ID, priceUsd: 1000 },
+    description: "For teams running SEO at scale.",
     features: [
       "Everything in Pro",
       "20% more usage than you pay for",

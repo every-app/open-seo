@@ -8,15 +8,19 @@ import {
   SeoApiStatusBanners,
 } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
+import { OpticFinish } from "@/client/features/optic/OpticFinish";
 import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
+import { cn } from "cn";
+import { btnClass } from "@/client/components/optic";
 import {
   SidebarInset,
   SidebarProvider,
-  SidebarTrigger,
+  useSidebar,
 } from "@/client/components/ui/sidebar";
 
 export function AuthenticatedAppLayout({
@@ -112,7 +116,10 @@ export function AuthenticatedAppLayout({
         projectPending={sidebarProjectPending}
         ready={ready}
       />
-      <SidebarInset className="min-h-0 overflow-hidden md:!m-0 md:!mt-2 md:!rounded-none md:!rounded-tl-lg md:border-l md:border-t md:border-sidebar-border md:!shadow-none">
+      {/* The Optic glass finish covers the whole app: the light field, the
+          tokens on <html>, and refraction for glass elements. */}
+      <OpticFinish />
+      <SidebarInset className="min-h-0 overflow-hidden bg-transparent md:!m-0 md:!rounded-none md:!shadow-none">
         <MobileTopBar />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
@@ -140,9 +147,19 @@ export function AuthenticatedAppLayout({
 }
 
 function MobileTopBar() {
+  const { toggleSidebar } = useSidebar();
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1.5 md:hidden">
-      <SidebarTrigger aria-label="Toggle sidebar" />
+    // The installed iOS app draws under the status bar (viewport-fit=cover with
+    // a translucent status bar), so the bar pads itself below it.
+    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 pt-[calc(env(safe-area-inset-top)+--spacing(1.5))] pb-1.5 md:hidden">
+      <button
+        type="button"
+        aria-label="Toggle sidebar"
+        className={cn(btnClass("quiet", "sm"), "o-icon-btn")}
+        onClick={toggleSidebar}
+      >
+        <SidebarSimpleIcon aria-hidden />
+      </button>
       <Link to="/" className="ml-1 font-semibold text-foreground">
         OpenSEO
       </Link>

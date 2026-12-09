@@ -29,3 +29,8 @@ export const GSC_SELF_HOSTED_SETUP_DOCS_URL =
 export function searchConsoleInspectionUrl(siteUrl: string, url: string) {
   return `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(siteUrl)}&id=${encodeURIComponent(url)}`;
 }
+
+/** Values of the `brandedClassification` dimension, as Google returns them. */
+export const GSC_BRANDED_CLASSIFICATIONS = ["BRANDED", "NON_BRANDED"] as const;
+export type GscBrandedClassification =
+  (typeof GSC_BRANDED_CLASSIFICATIONS)[number];

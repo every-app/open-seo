@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { revalidateLogic } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Button } from "@/client/components/ui/button";
@@ -186,7 +186,7 @@ function FunnelBuilder({
                     disabled={stepsField.state.value.length <= 2}
                     onClick={() => stepsField.removeValue(index)}
                   >
-                    <Trash2 />
+                    <TrashIcon />
                   </Button>
                 </div>
               ))}
@@ -199,7 +199,7 @@ function FunnelBuilder({
                   stepsField.pushValue({ type: "path", value: "" })
                 }
               >
-                <Plus data-icon="inline-start" />
+                <PlusIcon data-icon="inline-start" />
                 Add step
               </Button>
             </div>

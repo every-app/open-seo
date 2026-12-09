@@ -1,10 +1,4 @@
 import { useCallback, useMemo } from "react";
-import { ErrorState } from "@/client/components/ErrorState";
-import { FormDialog } from "@/client/components/FormDialog";
-import { BackButton, PageHeader } from "@/client/components/PageHeader";
-import { Button } from "@/client/components/ui/button";
-import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
-import { getErrorCode } from "@/client/lib/error-messages";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
 import type {
@@ -20,19 +14,11 @@ import type {
   KeywordSearchTabInput,
   SearchTab,
 } from "@/client/features/search-tabs/types";
-import { SearchTabStrip } from "@/client/features/search-tabs/SearchTabStrip";
 import {
   tabInputKey,
   useSearchTabNavigation,
 } from "@/client/features/search-tabs/useSearchTabNavigation";
-import {
-  KeywordResearchNoResults,
-  KeywordSearchHistory,
-} from "./KeywordResearchEmptyState";
-import { KeywordResearchLoadingState } from "./KeywordResearchLoadingState";
-import { KeywordResearchResults } from "./KeywordResearchResults";
-import { KeywordResearchSearchBar } from "./KeywordResearchSearchBar";
-import type { KeywordResearchControllerState } from "./types";
+import { KeywordResearchLayout } from "@/client/features/keywords/optic/KeywordResearchLayout";
 
 type ControllerProps = Omit<KeywordResearchControllerInput, "onFormSubmit">;
 type Props = Omit<
@@ -198,149 +184,24 @@ export function KeywordResearchPage(input: Props) {
     onFormSubmit,
   });
 
-  return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4">
-        <PageHeader
-          title="Keyword Research"
-          description={
-            controller.hasSearched
-              ? undefined
-              : "Discover keyword ideas, search demand, and ranking opportunities."
-          }
-          backLink={
-            controller.hasSearched ? (
-              <BackButton
-                data-testid="keyword-research-recent-searches"
-                onClick={showRecentSearches}
-              >
-                Recent searches
-              </BackButton>
-            ) : undefined
-          }
-        />
-
-        <KeywordResearchSearchBar controller={controller}>
-          {controller.hasSearched ? (
-            <SearchTabStrip
-              embedded
-              projectId={projectId}
-              tabs={searchTabs.tabs}
-              activeTabId={searchTabs.activeTabId}
-              onSelect={searchTabs.selectTab}
-              onClose={searchTabs.closeTab}
-              onViewed={searchTabs.markTabViewed}
-            />
-          ) : (
-            <KeywordSearchHistory
-              controller={controller}
-              projectId={projectId}
-            />
-          )}
-        </KeywordResearchSearchBar>
-        {controller.hasSearched ? (
-          <KeywordResearchContent controller={controller} />
-        ) : null}
-        <KeywordSaveDialog controller={controller} />
-      </div>
-    </div>
+  // Opens a keyword from the results as its own search, in the same market.
+  const researchKeyword = useCallback(
+    (keyword: string) => {
+      if (!urlInput) return;
+      const tabInput: KeywordSearchTabInput = { ...urlInput, keyword };
+      searchTabs.openTab(tabInput);
+      navigateToKeywordInput(tabInput);
+    },
+    [navigateToKeywordInput, searchTabs, urlInput],
   );
-}
 
-function KeywordResearchContent({
-  controller,
-}: {
-  controller: KeywordResearchControllerState;
-}) {
-  if (controller.isLoading) {
-    return <KeywordResearchLoadingState />;
-  }
-
-  const errorCard = controller.researchError ? (
-    <ResearchErrorCard
+  return (
+    <KeywordResearchLayout
       controller={controller}
-      message={controller.researchError}
+      projectId={projectId}
+      tabs={searchTabs}
+      onResearch={researchKeyword}
+      onShowRecentSearches={showRecentSearches}
     />
-  ) : null;
-
-  if (controller.rows.length === 0) {
-    return errorCard ?? <KeywordResearchNoResults controller={controller} />;
-  }
-
-  // A failed refetch keeps the loaded results on screen, under the error.
-  return (
-    <>
-      {errorCard}
-      <KeywordResearchResults controller={controller} />
-    </>
-  );
-}
-
-function ResearchErrorCard({
-  controller,
-  message,
-}: {
-  controller: KeywordResearchControllerState;
-  message: string;
-}) {
-  const errorCode = getErrorCode(controller.researchMutationError);
-
-  return (
-    <div className="mx-auto w-full max-w-xl pt-1">
-      {errorCode === "INSUFFICIENT_CREDITS" ? (
-        <InsufficientCreditsError />
-      ) : (
-        <ErrorState
-          message={message}
-          onRetry={
-            errorCode === "UNKNOWN_LOCATION"
-              ? undefined
-              : controller.retrySearch
-          }
-          isRetrying={controller.researchRetrying}
-        />
-      )}
-    </div>
-  );
-}
-
-function KeywordSaveDialog({
-  controller,
-}: {
-  controller: KeywordResearchControllerState;
-}) {
-  if (!controller.showSaveDialog) return null;
-
-  return (
-    <FormDialog
-      title={`Save ${controller.selectedKeywordRows.length} Keywords`}
-      onClose={() => controller.setShowSaveDialog(false)}
-      actions={
-        <>
-          <Button
-            variant="outline"
-            onClick={() => controller.setShowSaveDialog(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            pending={controller.savePending}
-            onClick={controller.confirmSave}
-          >
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-2 text-sm text-muted-foreground">
-        <p>These keywords will be saved to your current project.</p>
-        {controller.locationName ? (
-          <p>
-            Saved keywords show national metrics. The local volume for{" "}
-            {formatLocationLabel(controller.locationName)} is not saved.
-          </p>
-        ) : null}
-      </div>
-    </FormDialog>
   );
 }

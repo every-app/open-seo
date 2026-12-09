@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Badge } from "@/client/components/ui/badge";
 import { RULES_BY_ID } from "@/shared/guidelines/catalog";
 import { conflictNote } from "@/shared/guidelines/engine-verdicts";
@@ -190,7 +190,7 @@ export function WhatTheGuidelinesSay({ ruleId }: { ruleId: string }) {
                 className="inline-flex items-center gap-1 w-fit text-muted-foreground hover:text-foreground hover:underline"
               >
                 {ENGINE_LABEL[source.engine]} source
-                <ExternalLink className="size-3" />
+                <ArrowSquareOutIcon className="size-3" />
               </a>
             )}
           </div>

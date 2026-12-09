@@ -4,7 +4,7 @@
  * two engines' views.
  */
 import { useMemo } from "react";
-import { Scale } from "lucide-react";
+import { ScalesIcon } from "@phosphor-icons/react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import {
   ENGINES,
@@ -90,7 +90,7 @@ export function EngineSummary({
         items={tallies.map((tally) => ({
           value: tally.engine,
           label: ENGINE_LABEL[tally.engine],
-          icon: <Scale />,
+          icon: <ScalesIcon />,
         }))}
         value={engine}
         onChange={onChange}

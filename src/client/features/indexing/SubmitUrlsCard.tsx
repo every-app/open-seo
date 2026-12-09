@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import {
@@ -124,7 +124,7 @@ export function SubmitUrlsCard({ projectId }: { projectId: string }) {
 
         {result?.problem ? (
           <Alert variant="warning">
-            <TriangleAlert aria-hidden />
+            <WarningIcon aria-hidden />
             <AlertTitle className="font-normal">{result.problem}</AlertTitle>
           </Alert>
         ) : result ? (

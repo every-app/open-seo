@@ -1,8 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import { Spinner } from "@/client/components/ui/spinner";
+import { Btn, Spinner } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthPageShell,
@@ -196,11 +195,11 @@ function VerifyEmailPage() {
         title={pageCopy.title}
         helperText={pageCopy.helperText}
         footer={
-          <p className="text-sm">
+          <p>
             <Link
               to="/sign-in"
               search={getSignInSearch(redirectTo)}
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="o-auth-link o-auth-link-quiet"
             >
               Back to sign in
             </Link>
@@ -208,21 +207,20 @@ function VerifyEmailPage() {
         }
       >
         {!isHostedMode ? null : errorMessage ? (
-          <p className="text-sm text-destructive">{errorMessage}</p>
+          <p className="o-auth-error">{errorMessage}</p>
         ) : isPending || isRedirecting ? (
           <div className="flex justify-center py-4">
-            <Spinner />
+            <Spinner label="Loading" />
           </div>
         ) : email ? (
-          <Button
-            type="button"
-            variant="secondary"
+          <Btn
+            size="lg"
             className="w-full"
             pending={isResending}
             onClick={() => void handleResend()}
           >
             {isResending ? "Sending email..." : "Resend email"}
-          </Button>
+          </Btn>
         ) : null}
       </AuthPageCard>
     </AuthPageShell>

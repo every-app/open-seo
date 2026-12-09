@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Alert, AlertTitle } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
@@ -130,13 +130,13 @@ export function SitemapCandidatesCard({
         )}
         {data && !data.ok && (
           <Alert variant="warning">
-            <TriangleAlert aria-hidden />
+            <WarningIcon aria-hidden />
             <AlertTitle className="font-normal">{data.problem}</AlertTitle>
           </Alert>
         )}
         {data?.ok && data.warning && (
           <Alert variant="warning">
-            <TriangleAlert aria-hidden />
+            <WarningIcon aria-hidden />
             <AlertTitle className="font-normal">{data.warning}</AlertTitle>
           </Alert>
         )}

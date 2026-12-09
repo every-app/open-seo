@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { SparkleIcon } from "@phosphor-icons/react";
 import { Badge } from "@/client/components/ui/badge";
 import {
   Tooltip,
@@ -15,7 +15,7 @@ import type {
 } from "@/types/schemas/rank-tracking";
 import { formatExportTimestamp } from "@/client/lib/db-timestamp";
 
-const FEATURE_SHORT_LABELS: Record<string, string> = {
+export const FEATURE_SHORT_LABELS: Record<string, string> = {
   featured_snippet: "FS",
   people_also_ask: "PAA",
   ai_overview: "AI",
@@ -27,7 +27,7 @@ const FEATURE_SHORT_LABELS: Record<string, string> = {
   top_stories: "News",
 };
 
-const FEATURE_TOOLTIPS: Record<string, string> = {
+export const FEATURE_TOOLTIPS: Record<string, string> = {
   featured_snippet:
     "Featured Snippet — highlighted answer box at top of results",
   people_also_ask: "People Also Ask — expandable related questions",
@@ -53,7 +53,7 @@ export function SerpFeatureTags({ features }: { features: string[] }) {
           className="cursor-help"
           title={FEATURE_TOOLTIPS[f] ?? f}
         >
-          {f === "ai_overview" && <Sparkles />}
+          {f === "ai_overview" && <SparkleIcon />}
           {FEATURE_SHORT_LABELS[f]}
         </Badge>
       ))}
@@ -290,7 +290,7 @@ export function exportRankTracking(args: {
   }
 }
 
-function toPath(url: string): string {
+export function toPath(url: string): string {
   try {
     return new URL(url).pathname;
   } catch {
@@ -298,7 +298,7 @@ function toPath(url: string): string {
   }
 }
 
-function toFullUrl(url: string, domain: string): string {
+export function toFullUrl(url: string, domain: string): string {
   if (url.startsWith("http")) return url;
   return `https://${domain}${url}`;
 }

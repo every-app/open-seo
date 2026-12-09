@@ -88,8 +88,6 @@ function useTabFilters<T extends FilterValues>(tab: string, emptyValues: T) {
 }
 
 export function useBacklinksFilters() {
-  const [showFilters, setShowFilters] = useState(false);
-
   const backlinks = useTabFilters<BacklinksTabFilterValues>(
     "backlinks",
     EMPTY_BACKLINKS_FILTERS,
@@ -107,8 +105,6 @@ export function useBacklinksFilters() {
     backlinks,
     domains,
     pages,
-    showFilters,
-    setShowFilters,
   };
 }
 

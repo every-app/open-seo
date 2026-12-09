@@ -1,20 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { cn } from "cn";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { QueryError } from "@/client/components/QueryState";
-import { Spinner } from "@/client/components/Spinner";
-import { Button } from "@/client/components/ui/button";
+import { btnClass, Spinner } from "@/client/components/optic";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/client/components/ui/collapsible";
-import { Spinner as SpinnerIcon } from "@/client/components/ui/spinner";
+import { OnboardingWait } from "@/client/features/onboarding/OnboardingWait";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
+import { LoadError } from "@/client/features/settings/optic/layout";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import type { ProjectSummary } from "@/client/features/projects/types";
@@ -45,12 +44,8 @@ export function WebsiteOnboardingStep({
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          What’s your website?
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          We’ll start a site audit for you.
-        </p>
+        <h1 className="o-ob-title">What’s your website?</h1>
+        <p className="o-ob-lede">We’ll start a site audit for you.</p>
       </div>
       {project ? (
         <WebsiteForm
@@ -61,14 +56,14 @@ export function WebsiteOnboardingStep({
           onSkip={onSkip}
         />
       ) : projectsQuery.isError ? (
-        <QueryError
+        <LoadError
           error={projectsQuery.error}
           fallback="Couldn't load your project."
           onRetry={() => void projectsQuery.refetch()}
-          isRetrying={projectsQuery.isFetching}
+          retrying={projectsQuery.isFetching}
         />
       ) : (
-        <Spinner size="sm" label="Checking…" />
+        <OnboardingWait />
       )}
     </div>
   );
@@ -155,8 +150,8 @@ function WebsiteForm({
           )}
         </form.AppField>
         <Collapsible>
-          <CollapsibleTrigger className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-            <ChevronDown className="size-4 transition-transform group-data-panel-open:rotate-180" />
+          <CollapsibleTrigger className="o-ob-disclosure">
+            <CaretDownIcon aria-hidden />
             Choose default country &amp; language
           </CollapsibleTrigger>
           <CollapsibleContent keepMounted className="pt-4">
@@ -171,7 +166,7 @@ function WebsiteForm({
           </CollapsibleContent>
         </Collapsible>
         <WizardFooter
-          className="mt-4"
+          className="o-ob-foot-tight"
           onSkip={onSkip}
           skipLabel="Skip for now"
           continueAction={
@@ -182,9 +177,9 @@ function WebsiteForm({
               })}
             >
               {({ empty, submitting }) => (
-                <Button
+                <button
                   type="submit"
-                  className="relative font-semibold disabled:bg-foreground/10 disabled:text-foreground/20 disabled:opacity-100"
+                  className={cn(btnClass("primary"), "relative")}
                   disabled={empty || submitting}
                   aria-busy={submitting || undefined}
                 >
@@ -195,12 +190,14 @@ function WebsiteForm({
                       submitting && "invisible",
                     )}
                   >
-                    Save and continue <ArrowRight className="size-4" />
+                    Save and continue <ArrowRightIcon aria-hidden />
                   </span>
                   {submitting ? (
-                    <SpinnerIcon className="absolute inset-0 m-auto text-muted-foreground" />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <Spinner size="xs" />
+                    </span>
                   ) : null}
-                </Button>
+                </button>
               )}
             </form.Subscribe>
           }

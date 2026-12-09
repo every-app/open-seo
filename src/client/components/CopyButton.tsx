@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Check, Copy } from "lucide-react";
+import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { useCopy } from "@/client/hooks/useCopy";
 
@@ -28,7 +28,7 @@ export function CopyButton({
 }) {
   const { copied, copy } = useCopy();
   const iconOnly = size?.startsWith("icon") ?? false;
-  const Icon = copied ? Check : Copy;
+  const Icon = copied ? CheckIcon : CopyIcon;
 
   return (
     <Button

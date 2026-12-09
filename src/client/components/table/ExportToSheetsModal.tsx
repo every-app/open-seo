@@ -1,15 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Check, ExternalLink } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { CheckIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   closeExportToSheetsModal,
   openGoogleSheetsTab,
@@ -36,31 +28,25 @@ export function ExportToSheetsModal() {
   };
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) closeExportToSheetsModal();
-      }}
-    >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 pr-8 leading-snug">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-              <Check className="size-4" />
-            </span>
-            Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard
-          </DialogTitle>
-          <DialogDescription>
-            Open a new Google Sheet and paste to fill it.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button onClick={handleOpenSheet}>
-            Open new Google Sheet
-            <ExternalLink data-icon="inline-end" />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <GlassDialog
+      closeButton
+      className="[--o-dialog-title-h:32px]"
+      onClose={closeExportToSheetsModal}
+      title={
+        <span className="flex items-center gap-2">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+            <CheckIcon className="size-4" aria-hidden />
+          </span>
+          Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard
+        </span>
+      }
+      description="Open a new Google Sheet and paste to fill it."
+      actions={
+        <Btn variant="primary" onClick={handleOpenSheet}>
+          Open new Google Sheet
+          <ArrowSquareOutIcon aria-hidden />
+        </Btn>
+      }
+    />
   );
 }

@@ -30,6 +30,9 @@ export const PROJECT_CONTEXT_SECTION_LABELS: Record<
 /** Cap on every prose section, enforced by the service and hinted in the UI. */
 export const PROSE_MAX_CHARS = 4000;
 
+/** A research-log entry is one line; the service shortens longer summaries. */
+export const RESEARCH_LOG_SUMMARY_MAX_CHARS = 1000;
+
 export const KEY_PAGE_ROLES = ["hub", "spoke", "money", "other"] as const;
 const keyPageRoleSchema = z.enum(KEY_PAGE_ROLES);
 export type KeyPageRole = z.infer<typeof keyPageRoleSchema>;
@@ -106,7 +109,16 @@ const projectContextUpdateSchema = z.union([
   z.strictObject({
     // The entry date is server-stamped, never supplied by the caller.
     appendResearchLog: z.object({
-      summary: z.string().trim().min(1).max(1000),
+      // Accepted up to a prose section's length and shortened by the service,
+      // so an agent's long verdict costs it no retry.
+      summary: z
+        .string()
+        .trim()
+        .min(1)
+        .max(PROSE_MAX_CHARS)
+        .describe(
+          `What was researched and the verdict, in ${RESEARCH_LOG_SUMMARY_MAX_CHARS.toLocaleString("en-US")} characters at most; a longer summary is shortened to that.`,
+        ),
     }),
   }),
 ]);

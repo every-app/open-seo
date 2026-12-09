@@ -1,15 +1,7 @@
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   getGoogleAccountRemovalImpact,
   removeGoogleAccount,
@@ -67,74 +59,67 @@ export function GoogleAccountRemovalDialog({
   });
   const name = provider === "gsc" ? "Search Console" : "Google Analytics";
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !removal.isPending) onClose();
-      }}
-    >
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>Remove Google account?</DialogTitle>
-          <DialogDescription>
-            This removes the account’s {name} connection from OpenSEO. You can
-            reconnect it anytime.
-          </DialogDescription>
-        </DialogHeader>
-        <p className="break-all text-sm font-medium">{label}</p>
-        {impact.isPending ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Checking connected projects…
-          </p>
-        ) : impact.isError ? (
-          <div role="alert" className="text-sm">
-            <p className="text-destructive">
-              Couldn't check connected projects.
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void impact.refetch()}
-            >
-              Try again
-            </Button>
-          </div>
-        ) : impact.data.projectCount > 0 ? (
-          <p className="text-sm font-medium">
-            This will also disconnect {name} from {impact.data.projectCount}{" "}
-            project{impact.data.projectCount === 1 ? "" : "s"}.
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No projects will be affected.
-          </p>
-        )}
-        {removal.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {getStandardErrorMessage(removal.error)}
-          </p>
-        ) : null}
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={removal.isPending}
-            onClick={onClose}
-          >
+    <GlassDialog
+      size="sm"
+      title="Remove Google account?"
+      description={
+        <>
+          This removes the account’s {name} connection from OpenSEO. You can
+          reconnect it anytime.
+        </>
+      }
+      busy={removal.isPending}
+      onClose={onClose}
+      actions={
+        <>
+          <Btn variant="quiet" disabled={removal.isPending} onClick={onClose}>
             Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
+          </Btn>
+          <Btn
+            variant="destroy"
             disabled={
               !impact.isSuccess || impact.isFetching || removal.isPending
             }
             onClick={() => removal.mutate()}
           >
             {removal.isPending ? "Removing…" : "Remove account"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </Btn>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm">
+        <p className="break-all font-medium">{label}</p>
+        {impact.isPending ? (
+          <p role="status" className="text-muted-foreground">
+            Checking connected projects…
+          </p>
+        ) : impact.isError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-2">
+            <p className="text-destructive">
+              Couldn't check connected projects.
+            </p>
+            <Btn
+              variant="quiet"
+              size="sm"
+              onClick={() => void impact.refetch()}
+            >
+              Try again
+            </Btn>
+          </div>
+        ) : impact.data.projectCount > 0 ? (
+          <p className="font-medium">
+            This will also disconnect {name} from {impact.data.projectCount}{" "}
+            project{impact.data.projectCount === 1 ? "" : "s"}.
+          </p>
+        ) : (
+          <p className="text-muted-foreground">No projects will be affected.</p>
+        )}
+        {removal.isError ? (
+          <p role="alert" className="text-destructive">
+            {getStandardErrorMessage(removal.error)}
+          </p>
+        ) : null}
+      </div>
+    </GlassDialog>
   );
 }

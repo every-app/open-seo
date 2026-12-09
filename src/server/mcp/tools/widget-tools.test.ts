@@ -7,27 +7,27 @@ import { WidgetTool } from "@/shared/mcp-contracts";
 import type * as r2CacheModule from "@/server/lib/r2-cache";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   cache: new Map<string, unknown>(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/lib/r2-cache", async (importOriginal) => ({
   ...(await importOriginal<typeof r2CacheModule>()),
-  getCached: async (key: string) => mocks.cache.get(key) ?? null,
+  getCachedStrict: async (key: string) => mocks.cache.get(key) ?? null,
   setCached: async (key: string, value: unknown) => {
     mocks.cache.set(key, value);
   },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
 describe("show_serp_results", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   });
 
   it("shows a saved result only to the user and project that fetched it", async () => {

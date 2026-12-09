@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
-import { FormDialog } from "@/client/components/FormDialog";
-import { Button } from "@/client/components/ui/button";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 
@@ -14,31 +13,12 @@ export function RenameTopicDialog({
   onClose: () => void;
   onRename: (name: string) => void;
 }) {
-  const formId = useId();
   const inputId = useId();
   const [name, setName] = useState(topic);
   const next = name.trim();
   return (
-    <FormDialog
-      title="Rename topic"
-      onClose={onClose}
-      actions={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            disabled={!next || next === topic}
-          >
-            Rename
-          </Button>
-        </>
-      }
-    >
+    <GlassDialog title="Rename topic" closeButton onClose={onClose}>
       <form
-        id={formId}
         onSubmit={(event) => {
           event.preventDefault();
           onRename(next);
@@ -54,7 +34,19 @@ export function RenameTopicDialog({
             onChange={(event) => setName(event.target.value)}
           />
         </Field>
+        <div className="o-dialog-actions">
+          <Btn variant="quiet" onClick={onClose}>
+            Cancel
+          </Btn>
+          <Btn
+            type="submit"
+            variant="primary"
+            disabled={!next || next === topic}
+          >
+            Rename
+          </Btn>
+        </div>
       </form>
-    </FormDialog>
+    </GlassDialog>
   );
 }

@@ -57,6 +57,19 @@ automatically.
 The "Billing: Subscription started" workflow already filters on
 `billingState` equals `active` before its one week check-in; keep that.
 
+## Max welcome
+
+A personal note from Ben to every new Max customer, offering a call and a
+Slack Connect channel. Two workflows in Loops send it, because a workflow has
+one trigger event and a Max customer arrives either way:
+
+- "Billing: Max welcome (new)": trigger `subscription_started`.
+- "Billing: Max welcome (upgrade)": trigger `plan_changed`.
+
+Each has an audience filter before the email: `billingPlanId` is
+`agency-plan` or `agency-plan-annual`. The webhook writes the property before
+it sends the event.
+
 ## Backfill
 
 Customers whose subscription, failed payment, or cancellation predates this

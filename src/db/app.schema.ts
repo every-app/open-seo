@@ -9,7 +9,7 @@ import {
   index,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
-import { organization, user } from "./better-auth-schema";
+import { invitation, member, organization, user } from "./better-auth-schema";
 
 export const userOnboardingAnswers = sqliteTable(
   "user_onboarding_answers",
@@ -160,6 +160,42 @@ export const projects = sqliteTable(
     // list queries seq-scan. Per-org row counts are small, so the archived/
     // created_at ordering sorts cheaply on top of this single-column lookup.
     index("projects_organization_id_idx").on(table.organizationId),
+  ],
+);
+
+// The projects a "member" teammate can open. Owners and admins open every
+// project in the organization and have no rows here.
+export const memberProjects = sqliteTable(
+  "member_projects",
+  {
+    memberId: text("member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.memberId, table.projectId] }),
+    index("member_projects_project_idx").on(table.projectId),
+  ],
+);
+
+// The projects a pending "member" invitation grants, copied into
+// member_projects when it is accepted.
+export const invitationProjects = sqliteTable(
+  "invitation_projects",
+  {
+    invitationId: text("invitation_id")
+      .notNull()
+      .references(() => invitation.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.invitationId, table.projectId] }),
+    index("invitation_projects_project_idx").on(table.projectId),
   ],
 );
 

@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- SAM's tool registry mirrors the MCP server: upstream's tools plus the fork's Bing, Umami, indexing and sitemap tools */
+import { AuditStatus } from "@/shared/audit-status";
 import {
   getAiVisibilityTrackerTool,
   generateAiVisibilityPromptsTool,
@@ -230,7 +231,7 @@ const auditIsRunning = (result: unknown): boolean => {
     typeof status === "object" &&
     status !== null &&
     "status" in status &&
-    status.status === "running"
+    status.status === AuditStatus.Running
   );
 };
 

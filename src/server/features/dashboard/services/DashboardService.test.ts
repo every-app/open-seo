@@ -22,6 +22,9 @@ vi.mock(
   "@/server/features/umami/repositories/UmamiConnectionRepository",
   () => ({ UmamiConnectionRepository: {} }),
 );
+vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
+  ReportRepository: {},
+}));
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({
   AuditRepository: {
     getAuditsByProject: repository.audits,

@@ -5,6 +5,7 @@
  */
 import { and, desc, eq, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
+import { AuditStatus } from "@/shared/audit-status";
 import { audits, auditPageSchemaTypes, auditPages } from "@/db/schema";
 
 /** Per-page body-text fingerprints, with what decides if a page is indexable. */
@@ -67,7 +68,7 @@ async function getPreviousCompletedAudits(
     .where(
       and(
         eq(audits.projectId, projectId),
-        eq(audits.status, "completed"),
+        eq(audits.status, AuditStatus.Completed),
         ne(audits.id, audit.id),
         lt(audits.startedAt, audit.startedAt),
       ),

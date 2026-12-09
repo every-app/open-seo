@@ -1,7 +1,10 @@
 import type { InferSelectModel } from "drizzle-orm";
 import { z } from "zod";
 import { rankTrackingConfigs } from "@/db/schema";
-import { isSupportedLanguageCode } from "@/shared/keyword-locations";
+import {
+  isSupportedLanguageCode,
+  isSupportedLocationCode,
+} from "@/shared/keyword-locations";
 import {
   MAX_KEYWORDS_PER_CONFIG,
   MAX_TRACKED_KEYWORD_LENGTH,
@@ -75,19 +78,28 @@ export const getConfigsSchema = z.object({
 export const createConfigSchema = z.object({
   projectId: z.string().uuid(),
   domain: domainField,
-  locationCode: z.number().int().positive().optional(),
+  // A country code only: DataForSEO rejects every check for a code it doesn't
+  // know. Cities go in locationName.
+  locationCode: z
+    .number()
+    .int()
+    .refine(isSupportedLocationCode, "Unsupported country")
+    .optional(),
   languageCode: languageCodeField.optional(),
   locationName: z.string().min(1).max(200).optional(),
   devices: devicesEnum.optional(),
   serpDepth: z.number().int().min(10).max(100).multipleOf(10),
   scheduleInterval: scheduleEnum.optional(),
   scheduleTime: scheduleTimeSchema.optional(),
+  copyKeywordsFromConfigId: z.string().uuid().optional(),
 });
 
 export const updateConfigSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
   domain: domainField.optional(),
+  // Not limited to supported countries here: the edit form resends the saved
+  // code, and older trackers hold a city's. The service rejects a changed one.
   locationCode: z.number().int().positive().optional(),
   languageCode: languageCodeField.optional(),
   locationName: z.string().min(1).max(200).nullable().optional(),

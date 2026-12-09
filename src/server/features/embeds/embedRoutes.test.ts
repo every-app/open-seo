@@ -4,7 +4,7 @@ import { runEmbedCall } from "@/server/features/embeds/embedRoutes";
 const mocks = vi.hoisted(() => ({
   env: { AUTH_MODE: "hosted" },
   getLinkByToken: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getConfigs: vi.fn(),
 }));
 
@@ -14,7 +14,7 @@ vi.mock("@/server/features/embeds/EmbedRepository", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/rank-tracking/services/RankTrackingService", () => ({
@@ -43,7 +43,7 @@ const call = (body: unknown) =>
 
 beforeEach(() => {
   mocks.getLinkByToken.mockResolvedValue(LINK);
-  mocks.getProjectForOrganization.mockResolvedValue({
+  mocks.getAccessibleProject.mockResolvedValue({
     id: "project_1",
     domain: null,
   });
@@ -58,8 +58,8 @@ describe("runEmbedCall", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(mocks.getProjectForOrganization).toHaveBeenCalledWith(
-      "org_1",
+    expect(mocks.getAccessibleProject).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_1", userId: "user_1" }),
       "project_1",
     );
     expect(mocks.getConfigs).toHaveBeenCalledWith("project_1", null);

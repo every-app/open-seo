@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Circle, CircleCheck, Loader2 } from "lucide-react";
+import { CircleIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 
-// Research reports no progress, so steps advance on a timer sized to the
-// usual minute-long run. The last step stays in progress until it finishes.
+// Research reports no progress, so steps advance on a timer. The last step
+// stays in progress until the run finishes.
 const STEP_MS = 15_000;
 
 /** Research fills only missing context, so only those steps are listed. */
@@ -48,18 +49,20 @@ export function WebsiteResearchProgress({
             className={`flex items-center gap-3 text-sm ${index > current ? "text-muted-foreground" : ""}`}
           >
             {index < current ? (
-              <CircleCheck className="size-4 text-success" aria-hidden />
+              <CheckCircleIcon className="size-4 text-success" aria-hidden />
             ) : index === current ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
+              <span className="grid size-4 place-items-center">
+                <Spinner />
+              </span>
             ) : (
-              <Circle className="size-4 opacity-40" aria-hidden />
+              <CircleIcon className="size-4 opacity-40" aria-hidden />
             )}
             {step}
           </li>
         ))}
       </ol>
       <p className="max-w-sm text-xs text-muted-foreground">
-        This can take up to a minute.{note ? ` ${note}` : ""}
+        This can take a few minutes.{note ? ` ${note}` : ""}
       </p>
     </div>
   );

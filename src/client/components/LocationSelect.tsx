@@ -1,7 +1,6 @@
-import { useMemo } from "react";
-import { Search } from "lucide-react";
+import { useMemo, type ReactElement } from "react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { CountryFlag } from "@/client/components/CountryFlag";
-import { Button } from "@/client/components/ui/button";
 import {
   Combobox,
   ComboboxCollection,
@@ -23,10 +22,6 @@ type LocationGroup = { value: string; items: LocationOption[] };
 type Props = {
   value: number;
   onChange: (locationCode: number) => void;
-  /** Defaults to the full country list. Pass a subset (e.g. Labs-only). */
-  options?: readonly LocationOption[];
-  /** Width utilities for the field. Defaults to full width. */
-  className?: string;
 };
 
 // The ten countries with the most projects.
@@ -40,45 +35,6 @@ function matches(option: LocationOption, query: string): boolean {
   return (
     option.label.toLowerCase().includes(needle) ||
     option.shortLabel.toLowerCase().includes(needle)
-  );
-}
-
-/** Searchable country picker: type to filter the country list. */
-export function LocationSelect({
-  value,
-  onChange,
-  options = LOCATION_OPTIONS,
-  className = "w-full",
-}: Props) {
-  const selected = options.find((option) => option.code === value) ?? null;
-
-  return (
-    <Combobox
-      items={options}
-      value={selected}
-      itemToStringLabel={(option) => option.label}
-      autoHighlight
-      filter={matches}
-      onValueChange={(option) => {
-        if (option) onChange(option.code);
-      }}
-    >
-      <ComboboxInput
-        className={className}
-        placeholder="Select country"
-        aria-label="Country"
-      />
-      <ComboboxContent>
-        <ComboboxEmpty>No countries match.</ComboboxEmpty>
-        <ComboboxList>
-          {(option: LocationOption) => (
-            <ComboboxItem key={option.code} value={option}>
-              {option.label}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
   );
 }
 
@@ -99,11 +55,15 @@ function groupLocationOptions(selected: LocationOption | null) {
   return groups.filter((group) => group.items.length > 0);
 }
 
-/** `LocationSelect` as a compact button, with its search inside the list. */
+/** A compact country picker button, with its search inside the list. */
 export function LocationChipSelect({
   value,
   onChange,
-}: Pick<Props, "value" | "onChange">) {
+  trigger,
+}: Props & {
+  /** The trigger element. */
+  trigger: ReactElement;
+}) {
   const selected =
     LOCATION_OPTIONS.find((option) => option.code === value) ?? null;
   const groups = useMemo(() => groupLocationOptions(selected), [selected]);
@@ -120,10 +80,7 @@ export function LocationChipSelect({
         if (option) onChange(option.code);
       }}
     >
-      <ComboboxTrigger
-        aria-label={`Country: ${label}`}
-        render={<Button variant="outline" className="font-normal" />}
-      >
+      <ComboboxTrigger aria-label={`Country: ${label}`} render={trigger}>
         <CountryFlag locationCode={value} />
         {label}
       </ComboboxTrigger>
@@ -134,7 +91,7 @@ export function LocationChipSelect({
           aria-label="Search countries"
         >
           <InputGroupAddon>
-            <Search />
+            <MagnifyingGlassIcon />
           </InputGroupAddon>
         </ComboboxInput>
         <ComboboxEmpty>No countries match.</ComboboxEmpty>

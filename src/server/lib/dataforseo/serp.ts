@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- one file per DataForSEO section (see index.ts); SERP spans live, rank-check, merged-read and Maps queue calls */
+/* eslint-disable max-lines -- one file per DataForSEO section (see index.ts); SERP spans live, rank-check, single-SERP and Maps queue calls */
 import { z } from "zod";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
@@ -20,11 +20,9 @@ import { AppError } from "@/server/lib/errors";
 
 // Default depth for a single SERP. DataForSEO crawls (and bills) one Google
 // page of 10 results at a time, so depth is a lever on both latency and cost.
-// Page 1 keeps three merged reads at about the price of one two-page read, and
-// the merge returns about as many sites. Callers that need to see deeper ranks
-// pass an explicit depth. There is no offset/cursor: a deeper request re-crawls
-// pages 1..N/10 from the top, so it replaces the shallow snapshot rather than
-// extending it.
+// Callers that need to see deeper ranks pass an explicit depth. There is no
+// offset/cursor: a deeper request re-crawls pages 1..N/10 from the top, so it
+// replaces the shallow snapshot rather than extending it.
 export const SERP_ANALYSIS_DEPTH = 10;
 
 /** High priority finishes in ~10-40 s; the normal queue takes minutes. */
@@ -339,74 +337,59 @@ export async function fetchSerpTaskResult(
 }
 
 // ---------------------------------------------------------------------------
-// Merged single SERPs. Google serves scrapers poisoned pages, and nothing in a
-// response marks one, so a single SERP request reads the page several times
-// and merges the reads. All reads go out in one high-priority task_post, so
-// DataForSEO runs them in parallel; collection through task_get is free.
+// Single SERPs. Google serves scrapers poisoned pages that leave out sites that
+// really rank, so each search sets resolve_poisoned_results: DataForSEO checks
+// the page against Google's plain web results and swaps those in when it was
+// poisoned. Collection through task_get is free.
 // ---------------------------------------------------------------------------
 
-export const SERP_READS_PER_QUERY = 3;
-
-export interface SerpReadsQuery extends SerpQuery {
+export interface SerpTaskQuery extends SerpQuery {
   /**
-   * Post the reads on the standard queue. High-priority reads are back in
-   * seconds with their URLs wrapped in google.com/goto; standard-queue reads
-   * take minutes and carry each page's own URL, at half the price.
+   * Post the search on the standard queue. A high-priority search is back in
+   * seconds with its URLs wrapped in google.com/goto; a standard-queue search
+   * takes minutes and carries each page's own URL, at half the price.
    */
   finalUrls?: boolean;
 }
 
 /**
- * Posts one query's reads and returns the accepted task ids. Not retried on a
- * 5xx, which does not prove the post went unbilled.
+ * Posts one query's search and returns its task id. Not retried on a 5xx,
+ * which does not prove the post went unbilled.
  */
-export async function postSerpReadTasks(
-  input: SerpReadsQuery,
-): Promise<DataforseoApiResponse<string[]>> {
-  const response = await dataforseoPost<
-    DataforseoTaskLike & { id?: string; data?: Record<string, unknown> }
-  >(
+export async function postSerpTask(
+  input: SerpTaskQuery,
+): Promise<DataforseoApiResponse<string>> {
+  const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
     "/v3/serp/google/organic/task_post",
-    Array.from({ length: SERP_READS_PER_QUERY }, () => ({
-      ...serpQueryParams(input),
-      ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
-    })),
+    [
+      {
+        ...serpQueryParams(input),
+        resolve_poisoned_results: true,
+        ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
+      },
+    ],
     { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
   }
 
-  // Cost is summed over every entry, accepted or not, so anything DataForSEO
-  // charged is metered.
-  const taskIds: string[] = [];
-  let costUsd = 0;
-  for (const entry of response.tasks ?? []) {
-    costUsd += entry.cost ?? 0;
-    if (entry.status_code === 20100 && entry.id) {
-      taskIds.push(entry.id);
-    } else {
-      console.warn(
-        `dataforseo.task_post.rejected-entry (${entry.status_code}): ${entry.status_message}`,
-      );
-    }
-  }
+  const entry = response.tasks?.[0];
   const billing = {
     path: ["v3", "serp", "google", "organic", "task_post"],
-    costUsd,
+    costUsd: entry?.cost ?? 0,
   };
-  if (taskIds.length === 0) {
+  if (entry?.status_code !== 20100 || !entry.id) {
     // Charged-task error, so the meter still bills whatever DataForSEO
     // charged, and an uncharged invalid request reads as a validation error.
-    const message =
-      response.tasks?.[0]?.status_message || "DataForSEO created no tasks";
+    const message = entry?.status_message || "DataForSEO created no task";
     throw new DataforseoChargedTaskError(
       message,
       billing,
       invalidFieldName(message) !== null,
     );
   }
-  return { data: taskIds, billing };
+  return { data: entry.id, billing };
 }
 
 export async function fetchLocalSerp(input: {

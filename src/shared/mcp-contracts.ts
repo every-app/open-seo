@@ -81,12 +81,8 @@ export type SearchConsoleData = z.infer<typeof searchConsoleSchema>;
 
 export const serpItemSchema = z.looseObject({
   type: z.string().nullish(),
-  // The organic row's place in the merged list, not a Google position.
-  rank: z.number().nullable(),
-  // The best organic position any read gave this site.
-  bestPosition: z.number().nullable(),
-  // How many of the merged reads showed this row.
-  seenIn: z.number(),
+  // Google's organic position; null on SERP features.
+  position: z.number().nullable(),
   title: z.string().nullable(),
   url: z.string().nullable(),
   domain: z.string().nullable(),

@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 
 import { safeHttpUrl } from "@/shared/safe-url";
 
@@ -19,7 +19,7 @@ export function SafeExternalLink({
   return (
     <a className={className} href={safeUrl} target="_blank" rel="noreferrer">
       {label}
-      <ExternalLink className="size-3 shrink-0" />
+      <ArrowSquareOutIcon className="size-3 shrink-0" />
     </a>
   );
 }

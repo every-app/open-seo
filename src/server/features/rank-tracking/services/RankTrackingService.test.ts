@@ -39,6 +39,7 @@ const archivedConfig = {
   domain: "acme.com",
   locationCode: 2840,
   languageCode: "es",
+  locationName: "Austin,Texas,United States",
   devices: "both" as const,
   serpDepth: 20,
   scheduleInterval: "weekly" as const,
@@ -298,11 +299,37 @@ describe("RankTrackingService.updateConfig schedule", () => {
         scheduleTime: { hour: 9, minute: 30 },
       },
     ],
+    ["a changed country", { locationCode: 2826 }],
+    ["a changed language", { languageCode: "en" }],
+    ["a changed city", { locationName: "Dallas,Texas,United States" }],
+    ["clearing the city to national", { locationName: null }],
   ])("rejects %s", async (_case, input) => {
     await expect(
       RankTrackingService.updateConfig("config_archived", "project_1", input),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(mocks.updateConfig).not.toHaveBeenCalled();
+  });
+
+  it("allows resending unchanged market values, including legacy city codes, without writing them", async () => {
+    mocks.getConfigById.mockResolvedValue({
+      ...archivedConfig,
+      isActive: true,
+      locationCode: 1014091,
+      nextCheckAt: "2026-03-15T21:00:00.000Z",
+    });
+
+    await RankTrackingService.updateConfig("config_archived", "project_1", {
+      locationCode: 1014091,
+      languageCode: "es",
+      locationName: "Austin,Texas,United States",
+      devices: "mobile",
+    });
+
+    expect(mocks.updateConfig).toHaveBeenCalledWith(
+      "config_archived",
+      "project_1",
+      { devices: "mobile" },
+    );
   });
 });
 

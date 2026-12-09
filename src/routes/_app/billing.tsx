@@ -6,26 +6,19 @@ import {
 } from "@tanstack/react-router";
 import { z } from "zod";
 import { useState } from "react";
-import { ErrorState } from "@/client/components/ErrorState";
-import { PageHeader } from "@/client/components/PageHeader";
-import { QueryError } from "@/client/components/QueryState";
-import { Button } from "@/client/components/ui/button";
+import { Btn, btnClass, Panel } from "@/client/components/optic";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
-import { Field } from "@/client/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/client/components/ui/input-group";
-import { Skeleton } from "@/client/components/ui/skeleton";
+  LoadError,
+  Note,
+  Section,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { queryClient } from "@/client/tanstack-db";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { useCanManageBilling } from "@/client/features/team/organizationQueries";
+import {
+  useCanManageBilling,
+  useIsLimitedToPickedProjects,
+} from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { prefetchBillingAccount } from "@/client/features/billing/billingAccountQuery";
 import { AutoReloadSettings } from "@/client/features/billing/AutoReloadSettings";
@@ -98,6 +91,7 @@ function BillingPage() {
   // Subscription changes are owner-only; other members see balances but are
   // pointed at the owner instead of checkout (the server enforces this too).
   const canManageBilling = useCanManageBilling();
+  const isLimitedToPickedProjects = useIsLimitedToPickedProjects();
 
   const { isValid: isValidTopUp, parsed: parsedTopUpAmount } =
     parseTopUpAmount(topUpAmount);
@@ -137,252 +131,227 @@ function BillingPage() {
 
   function actionError(action: BillingAction) {
     return error?.action === action ? (
-      <ErrorState message={error.message} />
+      <Note tone="bad">{error.message}</Note>
     ) : null;
   }
 
   return (
-    <div className="mx-auto box-content max-w-7xl space-y-6 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <PageHeader title="Billing" />
-
+    <WorkspacePage title="Billing" description="Payments run through Stripe.">
       {accountQuery.isPending ? (
         <BillingSummarySkeleton />
       ) : !account ? (
-        <QueryError
-          cause={accountQuery.error}
+        <LoadError
+          error={accountQuery.error}
           fallback="We couldn't load your billing details right now. Please try again."
           onRetry={() => void accountQuery.refetch()}
-          isRetrying={accountQuery.isFetching}
+          retrying={accountQuery.isFetching}
         />
       ) : (
         <>
           {accountQuery.isError ? (
-            <QueryError
-              cause={accountQuery.error}
-              fallback="Failed to refresh billing details"
+            <LoadError
+              error={accountQuery.error}
+              fallback="Failed to refresh billing details."
               onRetry={() => void accountQuery.refetch()}
-              isRetrying={accountQuery.isFetching}
+              retrying={accountQuery.isFetching}
             />
           ) : null}
 
-          {/* One column read top to bottom: the plan, then the credits with
-              the ways to get more, then the usage tabs. */}
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Plan</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <p className="text-xl font-semibold tracking-tight">
-                    {account.paidPlanId ? account.paidPlanName : "Free Plan"}
-                  </p>
-                  {account.paidPlanId ? (
-                    <p className="text-sm text-muted-foreground">
-                      ${account.monthlyCreditsUsd.toFixed(2)} of credits each
-                      month
-                    </p>
-                  ) : canManageBilling ? (
-                    <p className="text-sm text-muted-foreground">
-                      Upgrade to access every feature and more credits each
-                      month
-                    </p>
-                  ) : null}
-                </div>
-
-                {!canManageBilling ? null : isFreePlan ? (
-                  <Button
-                    size="sm"
-                    nativeButton={false}
-                    render={
-                      <Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />
-                    }
-                  >
-                    Upgrade Plan
-                  </Button>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    <ChangePlanButton planId={account.paidPlanId} />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      pending={pendingAction === "plan"}
-                      disabled={pendingAction !== null}
-                      onClick={() =>
-                        void runAction(
-                          "plan",
-                          openPortal,
-                          "We couldn't open the billing portal. Please try again.",
-                        )
-                      }
-                    >
-                      {pendingAction === "plan"
-                        ? "Redirecting to Stripe..."
-                        : "Manage subscription"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-
+          {/* The two numbers that matter first: the plan and what is left. */}
+          <div className="o-ws-pair">
+            <Panel className="o-ws-sum" labelledBy="billing-plan-title">
+              <h2 className="o-ws-sum-label" id="billing-plan-title">
+                Plan
+              </h2>
+              <p className="o-ws-sum-value o-ws-sum-plan">
+                {account.paidPlanId ? account.paidPlanName : "Free Plan"}
+              </p>
+              {account.paidPlanId ? (
+                <p className="o-ws-sum-line">
+                  ${account.monthlyCreditsUsd.toFixed(2)} of credits each month
+                </p>
+              ) : canManageBilling ? (
+                <p className="o-ws-sum-line">
+                  Upgrade to access every feature and more credits each month.
+                </p>
+              ) : null}
               {!canManageBilling ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="o-ws-sum-line">
                   Only the organization owner can change the plan or buy
                   credits. Ask them if you need more.
                 </p>
               ) : (
-                actionError("plan")
+                <div className="o-ws-sum-actions">
+                  {isFreePlan ? (
+                    <Link
+                      to={SUBSCRIBE_ROUTE}
+                      search={{ upgrade: true }}
+                      className={btnClass("primary")}
+                    >
+                      Upgrade plan
+                    </Link>
+                  ) : (
+                    <>
+                      <ChangePlanButton planId={account.paidPlanId} />
+                      <Btn
+                        pending={pendingAction === "plan"}
+                        disabled={pendingAction !== null}
+                        onClick={() =>
+                          void runAction(
+                            "plan",
+                            openPortal,
+                            "We couldn't open the billing portal. Please try again.",
+                          )
+                        }
+                      >
+                        {pendingAction === "plan"
+                          ? "Redirecting to Stripe…"
+                          : "Manage subscription"}
+                      </Btn>
+                    </>
+                  )}
+                </div>
               )}
-            </CardContent>
-          </Card>
+              {actionError("plan")}
+            </Panel>
+            <CreditsCard />
+          </div>
 
           {/* Buying is owner-only and needs a paid plan; free plans see what
               one adds, so the base plan's credits aren't read as a cap. */}
-          <CreditsCard>
-            {canManageBilling ? (
-              <>
-                <BillingRow
-                  label="Top-up credits"
-                  summary={
-                    isFreePlan
-                      ? "Need more than your monthly credits? On a paid plan, buy as many as you need. They never expire."
-                      : "Never expire and are used after your monthly credits."
-                  }
-                  action={
-                    isFreePlan || buyingCredits ? null : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setBuyingCredits(true)}
+          {canManageBilling ? (
+            <Section title="Get more credits">
+              <BillingRow
+                label="Top-up credits"
+                summary={
+                  isFreePlan
+                    ? "Need more than your monthly credits? On a paid plan, buy as many as you need. They never expire."
+                    : "Never expire and are used after your monthly credits."
+                }
+                action={
+                  isFreePlan || buyingCredits ? null : (
+                    <Btn size="sm" onClick={() => setBuyingCredits(true)}>
+                      Buy credits
+                    </Btn>
+                  )
+                }
+              >
+                {!isFreePlan && buyingCredits ? (
+                  <>
+                    <div className="o-ws-buy">
+                      <label
+                        className="o-ws-money"
+                        data-invalid={showTopUpError ? "" : undefined}
                       >
-                        Buy credits
-                      </Button>
-                    )
-                  }
-                >
-                  {!isFreePlan && buyingCredits ? (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-start gap-2">
-                        <Field data-invalid={showTopUpError} className="w-36">
-                          <InputGroup>
-                            <InputGroupAddon>$</InputGroupAddon>
-                            <InputGroupInput
-                              type="number"
-                              min={TOP_UP_MIN_USD}
-                              max={TOP_UP_MAX_USD}
-                              step={1}
-                              inputMode="numeric"
-                              aria-label="Top-up amount in USD"
-                              aria-invalid={showTopUpError}
-                              autoFocus
-                              value={topUpAmount}
-                              onChange={(e) => setTopUpAmount(e.target.value)}
-                            />
-                          </InputGroup>
-                        </Field>
-                        <Button
-                          className="h-10"
-                          pending={pendingAction === "topUp"}
-                          disabled={
-                            !isValidTopUp ||
-                            pendingAction !== null ||
-                            budgetSpent
-                          }
-                          onClick={() =>
-                            void runAction(
-                              "topUp",
-                              startTopUpCheckout,
-                              "We couldn't start the checkout. Please try again.",
-                            )
-                          }
-                        >
-                          {pendingAction === "topUp"
-                            ? "Redirecting to Stripe..."
-                            : `Buy $${parsedTopUpAmount} of credits`}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className="h-10"
-                          disabled={pendingAction !== null}
-                          onClick={() => {
-                            setBuyingCredits(false);
-                            // A failed top-up's error belongs to that attempt.
-                            setError((e) => (e?.action === "topUp" ? null : e));
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                      {showTopUpError ? (
-                        <p className="text-xs text-destructive">
-                          Enter between ${TOP_UP_MIN_USD}–${TOP_UP_MAX_USD}.
-                        </p>
-                      ) : null}
-                      {budgetSpent ? (
-                        <p className="text-xs text-muted-foreground">
-                          You&rsquo;ve hit your monthly auto-reload budget.
-                          Raise it below to buy more.
-                        </p>
-                      ) : null}
-                      {actionError("topUp")}
+                        <span aria-hidden>$</span>
+                        <input
+                          type="number"
+                          min={TOP_UP_MIN_USD}
+                          max={TOP_UP_MAX_USD}
+                          step={1}
+                          inputMode="numeric"
+                          aria-label="Top-up amount in USD"
+                          aria-invalid={showTopUpError}
+                          autoFocus
+                          value={topUpAmount}
+                          onChange={(e) => setTopUpAmount(e.target.value)}
+                        />
+                      </label>
+                      <Btn
+                        variant="primary"
+                        pending={pendingAction === "topUp"}
+                        disabled={
+                          !isValidTopUp || pendingAction !== null || budgetSpent
+                        }
+                        onClick={() =>
+                          void runAction(
+                            "topUp",
+                            startTopUpCheckout,
+                            "We couldn't start the checkout. Please try again.",
+                          )
+                        }
+                      >
+                        {pendingAction === "topUp"
+                          ? "Redirecting to Stripe…"
+                          : `Buy $${parsedTopUpAmount} of credits`}
+                      </Btn>
+                      <Btn
+                        variant="quiet"
+                        disabled={pendingAction !== null}
+                        onClick={() => {
+                          setBuyingCredits(false);
+                          // A failed top-up's error belongs to that attempt.
+                          setError((e) => (e?.action === "topUp" ? null : e));
+                        }}
+                      >
+                        Cancel
+                      </Btn>
                     </div>
-                  ) : null}
-                </BillingRow>
+                    {showTopUpError ? (
+                      <p className="o-ws-hint o-ws-error">
+                        Enter between ${TOP_UP_MIN_USD}–${TOP_UP_MAX_USD}.
+                      </p>
+                    ) : budgetSpent ? (
+                      <p className="o-ws-hint">
+                        You&rsquo;ve hit your monthly auto-reload budget. Raise
+                        it below to buy more.
+                      </p>
+                    ) : null}
+                    {actionError("topUp")}
+                  </>
+                ) : null}
+              </BillingRow>
 
-                {/* The sync turns auto-reload off when a plan ends; until that
-                  lands, an owner who left the plan still sees it, so they can
-                  turn it off. */}
-                {!isFreePlan || account.autoReload?.enabled ? (
-                  <AutoReloadSettings />
-                ) : (
-                  <BillingRow
-                    label="Auto-reload"
-                    summary="On a paid plan, buy more automatically when you run low, up to a monthly budget you set."
-                  />
-                )}
-              </>
-            ) : null}
-          </CreditsCard>
+              {/* The sync turns auto-reload off when a plan ends; until that
+                lands, an owner who left the plan still sees it, so they can
+                turn it off. */}
+              {!isFreePlan || account.autoReload?.enabled ? (
+                <AutoReloadSettings />
+              ) : (
+                <BillingRow
+                  label="Auto-reload"
+                  summary="On a paid plan, buy more automatically when you run low, up to a monthly budget you set."
+                />
+              )}
+            </Section>
+          ) : null}
         </>
       )}
 
-      <BillingTabs
-        tab={tab ?? "usage"}
-        onTabChange={(next) =>
-          void navigate({
-            to: BILLING_ROUTE,
-            // Like other tabbed pages, Back leaves the page.
-            replace: true,
-            search: { tab: next === "usage" ? undefined : next },
-          })
-        }
-        invoiceEmailsEnabled={
-          canManageBilling && account ? account.invoiceEmailsEnabled : null
-        }
-      />
-
-      <p className="text-xs text-muted-foreground">
-        Billing is powered by Stripe.
-      </p>
-    </div>
+      {/* Usage names every project in the organization. */}
+      {!isLimitedToPickedProjects ? (
+        <BillingTabs
+          tab={tab ?? "usage"}
+          onTabChange={(next) =>
+            void navigate({
+              to: BILLING_ROUTE,
+              // Like other tabbed pages, Back leaves the page.
+              replace: true,
+              search: { tab: next === "usage" ? undefined : next },
+            })
+          }
+          invoiceEmailsEnabled={
+            canManageBilling && account ? account.invoiceEmailsEnabled : null
+          }
+        />
+      ) : null}
+    </WorkspacePage>
   );
 }
 
-/** The Plan and Credits cards' shape while the billing account loads. */
+/** The Plan and Credits panels' shape while the billing account loads. */
 function BillingSummarySkeleton() {
   return (
-    <div aria-busy className="space-y-6">
+    <div aria-busy className="o-ws-pair">
       {[0, 1].map((index) => (
-        <Card key={index}>
-          <CardHeader>
-            <Skeleton className="h-5 w-16" />
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Skeleton className="h-7 w-40" />
-            <Skeleton className="h-4 w-56" />
-          </CardContent>
-        </Card>
+        <Panel key={index} className="o-ws-sum">
+          <span className="o-ghost" style={{ width: 56 }} />
+          <span
+            className="o-ghost"
+            style={{ width: 160, height: 20, marginTop: 16 }}
+          />
+          <span className="o-ghost" style={{ width: 220, marginTop: 16 }} />
+        </Panel>
       ))}
     </div>
   );

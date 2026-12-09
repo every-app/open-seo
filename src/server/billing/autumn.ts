@@ -24,8 +24,9 @@ function loadAutumn(): Promise<Autumn> {
         // hot path, so keep the total retry window short: when Autumn is
         // rate-limiting or slow, an 8s backoff window held the isolate open
         // for seconds on every request and cascaded into region-wide
-        // congestion (incident 2026-07-06). Fail fast instead — a caller that
-        // can't gate surfaces an error rather than hanging.
+        // congestion (incident 2026-07-06). Fail fast instead. A call that
+        // gets no answer at all (an outage) is retried longer by the billing
+        // calls that use untilAutumnAnswers.
         retryConfig: {
           strategy: "backoff",
           backoff: {
@@ -87,20 +88,6 @@ export const autumn = {
       loadAutumn().then((client) => client.billing.update(...args)),
   },
 };
-
-// The SDK's own errors for a request that did not get an answer: a charge
-// may still have gone through on Autumn's side. Matched by class name, as
-// the SDK does not set `name` on them.
-const NO_ANSWER_ERROR_NAMES = new Set([
-  "RequestTimeoutError",
-  "ConnectionError",
-  "RequestAbortedError",
-  "UnexpectedClientError",
-]);
-export const isNoAnswerError = (error: unknown): error is Error =>
-  error instanceof Error &&
-  (NO_ANSWER_ERROR_NAMES.has(error.name) ||
-    NO_ANSWER_ERROR_NAMES.has(error.constructor.name));
 
 // track() has no idempotency key, so replaying a deduction Autumn already
 // processed (5xx after a successful write, dropped connection) would

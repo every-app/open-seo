@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
@@ -198,7 +198,7 @@ function SitemapsBody({
     <div className="space-y-6">
       {readOnlyGoogle ? (
         <Alert variant="warning">
-          <TriangleAlert aria-hidden />
+          <WarningIcon aria-hidden />
           <AlertTitle className="font-normal">
             Search Console is connected with read-only access. Reconnect Search
             Console to let OpenSEO submit sitemaps.
@@ -216,7 +216,7 @@ function SitemapsBody({
       ) : null}
       {data.google.problem ? (
         <Alert variant="warning">
-          <TriangleAlert aria-hidden />
+          <WarningIcon aria-hidden />
           <AlertTitle className="font-normal">{data.google.problem}</AlertTitle>
         </Alert>
       ) : null}

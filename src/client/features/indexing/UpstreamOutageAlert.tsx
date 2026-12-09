@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import {
   Alert,
   AlertDescription,
@@ -19,7 +19,7 @@ export function UpstreamOutageAlert({
   const indexNowDown = outages.some((outage) => outage.upstream === "indexnow");
   return (
     <Alert variant="warning">
-      <TriangleAlert aria-hidden />
+      <WarningIcon aria-hidden />
       <AlertTitle>
         {indexNowDown && outages.length === 1
           ? "IndexNow is using a fallback"

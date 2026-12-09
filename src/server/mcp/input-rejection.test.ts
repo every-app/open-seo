@@ -62,13 +62,12 @@ describe("MCP tool input the SDK rejects", () => {
       fields: ["updates.*"],
     },
     {
-      // A code DataForSEO doesn't know fails every SERP read with a 40501.
       tool: "get_serp_results",
       args: {
         projectId: "project_test",
-        queries: [{ keyword: "secret-keyword", locationCode: 840 }],
+        queries: [{ keyword: "secret-keyword", languageCode: "secret-lang" }],
       },
-      fields: ["queries.*.locationCode"],
+      fields: ["queries.*.languageCode"],
     },
   ])(
     "reports $tool by field path, without what the caller sent",

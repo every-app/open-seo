@@ -1,24 +1,36 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  WarningIcon,
+  ArrowLeftIcon,
+  ArrowClockwiseIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   exportAuditLighthouseIssues,
   getAuditLighthouseIssues,
 } from "@/serverFunctions/lighthouse";
 import { downloadFile } from "@/client/lib/download";
-import { QueryError } from "@/client/components/QueryState";
-import { TableCard } from "@/client/components/ui/table";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { exportRows } from "@/client/lib/exportRows";
+import {
+  PageFrame,
+  PageHead,
+  SectionMessage,
+  Spinner,
+} from "@/client/components/optic";
 import type { CategoryTab, ExportPayload, LighthouseIssue } from "./types";
 import { categoryLabel, issuesToTable } from "./utils";
 import {
   LighthouseIssueList,
-  LighthouseIssuesHeader,
   LighthouseIssuesToolbar,
 } from "./LighthouseIssuesParts";
+import { LighthouseIssuesSummary } from "./LighthouseIssuesSummary";
+import { errorText } from "@/client/features/audit/display";
 import { categoryTabs } from "./types";
+import { copyText } from "@/client/lib/clipboard";
 
+/** One Lighthouse check of one page: its scores, then what to fix. */
 export function LighthouseIssuesScreen({
   projectId,
   resultId,
@@ -36,6 +48,8 @@ export function LighthouseIssuesScreen({
 
   const issuesQuery = useQuery({
     queryKey: ["auditLighthouseIssues", projectId, resultId],
+    // A missing result stays missing; don't keep the page waiting on retries.
+    retry: (count, error) => getErrorCode(error) !== "NOT_FOUND" && count < 2,
     queryFn: () =>
       getAuditLighthouseIssues({
         data: {
@@ -66,7 +80,6 @@ export function LighthouseIssuesScreen({
     runExport,
     runExportRows,
     selectedCategoryLabel,
-    severityCounts,
     visibleIssues,
   } = useLighthouseIssuesActions({
     category,
@@ -74,77 +87,151 @@ export function LighthouseIssuesScreen({
     allIssues: issuesQuery.data?.issues ?? [],
   });
 
-  // Runs stored before issue details were kept have no issues to list.
-  const emptyMessage =
-    issuesQuery.data != null && !issuesQuery.data.hasIssueDetails
-      ? "This Lighthouse run was saved without issue details. Re-run the audit to see them."
-      : undefined;
+  const backSearch = auditId ? { auditId, tab: "performance" as const } : {};
+  const data = issuesQuery.data;
+  const notFound = getErrorCode(issuesQuery.error) === "NOT_FOUND";
 
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <LighthouseIssuesHeader
-          onBack={() =>
-            void navigate({
-              to: "/p/$projectId/audit",
-              params: { projectId },
-              search: auditId ? { auditId } : undefined,
-            })
-          }
-          isLoading={issuesQuery.isPending}
-          scannedAt={issuesQuery.data?.createdAt}
-          finalUrl={issuesQuery.data?.finalUrl}
-          scores={issuesQuery.data?.scores}
-          metrics={issuesQuery.data?.metrics}
-          severityCounts={severityCounts}
-        />
-
-        <TableCard>
-          {issuesQuery.isError ? (
-            <div className="p-4">
-              <QueryError
-                error={issuesQuery.error}
-                fallback="Failed to load Lighthouse issues."
-                // A missing result stays missing, so retry cannot help.
-                onRetry={
-                  getErrorCode(issuesQuery.error) === "NOT_FOUND"
-                    ? undefined
-                    : () => void issuesQuery.refetch()
-                }
-                isRetrying={issuesQuery.isFetching}
-              />
-            </div>
-          ) : null}
-
-          <LighthouseIssuesToolbar
-            category={category}
-            categoryCounts={categoryCounts}
-            selectedCategoryLabel={selectedCategoryLabel}
-            isBusy={exportMutation.isPending}
-            visibleIssues={visibleIssues}
-            allIssues={allIssues}
-            onCategoryChange={(next) =>
-              void navigate({
-                search: (prev) => ({ ...prev, category: next }),
-                replace: true,
-              })
+    <div className="o-area-audit">
+      <PageFrame
+        head={
+          <PageHead
+            parent={
+              <Link
+                className="o-crumb-link"
+                to="/p/$projectId/audit"
+                params={{ projectId }}
+                search={backSearch}
+              >
+                Site Audit
+              </Link>
             }
-            onCopy={(data, message) => {
-              void runCopy(data, message);
-            }}
-            onExport={(data) => {
-              void runExport(data);
-            }}
-            onExportRows={runExportRows}
+            title="Lighthouse check"
           />
-          <LighthouseIssueList
-            issues={visibleIssues}
-            isLoading={issuesQuery.isLoading}
-            emptyMessage={emptyMessage}
-          />
-        </TableCard>
-      </div>
+        }
+      >
+        {issuesQuery.isError ? (
+          <section className="o-panel o-thick o-cast">
+            <SectionMessage
+              icon={WarningIcon}
+              tone="bad"
+              title={
+                notFound
+                  ? "This Lighthouse check isn't available"
+                  : "Couldn't load this Lighthouse check"
+              }
+              actions={
+                // A missing result stays missing, so retry cannot help.
+                notFound ? (
+                  <Link
+                    className="o-btn o-btn-secondary o-sm"
+                    to="/p/$projectId/audit"
+                    params={{ projectId }}
+                    search={backSearch}
+                  >
+                    <ArrowLeftIcon aria-hidden />
+                    {auditId ? "Back to the audit" : "All audits"}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="o-btn o-btn-secondary o-sm"
+                    disabled={issuesQuery.isFetching}
+                    onClick={() => void issuesQuery.refetch()}
+                  >
+                    {issuesQuery.isFetching ? (
+                      <Spinner size="xs" />
+                    ) : (
+                      <ArrowClockwiseIcon aria-hidden />
+                    )}
+                    Try again
+                  </button>
+                )
+              }
+            >
+              {notFound
+                ? "Its audit may have been deleted, or the check didn't finish."
+                : errorText(
+                    issuesQuery.error,
+                    "Something went wrong. Try again in a moment.",
+                  )}
+            </SectionMessage>
+          </section>
+        ) : (
+          <>
+            {data ? (
+              <LighthouseIssuesSummary
+                finalUrl={data.finalUrl}
+                strategy={data.strategy}
+                scannedAt={data.createdAt}
+                scores={data.scores}
+                metrics={data.metrics}
+              />
+            ) : (
+              <SummaryGhost />
+            )}
+            <section
+              className="o-panel o-results o-thick o-cast"
+              aria-label="Lighthouse issues"
+            >
+              <LighthouseIssuesToolbar
+                category={category}
+                categoryCounts={categoryCounts}
+                selectedCategoryLabel={selectedCategoryLabel}
+                isBusy={exportMutation.isPending}
+                loading={issuesQuery.isPending}
+                visibleIssues={visibleIssues}
+                allIssues={allIssues}
+                onCategoryChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, category: next }),
+                    replace: true,
+                  })
+                }
+                onCopy={(payload, message) => {
+                  void runCopy(payload, message);
+                }}
+                onExport={(payload) => {
+                  void runExport(payload);
+                }}
+                onExportRows={runExportRows}
+              />
+              <LighthouseIssueList
+                issues={visibleIssues}
+                isLoading={issuesQuery.isPending}
+                category={category}
+                noDetails={data != null && !data.hasIssueDetails}
+              />
+            </section>
+          </>
+        )}
+      </PageFrame>
     </div>
+  );
+}
+
+function SummaryGhost() {
+  return (
+    <section
+      className="o-panel o-thick o-cast o-lh-sum"
+      aria-busy
+      aria-label="Loading the Lighthouse check"
+    >
+      <div className="o-lh-head">
+        <span className="o-ghost" style={{ width: 160 }} />
+        <span
+          className="o-ghost"
+          style={{ width: "40%", height: 14, marginTop: 14 }}
+        />
+      </div>
+      <div className="o-lh-body">
+        <div className="o-rings">
+          {[0, 1, 2, 3].map((index) => (
+            <span key={index} className="o-ring-ghost o-ghost" />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -167,7 +254,6 @@ function useLighthouseIssuesActions({
       : allIssues.filter((issue) => issue.category === category);
   const selectedCategoryLabel = categoryLabel(category);
   const categoryCounts = getCategoryCounts(allIssues);
-  const severityCounts = getSeverityCounts(visibleIssues);
 
   const runExport = async (data: ExportPayload) => {
     try {
@@ -197,7 +283,7 @@ function useLighthouseIssuesActions({
   const runCopy = async (data: ExportPayload, toastMessage: string) => {
     try {
       const exported = await exportMutation.mutateAsync(data);
-      await navigator.clipboard.writeText(exported.content);
+      await copyText(exported.content);
       toast.success(toastMessage);
     } catch (error) {
       const message =
@@ -213,7 +299,6 @@ function useLighthouseIssuesActions({
     runExport,
     runExportRows,
     selectedCategoryLabel,
-    severityCounts,
     visibleIssues,
   };
 }
@@ -238,12 +323,4 @@ function getCategoryCounts(
       seo: 0,
     },
   );
-}
-
-function getSeverityCounts(issues: LighthouseIssue[]) {
-  return {
-    critical: issues.filter((issue) => issue.severity === "critical").length,
-    warning: issues.filter((issue) => issue.severity === "warning").length,
-    info: issues.filter((issue) => issue.severity === "info").length,
-  };
 }

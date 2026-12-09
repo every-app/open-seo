@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChartColumn } from "lucide-react";
+import { ChartBarIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { CardShell } from "@/client/components/CardShell";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
@@ -60,7 +60,7 @@ export function UmamiConnectionCard({ projectId }: { projectId: string }) {
   return (
     <CardShell
       title="Umami"
-      icon={<ChartColumn className="size-5 text-foreground" />}
+      icon={<ChartBarIcon className="size-5 text-foreground" />}
       action={
         connection ? (
           <Badge variant={connection.connected ? "success" : "outline"}>

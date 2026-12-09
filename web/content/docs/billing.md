@@ -12,7 +12,7 @@ Hosted OpenSEO has a monthly plan that includes credits. Looking up new SEO data
 | Free   | $0         | $0.50 when you sign up; doesn't refill |
 | Base   | $10/month  | $10 each month                         |
 | Pro    | $30/month  | $36 each month                         |
-| Agency | $100/month | $120 each month                        |
+| Max    | $100/month | $120 each month                        |
 
 Signing up needs no card. A paid plan adds:
 
@@ -60,7 +60,7 @@ On the **Billing** page, click **Buy credits** to buy $10 to $99 of credits at a
 
 ## Manage your plan
 
-Open **Billing** from the menu under your email at the bottom of the sidebar. Only the organization's owner can change the plan or buy credits; teammates see the Usage tab. See [Teams](/docs/teams).
+Open **Billing** from the menu under your email at the bottom of the sidebar. Only the organization's owner can change the plan or buy credits; admins see the Usage tab. See [Teams](/docs/teams).
 
 - **Upgrade:** click **Change plan**, then **Upgrade** on the plan you want. You pay the new plan's full price today, and your billing cycle starts over. Credits you haven't used carry over until the new plan renews.
 - **Downgrade:** choose **Email us to switch** on the cheaper plan.

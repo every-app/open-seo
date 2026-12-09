@@ -1,9 +1,9 @@
 ---
 title: "Teams"
-description: "Invite teammates to your OpenSEO organization, what owners and admins can do, and what everyone shares."
+description: "Invite teammates to your OpenSEO organization, limit them to specific projects, and what owners, admins and members can do."
 ---
 
-Your OpenSEO account comes with an organization. Everyone you invite to it works in the same projects and spends from the same credits. There's no per-seat fee.
+Your OpenSEO account comes with an organization. Everyone you invite to it spends from the same credits, and opens every project or only the ones you pick. There's no per-seat fee.
 
 ## What your team shares
 
@@ -13,17 +13,19 @@ Your OpenSEO account comes with an organization. Everyone you invite to it works
 
 API keys and agent connections are personal. Each teammate connects their own agent.
 
-For client work, keep one organization and add each client's site as its own project.
+For client work, keep one organization and add each client's site as its own project. To bring in someone who should only see one client, invite them to that project alone.
 
 ## Invite a teammate
 
 1. Open **Settings** and choose the **Organization** tab.
 2. Click **Invite teammate**.
-3. Enter their email and click **Send invite**.
+3. Enter their email.
+4. Under **Role**, choose **Admin** to give them every project, or **Member** and tick the projects they can open. **Select all** ticks every current project; projects added later aren't included until you edit their access.
+5. Click **Send invite**.
 
-They get an email with a link that expires in 7 days. Teammates join as admins.
+They get an email with a link that expires in 7 days.
 
-Pending invitations show in the Members list with their expiry date. Use the row's menu to **Resend invitation**, which sends the same link with a new expiry, or **Cancel invitation**.
+Pending invitations show in the Members list with their expiry date and the projects they'll open. Use the row's menu to **Resend invitation**, which sends the same link with a new expiry, or **Cancel invitation**.
 
 If the email doesn't arrive, ask them to check spam and any quarantine their company's email filter uses, then resend it. You can send up to 50 invitation emails a day per organization.
 
@@ -35,17 +37,20 @@ The invitation only works for the email address it was sent to. If you're signed
 
 ## Roles
 
-| Role  | What they can do                                                                                                                                                      |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Owner | Everything, including billing: the plan, buying credits, auto-reload, and invoices. Each organization has one owner.                                                  |
-| Admin | Everything except billing: create, archive, and delete projects, delete audits, connect and disconnect Search Console and Analytics, and invite and remove teammates. |
+| Role   | What they can do                                                                                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner  | Everything, including billing: the plan, buying credits, auto-reload, and invoices. Each organization has one owner.                                                                                                                             |
+| Admin  | Everything in every project except billing: create, archive, and delete projects, delete audits, connect and disconnect Search Console and Analytics, and invite and remove teammates.                                                            |
+| Member | Only the projects picked for them, in the app and through their agents and API keys. Inside those projects they run research and use the data, including Search Console and Analytics. They can't create or delete projects or audits, connect Search Console or Analytics, or manage billing or the team. |
 
-Billing pages tell admins "Only the organization owner can change the plan or buy credits."
+Billing pages tell admins and members "Only the organization owner can change the plan or buy credits."
+
+To change which projects someone opens, or to make them an admin, choose **Edit access** in their row menu. The change applies straight away, including to their agents and open chats.
 
 ## Remove a teammate or transfer ownership
 
 - **Remove member:** open the teammate's row menu in the Members list. They lose access straight away, their agents and API keys stop working in this organization, and Search Console and Analytics connections made with their Google account are disconnected.
-- **Transfer ownership:** the owner can open an admin's row menu and choose **Transfer ownership**. The new owner manages billing, and you become an admin.
+- **Transfer ownership:** the owner can open a teammate's row menu and choose **Transfer ownership**. The new owner manages billing, and you become an admin.
 
 There's no button to leave an organization. Ask the owner or an admin to remove you.
 

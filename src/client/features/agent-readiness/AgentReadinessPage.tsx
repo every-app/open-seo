@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   getAgentReadiness,
@@ -205,7 +205,7 @@ export function AgentReadinessPage({ projectId }: { projectId: string }) {
 
                 {latest.errorMessage && (
                   <Alert variant="warning">
-                    <TriangleAlert aria-hidden />
+                    <WarningIcon aria-hidden />
                     <AlertTitle className="font-normal">
                       {latest.errorMessage}
                     </AlertTitle>

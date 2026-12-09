@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -71,7 +71,7 @@ export function BingSyncNowButton({
       disabled={disabled}
       onClick={() => sync.mutate()}
     >
-      {sync.isPending ? null : <RefreshCw data-icon="inline-start" />}
+      {sync.isPending ? null : <ArrowClockwiseIcon data-icon="inline-start" />}
       {sync.isPending ? "Syncing…" : "Sync now"}
     </Button>
   );

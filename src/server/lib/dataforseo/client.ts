@@ -44,11 +44,12 @@ import {
 import {
   fetchLocalSerp,
   postLocalSerpTasks,
-  postSerpReadTasks,
-  type SerpReadsQuery,
+  postSerpTask,
+  type SerpTaskQuery,
   postRankCheckTasks,
 } from "@/server/lib/dataforseo/serp";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
+import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
   fetchLlmAggregatedMetrics,
   fetchLlmCrossAggregatedMetrics,
@@ -219,16 +220,16 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       ),
     },
     serp: {
-      // Posts each query's reads; one credit hold covers the batch, and each
+      // Posts each query's search; one credit hold covers the batch, and each
       // query is placed and refused as its own hold would be (see
       // meterDataforseoCalls). DataForSEO bills task_post, collection is free.
       // Resolves per query, in order.
-      readsTaskPostBatch: (inputs: SerpReadsQuery[]) =>
+      taskPostBatch: (inputs: SerpTaskQuery[]) =>
         meterDataforseoCalls(
           customer,
-          inputs.map((input) => () => postSerpReadTasks(input)),
+          inputs.map((input) => () => postSerpTask(input)),
           inputs.map((input) =>
-            creditsForProviderUsd(dataforseoPricing.serp.readsTaskPost(input)),
+            creditsForProviderUsd(dataforseoPricing.serp.taskPost(input)),
           ),
           "keyword_research",
         ),
@@ -239,6 +240,14 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         customer,
         postRankCheckTasks,
         dataforseoPricing.serp.rankCheckTaskPost,
+        "rank_tracking",
+      ),
+      // Replaces a rank check's google.com/goto result URLs with the pages
+      // they lead to; billed per request of up to 100 URLs.
+      gotoUrls: meter(
+        customer,
+        resolveGotoUrls,
+        dataforseoPricing.serp.gotoUrls,
         "rank_tracking",
       ),
       local: meter(
@@ -426,8 +435,8 @@ async function meterDataforseoCalls<T>(
         }
       }),
     ),
-    // Both holds of a split batch at once, so two finalizes that each retry
-    // after a timeout still fit the time a Worker gets after its response.
+    // Both holds of a split batch at once, so their finalizes share the time
+    // a Worker gets after its response.
     async () => {
       await Promise.all(
         holds.map((hold) =>

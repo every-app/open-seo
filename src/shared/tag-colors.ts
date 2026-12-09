@@ -33,26 +33,3 @@ export function resolveTagColor(tag: {
   if (isTagColorKey(tag.color)) return tag.color;
   return TAG_COLOR_KEYS[hashString(tag.id) % TAG_COLOR_KEYS.length];
 }
-
-const COLOR_CLASS: Record<TagColorKey, string> = {
-  slate: "bg-slate-500",
-  rose: "bg-rose-500",
-  amber: "bg-amber-500",
-  lime: "bg-lime-500",
-  emerald: "bg-emerald-500",
-  sky: "bg-sky-500",
-  violet: "bg-violet-500",
-  fuchsia: "bg-fuchsia-500",
-};
-
-export function tagChipClass(color: TagColorKey): string {
-  return `tag-chip-${color} ring-1 ring-inset`;
-}
-
-export function tagDotClass(color: TagColorKey): string {
-  return COLOR_CLASS[color];
-}
-
-export function tagSwatchClass(color: TagColorKey): string {
-  return COLOR_CLASS[color];
-}
