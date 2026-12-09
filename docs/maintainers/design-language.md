@@ -241,6 +241,44 @@ screen done.
   project page, since it opens one.
 - **The project switcher keeps two lines' height** (2026-12-08), so a project
   without a domain, or the switcher loading, doesn't move the nav under it.
+- **The project switcher leads the sidebar** (2026-12-09). A raised face above
+  the nav rows, the project's favicon or first letter on a 28px tile, the name
+  in semibold and an up/down caret, so it outranks the current nav row in both
+  themes. In light the face is half clear with a hairline and a lit edge and no
+  drop shadow; a white face with a shadow jumped off the sidebar. A favicon
+  fills the 28px tile like an app icon (asked at 64px, clipped to the corners,
+  on white, under a hairline), so an opaque icon is the tile rather than a box
+  inside it. Transparent icons can't be told apart without reading pixels,
+  which the favicon service's missing CORS headers rule out, so all are full
+  bleed.
+- **Nothing refracts** (2026-12-09). Menus, popovers, selects, the search bar,
+  chart tips and the selection bar share one frosted glass (`o-lens` for the
+  bars and tips): one CSS blur and an even tint from edge to edge, a 1px rim lit
+  from the key light, a faint Fresnel glow inside it and a crisp outline. The
+  SVG lens it replaced left the rim clearer than the face, which read as a
+  streaky frame in dark and kept text under a menu sharp at its edge; on the
+  selected tab and the nav row the bend was too small to see.
+- **Dark panels lift off the canvas** (2026-12-09). Dark panels sit 14 levels
+  above the canvas (`#23282d` on `#151a1f`) with a 9.5% white hairline, a lit
+  top edge and a soft shadow, still without a sheen. A 3% white face was too
+  close to the canvas to read as a surface. Light panels are unchanged. Dark
+  glass faces (the search bar, tips, menus) take the same neutral grey a step
+  or two lighter; a slate-blue face at the panels' lightness read as a
+  different material, not as raised.
+- **Bars rest bright; hover glows** (2026-12-09, Ben). Chart bars rest in a
+  clear accent blue a touch below the hovered bar (`--o-bar`, `--o-bar-on`), so
+  a chart reads as data, not background. The hovered bar takes a soft glow in
+  its own colour (`--o-bar-glow`) and a lit top edge, and its value and month
+  go to full ink; the other bars stay as they are. Series charts (backlinks)
+  rest at 86% of their colour. Comparisons where one bar is yours (share of
+  voice) keep the others dim (`--o-bar-dim`) so yours stands out. The rank
+  desktop line and the backlinks blue go lighter on dark, as top 3 did, to stay
+  above 3:1 against the lifted panels.
+- **Get started steps say it once** (2026-12-09). A step's row is a 13px
+  semibold title over a 13px description in `--o-ink-3`. An open step adds a
+  sentence only when it says more than the description (how to connect an
+  agent, where New project lives); the research and invite steps go straight to
+  their field or button.
 - **Empty lists on phones move once** (2026-12-08). While a list loads, its
   page head shows its actions, as for a list with rows; when it turns out empty
   the start panel holds the one primary and the head drops them, so on phones

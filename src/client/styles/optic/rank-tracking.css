@@ -19,7 +19,8 @@
     transparent 1.5px 4px
   );
   --rt-star: light-dark(#c48606, #f0b43c);
-  --rt-desktop: #2563eb;
+  /* Lighter on dark, like top 3, to keep 3:1 against the panel. */
+  --rt-desktop: light-dark(#2563eb, #4f8cf2);
   --rt-mobile: #e69f00;
 }
 .o-area-rank-tracking.rt-root {

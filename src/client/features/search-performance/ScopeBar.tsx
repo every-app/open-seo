@@ -151,7 +151,7 @@ export function ScopeBar({
   };
 
   return (
-    <div className="sp-scope o-lens o-thick o-cast" data-glass="bar">
+    <div className="sp-scope o-lens">
       <Seg
         label="Search scope"
         value={scope}

@@ -3,7 +3,12 @@ import { projectsQueryOptions } from "@/client/features/projects/projectQueries"
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { findLast } from "remeda";
-import { FoldersIcon, GearSixIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  CaretUpDownIcon,
+  FoldersIcon,
+  GearSixIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { setLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import {
@@ -21,7 +26,7 @@ import {
   ComboboxTrigger,
 } from "@/client/components/ui/combobox";
 import { cn } from "cn";
-import { Btn, btnClass } from "@/client/components/optic";
+import { Btn, btnClass, Favicon } from "@/client/components/optic";
 import { LOCATIONS } from "@/shared/keyword-locations";
 import type { ProjectSummary } from "./types";
 
@@ -70,22 +75,20 @@ export function ProjectSwitcher({
     projects.find((project) => project.id === activeProjectId) ?? null;
 
   if (projectsQuery.isPending) {
-    // The loaded switcher's box: a name line and a domain line, so nothing
-    // moves when the projects arrive. Both keep two lines' height, so a
-    // project without a domain doesn't lift the nav.
+    // The loaded switcher's box: the mark, a name line and a domain line, so
+    // nothing moves when the projects arrive. Both keep two lines' height, so
+    // a project without a domain doesn't lift the nav.
     return (
-      <div
-        className="flex min-h-[50px] items-stretch rounded-lg border border-sidebar-border bg-card"
-        aria-busy
-      >
-        <div className="flex min-w-0 flex-1 flex-col py-1.5 pr-3 pl-[7px]">
+      <div className="o-switcher" aria-busy>
+        <span className="o-ghost o-switcher-mark" />
+        <span className="o-switcher-text">
           <span className="flex h-5 items-center">
             <span className="o-ghost" style={{ width: 112, height: 10 }} />
           </span>
           <span className="flex h-4 items-center">
             <span className="o-ghost" style={{ width: 80, height: 8 }} />
           </span>
-        </div>
+        </span>
       </div>
     );
   }
@@ -133,16 +136,16 @@ export function ProjectSwitcher({
             settings lives in its menu. */}
         <ComboboxTrigger
           aria-label="Switch project"
-          className="flex min-h-[50px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-sidebar-border bg-card py-1.5 pr-2.5 pl-[7px] text-left hover:bg-accent [&>svg]:shrink-0"
+          className="o-switcher"
+          caret={CaretUpDownIcon}
         >
-          <span className="flex min-w-0 flex-col">
-            <span className="line-clamp-3 text-sm font-medium [overflow-wrap:anywhere]">
+          {activeProject ? <ProjectMark project={activeProject} /> : null}
+          <span className="o-switcher-text">
+            <span className="o-switcher-name">
               {activeProject?.name ?? "Select project"}
             </span>
             {activeProject?.domain ? (
-              <span className="truncate text-xs text-muted-foreground">
-                {activeProject.domain}
-              </span>
+              <span className="o-switcher-domain">{activeProject.domain}</span>
             ) : null}
           </span>
         </ComboboxTrigger>
@@ -236,5 +239,25 @@ export function ProjectSwitcher({
         />
       ) : null}
     </>
+  );
+}
+
+/** The project's favicon on a tile, or the first letter of its name. */
+function ProjectMark({ project }: { project: ProjectSummary }) {
+  const letter = Array.from(project.name.trim())[0] ?? "";
+  return (
+    <span className="o-switcher-mark" aria-hidden>
+      {project.domain ? (
+        // Keyed, so switching projects starts a fresh load of the new icon.
+        <Favicon
+          key={project.domain}
+          domain={project.domain}
+          letter={letter}
+          size={64}
+        />
+      ) : (
+        letter
+      )}
+    </span>
   );
 }

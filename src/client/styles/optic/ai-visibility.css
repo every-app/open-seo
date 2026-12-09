@@ -662,7 +662,7 @@
   inset: 0 auto 0 0;
   width: var(--v);
   border-radius: inherit;
-  background: var(--o-bar);
+  background: var(--o-bar-dim);
 }
 .o-area-ai-visibility .av-brow[data-own] .av-share-track i {
   background: var(--o-bar-on);

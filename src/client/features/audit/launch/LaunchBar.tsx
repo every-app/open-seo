@@ -39,8 +39,7 @@ export function LaunchBar({
           const urlError = getFieldError(field.state.meta.errors);
           return (
             <div
-              className="o-search o-lens o-thick o-cast o-launch"
-              data-glass="search"
+              className="o-search o-lens o-launch"
               data-invalid={urlError ? "" : undefined}
             >
               <label className="o-q">

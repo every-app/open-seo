@@ -25,8 +25,7 @@ export function ChartTip({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="o-tip o-lens o-thick o-cast o-area-search-performance sp-tip"
-      data-glass="tip"
+      className="o-tip o-lens o-area-search-performance sp-tip"
       data-on={day && at ? "" : undefined}
       aria-hidden
       style={at ? { transform: `translate(${at.x}px, ${at.y}px)` } : undefined}

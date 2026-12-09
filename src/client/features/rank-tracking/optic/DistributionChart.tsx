@@ -148,8 +148,7 @@ export function DistributionChart({
       {typeof document !== "undefined"
         ? createPortal(
             <div
-              className="o-tip o-lens o-thick o-cast o-area-rank-tracking rt-dist-tip"
-              data-glass="tip"
+              className="o-tip o-lens o-area-rank-tracking rt-dist-tip"
               data-on={point && tipAt ? "" : undefined}
               aria-hidden
               style={

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
 
 /**
- * The message bar: the same refracting glass as the search bar, a text area
+ * The message bar: the same frosted glass as the search bar, a text area
  * that grows with the message, and one round-cornered button that sends, or
  * stops the running turn.
  */
@@ -38,11 +38,7 @@ export function ChatComposer({
   }
 
   return (
-    <form
-      className="o-search o-lens o-thick o-cast o-sam-composer"
-      data-glass="search"
-      onSubmit={handleSubmit}
-    >
+    <form className="o-search o-lens o-sam-composer" onSubmit={handleSubmit}>
       <label className="o-q">
         <span className="o-sr">Message Sam</span>
         <textarea

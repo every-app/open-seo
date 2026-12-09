@@ -48,12 +48,7 @@ export function SearchTabs({
           ?.focus();
       }}
     >
-      <span
-        ref={lz}
-        className="o-lz o-lens o-thick o-cast"
-        data-glass="lozenge"
-        aria-hidden
-      />
+      <span ref={lz} className="o-lz o-thick o-cast" aria-hidden />
       {tabs.map((tab) => {
         const active = tab.id === activeTabId;
         return (

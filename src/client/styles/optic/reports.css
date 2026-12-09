@@ -1095,7 +1095,7 @@
 }
 
 /* ═══════════════ SAM: the in-app agent ═══════════════ */
-/* One reading column, messages above a refracting message bar that sits under
+/* One reading column, messages above a frosted message bar that sits under
    the conversation, never over it. */
 .o-area-reports .o-sam {
   display: flex;

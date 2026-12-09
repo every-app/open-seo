@@ -159,7 +159,7 @@ export function ControlBar({
   hasKeywords: boolean;
 }) {
   return (
-    <div className="o-search o-lens o-thick o-cast rt-bar" data-glass="search">
+    <div className="o-search o-lens rt-bar">
       {config.devices === "both" ? (
         <Seg
           label="Device"
@@ -264,7 +264,7 @@ export function TrackerLoading({ projectId }: { projectId: string }) {
     <PageFrame
       head={<TrackerHeadShell projectId={projectId} />}
       band={
-        <div className="o-search o-thick o-cast rt-bar" aria-hidden>
+        <div className="o-search o-lens rt-bar" aria-hidden>
           <span
             className="o-ghost"
             style={{ width: 180, height: 10, marginLeft: 12 }}

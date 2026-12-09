@@ -1425,10 +1425,15 @@ a.o-btn {
   width: 100%;
   border-radius: 3px 3px 0 0;
   background: var(--o-bar);
-  transition: background-color 100ms;
+  transition:
+    background-color 100ms,
+    box-shadow 100ms;
 }
 .o-area-workspace .o-ws-bar[data-on] i {
   background: var(--o-bar-on);
+  box-shadow:
+    0 0 12px 1px var(--o-bar-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .o-area-workspace .o-ws-bars-axis {
   display: flex;

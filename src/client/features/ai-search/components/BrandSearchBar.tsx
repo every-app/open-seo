@@ -102,8 +102,7 @@ export function BrandSearchBar({
       onSubmit={onSubmit}
     >
       <div
-        className="o-search o-lens o-thick o-cast"
-        data-glass="search"
+        className="o-search o-lens"
         data-invalid={validationError ? "" : undefined}
       >
         <label className="o-q bl-q-field">

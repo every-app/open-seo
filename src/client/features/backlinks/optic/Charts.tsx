@@ -79,8 +79,7 @@ function Tip({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="o-tip o-area-backlinks bl-tip o-lens o-thick o-cast"
-      data-glass="tip"
+      className="o-tip o-area-backlinks bl-tip o-lens"
       data-on={on && at ? "" : undefined}
       aria-hidden
       style={at ? { transform: `translate(${at.x}px, ${at.y}px)` } : undefined}

@@ -635,13 +635,13 @@
 }
 .o-area-dashboard .o-dash-step-text b {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
 }
 .o-area-dashboard .o-dash-step-text small {
   display: block;
   color: var(--o-ink-3);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
+  font-size: var(--o-t-sm);
+  line-height: 18px;
   text-wrap: pretty;
 }
 .o-area-dashboard .o-dash-step-trigger .o-chev {
@@ -659,7 +659,7 @@
 }
 .o-area-dashboard .o-dash-step-body {
   /* Under the step's text, past its lead. */
-  padding: 0 var(--o-pad) 16px
+  padding: 4px var(--o-pad) 16px
     calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
 }
 .o-area-dashboard .o-dash-step-foot {
@@ -738,7 +738,8 @@
   color: var(--o-good);
 }
 
-/* Step actions: a sentence, then the field or buttons that do the step. */
+/* Step actions: the field or buttons that do the step, after a sentence only
+   when it adds to the step's description. */
 .o-area-dashboard .o-dash-action {
   display: flex;
   flex-direction: column;
@@ -749,7 +750,9 @@
   max-width: 720px;
 }
 .o-area-dashboard .o-dash-action > p {
+  max-width: 60ch;
   color: var(--o-ink-2);
+  text-wrap: pretty;
 }
 .o-area-dashboard .o-dash-action-row {
   display: flex;

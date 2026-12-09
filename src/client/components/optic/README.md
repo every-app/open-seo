@@ -8,12 +8,15 @@ do what it does.
 ## What it should feel like
 
 A calm, precise work tool. The page is a canvas inset from the sidebar's
-ground, and panels on it are flat: a face one step up and a hairline, no sheen
-or shadow. The glass is kept for what is chosen or floats: a refracting search
-bar, glass lozenges for the selected tab or segment, a glass strip for the
-focused row, menus and dialogs. The material is there, but craft
-comes first: nothing collides, nothing jumps, every edge lines up. The owner
-judges dark mode at 2x first, because flaws show most there.
+ground, and panels on it are flat: a face one step up and a hairline, no sheen.
+In dark the step is bigger, with a lit top edge and a soft shadow, so panels
+part from the canvas. The glass is kept for what is chosen or floats: glass
+lozenges for the selected tab or segment, a glass strip for the focused row,
+and frosted glass for the search bar, tips, the selection bar, menus and
+dialogs. Nothing refracts: frost is one blur and one tint from edge to edge,
+with a lit rim (`o-lens`). The material is there, but craft comes first:
+nothing collides, nothing jumps, every edge lines up. The owner judges dark
+mode at 2x first, because flaws show most there.
 
 ## Rules the owner has called out (do not repeat these mistakes)
 
@@ -85,11 +88,14 @@ never raw colours:
   titles, inputs), 20 (object titles), 24 (page titles, big numbers).
 - Ink: `--o-ink` primary, `--o-ink-2` secondary, `--o-ink-3` tertiary.
 - Surfaces: `--o-ground` (sidebar) < `--o-canvas` (the page) < `--o-slab`
-  (flat panels, edged with `--o-slab-edge`). Glass faces above them:
+  (flat panels, edged with `--o-slab-edge`; in dark also `--o-slab-lip` and
+  `--o-slab-shade`). Glass faces above them:
   `--o-raised` (buttons, chips) < `--o-bar-face` (search, bands) <
   `--o-float-face` (menus, dialogs).
 - One accent (`--o-accent`), plus semantic good/warn/bad/info and the KD and intent
-  scales. Charts use `--o-bar` with `--o-bar-on` for the highlighted bar.
+  scales. Charts use `--o-bar` at rest and `--o-bar-on` plus a
+  `--o-bar-glow` halo for the hovered bar; `--o-bar-dim` is for the other
+  bars when one is yours.
 
 Shared shadcn popovers, menus, comboboxes, selects, tooltips, dialogs, alert
 dialogs and toasts are restyled as glass automatically. Prefer them over custom

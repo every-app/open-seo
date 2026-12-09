@@ -675,7 +675,7 @@
   min-width: 2px;
   height: 100%;
   border-radius: inherit;
-  background: var(--o-bar);
+  background: var(--o-bar-dim);
 }
 .o-area-prompt-explorer .bl-sov li[data-you] .bl-sov-track i {
   background: var(--o-bar-on);

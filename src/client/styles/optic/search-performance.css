@@ -65,9 +65,6 @@
   border-radius: var(--o-r-panel);
   background: var(--o-bar-face);
 }
-:root[data-refract] .o-area-search-performance .sp-scope[data-glass] {
-  background: var(--o-bar-clear);
-}
 .o-area-search-performance .sp-scope > .o-seg {
   flex: none;
   height: var(--o-h-lg);
