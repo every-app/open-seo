@@ -106,7 +106,12 @@ export function contextError(
     });
     return new AppError("RATE_LIMITED", WEB_RESEARCH_ERROR.busy);
   }
-  if (response.status === 408 || code === "TIMEOUT") {
+  if (
+    response.status === 408 ||
+    response.status === 504 ||
+    code === "TIMEOUT" ||
+    code === "REQUEST_TIMEOUT"
+  ) {
     return new AppError("UPSTREAM_UNAVAILABLE", WEB_RESEARCH_ERROR.timeout);
   }
   if (code === "WEBSITE_BLOCKED" || code === "WEBSITE_ACCESS_ERROR") {
@@ -261,6 +266,30 @@ export function hostOf(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Validates a Context response without leaking raw ZodError details to agents
+ * or dropping schema failure paths from server logs.
+ */
+export function parseContextResponse<T extends z.ZodType>(
+  path: string,
+  schema: T,
+  json: unknown,
+): z.infer<T> {
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    console.error("[context] invalid response shape", {
+      path,
+      truncated: json === undefined,
+      issues: parsed.error.issues.slice(0, 5).map((issue) => ({
+        path: issue.path.join("."),
+        code: issue.code,
+      })),
+    });
+    throw new AppError("INTERNAL_ERROR", WEB_RESEARCH_ERROR.unavailable);
+  }
+  return parsed.data;
 }
 
 // Context's own deadline sits under ours, so it answers 408 (uncharged)

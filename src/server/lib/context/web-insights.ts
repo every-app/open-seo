@@ -3,6 +3,7 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
   deadline,
   meteredContextCall,
+  parseContextResponse,
   WEB_RESEARCH_ERROR,
   publicDomain,
   publicUrl,
@@ -17,25 +18,25 @@ const MAX_ANSWER_FORMAT_CHARS = 16_000;
 // --- get_website_styleguide ---
 
 const styleguideResponseSchema = z.object({
-  finalDOMState: z.string().optional(),
-  domain: z.string().optional(),
+  finalDOMState: z.string().nullish(),
+  domain: z.string().nullish(),
   styleguide: z
     .object({
-      mode: z.string().optional(),
+      mode: z.string().nullish(),
       colors: z
         .object({
-          accent: z.string().optional(),
-          background: z.string().optional(),
-          text: z.string().optional(),
+          accent: z.string().nullish(),
+          background: z.string().nullish(),
+          text: z.string().nullish(),
         })
-        .optional(),
-      typography: z.record(z.string(), z.unknown()).optional(),
-      elementSpacing: z.record(z.string(), z.unknown()).optional(),
-      shadows: z.record(z.string(), z.unknown()).optional(),
-      fontLinks: z.record(z.string(), z.unknown()).optional(),
-      components: z.record(z.string(), z.unknown()).optional(),
+        .nullish(),
+      typography: z.record(z.string(), z.unknown()).nullish(),
+      elementSpacing: z.record(z.string(), z.unknown()).nullish(),
+      shadows: z.record(z.string(), z.unknown()).nullish(),
+      fontLinks: z.record(z.string(), z.unknown()).nullish(),
+      components: z.record(z.string(), z.unknown()).nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 export type WebsiteStyleguideInput = {
@@ -72,7 +73,11 @@ export async function getWebsiteStyleguide(
     contextPricing.styleguide(),
     WEB_RESEARCH_ERROR.styleguideNotFound,
   );
-  const data = styleguideResponseSchema.parse(json);
+  const data = parseContextResponse(
+    "/web/styleguide",
+    styleguideResponseSchema,
+    json,
+  );
   if (!data.styleguide) {
     throw new AppError("NOT_FOUND", WEB_RESEARCH_ERROR.styleguideNotFound);
   }
@@ -96,9 +101,9 @@ export async function getWebsiteStyleguide(
 // --- research_web ---
 
 const webAnswersResponseSchema = z.object({
-  partial: z.boolean().optional(),
+  partial: z.boolean().nullish(),
   json_content: z.record(z.string(), z.unknown()),
-  sources: z.array(z.string()),
+  sources: z.array(z.string()).nullish(),
 });
 
 export type ResearchWebInput = {
@@ -147,10 +152,14 @@ export async function researchWeb(
     contextPricing.answers({ mode: input.mode }),
     WEB_RESEARCH_ERROR.answerNotFound,
   );
-  const data = webAnswersResponseSchema.parse(json);
+  const data = parseContextResponse(
+    "/web/answers",
+    webAnswersResponseSchema,
+    json,
+  );
   return {
     partial: Boolean(data.partial),
     answer: data.json_content,
-    sources: data.sources,
+    sources: data.sources ?? [],
   };
 }

@@ -4,6 +4,7 @@ import {
   clip,
   deadline,
   meteredContextCall,
+  parseContextResponse,
   WEB_RESEARCH_ERROR,
 } from "@/server/lib/context/metered-call";
 import { contextPricing } from "@/server/lib/context/pricing";
@@ -18,50 +19,45 @@ const companySearchResponseSchema = z.object({
       organization_type: z.string().nullable().optional(),
       operating_status: z.string().nullable().optional(),
       founded_year: z.number().nullable().optional(),
-      industries: z.array(z.string()).optional(),
-      stock_symbols: z.array(z.string()).optional(),
+      industries: z.array(z.string()).nullish(),
+      stock_symbols: z.array(z.string()).nullish(),
       headquarters: z
         .object({
-          city: z.string().nullable().optional(),
-          region: z.string().nullable().optional(),
-          country_code: z.string().nullable().optional(),
+          city: z.string().nullish(),
+          region: z.string().nullish(),
+          country_code: z.string().nullish(),
         })
-        .nullable()
-        .optional(),
+        .nullish(),
       employees: z
         .object({
-          count: z.number().nullable().optional(),
-          min: z.number().nullable().optional(),
-          max: z.number().nullable().optional(),
+          count: z.number().nullish(),
+          min: z.number().nullish(),
+          max: z.number().nullish(),
         })
-        .nullable()
-        .optional(),
+        .nullish(),
       revenue: z
         .object({
-          min_usd: z.number().nullable().optional(),
-          max_usd: z.number().nullable().optional(),
+          min_usd: z.number().nullish(),
+          max_usd: z.number().nullish(),
         })
-        .nullable()
-        .optional(),
+        .nullish(),
       funding: z
         .object({
-          total_usd: z.number().nullable().optional(),
-          round_count: z.number().nullable().optional(),
+          total_usd: z.number().nullish(),
+          round_count: z.number().nullish(),
           latest_round: z
             .object({
-              type: z.string().optional(),
-              date: z.string().optional(),
-              amount_usd: z.number().nullable().optional(),
+              type: z.string().nullish(),
+              date: z.string().nullish(),
+              amount_usd: z.number().nullish(),
             })
-            .nullable()
-            .optional(),
+            .nullish(),
         })
-        .nullable()
-        .optional(),
-      socials: z.record(z.string(), z.string().nullable()).optional(),
+        .nullish(),
+      socials: z.record(z.string(), z.string().nullish()).nullish(),
     }),
   ),
-  next_cursor: z.string().nullable(),
+  next_cursor: z.string().nullish(),
 });
 
 export type SearchCompaniesInput = {
@@ -138,7 +134,11 @@ export async function searchCompanies(
     contextPricing.companySearch({ mode: input.mode }),
     WEB_RESEARCH_ERROR.companyNotFound,
   );
-  const data = companySearchResponseSchema.parse(json);
+  const data = parseContextResponse(
+    "/company/search",
+    companySearchResponseSchema,
+    json,
+  );
   return {
     companies: data.results.map((company) => ({
       name: company.name,
@@ -159,10 +159,10 @@ export async function searchCompanies(
       stockSymbols: company.stock_symbols ?? [],
       socials: Object.fromEntries(
         Object.entries(company.socials ?? {}).filter(
-          (entry): entry is [string, string] => entry[1] !== null,
+          (entry): entry is [string, string] => typeof entry[1] === "string",
         ),
       ),
     })),
-    nextCursor: data.next_cursor,
+    nextCursor: data.next_cursor ?? null,
   };
 }

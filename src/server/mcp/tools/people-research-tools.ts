@@ -93,7 +93,7 @@ const searchPeopleInput = {
   cursor: z
     .string()
     .min(1)
-    .max(128)
+    .max(65_536)
     .optional()
     .describe(
       "Cursor from the previous page's `nextCursor`. Send the same inputs with it.",

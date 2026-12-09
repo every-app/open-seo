@@ -156,11 +156,11 @@ const getBrandProfileInput = {
     ),
   name: z
     .string()
-    .min(1)
-    .max(200)
+    .min(3)
+    .max(30)
     .optional()
     .describe(
-      "Company name, such as `Apple Inc`. Provide exactly one of domain or name.",
+      "Company name (3–30 characters), such as `Apple Inc`. Provide exactly one of domain or name.",
     ),
   country: z
     .string()

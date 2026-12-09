@@ -10,6 +10,7 @@ import {
   contextError,
   deadline,
   meteredContextCall,
+  parseContextResponse,
   WEB_RESEARCH_ERROR,
   publicUrl,
 } from "@/server/lib/context/metered-call";
@@ -81,12 +82,12 @@ const LIMIT_PARSERS = new Set<PrebuiltParser>([
 const scrapeOutputSchema = <T extends z.ZodType>(data: T) =>
   z
     .object({
-      success: z.boolean().nullable(),
-      data: data.nullable(),
-      error_code: z.string().optional(),
-      isTruncated: z.boolean().optional(),
+      success: z.boolean().nullish(),
+      data: data.nullish(),
+      error_code: z.string().nullish(),
+      isTruncated: z.boolean().nullish(),
     })
-    .optional();
+    .nullish();
 
 const scrapeResponseSchema = z.object({
   url: z.string(),
@@ -100,10 +101,10 @@ const scrapeResponseSchema = z.object({
     .object({
       headings: z
         .array(z.object({ level: z.number(), text: z.string() }))
-        .optional(),
-      jsonLd: z.array(z.unknown()).optional(),
+        .nullish(),
+      jsonLd: z.array(z.unknown()).nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 /** Every schema.org @type in the page's JSON-LD blocks, including @graph. */
@@ -291,7 +292,7 @@ export async function scrapePage(
     }),
     WEB_RESEARCH_ERROR.pageNotFound,
   );
-  const data = scrapeResponseSchema.parse(json);
+  const data = parseContextResponse("/web/scrape", scrapeResponseSchema, json);
   const text = input.query
     ? data.highlights?.data?.join("\n\n…\n\n")
     : data.markdown?.data;

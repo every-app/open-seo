@@ -5,6 +5,7 @@ import {
   deadline,
   hostOf,
   meteredContextCall,
+  parseContextResponse,
   WEB_RESEARCH_ERROR,
   publicDomain,
   publicUrl,
@@ -45,12 +46,12 @@ const searchResponseSchema = z.object({
   results: z.array(
     z.object({
       url: z.string(),
-      title: z.string(),
-      description: z.string(),
-      markdown: z.object({ markdown: z.string().nullable() }).optional(),
+      title: z.string().nullish(),
+      description: z.string().nullish(),
+      markdown: z.object({ markdown: z.string().nullish() }).nullish(),
       highlights: z
-        .object({ highlights: z.array(z.string()).nullable() })
-        .optional(),
+        .object({ highlights: z.array(z.string()).nullish() })
+        .nullish(),
     }),
   ),
 });
@@ -93,14 +94,14 @@ async function searchWeb(
     contextPricing.search(input),
     WEB_RESEARCH_ERROR.searchNotFound,
   );
-  const data = searchResponseSchema.parse(json);
+  const data = parseContextResponse("/web/search", searchResponseSchema, json);
   return {
     results: data.results.map((result, index) => ({
       rank: index + 1,
-      title: result.title,
+      title: result.title ?? "",
       url: result.url,
       domain: hostOf(result.url),
-      description: result.description,
+      description: result.description ?? "",
       highlights: clip(
         (result.highlights?.highlights ?? []).join("\n…\n"),
         SEARCH_HIGHLIGHT_CHARS,
@@ -122,9 +123,9 @@ const mapResponseSchema = z.object({
   urls: z.array(
     z.object({
       url: z.string(),
-      title: z.string().optional(),
-      description: z.string().optional(),
-      language: z.string().optional(),
+      title: z.string().nullish(),
+      description: z.string().nullish(),
+      language: z.string().nullish(),
     }),
   ),
 });
@@ -162,7 +163,7 @@ async function mapWebsite(
     contextPricing.map(input),
     WEB_RESEARCH_ERROR.domainNotFound,
   );
-  const data = mapResponseSchema.parse(json);
+  const data = parseContextResponse("/web/urls", mapResponseSchema, json);
   return {
     domain: data.domain,
     urls: data.urls.slice(0, maxLinks).map((row) => ({
@@ -182,14 +183,14 @@ const CRAWL_PAGE_CHARS = 1_500;
 const crawlResponseSchema = z.object({
   results: z.array(
     z.object({
-      markdown: z.string(),
+      markdown: z.string().nullish(),
       metadata: z.object({
         url: z.string(),
-        title: z.string(),
+        title: z.string().nullish(),
         crawlDepth: z.number(),
         statusCode: z.number(),
         success: z.boolean(),
-        description: z.string().optional(),
+        description: z.string().nullish(),
       }),
     }),
   ),
@@ -229,10 +230,10 @@ async function crawlWebsite(
     contextPricing.crawl({ maxPages }),
     WEB_RESEARCH_ERROR.pageNotFound,
   );
-  const data = crawlResponseSchema.parse(json);
+  const data = parseContextResponse("/web/crawl", crawlResponseSchema, json);
   return {
     pages: data.results.slice(0, maxPages).map((page) => {
-      const content = clip(page.markdown, CRAWL_PAGE_CHARS);
+      const content = clip(page.markdown ?? "", CRAWL_PAGE_CHARS);
       return {
         url: page.metadata.url,
         title: page.metadata.title || null,

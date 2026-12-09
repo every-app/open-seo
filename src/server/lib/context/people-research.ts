@@ -4,6 +4,7 @@ import {
   clip,
   deadline,
   meteredContextCall,
+  parseContextResponse,
   WEB_RESEARCH_ERROR,
   publicDomain,
   publicUrl,
@@ -27,41 +28,38 @@ export type PeopleSeniority = (typeof PEOPLE_SENIORITIES)[number];
 const peopleSearchResponseSchema = z.object({
   results: z.array(
     z.object({
-      name: z.string().nullable().optional(),
-      description: z.string().nullable().optional(),
-      profiles: z.array(z.string()).optional(),
+      name: z.string().nullish(),
+      description: z.string().nullish(),
+      profiles: z.array(z.string()).nullish(),
       location: z
         .object({
-          city: z.string().nullable().optional(),
-          region: z.string().nullable().optional(),
-          country_code: z.string().nullable().optional(),
+          city: z.string().nullish(),
+          region: z.string().nullish(),
+          country_code: z.string().nullish(),
         })
-        .nullable()
-        .optional(),
+        .nullish(),
       role: z
         .object({
-          title: z.string().nullable().optional(),
-          seniority: z.string().nullable().optional(),
-          functions: z.array(z.string()).optional(),
-          started_on: z.string().nullable().optional(),
+          title: z.string().nullish(),
+          seniority: z.string().nullish(),
+          functions: z.array(z.string()).nullish(),
+          started_on: z.string().nullish(),
           company: z
             .object({
-              name: z.string().nullable().optional(),
-              domain: z.string().nullable().optional(),
+              name: z.string().nullish(),
+              domain: z.string().nullish(),
             })
-            .nullable()
-            .optional(),
+            .nullish(),
         })
-        .nullable()
-        .optional(),
-      years_of_experience: z.number().nullable().optional(),
-      is_founder: z.boolean().nullable().optional(),
-      skills: z.array(z.string()).optional(),
-      schools: z.array(z.string()).optional(),
-      match: z.object({ confidence: z.number() }).nullable().optional(),
+        .nullish(),
+      years_of_experience: z.number().nullish(),
+      is_founder: z.boolean().nullish(),
+      skills: z.array(z.string()).nullish(),
+      schools: z.array(z.string()).nullish(),
+      match: z.object({ confidence: z.number().nullish() }).nullish(),
     }),
   ),
-  next_cursor: z.string().nullable(),
+  next_cursor: z.string().nullish(),
 });
 
 export type SearchPeopleInput = {
@@ -189,7 +187,11 @@ export async function searchPeople(
     contextPricing.peopleSearch({ mode }),
     WEB_RESEARCH_ERROR.personNotFound,
   );
-  const data = peopleSearchResponseSchema.parse(json);
+  const data = parseContextResponse(
+    "/people/search",
+    peopleSearchResponseSchema,
+    json,
+  );
   return {
     people: data.results.map((person) => ({
       name: person.name ?? null,
@@ -208,63 +210,71 @@ export async function searchPeople(
         : null,
       matchConfidence: person.match?.confidence ?? null,
     })),
-    nextCursor: data.next_cursor,
+    nextCursor: data.next_cursor ?? null,
   };
 }
 
 // --- enrich_person ---
 
 const roleSchema = z.object({
-  title: z.string().optional(),
+  title: z.string().nullish(),
   organization: z
-    .object({ name: z.string(), domain: z.string().optional() })
-    .optional(),
-  location: z.string().optional(),
-  start_date: z.object({ year: z.number().optional() }).optional(),
-  end_date: z.object({ year: z.number().optional() }).optional(),
+    .object({
+      name: z.string().nullish(),
+      domain: z.string().nullish(),
+    })
+    .nullish(),
+  location: z.string().nullish(),
+  start_date: z.object({ year: z.number().nullish() }).nullish(),
+  end_date: z.object({ year: z.number().nullish() }).nullish(),
 });
 
 const enrichedPersonSchema = z.object({
   name: z
     .object({
-      full: z.string().optional(),
-      first: z.string().optional(),
-      last: z.string().optional(),
+      full: z.string().nullish(),
+      first: z.string().nullish(),
+      last: z.string().nullish(),
     })
-    .optional(),
-  email: z.string().optional(),
-  bio: z.string().optional(),
+    .nullish(),
+  email: z.string().nullish(),
+  bio: z.string().nullish(),
   location: z
     .object({
-      display: z.string().optional(),
-      city: z.string().optional(),
-      region: z.string().optional(),
-      country: z.string().optional(),
+      display: z.string().nullish(),
+      city: z.string().nullish(),
+      region: z.string().nullish(),
+      country: z.string().nullish(),
     })
-    .optional(),
-  social_urls: z.array(z.string()).optional(),
-  website_urls: z.array(z.string()).optional(),
-  current_role: roleSchema.optional(),
-  experience: z.array(roleSchema).optional(),
+    .nullish(),
+  social_urls: z.array(z.string()).nullish(),
+  website_urls: z.array(z.string()).nullish(),
+  current_role: roleSchema.nullish(),
+  experience: z.array(roleSchema).nullish(),
   education: z
     .array(
       z.object({
-        school: z.string().optional(),
-        degree: z.string().optional(),
-        field_of_study: z.string().optional(),
+        institution: z
+          .object({
+            name: z.string().nullish(),
+            domain: z.string().nullish(),
+          })
+          .nullish(),
+        degree: z.string().nullish(),
+        field_of_study: z.string().nullish(),
       }),
     )
-    .optional(),
-  skills: z.array(z.string()).optional(),
+    .nullish(),
+  skills: z.array(z.string()).nullish(),
 });
 
 const personEnrichResponseSchema = z.object({
-  partial: z.boolean().optional(),
+  partial: z.boolean().nullish(),
   match: z.discriminatedUnion("status", [
     z.object({
       status: z.literal("not_found"),
-      score: z.null(),
-      person: z.null(),
+      score: z.null().optional(),
+      person: z.null().optional(),
     }),
     z.object({
       status: z.literal("candidate"),
@@ -361,7 +371,7 @@ function formatEnrichedPerson(p: z.infer<typeof enrichedPersonSchema>) {
     websiteUrls: p.website_urls ?? [],
     experience: (p.experience ?? []).slice(0, 8).map(formatRole),
     education: (p.education ?? []).slice(0, 5).map((edu) => ({
-      school: edu.school ?? null,
+      school: edu.institution?.name ?? null,
       degree: edu.degree ?? null,
       fieldOfStudy: edu.field_of_study ?? null,
     })),
@@ -381,7 +391,11 @@ export async function enrichPerson(
     contextPricing.peopleEnrich(),
     WEB_RESEARCH_ERROR.personNotFound,
   );
-  const data = personEnrichResponseSchema.parse(json);
+  const data = parseContextResponse(
+    "/people/enrich",
+    personEnrichResponseSchema,
+    json,
+  );
   if (data.match.status === "not_found") {
     return {
       found: false as const,

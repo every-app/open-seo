@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getBrandProfileTool } from "./company-research-tools";
+import { AppError } from "@/server/lib/errors";
+import { getBrandProfileTool, searchNewsTool } from "./company-research-tools";
 import { scrapePageTool } from "./scrape-page-tool";
 import { searchWebTool } from "./web-research-tools";
 import { makeToolContext, textContent } from "./tool-test-support";
@@ -138,6 +139,7 @@ describe("web research provider errors", () => {
     [402, "Web tools are temporarily unavailable"],
     [429, "busy right now. Retry in a few seconds"],
     [408, "timed out"],
+    [504, "timed out"],
   ])(
     "answers a %i in neutral copy and charges nothing",
     async (status, message) => {
@@ -191,9 +193,70 @@ describe("web research provider errors", () => {
     expect(mocks.reserve).not.toHaveBeenCalled();
     expect(mocks.settle).not.toHaveBeenCalled();
   });
+
+  it("maps per-output REQUEST_TIMEOUT to a timeout and wraps truncated JSON as AppError", async () => {
+    const req = { projectId: "project_1", url: "https://example.com/" };
+    mocks.contextFetch.mockResolvedValueOnce(
+      contextResponse({
+        url: req.url,
+        html: { success: false, data: null, error_code: "REQUEST_TIMEOUT" },
+        markdown: { success: false, data: null, error_code: "REQUEST_TIMEOUT" },
+      }),
+    );
+    await expect(scrapePageTool.handler(req, toolContext)).rejects.toThrow(
+      "timed out",
+    );
+
+    mocks.contextFetch.mockResolvedValueOnce(
+      new Response("{truncated", { status: 200 }),
+    );
+    const err = await scrapePageTool
+      .handler(req, toolContext)
+      .catch((error: unknown) => error);
+    expect(err).toBeInstanceOf(AppError);
+    expect(err).toMatchObject({ code: "INTERNAL_ERROR" });
+  });
 });
 
 describe("get_brand_profile", () => {
+  it("parses nullable fields like employees: null and drops incomplete asset entries", async () => {
+    mocks.contextFetch.mockResolvedValue(
+      contextResponse({
+        brand: {
+          domain: "example.com",
+          title: "Example",
+          employees: null,
+          address: null,
+          colors: [{ hex: "#635BFF" }, { name: "missing hex" }],
+          logos: [{ url: "https://cdn.example/logo.svg", mode: null }, {}],
+          socials: [
+            { type: "x", url: "https://x.com/example" },
+            { type: "linkedin" },
+          ],
+          industries: { eic: [{ industry: "Technology", subindustry: null }] },
+          links: { pricing: "https://example.com/pricing", careers: null },
+        },
+        key_metadata: { credits_consumed: 10 },
+      }),
+    );
+
+    const result = await getBrandProfileTool.handler(
+      { projectId: "project_1", domain: "example.com" },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      name: "Example",
+      employees: null,
+      location: null,
+      colors: ["#635BFF"],
+      logos: [{ url: "https://cdn.example/logo.svg", mode: null, type: null }],
+      socials: [{ type: "x", url: "https://x.com/example" }],
+      industries: ["Technology"],
+      links: { pricing: "https://example.com/pricing" },
+    });
+  });
+
   it("holds 12 credits and settles a lookup that found nothing for free", async () => {
     mocks.contextFetch.mockResolvedValue(
       contextResponse(
@@ -214,6 +277,31 @@ describe("get_brand_profile", () => {
     expect(mocks.settle).toHaveBeenCalledWith(
       expect.objectContaining({ costs: [] }),
     );
+  });
+});
+
+describe("search_news", () => {
+  it("normalizes domain input and rejects impossible calendar dates before holding credits", async () => {
+    await expect(
+      searchNewsTool.handler(
+        { projectId: "project_1", query: "ai", from: "2026-02-31" },
+        toolContext,
+      ),
+    ).rejects.toThrow("Invalid date");
+    expect(mocks.reserve).not.toHaveBeenCalled();
+
+    mocks.contextFetch.mockResolvedValue(
+      contextResponse({ data: [], key_metadata: { credits_consumed: 0 } }),
+    );
+    const result = await searchNewsTool.handler(
+      { projectId: "project_1", domain: "https://www.Stripe.com/news" },
+      toolContext,
+    );
+
+    expect(sentBody()).toMatchObject({
+      searchBy: { entity: { type: "domain", domain: "stripe.com" } },
+    });
+    expect(result.structuredContent).toMatchObject({ nextCursor: null });
   });
 });
 

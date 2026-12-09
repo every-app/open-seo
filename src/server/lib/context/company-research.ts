@@ -4,6 +4,7 @@ import {
   clip,
   deadline,
   meteredContextCall,
+  parseContextResponse,
   WEB_RESEARCH_ERROR,
   publicDomain,
 } from "@/server/lib/context/metered-call";
@@ -19,13 +20,13 @@ const newsResponseSchema = z.object({
     z.object({
       url: z.string(),
       title: z.string(),
-      description: z.string().nullable(),
-      published_at: z.string().nullable(),
+      description: z.string().nullish(),
+      published_at: z.string().nullish(),
       type: z.string(),
       source: z.object({ name: z.string(), domain: z.string() }),
     }),
   ),
-  next_cursor: z.string().nullable(),
+  next_cursor: z.string().nullish(),
 });
 
 export type SearchNewsInput = {
@@ -52,13 +53,25 @@ function newsSearchBy(input: SearchNewsInput) {
     type: "entity",
     entity: input.companyName
       ? { type: "name", name: input.companyName }
-      : { type: "domain", domain: input.domain },
+      : { type: "domain", domain: publicDomain(input.domain ?? "") },
   };
 }
 
 function epochMs(date: string | undefined, endOfDay: boolean) {
   if (!date) return undefined;
-  return Date.parse(`${date}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`);
+  const ms = Date.parse(
+    `${date}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`,
+  );
+  if (
+    !Number.isFinite(ms) ||
+    new Date(ms).toISOString().slice(0, 10) !== date
+  ) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Invalid date "${date}". Use a real YYYY-MM-DD date.`,
+    );
+  }
+  return ms;
 }
 
 export async function searchNews(
@@ -68,6 +81,12 @@ export async function searchNews(
   const searchBy = newsSearchBy(input);
   const from = epochMs(input.from, false);
   const to = epochMs(input.to, true);
+  if (from !== undefined && to !== undefined && from > to) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "The `from` date must be on or before the `to` date.",
+    );
+  }
   const { timeoutMs } = deadline(30_000);
   const json = await meteredContextCall(
     customer,
@@ -90,10 +109,10 @@ export async function searchNews(
     contextPricing.news(input),
     WEB_RESEARCH_ERROR.newsNotFound,
   );
-  const data = newsResponseSchema.parse(json);
+  const data = parseContextResponse("/news/search", newsResponseSchema, json);
   return {
     articles: data.data.map((article) => ({
-      publishedAt: article.published_at,
+      publishedAt: article.published_at ?? null,
       publisher: article.source.name,
       publisherDomain: article.source.domain,
       type: article.type,
@@ -101,7 +120,7 @@ export async function searchNews(
       url: article.url,
       summary: article.description ? clip(article.description, 400).text : null,
     })),
-    nextCursor: data.next_cursor,
+    nextCursor: data.next_cursor ?? null,
   };
 }
 
@@ -109,43 +128,58 @@ export async function searchNews(
 
 const brandResponseSchema = z.object({
   brand: z.object({
-    domain: z.string().optional(),
-    title: z.string().optional(),
-    description: z.string().optional(),
-    slogan: z.string().optional(),
+    domain: z.string().nullish(),
+    title: z.string().nullish(),
+    description: z.string().nullish(),
+    slogan: z.string().nullish(),
     colors: z
-      .array(z.object({ hex: z.string(), name: z.string().optional() }))
-      .optional(),
+      .array(
+        z.object({
+          hex: z.string().nullish(),
+          name: z.string().nullish(),
+        }),
+      )
+      .nullish(),
     logos: z
       .array(
         z.object({
-          url: z.string(),
-          mode: z.string().optional(),
-          type: z.string().optional(),
+          url: z.string().nullish(),
+          mode: z.string().nullish(),
+          type: z.string().nullish(),
         }),
       )
-      .optional(),
+      .nullish(),
     socials: z
-      .array(z.object({ type: z.string(), url: z.string() }))
-      .optional(),
+      .array(
+        z.object({
+          type: z.string().nullish(),
+          url: z.string().nullish(),
+        }),
+      )
+      .nullish(),
     address: z
       .object({
-        city: z.string().optional(),
-        state_province: z.string().optional(),
-        country: z.string().optional(),
+        city: z.string().nullish(),
+        state_province: z.string().nullish(),
+        country: z.string().nullish(),
       })
-      .optional(),
-    employees: z.object({ range: z.string().optional() }).optional(),
+      .nullish(),
+    employees: z.object({ range: z.string().nullish() }).nullish(),
     industries: z
       .object({
         eic: z
-          .array(z.object({ industry: z.string(), subindustry: z.string() }))
-          .optional(),
+          .array(
+            z.object({
+              industry: z.string().nullish(),
+              subindustry: z.string().nullish(),
+            }),
+          )
+          .nullish(),
       })
-      .optional(),
-    links: z.record(z.string(), z.string().nullable()).optional(),
-    email: z.string().optional(),
-    phone: z.string().optional(),
+      .nullish(),
+    links: z.record(z.string(), z.string().nullish()).nullish(),
+    email: z.string().nullish(),
+    phone: z.string().nullish(),
   }),
 });
 
@@ -184,16 +218,22 @@ export async function getBrandProfile(
     contextPricing.brand(),
     WEB_RESEARCH_ERROR.brandNotFound,
   );
-  const { brand } = brandResponseSchema.parse(json);
+  const { brand } = parseContextResponse(
+    "/brand/retrieve",
+    brandResponseSchema,
+    json,
+  );
   const address = brand.address;
   return {
     domain: brand.domain ?? null,
     name: brand.title ?? null,
     description: brand.description ?? null,
     slogan: brand.slogan ?? null,
-    industries: (brand.industries?.eic ?? []).map(
-      (entry) => `${entry.industry} / ${entry.subindustry}`,
-    ),
+    industries: (brand.industries?.eic ?? [])
+      .map((entry) =>
+        [entry.industry, entry.subindustry].filter(Boolean).join(" / "),
+      )
+      .filter(Boolean),
     employees: brand.employees?.range ?? null,
     location: address
       ? [address.city, address.state_province, address.country]
@@ -202,17 +242,29 @@ export async function getBrandProfile(
       : null,
     email: brand.email ?? null,
     phone: brand.phone ?? null,
-    socials: brand.socials ?? [],
+    socials: (brand.socials ?? []).flatMap((social) =>
+      social.type && social.url ? [{ type: social.type, url: social.url }] : [],
+    ),
     links: Object.fromEntries(
       Object.entries(brand.links ?? {}).filter(
-        (entry): entry is [string, string] => entry[1] !== null,
+        (entry): entry is [string, string] => typeof entry[1] === "string",
       ),
     ),
-    colors: (brand.colors ?? []).map((color) => color.hex),
-    logos: (brand.logos ?? []).slice(0, 3).map((logo) => ({
-      url: logo.url,
-      mode: logo.mode ?? null,
-      type: logo.type ?? null,
-    })),
+    colors: (brand.colors ?? []).flatMap((color) =>
+      color.hex ? [color.hex] : [],
+    ),
+    logos: (brand.logos ?? [])
+      .flatMap((logo) =>
+        logo.url
+          ? [
+              {
+                url: logo.url,
+                mode: logo.mode ?? null,
+                type: logo.type ?? null,
+              },
+            ]
+          : [],
+      )
+      .slice(0, 3),
   };
 }

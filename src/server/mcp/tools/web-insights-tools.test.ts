@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { enrichPersonTool, searchPeopleTool } from "./people-research-tools";
 import {
   getWebsiteStyleguideTool,
@@ -106,7 +107,34 @@ describe("company, people, styleguide, and web answer tools", () => {
     expect(result.structuredContent).toMatchObject({ nextCursor: "cur_2" });
   });
 
-  it("search_people supports explicit employer filters and rejects mixing query with explicit filters", async () => {
+  it("search_companies accepts omitted next_cursor and null collections", async () => {
+    mocks.contextFetch.mockResolvedValue(
+      contextResponse({
+        results: [
+          {
+            name: "Acme",
+            domain: "acme.com",
+            industries: null,
+            stock_symbols: null,
+            socials: null,
+          },
+        ],
+        key_metadata: { credits_consumed: 2 },
+      }),
+    );
+
+    const result = await searchCompaniesTool.handler(
+      { projectId: "project_1", query: "acme" },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      companies: [{ name: "Acme", industries: [], socials: {} }],
+      nextCursor: null,
+    });
+  });
+
+  it("search_people supports explicit employer filters, omitted next_cursor, and long cursors", async () => {
     await expect(
       searchPeopleTool.handler(
         {
@@ -118,6 +146,14 @@ describe("company, people, styleguide, and web answer tools", () => {
       ),
     ).rejects.toThrow("not both");
     expect(mocks.reserve).not.toHaveBeenCalled();
+
+    expect(
+      z.object(searchPeopleTool.config.inputSchema).safeParse({
+        projectId: "project_1",
+        query: "SEO editors",
+        cursor: "c".repeat(500),
+      }).success,
+    ).toBe(true);
 
     mocks.contextFetch.mockResolvedValue(
       contextResponse({
@@ -131,7 +167,6 @@ describe("company, people, styleguide, and web answer tools", () => {
             },
           },
         ],
-        next_cursor: null,
         key_metadata: { credits_consumed: 10 },
       }),
     );
@@ -152,6 +187,60 @@ describe("company, people, styleguide, and web answer tools", () => {
       tags: ["org_123"],
     });
     expect(textContent(result)).toContain("Jane Doe");
+    expect(result.structuredContent).toMatchObject({ nextCursor: null });
+  });
+
+  it("enrich_person maps education institution.name and nullable role fields", async () => {
+    mocks.contextFetch.mockResolvedValue(
+      contextResponse({
+        match: {
+          status: "candidate",
+          score: 92,
+          person: {
+            name: { full: "Jane Doe" },
+            email: null,
+            bio: null,
+            current_role: {
+              title: "VP of Marketing",
+              organization: { name: "Acme", domain: null },
+              start_date: { year: 2023 },
+              end_date: null,
+            },
+            education: [
+              {
+                institution: { name: "MIT", domain: "mit.edu" },
+                degree: "BS",
+                field_of_study: null,
+              },
+            ],
+          },
+        },
+        key_metadata: { credits_consumed: 20 },
+      }),
+    );
+
+    const result = await enrichPersonTool.handler(
+      {
+        projectId: "project_1",
+        socialUrls: ["https://linkedin.com/in/janedoe"],
+      },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      found: true,
+      score: 92,
+      person: {
+        name: "Jane Doe",
+        currentRole: {
+          title: "VP of Marketing",
+          companyName: "Acme",
+          companyDomain: null,
+          endYear: null,
+        },
+        education: [{ school: "MIT", degree: "BS", fieldOfStudy: null }],
+      },
+    });
   });
 
   it("enrich_person refuses private socialUrls and settles not_found for free", async () => {

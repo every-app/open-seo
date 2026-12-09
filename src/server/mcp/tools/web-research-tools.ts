@@ -30,8 +30,9 @@ const searchWebInput = {
   query: z
     .string()
     .min(1)
+    .max(500)
     .describe(
-      "Search query. Accepts natural language and search operators such as `site:`, `-site:`, `inurl:`, `intitle:`, quoted phrases, and `OR`.",
+      "Search query (up to 500 characters). Accepts natural language and search operators such as `site:`, `-site:`, `inurl:`, `intitle:`, quoted phrases, and `OR`.",
     ),
   numResults: z
     .number()
