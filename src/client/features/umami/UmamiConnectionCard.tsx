@@ -1,19 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartBarIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { CardShell } from "@/client/components/CardShell";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { PermissionHint } from "@/client/components/PermissionHint";
+import { Btn, ConfirmAction, Panel } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { Note } from "@/client/features/settings/optic/layout";
 import { UmamiCredentialsForm } from "@/client/features/umami/UmamiCredentialsForm";
 import {
   umamiConnectionOptions,
@@ -40,6 +31,7 @@ export function UmamiConnectionCard({ projectId }: { projectId: string }) {
   const connection = connectionQuery.data;
   const [changing, setChanging] = useState(false);
   const [editingCredentials, setEditingCredentials] = useState(false);
+  const titleId = useId();
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: umamiProjectKey(projectId) });
 
@@ -58,102 +50,110 @@ export function UmamiConnectionCard({ projectId }: { projectId: string }) {
   });
 
   return (
-    <CardShell
-      title="Umami"
-      icon={<ChartBarIcon className="size-5 text-foreground" />}
-      action={
-        connection ? (
-          <Badge variant={connection.connected ? "success" : "outline"}>
-            <span className="size-1.5 rounded-full bg-current" />
+    <Panel className="o-ws-gcard" labelledBy={titleId}>
+      <header className="o-ws-gcard-head">
+        <ChartBarIcon className="o-ws-gcard-logo" aria-hidden />
+        <h2 className="o-panel-title" id={titleId}>
+          Umami
+        </h2>
+        {connection ? (
+          <span
+            className="o-ws-status"
+            data-tone={connection.connected ? "ok" : undefined}
+          >
             {connection.connected ? "Connected" : "Not connected"}
-          </Badge>
-        ) : undefined
-      }
-    >
-      {connectionQuery.isPending ? (
-        <div
-          role="status"
-          aria-label="Loading connection"
-          className="space-y-3"
-        >
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-9 w-24" />
-        </div>
-      ) : !connection ? (
-        <QueryError
-          error={connectionQuery.error}
-          fallback="Couldn't check this project's Umami connection."
-          onRetry={() => void connectionQuery.refetch()}
-          isRetrying={connectionQuery.isFetching}
-        />
-      ) : connection.connected && !changing ? (
-        <UmamiConnectedState
-          projectId={projectId}
-          connection={connection}
-          onChange={() => {
-            select.reset();
-            setChanging(true);
-          }}
-        />
-      ) : !connection.canManage ? (
-        <p className="text-sm text-muted-foreground">
-          Umami isn&rsquo;t connected to this project yet.
-        </p>
-      ) : (
-        <div className="space-y-5">
-          {connection.connected ? null : (
-            <p className="text-sm text-muted-foreground">
-              Use your Umami analytics in OpenSEO: organic visitors on the
-              dashboard, and for agents the landing pages, sources, events and
-              search opportunities scored with real visits. Used wherever Google
-              Analytics isn&rsquo;t connected.
-            </p>
-          )}
-          {!connection.hasCredentials || editingCredentials ? (
-            <UmamiCredentialsForm
-              projectId={projectId}
-              initialMode={connection.mode ?? "cloud"}
-              replacing={connection.hasCredentials}
-              onSaved={() => {
-                setEditingCredentials(false);
-                void refresh();
-              }}
-              onCancel={
-                connection.hasCredentials
-                  ? () => setEditingCredentials(false)
-                  : undefined
-              }
-            />
-          ) : (
-            <>
-              <CredentialSummary
-                connection={connection}
-                onReplace={() => setEditingCredentials(true)}
-              />
-              <UmamiWebsitePicker
+          </span>
+        ) : null}
+      </header>
+      <div className="o-ws-gcard-body">
+        {connectionQuery.isPending ? (
+          <div
+            role="status"
+            aria-label="Loading connection"
+            className="o-ws-gcard-wait"
+          >
+            <span className="o-ghost" style={{ width: "62%" }} />
+            <span className="o-ghost" style={{ width: 120, height: 28 }} />
+          </div>
+        ) : !connection ? (
+          <QueryError
+            error={connectionQuery.error}
+            fallback="Couldn't check this project's Umami connection."
+            onRetry={() => void connectionQuery.refetch()}
+            isRetrying={connectionQuery.isFetching}
+          />
+        ) : connection.connected && !changing ? (
+          <UmamiConnectedState
+            projectId={projectId}
+            connection={connection}
+            onChange={() => {
+              select.reset();
+              setChanging(true);
+            }}
+          />
+        ) : !connection.canManage ? (
+          <p className="o-ws-gcard-desc">
+            Umami isn&rsquo;t connected to this project yet.
+          </p>
+        ) : (
+          <>
+            {connection.connected ? null : (
+              <p className="o-ws-gcard-desc">
+                Use your Umami analytics in OpenSEO: organic visitors on the
+                dashboard, and for agents the landing pages, sources, events and
+                search opportunities scored with real visits. Used wherever
+                Google Analytics isn&rsquo;t connected.
+              </p>
+            )}
+            {!connection.hasCredentials || editingCredentials ? (
+              <UmamiCredentialsForm
                 projectId={projectId}
-                saving={select.isPending}
-                onSave={(websiteId) => select.mutate(websiteId)}
+                initialMode={connection.mode ?? "cloud"}
+                replacing={connection.hasCredentials}
+                onSaved={() => {
+                  setEditingCredentials(false);
+                  void refresh();
+                }}
                 onCancel={
-                  connection.connected ? () => setChanging(false) : undefined
+                  connection.hasCredentials
+                    ? () => setEditingCredentials(false)
+                    : undefined
                 }
               />
-            </>
-          )}
-          {select.isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {umamiErrorMessage(select.error, "Couldn't use that website.")}
-            </p>
-          ) : null}
-        </div>
-      )}
-      {connection && !connection.canManage ? (
-        <PermissionHint
-          action="change this project's connection"
-          className="mt-3"
-        />
-      ) : null}
-    </CardShell>
+            ) : (
+              <>
+                <CredentialSummary
+                  connection={connection}
+                  onReplace={() => setEditingCredentials(true)}
+                />
+                <UmamiWebsitePicker
+                  projectId={projectId}
+                  saving={select.isPending}
+                  onSave={(websiteId) => select.mutate(websiteId)}
+                  onCancel={
+                    connection.connected ? () => setChanging(false) : undefined
+                  }
+                />
+              </>
+            )}
+            {select.isError ? (
+              <QueryError
+                fallback={umamiErrorMessage(
+                  select.error,
+                  "Couldn't use that website.",
+                )}
+              />
+            ) : null}
+          </>
+        )}
+        {connection && !connection.canManage ? (
+          <p className="o-ws-gcard-hint">
+            Ask an organization owner or admin to change this project&rsquo;s
+            connection.
+          </p>
+        ) : null}
+      </div>
+    </Panel>
   );
 }
 
@@ -171,11 +171,11 @@ function CredentialSummary({
   onReplace: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-      <p className="min-w-0 break-all text-sm">{credentialLabel(connection)}</p>
-      <Button variant="ghost" size="sm" onClick={onReplace}>
+    <div className="fk-keyline">
+      <p className="min-w-0 break-all">{credentialLabel(connection)}</p>
+      <Btn variant="quiet" size="sm" onClick={onReplace}>
         Change
-      </Button>
+      </Btn>
     </div>
   );
 }
@@ -208,57 +208,55 @@ function UmamiConnectedState({
   const website = connection.website;
 
   return (
-    <div className="space-y-4">
-      <div className="min-w-0 space-y-1">
-        <p className="break-all text-sm font-semibold">
+    <>
+      <div className="o-ws-gcard-prop">
+        <p className="o-ws-gcard-prop-name">
           {website?.name || website?.domain || website?.id}
           {website?.domain && website.name ? (
-            <span className="font-normal text-muted-foreground">
+            <span className="font-normal text-(--o-ink-2)">
               {" "}
               · {website.domain}
             </span>
           ) : null}
         </p>
-        <p className="break-all text-sm text-muted-foreground">
-          {credentialLabel(connection)}
-          {website?.teamId ? " · team website" : ""}
+        <p className="o-ws-gcard-prop-meta">
+          <span>
+            {credentialLabel(connection)}
+            {website?.teamId ? " · team website" : ""}
+          </span>
+          {connection.connectedBy ? (
+            <span>Connected by {connection.connectedBy}</span>
+          ) : null}
         </p>
-        {connection.connectedBy ? (
-          <p className="break-all text-sm text-muted-foreground">
-            Connected by {connection.connectedBy}
-          </p>
-        ) : null}
       </div>
 
       {connection.lastError ? (
-        <Alert variant="warning">
-          <AlertTitle>Umami refused the last read</AlertTitle>
-          <AlertDescription className="break-words">
-            {connection.lastError}
-          </AlertDescription>
-        </Alert>
+        <Note tone="warn">
+          <p className="font-medium">Umami refused the last read</p>
+          <p className="break-words">{connection.lastError}</p>
+        </Note>
       ) : null}
 
       {connection.canManage ? (
-        <div className="flex flex-wrap items-center gap-1">
-          <Button variant="outline" size="sm" onClick={onChange}>
-            Change website or credentials
-          </Button>
-          <Button
-            variant="destructive"
+        <div className="o-ws-gcard-actions">
+          <Btn
+            variant="quiet"
             size="sm"
+            className="o-ws-quiet-danger"
             onClick={() => setConfirmingDisconnect(true)}
           >
             Disconnect project
-          </Button>
+          </Btn>
+          <Btn size="sm" onClick={onChange}>
+            Change website or credentials
+          </Btn>
         </div>
       ) : null}
 
       {confirmingDisconnect ? (
-        <ConfirmDialog
+        <ConfirmAction
           title="Disconnect Umami?"
           confirmLabel="Disconnect"
-          destructive
           pending={disconnect.isPending}
           onConfirm={() => disconnect.mutate()}
           onClose={() => setConfirmingDisconnect(false)}
@@ -266,8 +264,8 @@ function UmamiConnectedState({
           OpenSEO deletes the saved Umami credentials for this project and stops
           reading {website?.name || "the website"}. Your data in Umami
           isn&rsquo;t touched.
-        </ConfirmDialog>
+        </ConfirmAction>
       ) : null}
-    </div>
+    </>
   );
 }

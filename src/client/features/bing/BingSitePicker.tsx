@@ -1,12 +1,9 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { CheckIcon } from "@phosphor-icons/react";
 import { sortBy } from "remeda";
+import { Btn } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import { Field, FieldLabel } from "@/client/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/client/components/ui/radio-group";
-import { Skeleton } from "@/client/components/ui/skeleton";
 import {
   bingErrorMessage,
   bingSitesOptions,
@@ -27,15 +24,18 @@ export function BingSitePicker({
   onSave: (siteUrl: string) => void;
   onCancel?: () => void;
 }) {
-  const id = useId();
   const sitesQuery = useQuery(bingSitesOptions(projectId));
   const [choice, setChoice] = useState<string | null>(null);
 
   if (sitesQuery.isPending) {
     return (
-      <div role="status" aria-label="Loading Bing sites" className="space-y-2">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-9 w-full" />
+      <div
+        role="status"
+        aria-label="Loading Bing sites"
+        className="o-ws-gcard-wait"
+      >
+        <span className="o-ghost" style={{ width: 160 }} />
+        <span className="o-ghost" style={{ width: "100%", height: 28 }} />
       </div>
     );
   }
@@ -54,10 +54,7 @@ export function BingSitePicker({
   }
   if (sitesQuery.data.keyInvalid) {
     return (
-      <p role="alert" className="text-sm text-destructive">
-        Bing no longer accepts your saved API key. Replace it above to list your
-        sites.
-      </p>
+      <QueryError fallback="Bing no longer accepts your saved API key. Replace it above to list your sites." />
     );
   }
 
@@ -67,7 +64,7 @@ export function BingSitePicker({
   ]);
   if (sites.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="o-ws-gcard-desc">
         Your Bing Webmaster account has no verified sites yet. Add and verify
         this site in Bing Webmaster Tools (importing it from Google Search
         Console is the quickest way), then come back.
@@ -82,57 +79,55 @@ export function BingSitePicker({
     null;
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-medium">Choose the Bing site</p>
-      <RadioGroup
-        value={selected}
-        onValueChange={(value) => {
-          if (typeof value === "string") setChoice(value);
-        }}
-        className="gap-1"
-        disabled={saving}
+    <fieldset disabled={saving} className="o-ws-gcard-picker">
+      <p className="font-medium" id="bing-site-picker-label">
+        Choose the Bing site
+      </p>
+      <div
+        className="o-radio-list"
+        role="radiogroup"
+        aria-labelledby="bing-site-picker-label"
       >
-        {sites.map((site, index) => (
-          <Field
+        {sites.map((site) => (
+          <button
             key={site.siteUrl}
-            orientation="horizontal"
-            className="rounded-md px-2 py-2 hover:bg-accent"
+            type="button"
+            role="radio"
+            className="o-radio"
+            aria-checked={site.siteUrl === selected}
+            onClick={() => setChoice(site.siteUrl)}
           >
-            <RadioGroupItem value={site.siteUrl} id={`${id}-${index}`} />
-            <FieldLabel
-              htmlFor={`${id}-${index}`}
-              className="min-w-0 flex-1 font-normal"
-            >
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="break-all">{site.siteUrl}</span>
               {site.matchesProjectDomain ? (
-                <Badge variant="soft" size="sm">
+                <span className="o-ws-tag o-ws-tag-accent">
                   Matches this project
-                </Badge>
+                </span>
               ) : null}
               {site.isSelected ? (
-                <Badge variant="success" size="sm">
-                  Connected
-                </Badge>
+                <span className="o-ws-tag">Connected</span>
               ) : null}
-            </FieldLabel>
-          </Field>
+            </span>
+            <CheckIcon aria-hidden />
+          </button>
         ))}
-      </RadioGroup>
-      <div className="flex flex-wrap items-center gap-1">
-        <Button
+      </div>
+      <div className="o-ws-gcard-actions">
+        {onCancel ? (
+          <Btn variant="quiet" size="sm" onClick={onCancel}>
+            Cancel
+          </Btn>
+        ) : null}
+        <Btn
+          variant="primary"
           size="sm"
           disabled={!selected}
           pending={saving}
           onClick={() => selected && onSave(selected)}
         >
           Connect site
-        </Button>
-        {onCancel ? (
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : null}
+        </Btn>
       </div>
-    </div>
+    </fieldset>
   );
 }

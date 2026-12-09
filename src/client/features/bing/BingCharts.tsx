@@ -1,9 +1,4 @@
-import { Line, LineChart } from "recharts";
-import {
-  ChartGrid,
-  ChartXAxis,
-  ChartYAxis,
-} from "@/client/components/ChartAxes";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartLegend,
@@ -22,49 +17,67 @@ function formatAxis(value: unknown): string {
   return typeof value === "number" ? compactFormat.format(value) : "";
 }
 
-const tooltip = (
-  <ChartTooltip
-    content={
-      <ChartTooltipContent
-        labelFormatter={(label: unknown) => formatBingTick(label)}
-        valueFormatter={(value) => formatCount(Number(value))}
-      />
-    }
-  />
-);
-const legend = <ChartLegend content={<ChartLegendContent />} />;
+// Recharts measures tick labels with the font size to decide which fit, so
+// it is a prop. The container colours the ticks and grid from Optic's tokens.
+const AXIS = {
+  tick: { fontSize: 12 },
+  tickLine: false,
+  axisLine: false,
+} as const;
 
 type SeriesLine = { key: string; axis?: "left" | "right" };
 
-/** A daily line chart. Series on the right axis have their own scale, for
- *  counts far smaller than the left-axis ones. */
+/**
+ * A daily line chart, with Google's core and spam updates as dashed
+ * hairlines. Series on the right axis have their own scale, for counts far
+ * smaller than the left-axis ones. `config` keys must be safe CSS
+ * identifiers (they name colour variables).
+ */
 export function DailyLineChart({
   data,
   config,
   lines,
   label,
+  className = "h-56",
 }: {
   data: Array<Record<string, unknown>>;
   config: ChartConfig;
   lines: SeriesLine[];
   label: string;
+  className?: string;
 }) {
   const hasRightAxis = lines.some((line) => line.axis === "right");
   return (
-    <ChartContainer config={config} className="h-56" aria-label={label}>
+    <ChartContainer config={config} className={className} aria-label={label}>
       <LineChart data={data} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
-        <ChartGrid />
-        <ChartXAxis dataKey="date" tickFormatter={formatBingTick} />
-        <ChartYAxis yAxisId="left" tickFormatter={formatAxis} />
+        <CartesianGrid vertical={false} />
+        <XAxis
+          {...AXIS}
+          dataKey="date"
+          minTickGap={32}
+          tickFormatter={formatBingTick}
+        />
+        <YAxis {...AXIS} yAxisId="left" width={44} tickFormatter={formatAxis} />
         {hasRightAxis ? (
-          <ChartYAxis
+          <YAxis
+            {...AXIS}
             yAxisId="right"
             orientation="right"
+            width={44}
             tickFormatter={formatAxis}
           />
         ) : null}
-        {tooltip}
-        {legend}
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              labelFormatter={(value: unknown) => formatBingTick(value)}
+              valueFormatter={(value) => formatCount(Number(value))}
+            />
+          }
+        />
+        {lines.length > 1 ? (
+          <ChartLegend content={<ChartLegendContent />} />
+        ) : null}
         <GoogleUpdateMarkers
           dates={data.flatMap((point) =>
             typeof point.date === "string" ? [point.date] : [],
@@ -78,7 +91,7 @@ export function DailyLineChart({
             type="monotone"
             dataKey={line.key}
             stroke={`var(--color-${line.key})`}
-            strokeWidth={2}
+            strokeWidth={1.75}
             dot={false}
           />
         ))}
@@ -88,8 +101,8 @@ export function DailyLineChart({
 }
 
 const trafficConfig = {
-  clicks: { label: "Clicks", color: "#2563eb" },
-  impressions: { label: "Impressions", color: "#8b5cf6" },
+  clicks: { label: "Clicks", color: "var(--chart-1)" },
+  impressions: { label: "Impressions", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
 /** Daily clicks and impressions; Bing's and Search Console's share it. */
@@ -111,11 +124,11 @@ export function SearchTrafficChart({
 }
 
 const crawlConfig = {
-  crawledPages: { label: "Crawled", color: "#2563eb" },
-  inIndex: { label: "In index", color: "#14b8a6" },
-  crawlErrors: { label: "Crawl errors", color: "#ef4444" },
-  code4xx: { label: "4xx", color: "#f59e0b" },
-  code5xx: { label: "5xx", color: "#b91c1c" },
+  crawledPages: { label: "Crawled", color: "var(--chart-1)" },
+  inIndex: { label: "In index", color: "var(--chart-3)" },
+  crawlErrors: { label: "Crawl errors", color: "var(--o-kd-4)" },
+  code4xx: { label: "4xx", color: "var(--o-kd-2)" },
+  code5xx: { label: "5xx", color: "var(--o-kd-3)" },
 } satisfies ChartConfig;
 
 export function BingCrawlChart({
@@ -147,8 +160,8 @@ export function BingCrawlChart({
 }
 
 const citationsConfig = {
-  citations: { label: "Citations", color: "#2563eb" },
-  citedPages: { label: "Cited pages", color: "#14b8a6" },
+  citations: { label: "Citations", color: "var(--chart-1)" },
+  citedPages: { label: "Cited pages", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
 export function BingCitationsChart({

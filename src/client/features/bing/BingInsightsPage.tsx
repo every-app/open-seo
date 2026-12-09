@@ -1,11 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { btnClass, Panel, PanelHead, Seg } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonStatGrid } from "@/client/components/SkeletonPresets";
-import { StatTile } from "@/client/components/StatTile";
-import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Card } from "@/client/components/ui/card";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
 import {
   Select,
   SelectContent,
@@ -13,8 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import { Skeleton } from "@/client/components/ui/skeleton";
-import { TabsTrigger } from "@/client/components/ui/tabs";
 import { BingAiCitationsTab } from "@/client/features/bing/BingAiCitationsTab";
 import { BingBacklinksTab } from "@/client/features/bing/BingBacklinksTab";
 import { SearchTrafficChart } from "@/client/features/bing/BingCharts";
@@ -37,6 +32,11 @@ import {
   formatCount,
   formatCtr,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import {
+  GhostRows,
+  Note,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import {
   BING_DEFAULT_PAGE_SIZE,
@@ -62,6 +62,26 @@ function isRange(value: string): value is BingRange {
   return value in BING_RANGE_DAYS;
 }
 
+const TAB_LABELS: Record<(typeof BING_INSIGHTS_TABS)[number], string> = {
+  queries: "Queries",
+  pages: "Pages",
+  striking: "Striking distance",
+  crawl: "Crawl health",
+  backlinks: "Backlinks",
+  ai: "AI citations",
+};
+
+/** The first read of the page, in the shape of a panel. */
+function LoadingPanel() {
+  return (
+    <Panel>
+      <div className="fk-wait">
+        <GhostRows rows={4} label="Loading Bing Insights" />
+      </div>
+    </Panel>
+  );
+}
+
 export function BingInsightsPage({
   projectId,
   search,
@@ -75,74 +95,71 @@ export function BingInsightsPage({
   const connection = connectionQuery.data;
 
   return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold">Bing Insights</h1>
-            <p className="text-sm text-muted-foreground">
-              {connection?.connected ? (
-                <>
-                  <span className="break-all">{connection.siteUrl}</span>
-                  {" · "}
-                  {connection.lastSyncedAt
-                    ? `Synced ${formatRelativeTime(connection.lastSyncedAt)}`
-                    : "Not synced yet"}
-                </>
-              ) : (
-                "Clicks, impressions, crawl health and AI citations from Bing Webmaster Tools."
-              )}
-            </p>
-          </div>
-          {connection?.connected ? (
-            <div className="flex shrink-0 items-center gap-3">
-              <Link
-                to="/p/$projectId/settings/integrations"
-                params={{ projectId }}
-                hash="bing-webmaster"
-                className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Manage connection
-              </Link>
-              {connection.canManage ? (
-                <BingSyncNowButton
-                  projectId={projectId}
-                  // The alert below says why and how to fix it.
-                  disabled={connection.connectorKeyMissing}
-                />
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        {connection?.connected ? (
-          <BingSyncProblemAlert connection={connection} />
-        ) : null}
-
-        {connectionQuery.isPending ? (
-          <SkeletonStatGrid />
-        ) : !connection ? (
-          <QueryError
-            error={connectionQuery.error}
-            fallback="Couldn't check this project's Bing connection."
-            onRetry={() => void connectionQuery.refetch()}
-            isRetrying={connectionQuery.isFetching}
-          />
-        ) : !connection.connected ? (
-          <div className="max-w-2xl">
-            <BingConnectionCard projectId={projectId} />
-          </div>
+    <WorkspacePage
+      wide
+      title="Bing Insights"
+      description={
+        connection?.connected ? (
+          <>
+            <span className="break-all">{connection.siteUrl}</span>
+            {" · "}
+            {connection.lastSyncedAt
+              ? `Synced ${formatRelativeTime(connection.lastSyncedAt)}`
+              : "Not synced yet"}
+          </>
         ) : (
-          <BingInsightsBody
-            projectId={projectId}
-            canManage={connection.canManage}
-            neverSynced={!connection.lastSyncedAt}
-            search={search}
-            onSearchChange={onSearchChange}
-          />
-        )}
-      </div>
-    </div>
+          "Clicks, impressions, crawl health and AI citations from Bing Webmaster Tools."
+        )
+      }
+      actions={
+        connection?.connected ? (
+          <>
+            <Link
+              to="/p/$projectId/settings/integrations"
+              params={{ projectId }}
+              hash="bing-webmaster"
+              className={btnClass("quiet", "sm")}
+            >
+              Manage connection
+            </Link>
+            {connection.canManage ? (
+              <BingSyncNowButton
+                projectId={projectId}
+                // The note below says why and how to fix it.
+                disabled={connection.connectorKeyMissing}
+              />
+            ) : null}
+          </>
+        ) : null
+      }
+    >
+      {connection?.connected ? (
+        <BingSyncProblemAlert connection={connection} />
+      ) : null}
+
+      {connectionQuery.isPending ? (
+        <LoadingPanel />
+      ) : !connection ? (
+        <QueryError
+          error={connectionQuery.error}
+          fallback="Couldn't check this project's Bing connection."
+          onRetry={() => void connectionQuery.refetch()}
+          isRetrying={connectionQuery.isFetching}
+        />
+      ) : !connection.connected ? (
+        <div className="fk-connect">
+          <BingConnectionCard projectId={projectId} />
+        </div>
+      ) : (
+        <BingInsightsBody
+          projectId={projectId}
+          canManage={connection.canManage}
+          neverSynced={!connection.lastSyncedAt}
+          search={search}
+          onSearchChange={onSearchChange}
+        />
+      )}
+    </WorkspacePage>
   );
 }
 
@@ -205,7 +222,7 @@ function BingInsightsBody({
     return <BingConnectionLost projectId={projectId} />;
   }
   if (!dates || !summary?.connected) {
-    return <SkeletonStatGrid />;
+    return <LoadingPanel />;
   }
 
   const firstDay = summary.daily[0]?.date;
@@ -213,119 +230,116 @@ function BingInsightsBody({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {formatBingDay(summary.range.startDate)} –{" "}
-          {formatBingDay(summary.range.endDate)}
-        </p>
-        <Select
-          items={RANGE_ITEMS}
-          value={range}
-          onValueChange={(value) => {
-            if (value !== null && isRange(value)) {
-              onSearchChange({ range: value, page: undefined });
-            }
-          }}
-        >
-          <SelectTrigger size="sm" className="w-40" aria-label="Date range">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {RANGE_ITEMS.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
       {neverSynced ? (
-        <Alert variant="info">
-          <AlertDescription>
-            OpenSEO hasn&rsquo;t synced this site yet. The first sync runs
-            within a few minutes of connecting
-            {canManage ? ", or start it now with Sync now" : ""}.
-          </AlertDescription>
-        </Alert>
+        <Note>
+          OpenSEO hasn&rsquo;t synced this site yet. The first sync runs within
+          a few minutes of connecting
+          {canManage ? ", or start it now with Sync now" : ""}.
+        </Note>
       ) : firstDay && firstDay > summary.range.startDate ? (
-        <Alert variant="info">
-          <AlertDescription>
-            Bing history in OpenSEO starts on {formatBingDay(firstDay)}. Bing
-            only shares about six months, so earlier days fill in as OpenSEO
-            keeps its daily snapshots. Comparisons with the previous period
-            appear once there is data to compare.
-          </AlertDescription>
-        </Alert>
+        <Note>
+          Bing history in OpenSEO starts on {formatBingDay(firstDay)}. Bing only
+          shares about six months, so earlier days fill in as OpenSEO keeps its
+          daily snapshots. Comparisons with the previous period appear once
+          there is data to compare.
+        </Note>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <MetricCard
-          label="Clicks"
-          value={formatCount(summary.totals.clicks)}
-          delta={{
-            current: summary.totals.clicks,
-            previous: summary.prevTotals.clicks,
-          }}
-          hint={deltaHint}
+      <Panel labelledBy="bing-traffic-title">
+        <PanelHead
+          id="bing-traffic-title"
+          title="Search traffic"
+          count={`${formatBingDay(summary.range.startDate)} – ${formatBingDay(summary.range.endDate)}`}
+          actions={
+            <Select
+              items={RANGE_ITEMS}
+              value={range}
+              onValueChange={(value) => {
+                if (value !== null && isRange(value)) {
+                  onSearchChange({ range: value, page: undefined });
+                }
+              }}
+            >
+              <SelectTrigger size="sm" className="w-40" aria-label="Date range">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {RANGE_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
         />
-        <MetricCard
-          label="Impressions"
-          value={formatCount(summary.totals.impressions)}
-          delta={{
-            current: summary.totals.impressions,
-            previous: summary.prevTotals.impressions,
-          }}
-          hint={deltaHint}
-        />
-        <MetricCard
-          label="CTR"
-          value={formatCtr(summary.totals.ctr)}
-          delta={{
-            current: summary.totals.ctr,
-            previous: summary.prevTotals.ctr,
-          }}
-          hint={deltaHint}
-        />
-      </div>
-
-      <Card className="p-4">
-        {summaryQuery.isPlaceholderData ? (
-          <Skeleton className="h-56" />
-        ) : summary.daily.length > 0 ? (
-          <SearchTrafficChart
-            data={summary.daily}
-            label="Bing clicks and impressions per day"
+        <StatTiles>
+          <StatTile
+            label="Clicks"
+            value={formatCount(summary.totals.clicks)}
+            delta={{
+              current: summary.totals.clicks,
+              previous: summary.prevTotals.clicks,
+            }}
+            hint={deltaHint}
           />
-        ) : (
-          <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">
-            No Bing traffic stored for these dates.
-          </div>
-        )}
-      </Card>
+          <StatTile
+            label="Impressions"
+            value={formatCount(summary.totals.impressions)}
+            delta={{
+              current: summary.totals.impressions,
+              previous: summary.prevTotals.impressions,
+            }}
+            hint={deltaHint}
+          />
+          <StatTile
+            label="CTR"
+            value={formatCtr(summary.totals.ctr)}
+            delta={{
+              current: summary.totals.ctr,
+              previous: summary.prevTotals.ctr,
+            }}
+            hint={deltaHint}
+          />
+        </StatTiles>
+        <div className="fk-chart">
+          {summaryQuery.isPlaceholderData ? (
+            <span className="o-ghost" style={{ width: "100%", height: 224 }} />
+          ) : summary.daily.length > 0 ? (
+            <SearchTrafficChart
+              data={summary.daily}
+              label="Bing clicks and impressions per day"
+            />
+          ) : (
+            <div className="fk-chart-empty">
+              No Bing traffic stored for these dates.
+            </div>
+          )}
+        </div>
+      </Panel>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <DataTableTabs
-          value={tab}
-          onValueChange={(value) => {
-            const next = BING_INSIGHTS_TABS.find((item) => item === value);
-            if (next) {
+      <Panel className="o-results" labelledBy="bing-results-title">
+        <header className="o-res-head">
+          <h2 className="o-sr" id="bing-results-title">
+            {TAB_LABELS[tab]}
+          </h2>
+          <Seg
+            label="Report"
+            value={tab}
+            onChange={(next) =>
               onSearchChange({
                 tab: next,
                 page: undefined,
                 q: undefined,
                 sort: undefined,
-              });
+              })
             }
-          }}
-        >
-          <TabsTrigger value="queries">Queries</TabsTrigger>
-          <TabsTrigger value="pages">Pages</TabsTrigger>
-          <TabsTrigger value="striking">Striking distance</TabsTrigger>
-          <TabsTrigger value="crawl">Crawl health</TabsTrigger>
-          <TabsTrigger value="backlinks">Backlinks</TabsTrigger>
-          <TabsTrigger value="ai">AI citations</TabsTrigger>
-        </DataTableTabs>
+            options={BING_INSIGHTS_TABS.map((value) => ({
+              value,
+              label: TAB_LABELS[value],
+            }))}
+          />
+        </header>
         {tab === "queries" || tab === "pages" || tab === "striking" ? (
           <BingPerformanceTab
             key={tab}
@@ -354,20 +368,7 @@ function BingInsightsBody({
             canImport={canManage}
           />
         )}
-      </div>
+      </Panel>
     </>
-  );
-}
-
-function MetricCard(props: {
-  label: string;
-  value: string;
-  delta: { current: number; previous: number };
-  hint: string;
-}) {
-  return (
-    <Card className="gap-0 p-4">
-      <StatTile {...props} />
-    </Card>
   );
 }

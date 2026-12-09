@@ -50,16 +50,19 @@ function ProjectIntegrationsRoute() {
         </section>
       </div>
 
-      <section id="umami" className="o-ws-anchor">
-        <UmamiConnectionCard projectId={projectId} />
-      </section>
-
-      <section id="bing-webmaster" className="o-ws-anchor">
-        <BingConnectionCard
-          projectId={projectId}
-          notice={<SitemapCoverageNotice projectId={projectId} engine="bing" />}
-        />
-      </section>
+      <div className="o-ws-pair">
+        <section id="bing-webmaster" className="o-ws-anchor">
+          <BingConnectionCard
+            projectId={projectId}
+            notice={
+              <SitemapCoverageNotice projectId={projectId} engine="bing" />
+            }
+          />
+        </section>
+        <section id="umami" className="o-ws-anchor">
+          <UmamiConnectionCard projectId={projectId} />
+        </section>
+      </div>
 
       <EmbedSettings projectId={projectId} />
 

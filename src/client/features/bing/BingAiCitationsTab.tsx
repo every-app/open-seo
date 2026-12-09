@@ -1,22 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { CaretRightIcon } from "@phosphor-icons/react";
+import { DataGrid, type GridColumn } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
-import { StatTile } from "@/client/components/StatTile";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/client/components/ui/collapsible";
-import { Button } from "@/client/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { BingAiCsvImportForm } from "@/client/features/bing/BingAiCsvImportForm";
 import { BingCitationsChart } from "@/client/features/bing/BingCharts";
 import {
@@ -25,60 +16,62 @@ import {
   formatBingDay,
 } from "@/client/features/bing/bingQueries";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { GhostRows } from "@/client/features/settings/optic/layout";
+
+type TopRow = { key: string; citations: number };
 
 function ImportHelp() {
   return (
-    <div className="space-y-1 text-sm text-muted-foreground">
-      <p>
-        Bing shows how often Copilot and Bing&rsquo;s AI answers cite your site
-        in Bing Webmaster Tools → AI Performance, but it has no API for it yet.
-        Export the report there as CSV (citations per day, cited pages, or
-        grounding queries) and import it here. Each import adds to the history;
-        importing the same file twice changes nothing.
-      </p>
-    </div>
+    <p className="fk-text">
+      Bing shows how often Copilot and Bing&rsquo;s AI answers cite your site in
+      Bing Webmaster Tools → AI Performance, but it has no API for it yet.
+      Export the report there as CSV (citations per day, cited pages, or
+      grounding queries) and import it here. Each import adds to the history;
+      importing the same file twice changes nothing.
+    </p>
   );
 }
 
 function TopTable({
+  title,
   keyLabel,
   rows,
 }: {
+  title: string;
   keyLabel: string;
-  rows: Array<{ key: string; citations: number }>;
+  rows: TopRow[];
 }) {
-  if (rows.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        None imported for these dates.
-      </p>
-    );
-  }
+  const columns: GridColumn<TopRow>[] = [
+    {
+      id: "key",
+      header: keyLabel,
+      width: "minmax(160px, 1fr)",
+      cell: (row) => <span title={row.key}>{row.key}</span>,
+    },
+    {
+      id: "citations",
+      header: "Citations",
+      width: "104px",
+      align: "end",
+      cell: (row) => formatCount(row.citations),
+    },
+  ];
   return (
-    <TableCard>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{keyLabel}</TableHead>
-            <TableHead className="text-right">Citations</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.key}>
-              <TableCell className="max-w-md">
-                <span className="block truncate" title={row.key}>
-                  {row.key}
-                </span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatCount(row.citations)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableCard>
+    <section className="min-w-0">
+      <div className="fk-sub">
+        <h3>{title}</h3>
+      </div>
+      {rows.length === 0 ? (
+        <p className="fk-text">None imported for these dates.</p>
+      ) : (
+        <DataGrid
+          label={title}
+          columns={columns}
+          rows={rows}
+          getRowId={(row) => row.key}
+        />
+      )}
+    </section>
   );
 }
 
@@ -94,10 +87,16 @@ export function BingAiCitationsTab({
 }) {
   const citationsQuery = useQuery(bingAiCitationsOptions(projectId, days));
 
-  if (citationsQuery.isPending) return <SkeletonTableRows className="p-4" />;
+  if (citationsQuery.isPending) {
+    return (
+      <div className="fk-wait">
+        <GhostRows rows={6} label="Loading AI citations" />
+      </div>
+    );
+  }
   if (citationsQuery.isError) {
     return (
-      <div className="p-4">
+      <div className="fk-pad">
         <QueryError
           cause={citationsQuery.error}
           fallback={bingErrorMessage(
@@ -114,17 +113,15 @@ export function BingAiCitationsTab({
   const importForm = canImport ? (
     <BingAiCsvImportForm projectId={projectId} />
   ) : (
-    <p className="text-sm text-muted-foreground">
+    <p className="fk-text">
       An owner or admin can import AI Performance exports.
     </p>
   );
 
   if (!citations.hasData) {
     return (
-      <div className="max-w-3xl space-y-4 p-4">
-        <h3 className="text-sm font-semibold">
-          No AI citation data for these dates
-        </h3>
+      <div className="fk-pad">
+        <h3 className="o-sub-title">No AI citation data for these dates</h3>
         <ImportHelp />
         {importForm}
       </div>
@@ -132,54 +129,47 @@ export function BingAiCitationsTab({
   }
 
   return (
-    <div className="space-y-6 p-4">
-      <p className="text-sm text-muted-foreground">
-        {formatBingDay(citations.range.startDate)} –{" "}
-        {formatBingDay(citations.range.endDate)}, ending on the newest imported
-        day
-      </p>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <>
+      <StatTiles>
         <StatTile
           label="AI citations"
           value={formatCount(citations.totalCitations)}
+          hint={`${formatBingDay(citations.range.startDate)} – ${formatBingDay(citations.range.endDate)}, ending on the newest imported day`}
+        />
+      </StatTiles>
+      {citations.daily.length > 0 ? (
+        <div className="fk-chart">
+          <BingCitationsChart data={citations.daily} />
+        </div>
+      ) : null}
+      <div className="fk-pair fk-pair-flush">
+        <TopTable
+          title="Top cited pages"
+          keyLabel="Page"
+          rows={citations.topPages.map((row) => ({
+            key: row.url,
+            citations: row.citations,
+          }))}
+        />
+        <TopTable
+          title="Top grounding queries"
+          keyLabel="Query"
+          rows={citations.topQueries.map((row) => ({
+            key: row.query,
+            citations: row.citations,
+          }))}
         />
       </div>
-      {citations.daily.length > 0 ? (
-        <BingCitationsChart data={citations.daily} />
-      ) : null}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold">Top cited pages</h3>
-          <TopTable
-            keyLabel="Page"
-            rows={citations.topPages.map((row) => ({
-              key: row.url,
-              citations: row.citations,
-            }))}
-          />
-        </section>
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold">Top grounding queries</h3>
-          <TopTable
-            keyLabel="Query"
-            rows={citations.topQueries.map((row) => ({
-              key: row.query,
-              citations: row.citations,
-            }))}
-          />
-        </section>
-      </div>
-      <Collapsible className="space-y-3 rounded-lg border border-border p-3">
-        <CollapsibleTrigger
-          render={<Button variant="ghost" size="sm" className="-ml-1" />}
-        >
+      <Collapsible className="fk-more">
+        <CollapsibleTrigger className="o-ws-disclose">
+          <CaretRightIcon aria-hidden />
           Import another export
         </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-3">
+        <CollapsibleContent className="fk-more-body">
           <ImportHelp />
           {importForm}
         </CollapsibleContent>
       </Collapsible>
-    </div>
+    </>
   );
 }

@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { GridFoot } from "@/client/components/GridParts";
+import {
+  Btn,
+  DataGrid,
+  Pager,
+  type GridColumn,
+} from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
-import { TablePagination } from "@/client/components/table/TablePagination";
-import { Button } from "@/client/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -12,15 +16,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/client/components/ui/sheet";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { BingConnectionLost } from "@/client/features/bing/BingConnectionNotices";
 import {
   bingBacklinksOptions,
@@ -28,7 +23,26 @@ import {
   formatBingDay,
 } from "@/client/features/bing/bingQueries";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { GhostRows } from "@/client/features/settings/optic/layout";
 import { BING_PAGE_SIZES } from "@/types/schemas/bing";
+
+type LinkedPage = { url: string; linkCount: number };
+
+const COLUMNS: GridColumn<LinkedPage>[] = [
+  {
+    id: "url",
+    header: "Page",
+    width: "minmax(220px, 1fr)",
+    cell: (row) => <span title={row.url}>{row.url}</span>,
+  },
+  {
+    id: "links",
+    header: "Inbound links",
+    width: "128px",
+    align: "end",
+    cell: (row) => formatCount(row.linkCount),
+  },
+];
 
 /** The site's pages ranked by the inbound links Bing counted in its newest
  *  weekly snapshot. A page opens the live list of pages linking to it. */
@@ -52,10 +66,16 @@ export function BingBacklinksTab({
   });
   const result = pagesQuery.data;
 
-  if (pagesQuery.isPending) return <SkeletonTableRows className="p-4" />;
+  if (pagesQuery.isPending) {
+    return (
+      <div className="fk-wait">
+        <GhostRows rows={6} label="Loading backlinks" />
+      </div>
+    );
+  }
   if (!result) {
     return (
-      <div className="p-4">
+      <div className="fk-pad">
         <QueryError
           cause={pagesQuery.error}
           fallback={bingErrorMessage(
@@ -69,68 +89,57 @@ export function BingBacklinksTab({
     );
   }
   if (!result.connected) {
-    return <BingConnectionLost projectId={projectId} className="p-4" />;
+    return (
+      <div className="fk-pad">
+        <BingConnectionLost projectId={projectId} />
+      </div>
+    );
   }
   if (result.mode !== "pages") return null;
 
   return (
-    <div className="space-y-3 p-4">
-      <p className="text-sm text-muted-foreground">
+    <>
+      <div className="fk-tools">
         {result.capturedOn
           ? `Pages with the most links from other sites, as Bing counted them on ${formatBingDay(result.capturedOn)}. OpenSEO refreshes this weekly.`
           : "Bing link counts arrive with the first sync and refresh weekly."}
-      </p>
+      </div>
       {result.rows.length > 0 ? (
-        <TableCard>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Page</TableHead>
-                <TableHead className="text-right">Inbound links</TableHead>
-                <TableHead className="w-28" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.rows.map((row) => (
-                <TableRow key={row.url}>
-                  <TableCell className="max-w-xl">
-                    <span className="block truncate" title={row.url}>
-                      {row.url}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.linkCount)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => setLinkedUrl(row.url)}
-                    >
-                      Linking pages
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <TablePagination
+        <>
+          <DataGrid
+            label="Pages by inbound links"
+            columns={COLUMNS}
+            rows={result.rows}
+            getRowId={(row) => row.url}
+            actionsWidth="132px"
+            actionsVisible
+            rowActions={(row) => (
+              <Btn
+                variant="quiet"
+                size="sm"
+                onClick={() => setLinkedUrl(row.url)}
+              >
+                Linking pages
+              </Btn>
+            )}
+          />
+          <GridFoot
             page={page}
             pageSize={pageSize}
             pageSizes={BING_PAGE_SIZES}
             totalCount={result.totalCount}
-            isLoading={pagesQuery.isFetching}
-            onPageChange={onPageChange}
-            onPageSizeChange={onPageSizeChange}
+            busy={pagesQuery.isFetching}
+            onPage={onPageChange}
+            onPageSize={onPageSizeChange}
           />
-        </TableCard>
+        </>
       ) : null}
       <LinkingPagesSheet
         projectId={projectId}
         url={linkedUrl}
         onClose={() => setLinkedUrl(null)}
       />
-    </div>
+    </>
   );
 }
 
@@ -171,9 +180,9 @@ function LinkingPagesSheet({
             Pages on other sites linking here, live from Bing.
           </SheetDescription>
         </SheetHeader>
-        <div className="space-y-3 px-4 pb-4">
+        <div className="fk-sheet">
           {linksQuery.isPending ? (
-            <SkeletonTableRows columns={2} />
+            <GhostRows rows={4} label="Loading linking pages" />
           ) : linksQuery.isError ? (
             <QueryError
               cause={linksQuery.error}
@@ -190,54 +199,36 @@ function LinkingPagesSheet({
               reason={result && "reason" in result ? result.reason : undefined}
             />
           ) : result.mode !== "links" ? null : result.rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-(--o-ink-2)">
               Bing lists no linking pages for this URL.
             </p>
           ) : (
             <>
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <ul className="fk-links">
                 {result.rows.map((link) => (
-                  <li
-                    key={`${link.sourceUrl} ${link.anchorText ?? ""}`}
-                    className="min-w-0 px-3 py-2 text-sm"
-                  >
+                  <li key={`${link.sourceUrl} ${link.anchorText ?? ""}`}>
                     <SafeExternalLink
                       url={link.sourceUrl}
                       label={link.sourceUrl}
-                      className="block truncate text-primary underline-offset-4 hover:underline"
+                      className="fk-link"
                     />
                     {link.anchorText ? (
-                      <p className="truncate text-xs text-muted-foreground">
-                        Anchor: {link.anchorText}
-                      </p>
+                      <small>Anchor: {link.anchorText}</small>
                     ) : null}
                   </li>
                 ))}
               </ul>
               {result.totalPages > 1 ? (
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || linksQuery.isFetching}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    Previous
-                  </Button>
-                  <span className="text-muted-foreground">
+                <footer className="o-res-foot">
+                  <span className="o-tnum">
                     Page {page} of {result.totalPages}
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={
-                      page >= result.totalPages || linksQuery.isFetching
-                    }
-                    onClick={() => setPage(page + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
+                  <Pager
+                    page={page}
+                    pageCount={result.totalPages}
+                    onPage={setPage}
+                  />
+                </footer>
               ) : null}
             </>
           )}

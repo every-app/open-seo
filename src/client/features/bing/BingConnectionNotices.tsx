@@ -1,15 +1,10 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { cn } from "cn";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
 import {
   BING_NOT_CONNECTED_MESSAGES,
   bingConnectionOptions,
 } from "@/client/features/bing/bingQueries";
+import { Note } from "@/client/features/settings/optic/layout";
 
 /** Why syncing stopped or failed, for the connection card and the Insights
  *  page header. Nothing when the last sync went fine. */
@@ -25,38 +20,36 @@ export function BingSyncProblemAlert({
 }) {
   if (connection.connectorKeyMissing) {
     return (
-      <Alert variant="warning">
-        <AlertTitle>Syncing has stopped</AlertTitle>
-        <AlertDescription>
+      <Note tone="warn">
+        <p className="font-medium">Syncing has stopped</p>
+        <p>
           The API key this site was connected with has been removed.{" "}
           {connection.canManage
             ? "Save your own key and choose the site again to resume syncing."
             : "Ask an owner or admin to reconnect Bing Webmaster Tools."}
-        </AlertDescription>
-      </Alert>
+        </p>
+      </Note>
     );
   }
   if (connection.outage) {
     // Deployment-wide, and it supersedes the last sync's error, which says
     // the same thing.
     return (
-      <Alert variant="warning">
-        <AlertTitle>Bing can't be reached right now</AlertTitle>
-        <AlertDescription className="break-words">
+      <Note tone="warn">
+        <p className="font-medium">Bing can&rsquo;t be reached right now</p>
+        <p className="break-words">
           {connection.outage.message} Syncs and URL submissions resume on their
           own.
-        </AlertDescription>
-      </Alert>
+        </p>
+      </Note>
     );
   }
   if (connection.lastSyncError) {
     return (
-      <Alert variant="warning">
-        <AlertTitle>The last sync had a problem</AlertTitle>
-        <AlertDescription className="break-words">
-          {connection.lastSyncError}
-        </AlertDescription>
-      </Alert>
+      <Note tone="warn">
+        <p className="font-medium">The last sync had a problem</p>
+        <p className="break-words">{connection.lastSyncError}</p>
+      </Note>
     );
   }
   return null;
@@ -71,11 +64,9 @@ export function BingSyncProblemAlert({
 export function BingConnectionLost({
   projectId,
   reason = "not_connected",
-  className,
 }: {
   projectId: string;
   reason?: keyof typeof BING_NOT_CONNECTED_MESSAGES;
-  className?: string;
 }) {
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -83,9 +74,5 @@ export function BingConnectionLost({
       queryKey: bingConnectionOptions(projectId).queryKey,
     });
   }, [queryClient, projectId]);
-  return (
-    <p role="alert" className={cn("text-sm text-destructive", className)}>
-      {BING_NOT_CONNECTED_MESSAGES[reason]}
-    </p>
-  );
+  return <Note tone="bad">{BING_NOT_CONNECTED_MESSAGES[reason]}</Note>;
 }

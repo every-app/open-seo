@@ -1,18 +1,8 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { DataGrid, type GridColumn } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
-import { StatTile } from "@/client/components/StatTile";
-import { Badge } from "@/client/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
 import { BingCrawlChart } from "@/client/features/bing/BingCharts";
 import { BingConnectionLost } from "@/client/features/bing/BingConnectionNotices";
 import {
@@ -21,52 +11,159 @@ import {
   formatBingDay,
 } from "@/client/features/bing/bingQueries";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { GhostRows } from "@/client/features/settings/optic/layout";
+import type { getBingCrawlHealth } from "@/serverFunctions/bing";
+
+type CrawlHealth = Extract<
+  Awaited<ReturnType<typeof getBingCrawlHealth>>,
+  { connected: true }
+>;
+type OpenIssue = CrawlHealth["openIssues"]["rows"][number];
+type ResolvedIssue = CrawlHealth["resolvedIssues"][number];
+type Sitemap = CrawlHealth["sitemaps"][number];
 
 function count(value: number | null | undefined): string {
-  return value === null || value === undefined ? "—" : formatCount(value);
+  return value === null || value === undefined ? "–" : formatCount(value);
 }
 
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: ReactNode;
-}) {
+function day(value: string | null | undefined) {
   return (
-    <section className="space-y-2">
-      <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
-      </div>
-      {children}
-    </section>
+    <span className="text-(--o-ink-2)">
+      {value ? formatBingDay(value) : "–"}
+    </span>
   );
 }
 
-function IssueLabels({ labels }: { labels: string[] }) {
+function SubHead({ title, hint }: { title: string; hint?: string }) {
   return (
-    <span className="flex flex-wrap gap-1">
+    <div className="fk-sub">
+      <h3>{title}</h3>
+      {hint ? <p>{hint}</p> : null}
+    </div>
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="fk-text">{children}</p>;
+}
+
+function issueLabels(labels: string[]) {
+  return (
+    <span className="fk-tags" title={labels.join(", ")}>
       {labels.map((label) => (
-        <Badge key={label} variant="outline" size="sm">
+        <span key={label} className="o-ws-tag">
           {label}
-        </Badge>
+        </span>
       ))}
     </span>
   );
 }
 
-function UrlCell({ url }: { url: string }) {
-  return (
-    <TableCell className="max-w-md">
-      <span className="block truncate" title={url}>
-        {url}
-      </span>
-    </TableCell>
-  );
-}
+const urlColumn = <T,>(
+  header: string,
+  url: (row: T) => string,
+): GridColumn<T> => ({
+  id: "url",
+  header,
+  width: "minmax(220px, 1.4fr)",
+  cell: (row) => <span title={url(row)}>{url(row)}</span>,
+});
+
+const OPEN_COLUMNS: GridColumn<OpenIssue>[] = [
+  urlColumn("URL", (issue) => issue.url),
+  {
+    id: "issue",
+    header: "Issue",
+    width: "minmax(160px, 1fr)",
+    cell: (issue) => issueLabels(issue.labels),
+  },
+  {
+    id: "http",
+    header: "HTTP",
+    width: "72px",
+    align: "end",
+    cell: (issue) => issue.httpCode ?? "–",
+  },
+  {
+    id: "inLinks",
+    header: "Links in",
+    width: "88px",
+    align: "end",
+    hideBelow: 720,
+    cell: (issue) => count(issue.inLinks),
+  },
+  {
+    id: "firstSeen",
+    header: "First seen",
+    width: "112px",
+    hideBelow: 860,
+    cell: (issue) => day(issue.firstSeenAt),
+  },
+  {
+    id: "lastSeen",
+    header: "Last seen",
+    width: "112px",
+    hideBelow: 600,
+    cell: (issue) => day(issue.lastSeenAt),
+  },
+];
+
+const RESOLVED_COLUMNS: GridColumn<ResolvedIssue>[] = [
+  urlColumn("URL", (issue) => issue.url),
+  {
+    id: "issue",
+    header: "Issue",
+    width: "minmax(160px, 1fr)",
+    cell: (issue) => issueLabels(issue.labels),
+  },
+  {
+    id: "resolved",
+    header: "Resolved",
+    width: "112px",
+    cell: (issue) => day(issue.resolvedAt),
+  },
+];
+
+const SITEMAP_COLUMNS: GridColumn<Sitemap>[] = [
+  urlColumn("Sitemap", (sitemap) => sitemap.feedUrl),
+  {
+    id: "status",
+    header: "Status",
+    width: "minmax(140px, 180px)",
+    cell: (sitemap) =>
+      sitemap.noLongerReported ? (
+        <span
+          className="o-ws-tag fk-tag-warn"
+          title={`Missing from Bing's list since ${formatBingDay(sitemap.lastSeenAt)}`}
+        >
+          No longer reported
+        </span>
+      ) : (
+        (sitemap.status ?? "–")
+      ),
+  },
+  {
+    id: "urls",
+    header: "URLs",
+    width: "88px",
+    align: "end",
+    cell: (sitemap) => count(sitemap.urlCount),
+  },
+  {
+    id: "lastCrawled",
+    header: "Last crawled",
+    width: "112px",
+    hideBelow: 600,
+    cell: (sitemap) => day(sitemap.lastCrawledAt),
+  },
+  {
+    id: "submitted",
+    header: "Submitted",
+    width: "112px",
+    hideBelow: 720,
+    cell: (sitemap) => day(sitemap.submittedAt),
+  },
+];
 
 /** Bingbot's crawl of the site: the daily series, the URLs it has problems
  *  with now, the ones that recovered, and the sitemaps it reads. */
@@ -80,11 +177,15 @@ export function BingCrawlHealthTab({
   const crawlQuery = useQuery(bingCrawlHealthOptions(projectId, days));
 
   if (crawlQuery.isPending) {
-    return <SkeletonTableRows className="p-4" />;
+    return (
+      <div className="fk-wait">
+        <GhostRows rows={6} label="Loading crawl health" />
+      </div>
+    );
   }
   if (crawlQuery.isError) {
     return (
-      <div className="p-4">
+      <div className="fk-pad">
         <QueryError
           cause={crawlQuery.error}
           fallback={bingErrorMessage(
@@ -99,182 +200,96 @@ export function BingCrawlHealthTab({
   }
   const health = crawlQuery.data;
   if (!health.connected) {
-    return <BingConnectionLost projectId={projectId} className="p-4" />;
+    return (
+      <div className="fk-pad">
+        <BingConnectionLost projectId={projectId} />
+      </div>
+    );
   }
   const latest = health.daily.at(-1);
 
   return (
-    <div className="space-y-6 p-4">
-      <Section
+    <>
+      <SubHead
         title="Bingbot crawl"
         hint={
           latest
             ? `${formatBingDay(health.range.startDate)} – ${formatBingDay(health.range.endDate)} · Latest day: ${formatBingDay(latest.date)}`
             : "No crawl data stored for these dates yet."
         }
-      >
-        {latest ? (
-          <>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <StatTile label="Crawled" value={count(latest.crawledPages)} />
-              <StatTile label="In index" value={count(latest.inIndex)} />
-              <StatTile
-                label="Crawl errors"
-                value={count(latest.crawlErrors)}
-                tone={latest.crawlErrors ? "destructive" : undefined}
-              />
-              <StatTile
-                label="Blocked by robots.txt"
-                value={count(latest.blockedByRobotsTxt)}
-              />
-            </div>
+      />
+      {latest ? (
+        <>
+          <StatTiles>
+            <StatTile label="Crawled" value={count(latest.crawledPages)} />
+            <StatTile label="In index" value={count(latest.inIndex)} />
+            <StatTile
+              label="Crawl errors"
+              value={count(latest.crawlErrors)}
+              tone={latest.crawlErrors ? "destructive" : undefined}
+            />
+            <StatTile
+              label="Blocked by robots.txt"
+              value={count(latest.blockedByRobotsTxt)}
+            />
+          </StatTiles>
+          <div className="fk-chart">
             <BingCrawlChart data={health.daily} />
-          </>
-        ) : null}
-      </Section>
+          </div>
+        </>
+      ) : null}
 
-      <Section
+      <SubHead
         title={`Open issues (${formatCount(health.openIssues.totalCount)})`}
         hint={
           health.openIssues.totalCount > health.openIssues.rows.length
             ? `Showing the ${health.openIssues.rows.length} most recently seen.`
             : "URLs Bing reported a problem with on its last check. They also show up in site audits."
         }
-      >
-        {health.openIssues.rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Bing reports no crawl issues right now.
-          </p>
-        ) : (
-          <TableCard>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>URL</TableHead>
-                  <TableHead>Issue</TableHead>
-                  <TableHead className="text-right">HTTP</TableHead>
-                  <TableHead className="text-right">Links in</TableHead>
-                  <TableHead>First seen</TableHead>
-                  <TableHead>Last seen</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {health.openIssues.rows.map((issue) => (
-                  <TableRow key={issue.url}>
-                    <UrlCell url={issue.url} />
-                    <TableCell>
-                      <IssueLabels labels={issue.labels} />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {issue.httpCode ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {count(issue.inLinks)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatBingDay(issue.firstSeenAt)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatBingDay(issue.lastSeenAt)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableCard>
-        )}
-      </Section>
+      />
+      {health.openIssues.rows.length === 0 ? (
+        <Empty>Bing reports no crawl issues right now.</Empty>
+      ) : (
+        <DataGrid
+          label="Open crawl issues"
+          columns={OPEN_COLUMNS}
+          rows={health.openIssues.rows}
+          getRowId={(issue) => issue.url}
+        />
+      )}
 
       {health.resolvedIssues.length > 0 ? (
-        <Section
-          title="Recently resolved"
-          hint="Issues Bing stopped reporting since the start of these dates."
-        >
-          <TableCard>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>URL</TableHead>
-                  <TableHead>Issue</TableHead>
-                  <TableHead>Resolved</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {health.resolvedIssues.map((issue) => (
-                  <TableRow key={issue.url}>
-                    <UrlCell url={issue.url} />
-                    <TableCell>
-                      <IssueLabels labels={issue.labels} />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {issue.resolvedAt ? formatBingDay(issue.resolvedAt) : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableCard>
-        </Section>
+        <>
+          <SubHead
+            title="Recently resolved"
+            hint="Issues Bing stopped reporting since the start of these dates."
+          />
+          <DataGrid
+            label="Recently resolved crawl issues"
+            columns={RESOLVED_COLUMNS}
+            rows={health.resolvedIssues}
+            getRowId={(issue) => issue.url}
+          />
+        </>
       ) : null}
 
-      <Section
+      <SubHead
         title="Sitemaps"
         hint="The sitemaps and feeds Bing knows about. Ones Bing has dropped from its list stay here, marked as no longer reported."
-      >
-        {health.sitemaps.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Bing has no sitemaps for this site. Submit yours in Bing Webmaster
-            Tools → Sitemaps so Bing finds new pages sooner.
-          </p>
-        ) : (
-          <TableCard>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Sitemap</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">URLs</TableHead>
-                  <TableHead>Last crawled</TableHead>
-                  <TableHead>Submitted</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {health.sitemaps.map((sitemap) => (
-                  <TableRow key={sitemap.feedUrl}>
-                    <UrlCell url={sitemap.feedUrl} />
-                    <TableCell>
-                      {sitemap.noLongerReported ? (
-                        <Badge
-                          variant="warning"
-                          size="sm"
-                          title={`Missing from Bing's list since ${formatBingDay(sitemap.lastSeenAt)}`}
-                        >
-                          No longer reported
-                        </Badge>
-                      ) : (
-                        (sitemap.status ?? "—")
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {count(sitemap.urlCount)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {sitemap.lastCrawledAt
-                        ? formatBingDay(sitemap.lastCrawledAt)
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {sitemap.submittedAt
-                        ? formatBingDay(sitemap.submittedAt)
-                        : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableCard>
-        )}
-      </Section>
-    </div>
+      />
+      {health.sitemaps.length === 0 ? (
+        <Empty>
+          Bing has no sitemaps for this site. Submit yours in Bing Webmaster
+          Tools → Sitemaps so Bing finds new pages sooner.
+        </Empty>
+      ) : (
+        <DataGrid
+          label="Sitemaps Bing knows"
+          columns={SITEMAP_COLUMNS}
+          rows={health.sitemaps}
+          getRowId={(sitemap) => sitemap.feedUrl}
+        />
+      )}
+    </>
   );
 }

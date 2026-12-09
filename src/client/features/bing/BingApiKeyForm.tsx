@@ -3,7 +3,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   bingErrorMessage,
   bingKeyStatusOptions,
@@ -86,7 +86,7 @@ export function BingApiKeyForm({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-3">
+      <form.Form className="flex flex-col gap-4">
         <form.AppField name="apiKey">
           {(field) => (
             <field.TextField
@@ -98,7 +98,7 @@ export function BingApiKeyForm({
                     href="https://www.bing.com/webmasters"
                     target="_blank"
                     rel="noreferrer"
-                    className="underline underline-offset-4 hover:text-foreground"
+                    className="underline underline-offset-4"
                   >
                     Bing Webmaster Tools
                   </a>
@@ -115,15 +115,15 @@ export function BingApiKeyForm({
             />
           )}
         </form.AppField>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="o-ws-gcard-actions">
+          {onCancel ? (
+            <Btn variant="quiet" size="sm" onClick={onCancel}>
+              Cancel
+            </Btn>
+          ) : null}
           <form.SubmitButton size="sm">
             {replacing ? "Replace key" : "Save key"}
           </form.SubmitButton>
-          {onCancel ? (
-            <Button variant="ghost" size="sm" onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : null}
         </div>
       </form.Form>
     </form.AppForm>

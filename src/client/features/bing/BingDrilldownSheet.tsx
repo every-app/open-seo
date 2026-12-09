@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { DataGrid, type GridColumn } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
 import {
   Sheet,
   SheetContent,
@@ -8,15 +8,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/client/components/ui/sheet";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { BingConnectionLost } from "@/client/features/bing/BingConnectionNotices";
 import {
   bingErrorMessage,
@@ -29,9 +20,54 @@ import {
   formatCount,
   formatCtr,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { GhostRows } from "@/client/features/settings/optic/layout";
 import { getBingDrilldown } from "@/serverFunctions/bing";
 
 export type BingDrilldownTarget = { page: string } | { query: string };
+
+type DrilldownRow = Extract<
+  Awaited<ReturnType<typeof getBingDrilldown>>,
+  { connected: true }
+>["rows"][number];
+
+function columns(keyLabel: string): GridColumn<DrilldownRow>[] {
+  return [
+    {
+      id: "key",
+      header: keyLabel,
+      width: "minmax(140px, 1fr)",
+      cell: (row) => <span title={row.key}>{row.key}</span>,
+    },
+    {
+      id: "clicks",
+      header: "Clicks",
+      width: "68px",
+      align: "end",
+      cell: (row) => formatCount(row.clicks),
+    },
+    {
+      id: "impressions",
+      header: "Impr.",
+      width: "68px",
+      align: "end",
+      cell: (row) => formatCount(row.impressions),
+    },
+    {
+      id: "ctr",
+      header: "CTR",
+      width: "68px",
+      align: "end",
+      cell: (row) => formatCtr(row.ctr),
+    },
+    {
+      id: "position",
+      header: "Pos.",
+      width: "60px",
+      align: "end",
+      cell: (row) => formatBingPosition(row.avgImpressionPosition),
+    },
+  ];
+}
 
 /**
  * The queries one page ranked for, or the pages that ranked for one query,
@@ -79,9 +115,9 @@ export function BingDrilldownSheet({
             , live from Bing for the selected dates.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4">
+        <div className="fk-sheet">
           {drilldownQuery.isPending ? (
-            <SkeletonTableRows columns={4} />
+            <GhostRows rows={4} label="Loading from Bing" />
           ) : drilldownQuery.isError ? (
             <QueryError
               cause={drilldownQuery.error}
@@ -95,47 +131,17 @@ export function BingDrilldownSheet({
           ) : !result?.connected ? (
             <BingConnectionLost projectId={projectId} reason={result?.reason} />
           ) : result.rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-(--o-ink-2)">
               Bing has no data for this in the selected dates. Bing keeps about
               six months, so try a more recent range.
             </p>
           ) : (
-            <TableCard>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{isPage ? "Query" : "Page"}</TableHead>
-                    <TableHead className="text-right">Clicks</TableHead>
-                    <TableHead className="text-right">Impr.</TableHead>
-                    <TableHead className="text-right">CTR</TableHead>
-                    <TableHead className="text-right">Pos.</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {result.rows.map((row) => (
-                    <TableRow key={row.key}>
-                      <TableCell className="max-w-56">
-                        <span className="block truncate" title={row.key}>
-                          {row.key}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(row.clicks)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(row.impressions)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCtr(row.ctr)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatBingPosition(row.avgImpressionPosition)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
+            <DataGrid
+              label={isPage ? "Queries for this page" : "Pages for this query"}
+              columns={columns(isPage ? "Query" : "Page")}
+              rows={result.rows}
+              getRowId={(row) => row.key}
+            />
           )}
         </div>
       </SheetContent>

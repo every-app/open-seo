@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import { CloudIcon, HardDrivesIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn, Seg } from "@/client/components/optic";
 import { umamiErrorMessage } from "@/client/features/umami/umamiQueries";
 import { saveUmamiConnection } from "@/serverFunctions/umami";
 import type { UmamiMode } from "@/shared/umami";
@@ -47,7 +45,7 @@ const AUTH_MESSAGE = {
   self_hosted: "Umami didn't accept this username and password.",
 } as const;
 
-const linkClass = "underline underline-offset-4 hover:text-foreground";
+const linkClass = "underline underline-offset-4";
 
 /**
  * Saves the project's Umami credentials after Umami accepts them: an Umami
@@ -68,24 +66,18 @@ export function UmamiCredentialsForm({
 }) {
   const [mode, setMode] = useState<UmamiMode>(initialMode);
   return (
-    <div className="space-y-4">
-      <SegmentedToggle
-        showLabels
-        value={mode}
-        onChange={setMode}
-        items={[
-          {
-            value: "cloud",
-            label: "Umami Cloud",
-            icon: <CloudIcon className="size-3.5" />,
-          },
-          {
-            value: "self_hosted",
-            label: "Self-hosted",
-            icon: <HardDrivesIcon className="size-3.5" />,
-          },
-        ]}
-      />
+    <div className="flex flex-col gap-4">
+      <div>
+        <Seg
+          label="Where your Umami runs"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "cloud", label: "Umami Cloud" },
+            { value: "self_hosted", label: "Self-hosted" },
+          ]}
+        />
+      </div>
       <CredentialsFields
         key={mode}
         projectId={projectId}
@@ -177,7 +169,7 @@ function CredentialsFields({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-3">
+      <form.Form className="flex flex-col gap-4">
         {mode === "cloud" ? (
           <form.AppField name="apiKey">
             {(field) => (
@@ -245,15 +237,15 @@ function CredentialsFields({
             </form.AppField>
           </>
         )}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="o-ws-gcard-actions">
+          {onCancel ? (
+            <Btn variant="quiet" size="sm" onClick={onCancel}>
+              Cancel
+            </Btn>
+          ) : null}
           <form.SubmitButton size="sm">
             {replacing ? "Save credentials" : "Connect Umami"}
           </form.SubmitButton>
-          {onCancel ? (
-            <Button variant="ghost" size="sm" onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : null}
         </div>
       </form.Form>
     </form.AppForm>

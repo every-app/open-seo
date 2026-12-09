@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   bingErrorMessage,
   bingProjectKey,
@@ -21,11 +21,9 @@ function minutesLabel(seconds: number): string {
 export function BingSyncNowButton({
   projectId,
   disabled = false,
-  size = "sm",
 }: {
   projectId: string;
   disabled?: boolean;
-  size?: "sm" | "default";
 }) {
   const queryClient = useQueryClient();
   const sync = useMutation({
@@ -64,15 +62,14 @@ export function BingSyncNowButton({
   });
 
   return (
-    <Button
-      variant="outline"
-      size={size}
+    <Btn
+      size="sm"
       pending={sync.isPending}
       disabled={disabled}
+      icon={<ArrowClockwiseIcon aria-hidden />}
       onClick={() => sync.mutate()}
     >
-      {sync.isPending ? null : <ArrowClockwiseIcon data-icon="inline-start" />}
-      {sync.isPending ? "Syncing…" : "Sync now"}
-    </Button>
+      Sync now
+    </Btn>
   );
 }

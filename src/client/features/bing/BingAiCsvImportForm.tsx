@@ -4,17 +4,13 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/client/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import {
   bingErrorMessage,
   bingProjectKey,
 } from "@/client/features/bing/bingQueries";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getFieldError } from "@/client/lib/forms";
 import { importBingAiCsv } from "@/serverFunctions/bing";
 
@@ -146,7 +142,7 @@ export function BingAiCsvImportForm({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-3">
       <form.AppForm>
-        <form.Form className="grid gap-3 sm:grid-cols-2">
+        <form.Form className="grid max-w-[720px] gap-4 sm:grid-cols-2">
           <form.Field name="file">
             {(field) => {
               const error = getFieldError(field.state.meta.errors);
@@ -197,20 +193,20 @@ export function BingAiCsvImportForm({ projectId }: { projectId: string }) {
 
 function ImportSummary({ result }: { result: ImportResult }) {
   return (
-    <div role="status" className="rounded-lg border border-border p-3 text-sm">
-      <p>
+    <Note tone="ok">
+      <p role="status">
         Imported {result.imported} rows of {KIND_LABELS[result.kind]}.
         {result.skippedCount > 0
           ? ` Skipped ${result.skippedCount} ${result.skippedCount === 1 ? "row" : "rows"}.`
           : ""}
       </p>
       {result.skipped.length > 0 ? (
-        <FieldDescription className="mt-2">
+        <p className="text-xs text-(--o-ink-2)">
           {result.skipped
             .map((row) => `Line ${row.line}: ${row.reason}`)
             .join(" · ")}
-        </FieldDescription>
+        </p>
       ) : null}
-    </div>
+    </Note>
   );
 }

@@ -1,16 +1,14 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
+import { FilterBox, GridFoot } from "@/client/components/GridParts";
 import {
-  createColumnHelper,
-  type SortingState,
-  type Updater,
-} from "@tanstack/react-table";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+  Btn,
+  DataGrid,
+  SectionMessage,
+  type GridColumn,
+} from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import { TablePagination } from "@/client/components/table/TablePagination";
-import { Input } from "@/client/components/ui/input";
 import {
   BingDrilldownSheet,
   type BingDrilldownTarget,
@@ -26,6 +24,7 @@ import {
   formatCount,
   formatCtr,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { GhostRows } from "@/client/features/settings/optic/layout";
 import type { getBingTable } from "@/serverFunctions/bing";
 import {
   BING_DEFAULT_PAGE_SIZE,
@@ -42,58 +41,22 @@ type BingPerformanceRow = Extract<
 
 const MAX_SEARCH_LENGTH = 200;
 
-const rightAligned = {
-  headerClassName: "text-right",
-  cellClassName: "text-right tabular-nums",
-} as const;
-
-const helper = createColumnHelper<BingPerformanceRow>();
-
-function buildColumns(keyLabel: string) {
-  return [
-    helper.accessor("key", {
-      enableSorting: false,
-      header: () => keyLabel,
-      cell: ({ getValue }) => (
-        <span className="block max-w-xl truncate" title={getValue()}>
-          {getValue()}
-        </span>
-      ),
-    }),
-    helper.accessor("clicks", {
-      id: "clicks" satisfies BingSort,
-      header: ({ column }) => (
-        <SortableHeader column={column} label="Clicks" align="right" />
-      ),
-      cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
-    }),
-    helper.accessor("impressions", {
-      id: "impressions" satisfies BingSort,
-      header: ({ column }) => (
-        <SortableHeader column={column} label="Impressions" align="right" />
-      ),
-      cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
-    }),
-    helper.accessor("ctr", {
-      id: "ctr" satisfies BingSort,
-      header: ({ column }) => (
-        <SortableHeader column={column} label="CTR" align="right" />
-      ),
-      cell: ({ getValue }) => formatCtr(getValue()),
-      meta: rightAligned,
-    }),
-    helper.accessor("avgImpressionPosition", {
-      id: "position" satisfies BingSort,
-      header: ({ column }) => (
-        <SortableHeader column={column} label="Position" align="right" />
-      ),
-      cell: ({ getValue }) => formatBingPosition(getValue()),
-      meta: rightAligned,
-    }),
-  ];
+function number(
+  id: BingSort,
+  header: string,
+  cell: (row: BingPerformanceRow) => string,
+): GridColumn<BingPerformanceRow> {
+  return { id, header, cell, width: "104px", align: "end", sortable: true };
 }
+
+const METRIC_COLUMNS = [
+  number("clicks", "Clicks", (row) => formatCount(row.clicks)),
+  number("impressions", "Impressions", (row) => formatCount(row.impressions)),
+  number("ctr", "CTR", (row) => formatCtr(row.ctr)),
+  number("position", "Position", (row) =>
+    formatBingPosition(row.avgImpressionPosition),
+  ),
+];
 
 function isSort(value: string): value is BingSort {
   return BING_STATS_SORTS.some((sort) => sort === value);
@@ -141,130 +104,117 @@ export function BingPerformanceTab({
   const result = tableQuery.data;
   const rows = result?.connected ? result.rows : [];
 
-  const columns = useMemo(
-    () => buildColumns(dimension === "page" ? "Page" : "Query"),
-    [dimension],
-  );
-  const sorting: SortingState = [{ id: sort, desc: sort !== "position" }];
-  const table = useDataTable({
-    data: rows,
-    columns,
-    state: { sorting },
-    manualSorting: true,
-    onSortingChange: (updater: Updater<SortingState>) => {
-      const next = typeof updater === "function" ? updater(sorting) : updater;
-      const id = next[0]?.id ?? "clicks";
-      if (isSort(id) && id !== sort) {
-        onSearchChange({ sort: id, page: undefined });
-      }
+  const columns: GridColumn<BingPerformanceRow>[] = [
+    {
+      id: "key",
+      header: dimension === "page" ? "Page" : "Query",
+      width: "minmax(200px, 1fr)",
+      cell: (row) => <span title={row.key}>{row.key}</span>,
     },
-  });
+    ...METRIC_COLUMNS,
+  ];
+  const noun = dimension === "page" ? "pages" : "queries";
+  const clearFilter = () => onSearchChange({ q: undefined, page: undefined });
 
   return (
-    <div className="space-y-3 p-4">
-      {tab === "striking" ? (
-        <p className="text-sm text-muted-foreground">
-          Queries whose average Bing position is 5 to 20: close to the top
-          results, where a better page can move them up.
-        </p>
+    <>
+      <div className="fk-tools">
+        <FilterBox
+          key={search.q ?? ""}
+          initial={search.q ?? ""}
+          placeholder={
+            dimension === "page" ? "Filter pages…" : "Filter queries…"
+          }
+          onSubmit={(q) =>
+            onSearchChange({ q: q || undefined, page: undefined })
+          }
+        />
+        {tab === "striking" ? (
+          <span>
+            Queries whose average Bing position is 5 to 20: close to the top
+            results, where a better page can move them up.
+          </span>
+        ) : null}
+      </div>
+      {tableQuery.isError ? (
+        <div className="fk-pad">
+          <QueryError
+            cause={tableQuery.error}
+            fallback={bingErrorMessage(
+              tableQuery.error,
+              "Couldn't load Bing data.",
+            )}
+            onRetry={() => void tableQuery.refetch()}
+            isRetrying={tableQuery.isFetching}
+          />
+        </div>
       ) : null}
-      <SearchBox
-        key={search.q ?? ""}
-        initial={search.q ?? ""}
-        placeholder={dimension === "page" ? "Filter pages…" : "Filter queries…"}
-        onSubmit={(q) => onSearchChange({ q: q || undefined, page: undefined })}
-      />
-      <DataTable
-        table={table}
-        isLoading={tableQuery.isPending}
-        isFiltered={Boolean(search.q)}
-        onClearFilters={() => onSearchChange({ q: undefined, page: undefined })}
-        error={
-          tableQuery.isError ? (
-            <QueryError
-              cause={tableQuery.error}
-              fallback={bingErrorMessage(
-                tableQuery.error,
-                "Couldn't load Bing data.",
-              )}
-              onRetry={() => void tableQuery.refetch()}
-              isRetrying={tableQuery.isFetching}
-            />
-          ) : undefined
-        }
-        onRowClick={(row) =>
-          setDrilldown(
-            dimension === "page"
-              ? { page: row.original.key }
-              : { query: row.original.key },
-          )
-        }
-        empty={{
-          title:
+      {tableQuery.isPending ? (
+        <div className="fk-wait">
+          <GhostRows rows={6} label={`Loading ${noun}`} />
+        </div>
+      ) : rows.length > 0 ? (
+        <DataGrid
+          label={dimension === "page" ? "Pages" : "Queries"}
+          columns={columns}
+          rows={rows}
+          getRowId={(row) => row.key}
+          // The server sorts: position best first, everything else biggest
+          // first.
+          sort={{ field: sort, dir: sort === "position" ? "asc" : "desc" }}
+          onSort={(field) => {
+            if (isSort(field) && field !== sort) {
+              onSearchChange({ sort: field, page: undefined });
+            }
+          }}
+          onRowOpen={(row) =>
+            setDrilldown(
+              dimension === "page" ? { page: row.key } : { query: row.key },
+            )
+          }
+        />
+      ) : tableQuery.isError ? null : search.q ? (
+        <SectionMessage
+          divider
+          icon={MagnifyingGlassMinusIcon}
+          title={`No ${noun} match this filter`}
+          actions={
+            <Btn size="sm" onClick={clearFilter}>
+              Clear filter
+            </Btn>
+          }
+        />
+      ) : (
+        <SectionMessage
+          divider
+          icon={MagnifyingGlassMinusIcon}
+          title={
             tab === "striking"
               ? "No striking-distance queries"
-              : `No ${dimension === "page" ? "pages" : "queries"} in this range`,
-          description:
-            "Bing reports queries and pages in weekly buckets, a few days behind. Try a longer range.",
-        }}
-        footer={
-          result?.connected && result.totalCount > 0 ? (
-            <TablePagination
-              page={page}
-              pageSize={pageSize}
-              pageSizes={BING_PAGE_SIZES}
-              totalCount={result.totalCount}
-              isLoading={tableQuery.isFetching}
-              onPageChange={(next) => onSearchChange({ page: next })}
-              onPageSizeChange={(size) =>
-                onSearchChange({ size, page: undefined })
-              }
-            />
-          ) : undefined
-        }
-      />
+              : `No ${noun} in this range`
+          }
+        >
+          Bing reports queries and pages in weekly buckets, a few days behind.
+          Try a longer range.
+        </SectionMessage>
+      )}
+      {result?.connected && result.totalCount > 0 ? (
+        <GridFoot
+          page={page}
+          pageSize={pageSize}
+          pageSizes={BING_PAGE_SIZES}
+          totalCount={result.totalCount}
+          busy={tableQuery.isFetching}
+          onPage={(next) => onSearchChange({ page: next })}
+          onPageSize={(size) => onSearchChange({ size, page: undefined })}
+        />
+      ) : null}
       <BingDrilldownSheet
         projectId={projectId}
         target={drilldown}
         dates={dates}
         onClose={() => setDrilldown(null)}
       />
-    </div>
-  );
-}
-
-function SearchBox({
-  initial,
-  placeholder,
-  onSubmit,
-}: {
-  initial: string;
-  placeholder: string;
-  onSubmit: (value: string) => void;
-}) {
-  const [value, setValue] = useState(initial);
-  return (
-    <form
-      role="search"
-      className="relative max-w-sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit(value.trim());
-      }}
-    >
-      <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        type="search"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={value}
-        maxLength={MAX_SEARCH_LENGTH}
-        onChange={(event) => setValue(event.target.value)}
-        onBlur={() => {
-          if (value.trim() !== initial) onSubmit(value.trim());
-        }}
-        className="h-8 pl-8"
-      />
-    </form>
+    </>
   );
 }
