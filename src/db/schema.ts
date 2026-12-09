@@ -12,9 +12,14 @@ import * as sqliteGsc from "./gsc.schema";
 import * as sqliteTelemetry from "./telemetry.schema";
 import * as sqliteAiVisibility from "./ai-visibility.schema";
 import * as sqliteLocalSeo from "./local-seo.schema";
+import * as sqliteCatalog from "./catalog.schema";
+import * as sqliteInsightDashboards from "./insight-dashboards.schema";
+import * as sqliteCompetitive from "./competitive.schema";
+import * as sqliteCannibalization from "./cannibalization.schema";
 import * as sqliteStripeProjects from "./stripe-projects.schema";
 import * as sqliteEmbeds from "./embeds.schema";
 import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
+
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -28,6 +33,10 @@ import * as pgGsc from "./pg/gsc.schema";
 import * as pgTelemetry from "./pg/telemetry.schema";
 import * as pgAiVisibility from "./pg/ai-visibility.schema";
 import * as pgLocalSeo from "./pg/local-seo.schema";
+import * as pgCatalog from "./pg/catalog.schema";
+import * as pgInsightDashboards from "./pg/insight-dashboards.schema";
+import * as pgCompetitive from "./pg/competitive.schema";
+import * as pgCannibalization from "./pg/cannibalization.schema";
 import * as pgStripeProjects from "./pg/stripe-projects.schema";
 import * as pgEmbeds from "./pg/embeds.schema";
 import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
@@ -55,6 +64,10 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteTelemetry &
   typeof sqliteAiVisibility &
   typeof sqliteLocalSeo &
+  typeof sqliteCatalog &
+  typeof sqliteInsightDashboards &
+  typeof sqliteCompetitive &
+  typeof sqliteCannibalization &
   typeof sqliteStripeProjects &
   typeof sqliteEmbeds &
   typeof sqliteEveryAppTransfer;
@@ -75,6 +88,10 @@ const runtimeSchema =
         ...pgTelemetry,
         ...pgAiVisibility,
         ...pgLocalSeo,
+        ...pgCatalog,
+        ...pgInsightDashboards,
+        ...pgCompetitive,
+        ...pgCannibalization,
         ...pgStripeProjects,
         ...pgEmbeds,
         ...pgEveryAppTransfer,
@@ -93,6 +110,10 @@ const runtimeSchema =
         ...sqliteTelemetry,
         ...sqliteAiVisibility,
         ...sqliteLocalSeo,
+        ...sqliteCatalog,
+        ...sqliteInsightDashboards,
+        ...sqliteCompetitive,
+        ...sqliteCannibalization,
         ...sqliteStripeProjects,
         ...sqliteEmbeds,
         ...sqliteEveryAppTransfer,
@@ -159,6 +180,18 @@ export const {
   localRankPoints,
   localRankBusinesses,
   localRankResults,
+  catalogImports,
+  catalogItems,
+  insightDashboards,
+  insightDashboardWidgets,
+  competitiveRivals,
+  topicClusters,
+  clusterKeywords,
+  competitiveRuns,
+  competitiveRunDomains,
+  competitiveRunKeywords,
+  competitiveObservations,
+  cannibalizationCases,
   stripeProjectsGrants,
   stripeProjectsResources,
   projectEmbeds,

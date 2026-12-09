@@ -3,6 +3,11 @@ import { AppError } from "@/server/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
+import { ExecutiveInsightsService } from "@/server/features/dashboard/services/ExecutiveInsightsService";
+import { CanibalizationService } from "@/server/features/gsc/services/CanibalizationService";
+import { z } from "zod";
+import { insightRangeSchema } from "@/shared/insight-metrics";
+import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   dashboardProjectInputSchema,
@@ -29,6 +34,55 @@ export const getDashboardOverview = createServerFn({ method: "POST" })
     DashboardService.getOverview({
       projectId: context.projectId,
       domain: context.project.domain,
+    }),
+  );
+
+export const getExecutiveInsights = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    dashboardProjectInputSchema.extend({
+      dateRange: insightRangeSchema.default("last_28_days"),
+    }),
+  )
+  .handler(({ context, data }) =>
+    ExecutiveInsightsService.getExecutiveInsights(
+      context.projectId,
+      data.dateRange,
+      hasOrgPermission(context.role, { commercial: ["read"] }),
+    ),
+  );
+
+export const getCannibalizationCandidates = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(dashboardProjectInputSchema)
+  .handler(({ context }) =>
+    CanibalizationService.getCandidates(context.projectId),
+  );
+
+export const saveCannibalizationDecision = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    dashboardProjectInputSchema.extend({
+      query: z.string().trim().min(1).max(500),
+      classification: z.enum([
+        "probable_conflict",
+        "legitimate_overlap",
+        "technical_duplicate",
+        "inconclusive",
+      ]),
+      primaryUrl: z.string().url().nullable(),
+      notes: z.string().max(2000),
+    }),
+  )
+  .handler(({ context, data }) =>
+    CanibalizationService.saveDecision({
+      projectId: context.projectId,
+      domain: context.project.domain,
+      userId: context.userId,
+      query: data.query,
+      classification: data.classification,
+      primaryUrl: data.primaryUrl,
+      notes: data.notes,
     }),
   );
 

@@ -29,6 +29,7 @@ export const dashboardSiteTabSchema = z.enum([
   "overview",
   "keywords",
   "backlinks",
+  "cannibalization",
 ]);
 export const dashboardSearchSchema = z.object({
   tab: dashboardSiteTabSchema.optional().catch(undefined),

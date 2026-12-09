@@ -540,6 +540,20 @@
       "when": 1796420096657,
       "tag": "0076_report_skills_outdated",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796834834700,
+      "tag": "0077_secret_kinsey_walden",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1796835175680,
+      "tag": "0078_lovely_true_believers",
+      "breakpoints": true
     }
   ]
 }

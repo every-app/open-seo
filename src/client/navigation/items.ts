@@ -66,6 +66,21 @@ const projectNavItems = [
     icon: ClipboardTextIcon,
   },
   {
+    to: "/p/$projectId/catalog" as const,
+    label: "Catálogo e oferta",
+    icon: FileTextIcon,
+  },
+  {
+    to: "/p/$projectId/insights" as const,
+    label: "Meus painéis",
+    icon: SquaresFourIcon,
+  },
+  {
+    to: "/p/$projectId/competitive" as const,
+    label: "Inteligência competitiva",
+    icon: GlobeIcon,
+  },
+  {
     to: "/p/$projectId/ai-visibility" as const,
     label: "Prompt Tracking",
     icon: ChartLineIcon,
@@ -131,9 +146,14 @@ export function getProjectNavGroups(projectId: string) {
       items: [byPath("/p/$projectId")],
     },
     {
+      label: "Painéis",
+      items: [byPath("/p/$projectId/insights")],
+    },
+    {
       label: "Research",
       items: [
         byPath("/p/$projectId/keywords"),
+        byPath("/p/$projectId/competitive"),
         byPath("/p/$projectId/domain"),
         byPath("/p/$projectId/backlinks"),
       ],
@@ -154,6 +174,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/catalog"),
       ],
     },
     {

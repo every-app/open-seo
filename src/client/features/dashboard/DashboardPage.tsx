@@ -31,6 +31,9 @@ import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
+import { ExecutiveInsights } from "./ExecutiveInsights";
+import { CannibalizationCandidates } from "./CannibalizationCandidates";
+import { CompetitiveSummary } from "./CompetitiveSummary";
 import { Ghost } from "./parts";
 
 type Tab = z.infer<typeof dashboardSiteTabSchema>;
@@ -39,6 +42,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "keywords", label: "Keywords" },
   { value: "backlinks", label: "Backlinks" },
+  { value: "cannibalization", label: "Canibalização" },
 ];
 
 /**
@@ -169,6 +173,7 @@ export function DashboardPage({
             projectId={projectId}
             activation={activation}
           />
+          <ExecutiveInsights projectId={projectId} />
           {/* One fixed order for every project, so connecting or scanning
               fills a panel in place. Only the open view mounts, so the paid
               backlink lists load only when their view opens. */}
@@ -191,10 +196,13 @@ export function DashboardPage({
               onRetry={() => void overviewQuery.refetch()}
             />
             {activation.domain ? (
-              <DashboardLinkActivity
-                projectId={projectId}
-                domain={activation.domain}
-              />
+              <>
+                <DashboardLinkActivity
+                  projectId={projectId}
+                  domain={activation.domain}
+                />
+                <CompetitiveSummary projectId={projectId} />
+              </>
             ) : null}
           </div>
         </>
@@ -206,6 +214,10 @@ export function DashboardPage({
             connected={gscConnected}
             siteUrl={activation.gsc.siteUrl}
           />
+        </div>
+      ) : tab === "cannibalization" ? (
+        <div role="tabpanel" aria-label="Canibalização" className="o-dash-view">
+          <CannibalizationCandidates projectId={projectId} />
         </div>
       ) : (
         <div role="tabpanel" aria-label="Backlinks" className="o-dash-view">

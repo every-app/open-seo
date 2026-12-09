@@ -386,6 +386,20 @@
       "when": 1796420097315,
       "tag": "0054_report_skills_outdated",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796834835577,
+      "tag": "0055_magenta_inhumans",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796835176465,
+      "tag": "0056_low_newton_destine",
+      "breakpoints": true
     }
   ]
 }

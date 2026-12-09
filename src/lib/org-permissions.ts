@@ -21,6 +21,8 @@ const statement = {
   project: ["create", "delete", "accessAll"],
   // GSC/GA4 connect, re-point, disconnect.
   integration: ["manage"],
+  // Commercial metrics from Analytics and catalog imports.
+  commercial: ["read"],
 } as const;
 
 export const orgAccessControl = createAccessControl(statement);
@@ -31,11 +33,13 @@ export const orgRoles = {
     billing: ["manage"],
     project: ["create", "delete", "accessAll"],
     integration: ["manage"],
+    commercial: ["read"],
   }),
   admin: orgAccessControl.newRole({
     ...adminAc.statements,
     project: ["create", "delete", "accessAll"],
     integration: ["manage"],
+    commercial: ["read"],
   }),
   // A teammate picked for specific projects: full research access inside
   // them, but no managing the org, billing, projects, or integrations.
