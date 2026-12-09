@@ -29,6 +29,7 @@ if (major < 22 || (major === 22 && minor < 6)) {
 }
 
 const envFile = ".env.selfhost";
+const agentRouterHint = `Alternatively, set ${em("AGENTROUTER_API_KEY")} to use your AgentRouter wallet.`;
 if (!existsSync(envFile)) {
   fail(
     `${em(envFile)} not found — create it first:`,
@@ -36,6 +37,7 @@ if (!existsSync(envFile)) {
     `  ${cmd("cp deploy/.env.selfhost.example .env.selfhost")}`,
     "",
     `then set ${em("DATAFORSEO_API_KEY")} (or ${em("TREG_API_TOKEN")}).`,
+    agentRouterHint,
   );
 }
 const env = {};
@@ -44,9 +46,11 @@ for (const line of readFileSync(envFile, "utf8").split("\n")) {
   if (match) env[match[1]] = match[2].replace(/^(["'])(.*)\1$/, "$2");
 }
 if (!env.DATAFORSEO_API_KEY?.trim() && !env.TREG_API_TOKEN?.trim()) {
-  fail(
+  const hints = [
     `Neither ${em("DATAFORSEO_API_KEY")} nor ${em("TREG_API_TOKEN")} is set in ${envFile} — see docs/DATAFORSEO_API_KEY.md for how to get one.`,
-  );
+    agentRouterHint,
+  ];
+  if (!env.AGENTROUTER_API_KEY?.trim()) fail(...hints);
 }
 // Mirrors the stack's default (deploy/alchemy/alchemy.run.ts): an unset
 // AUTH_MODE is the Access-gated mode. A typo would deploy that mode without

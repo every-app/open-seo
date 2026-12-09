@@ -1,3 +1,4 @@
+import { createAgentRouterDataforseoFetch } from "@/server/lib/dataforseo/agentrouter";
 import {
   ConfigurationError,
   GATEWAY_ERROR_HEADER,
@@ -89,7 +90,9 @@ async function gatewayDataforseoFetch(): Promise<typeof fetch | null> {
 }
 
 /** A fetch that reaches DataForSEO authenticated, for this deployment. */
-export async function getDataforseoFetch(): Promise<typeof fetch> {
+export async function getDataforseoFetch(
+  method?: string,
+): Promise<typeof fetch> {
   if (await isBehindEveryAppGateway()) {
     const providerFetch = await gatewayDataforseoFetch();
     if (!providerFetch) {
@@ -111,6 +114,14 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
     if (tregKey) {
       return createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey));
+    }
+    const key = await getOptionalEnvValue("AGENTROUTER_API_KEY");
+    if (key) {
+      return createAgentRouterDataforseoFetch(
+        key,
+        await getOptionalEnvValue("AGENTROUTER_BASE_URL"),
+        method === "POST" ? crypto.randomUUID() : undefined,
+      );
     }
   }
   const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
@@ -145,6 +156,11 @@ export async function hasProviderAccess(
     return provider === "dataforseo" && ready("treg");
   }
   if (await getOptionalEnvValue(KEY_ENV[provider])) return true;
+  if (
+    provider === "dataforseo" &&
+    (await getOptionalEnvValue("AGENTROUTER_API_KEY"))
+  )
+    return true;
   return provider === "dataforseo"
     ? Boolean(await getOptionalEnvValue("TREG_API_TOKEN"))
     : false;

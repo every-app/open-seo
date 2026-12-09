@@ -15,6 +15,7 @@ Related guides:
 - **A Cloudflare account with R2 enabled.** Activating R2 requires a payment method on file, even within its free tier — if you have never used R2, open `R2` in the Cloudflare dashboard once.
 - **A workers.dev subdomain.** A new account has none until you open `Workers & Pages` in the Cloudflare dashboard once; without it the bootstrap below fails with "You need a workers.dev subdomain". The subdomain becomes part of your OpenSEO URL.
 - **A DataForSEO account** (or a [treg token](./DATAFORSEO_API_KEY.md#no-dataforseo-account-use-treg)) — see [`DATAFORSEO_API_KEY.md`](./DATAFORSEO_API_KEY.md).
+  An [AgentRouter key](./DATAFORSEO_API_KEY.md#use-agentrouter) is also supported.
 
 ## 1) Clone your OpenSEO repo
 
@@ -50,6 +51,8 @@ Copy the template and set `DATAFORSEO_API_KEY` (or `TREG_API_TOKEN`); everything
 ```bash
 cp deploy/.env.selfhost.example .env.selfhost
 ```
+
+To use your AgentRouter wallet instead, set `AGENTROUTER_API_KEY` in `.env.selfhost`. The deploy makes it available to the app and the site audit Worker.
 
 ## 4) Deploy
 

@@ -47,6 +47,12 @@ describe("provider access with the deployment's own keys", () => {
 
     expect(await hasProviderAccess("dataforseo")).toBe(true);
     expect(await hasProviderAccess("context")).toBe(true);
+
+    workerEnv.AGENTROUTER_API_KEY = "router-key";
+    await (
+      await getDataforseoFetch()
+    )("https://api.dataforseo.com/v3/x");
+    expect(lastAuthorization()).toBe("Basic encoded-credentials");
   });
 
   it("has no Context.dev fetch without its key", async () => {
