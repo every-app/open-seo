@@ -8,7 +8,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
-import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
+import {
+  getLocationCountryCode,
+  SERP_LANGUAGE_OPTIONS,
+} from "@/shared/keyword-locations";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import type { RankTrackingDetailSearch } from "@/types/schemas/rank-tracking-search";
 import { marketLabel } from "./positions";
@@ -59,7 +62,10 @@ export function LocationSwitcher({
           />
         }
       >
-        <CountryFlag locationCode={config.locationCode} className="o-flag" />
+        <CountryFlag
+          locationCode={getLocationCountryCode(config)}
+          className="o-flag"
+        />
         <span className="rt-loc-text">{currentLocationLabel}</span>
         <CaretDownIcon aria-hidden />
       </DropdownMenuTrigger>
@@ -92,7 +98,7 @@ export function LocationSwitcher({
               }}
             >
               <CountryFlag
-                locationCode={other.locationCode}
+                locationCode={getLocationCountryCode(other)}
                 className="o-flag shrink-0"
               />
               <span className="rt-switch-item">
