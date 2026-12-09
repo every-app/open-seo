@@ -38,7 +38,7 @@ function normalizeKeyPageUrl(raw: string): string {
 
 // Turning a batch of patch ops into the writes it implies. Kept apart from the
 // service because none of it touches storage: it trims, normalizes and checks
-// the caps that keep a project's context small enough to inject into every SAM
+// the caps that keep a project's context small enough to inject into every Sam
 // turn and return cheaply from MCP.
 const MAX_CUSTOM_SECTIONS = 20;
 const MAX_COMPETITORS = 100;

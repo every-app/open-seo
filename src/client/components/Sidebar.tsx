@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
+import { Wordmark } from "@/client/components/Wordmark";
 import {
   ArrowsLeftRightIcon,
   CheckIcon,
@@ -139,22 +140,22 @@ export function Sidebar({
       : [connectNavGroup];
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
-  // SAM is hidden from navigation: the chat route is only reachable by URL,
+  // Sam is hidden from navigation: the chat route is only reachable by URL,
   // and while it is open its chat list takes the nav's place.
   const onSamRoute = pathname.includes("/sam");
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
       <SidebarHeader
-        className={cn("gap-0 px-3 pb-1", everyApp ? "pt-2" : "pt-3")}
+        className={cn("gap-0 px-2 pb-1", everyApp ? "pt-2" : "pt-3")}
       >
         {everyApp ? <EveryAppLink /> : null}
         <Link
           to="/"
           onClick={() => setOpenMobile(false)}
-          className="px-1 pb-2 text-base font-semibold text-sidebar-foreground"
+          className="o-brand o-brand-sm px-2 pb-3 pt-0.5"
         >
-          OpenSEO
+          <Wordmark />
         </Link>
         <ProjectSwitcher
           activeProjectId={projectId}

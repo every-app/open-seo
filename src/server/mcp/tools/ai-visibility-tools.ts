@@ -54,7 +54,7 @@ function recoveryFor(error: AiVisibilityError) {
   return "Read get_ai_visibility_tracker and resolve the reported issue before retrying.";
 }
 
-// Keep collection clients out of the MCP/SAM startup graph. Auth always runs
+// Keep collection clients out of the MCP/Sam startup graph. Auth always runs
 // before this import or any service operation, including quotes and exports.
 function defineAiTool<
   Shape extends z.ZodRawShape & { projectId: z.ZodString },

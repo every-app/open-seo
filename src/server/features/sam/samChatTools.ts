@@ -88,7 +88,7 @@ import { scrapeTools } from "@/server/features/sam/samScrapeTools";
 import { capToolOutput } from "@/server/features/sam/samToolOutput";
 import openSeoFactSheet from "@/server/features/sam/openseo-fact-sheet.md?raw";
 
-// Shape of the MCP tool objects exported from src/server/mcp/tools/*. SAM reuses
+// Shape of the MCP tool objects exported from src/server/mcp/tools/*. Sam reuses
 // the exact same definitions the MCP server registers, so the in-app agent and
 // the MCP server can never drift in what a tool does or how it bills.
 type McpToolDefinition<Shape extends ZodRawShape> = {
@@ -137,7 +137,7 @@ export function toModelOutput(result: CallToolResult): {
 // mcp:tool_call telemetry (source "in_app_agent", null clientId) all match the
 // external MCP path.
 //
-// SAM always runs inside one project (the session row), so we bind that project
+// Sam always runs inside one project (the session row), so we bind that project
 // server-side: any tool with a `projectId` input has it stripped from the schema
 // the model sees and injected at call time. The model never has to know or pass
 // the id, can't target another project, and can't hallucinate a wrong one.
@@ -180,7 +180,7 @@ function adaptMcpTool<Shape extends ZodRawShape>(
 
 // Audits run for minutes, and a chat model cannot sleep — given an instant
 // status tool it spin-polls, and every call plus its result is persisted into
-// the session history. SAM's get_audit_status therefore waits server-side:
+// the session history. Sam's get_audit_status therefore waits server-side:
 // while the audit is running, it re-reads every few seconds and returns as
 // soon as the status line changes (or when the budget runs out), so one tool
 // call buys ~a minute of quiet waiting. The sleep sits BETWEEN adapted calls,
@@ -254,7 +254,7 @@ export function waitingAuditStatusTool(
 }
 
 /**
- * Builds SAM's tool surface as an AI SDK ToolSet: the full MCP toolset plus the
+ * Builds Sam's tool surface as an AI SDK ToolSet: the full MCP toolset plus the
  * free site-reading tools. Every tool the OpenSEO MCP server exposes is
  * available except the ones a project-bound chat can't use (list_projects,
  * create_project, archive_project) and get_project_context (already a context
@@ -302,7 +302,7 @@ export function buildSamMcpTools(
     );
   };
 
-  // Note: no `list_projects`. SAM is bound to the session's project, so
+  // Note: no `list_projects`. Sam is bound to the session's project, so
   // discovering other projects isn't part of its job — every project-scoped tool
   // below has `projectId` injected server-side by adaptMcpTool.
   return {

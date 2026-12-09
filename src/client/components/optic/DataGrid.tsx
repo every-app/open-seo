@@ -28,7 +28,22 @@ export type GridColumn<T> = {
   help?: string;
   /** Hide the column when the table is narrower than this many px. */
   hideBelow?: number;
+  /** The cell while the table loads; a bar sized to the column by default. */
+  ghost?: (rowIndex: number) => ReactNode;
 };
+
+const GHOST_WIDTHS = [62, 48, 56, 70];
+
+function defaultGhost(align: "start" | "end" | undefined, rowIndex: number) {
+  return align === "end" ? (
+    <span className="o-ghost" style={{ width: 32, marginLeft: "auto" }} />
+  ) : (
+    <span
+      className="o-ghost"
+      style={{ width: `${GHOST_WIDTHS[rowIndex % GHOST_WIDTHS.length]}%` }}
+    />
+  );
+}
 
 export type GridSort = { field: string; dir: "asc" | "desc" };
 
@@ -41,6 +56,8 @@ export type GridSort = { field: string; dir: "asc" | "desc" };
  * - `rowActions`: buttons that appear on hover or focus, in their own column;
  *   with `actionsVisible` they always show, for a row whose action is its
  *   point (Restore, Download).
+ * - `loading`: ghost rows under the real header, in the real tracks, so the
+ *   skeleton is the table and nothing moves when the rows land.
  * Arrow keys (or j/k) move between rows, Space selects, Enter opens.
  */
 export function DataGrid<T>({
@@ -57,6 +74,7 @@ export function DataGrid<T>({
   actionsWidth = "80px",
   actionsVisible = false,
   isChildRow,
+  loading = false,
 }: {
   label: string;
   columns: GridColumn<T>[];
@@ -75,6 +93,8 @@ export function DataGrid<T>({
   actionsVisible?: boolean;
   /** Indented rows that belong to the row above them. */
   isChildRow?: (row: T) => boolean;
+  /** Ghost rows instead of `rows`: true for 4, or how many. */
+  loading?: boolean | number;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -85,6 +105,9 @@ export function DataGrid<T>({
   useLayoutEffect(() => {
     const el = boxRef.current;
     if (!el) return;
+    // Measure before the first paint, so a phone never paints desktop
+    // columns and then reflows; the observer handles later resizes.
+    setWidth(el.getBoundingClientRect().width);
     const resize = new ResizeObserver(([entry]) =>
       setWidth(entry.contentRect.width),
     );
@@ -141,9 +164,10 @@ export function DataGrid<T>({
   return (
     <div
       ref={boxRef}
-      className="o-tbl"
+      className={cn("o-tbl", loading !== false && "o-skeleton")}
       role="table"
       aria-label={label}
+      aria-busy={loading !== false || undefined}
       data-actions={actionsVisible ? "always" : undefined}
       style={cssVars({ "--cols": tracks })}
     >
@@ -235,62 +259,98 @@ export function DataGrid<T>({
           }
         }}
       >
-        {rows.map((row, index) => {
-          const id = getRowId(row);
-          const checked = selection?.selected.has(id) ?? false;
-          const current = currentRowId === id;
-          const child = isChildRow?.(row) ?? false;
-          return (
-            <div
-              key={id}
-              className={cn("o-row", !onRowOpen && "o-row-static")}
-              role="row"
-              tabIndex={index === focusIndex ? 0 : -1}
-              data-row-index={index}
-              data-child={child ? "" : undefined}
-              aria-current={current ? "true" : undefined}
-              aria-selected={selection ? checked : undefined}
-              data-checked={checked ? "" : undefined}
-              onClick={(event) => {
-                if (event.shiftKey && selection) {
-                  toggle(id, !checked, true);
-                  return;
-                }
-                setFocusIndex(index);
-                onRowOpen?.(row);
-              }}
-            >
-              {onRowOpen ? <i className="o-row-lens" aria-hidden /> : null}
-              {selection ? (
-                <span className="o-cell o-cb" role="cell">
-                  <Checkbox
-                    label="Select row"
-                    checked={checked}
-                    onChange={(next, event) => toggle(id, next, event.shiftKey)}
-                  />
-                </span>
-              ) : null}
-              {visible.map((column) => (
-                <span
-                  key={column.id}
-                  className={cn("o-cell", column.align === "end" && "o-num")}
-                  role="cell"
+        {loading !== false
+          ? Array.from(
+              { length: loading === true ? 4 : loading },
+              (_, index) => (
+                <div
+                  key={index}
+                  className="o-row o-row-static"
+                  role="row"
+                  aria-hidden
                 >
-                  {column.cell(row)}
-                </span>
-              ))}
-              {rowActions ? (
-                <span
-                  className="o-cell o-act"
-                  role="cell"
-                  onClick={(event) => event.stopPropagation()}
+                  {selection ? <span className="o-cell o-cb" /> : null}
+                  {visible.map((column) => (
+                    <span
+                      key={column.id}
+                      className={cn(
+                        "o-cell",
+                        column.align === "end" && "o-num",
+                      )}
+                    >
+                      {column.ghost
+                        ? column.ghost(index)
+                        : defaultGhost(column.align, index)}
+                    </span>
+                  ))}
+                  {rowActions ? <span className="o-cell o-act" /> : null}
+                </div>
+              ),
+            )
+          : null}
+        {loading !== false
+          ? null
+          : rows.map((row, index) => {
+              const id = getRowId(row);
+              const checked = selection?.selected.has(id) ?? false;
+              const current = currentRowId === id;
+              const child = isChildRow?.(row) ?? false;
+              return (
+                <div
+                  key={id}
+                  className={cn("o-row", !onRowOpen && "o-row-static")}
+                  role="row"
+                  tabIndex={index === focusIndex ? 0 : -1}
+                  data-row-index={index}
+                  data-child={child ? "" : undefined}
+                  aria-current={current ? "true" : undefined}
+                  aria-selected={selection ? checked : undefined}
+                  data-checked={checked ? "" : undefined}
+                  onClick={(event) => {
+                    if (event.shiftKey && selection) {
+                      toggle(id, !checked, true);
+                      return;
+                    }
+                    setFocusIndex(index);
+                    onRowOpen?.(row);
+                  }}
                 >
-                  {rowActions(row)}
-                </span>
-              ) : null}
-            </div>
-          );
-        })}
+                  {onRowOpen ? <i className="o-row-lens" aria-hidden /> : null}
+                  {selection ? (
+                    <span className="o-cell o-cb" role="cell">
+                      <Checkbox
+                        label="Select row"
+                        checked={checked}
+                        onChange={(next, event) =>
+                          toggle(id, next, event.shiftKey)
+                        }
+                      />
+                    </span>
+                  ) : null}
+                  {visible.map((column) => (
+                    <span
+                      key={column.id}
+                      className={cn(
+                        "o-cell",
+                        column.align === "end" && "o-num",
+                      )}
+                      role="cell"
+                    >
+                      {column.cell(row)}
+                    </span>
+                  ))}
+                  {rowActions ? (
+                    <span
+                      className="o-cell o-act"
+                      role="cell"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      {rowActions(row)}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
       </div>
     </div>
   );

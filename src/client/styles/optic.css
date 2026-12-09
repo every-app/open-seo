@@ -28,6 +28,19 @@
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
     U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+/* The full stop again, on its own. Instrument Sans kerns "e." and "o." so
+   tightly that domains read as one word ("openseoso"); a character served by
+   a separate face starts a new shaping run, so no kerning pair can reach it,
+   and every other pair (To, AV, Wa) keeps its kerning. Declared last so it
+   wins for U+002E. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/instrument-sans-latin.woff2") format("woff2");
+  unicode-range: U+002E;
+}
 
 /* ═══════════════ Tokens ═══════════════ */
 :root[data-finish="optic"] {
@@ -39,6 +52,11 @@
   --o-gutter: 24px;
   --o-gap: 16px;
   --o-pad: 20px;
+  /* A row that leads with an icon (panel heads, messages, steps): the icon's
+     box and the gap after it. Every text column in a panel then starts at
+     pad + 32, whatever the icon. */
+  --o-lead-ic: 20px;
+  --o-lead-gap: 12px;
   --o-cell: 12px;
 
   /* Radii: panels 14, controls 9, small 6, tick 4. Nested radii are concentric. */
@@ -67,12 +85,18 @@
   --lx: sin(var(--la));
   --ly: calc(cos(var(--la)) * -1);
 
-  /* Ground: flat, no coloured light. Panels stand off it by the same step as
-     the cards did before the redesign (contrast about 1.14 light, 1.12 dark). */
-  --o-ground: light-dark(#dfe6ec, #101317);
+  /* Ground: flat, no coloured light. The sidebar sits on it. */
+  --o-ground: light-dark(#dfe6ec, #0e1114);
+  /* Canvas: the page's own surface, one step up from the ground and inset
+     from it, so the sidebar ends where the canvas begins. */
+  --o-canvas: light-dark(#f2f5f8, #151a1f);
+  --o-canvas-edge: light-dark(rgba(20, 36, 52, 0.1), rgba(255, 255, 255, 0.07));
 
-  /* Glass faces, low to high: slab < raised < bar < float */
-  --o-slab: light-dark(rgba(255, 255, 255, 0.58), rgba(34, 45, 57, 0.48));
+  /* Faces, low to high: slab < raised < bar < float. Panels (the slab) are
+     flat: one step up from the canvas and a hairline, no sheen or shadow.
+     Only things that float over the page keep the glass and its shadow. */
+  --o-slab: light-dark(#ffffff, rgba(255, 255, 255, 0.032));
+  --o-slab-edge: light-dark(rgba(20, 36, 52, 0.1), rgba(255, 255, 255, 0.06));
   --o-raised: light-dark(rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.06));
   --o-raised-hover: light-dark(
     rgba(255, 255, 255, 0.95),
@@ -112,11 +136,14 @@
   --o-ctl-edge: light-dark(rgba(20, 36, 52, 0.14), rgba(255, 255, 255, 0.09));
   --o-box-edge: light-dark(rgba(20, 36, 52, 0.3), rgba(255, 255, 255, 0.3));
   --o-ink: light-dark(#0e1318, #e9edf1);
-  --o-ink-2: light-dark(#46505c, #a9b3be);
-  --o-ink-3: light-dark(#5a6370, #949ea9);
+  /* Secondary and tertiary text sit a visible step apart in both themes;
+     both still pass 4.5:1 on panels and ground. */
+  --o-ink-2: light-dark(#3d4652, #a9b3be);
+  --o-ink-3: light-dark(#5a6370, #858f9b);
   --o-ink-4: light-dark(#9aa2ac, #58626d);
   --o-hover: light-dark(rgba(20, 36, 52, 0.045), rgba(255, 255, 255, 0.045));
   --o-fill: light-dark(rgba(20, 36, 52, 0.05), rgba(255, 255, 255, 0.055));
+  --o-nav-on: light-dark(rgba(20, 36, 52, 0.075), rgba(255, 255, 255, 0.075));
   --o-ghost: light-dark(rgba(20, 36, 52, 0.12), rgba(255, 255, 255, 0.08));
   --o-track: light-dark(rgba(20, 36, 52, 0.09), rgba(255, 255, 255, 0.1));
   --o-field: light-dark(rgba(255, 255, 255, 0.7), rgba(0, 0, 0, 0.18));
@@ -650,8 +677,10 @@
   border: 0;
   border-radius: 10px;
   background: var(--o-well);
+  /* In dark the well is as dark as the card, so the edge carries the shape;
+     without it an off switch reads as a loose dot. */
   box-shadow:
-    inset 0 0 0 1px var(--o-ctl-edge),
+    inset 0 0 0 1px light-dark(var(--o-ctl-edge), rgba(255, 255, 255, 0.2)),
     inset calc(var(--lx) * -1px) calc(var(--ly) * -1.5px) 2px 0
       var(--o-well-shade);
   cursor: pointer;
@@ -823,66 +852,29 @@
   background: var(--o-hover);
   color: var(--o-ink);
 }
-/* The current page: a glass lozenge, like the selected segment of a control. */
+/* The current page: a flat fill and full ink, with the icon in the accent.
+   No outline or shadow, so it reads as a place, not a button. */
 :root[data-finish="optic"] [data-slot="sidebar-menu-button"][data-active] {
-  --fresnel-r: 8px;
-  --z: 0.5;
-  --sheen-len: 60%;
-  position: relative;
-  isolation: isolate;
   color: var(--o-ink);
-  background: var(--o-lz-face);
-  backdrop-filter: blur(12px) saturate(1.4);
-  box-shadow:
-    0 0 0 0.5px var(--o-outline),
-    calc(var(--lx) * -2px) calc(var(--ly) * -3px) 6px -3px var(--o-caustic),
-    calc(var(--lx) * -3px) calc(var(--ly) * -5px) 13px -4px var(--o-shade-1),
-    0 1px 2px var(--o-shade-2);
-}
-:root[data-finish="optic"][data-refract]
-  [data-slot="sidebar-menu-button"][data-active][data-glass] {
-  backdrop-filter: var(--refract, blur(12px)) saturate(1.4);
+  background: var(--o-nav-on);
+  font-weight: 600;
 }
 :root[data-finish="optic"] [data-slot="sidebar-menu-button"][data-active] svg {
   color: var(--o-accent-text);
 }
+/* The shared sidebar's 3px marker for the current row. */
 :root[data-finish="optic"]
   [data-slot="sidebar-menu-button"][data-active]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: auto;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(
-    calc(var(--la) + 180deg),
-    var(--o-sheen) 0%,
-    transparent 60%
-  );
-  box-shadow:
-    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 0 0 var(--o-edge-hi),
-    inset calc(var(--lx) * 2px) calc(var(--ly) * 2px) 3px -1px var(--o-edge-lo),
-    inset 0 0 8px 0 var(--o-fresnel);
+  content: none;
 }
 :root[data-finish="optic"] [data-slot="sidebar-footer"] {
   border-top-color: var(--o-line);
 }
 :root[data-finish="optic"] [data-slot="sidebar-header"] .bg-card {
-  background: var(--o-raised);
+  background: transparent;
   border-color: var(--o-line-2);
-  box-shadow: inset 0 1px 0 var(--o-edge-hi);
 }
-/* The project switcher's settings button fills the box's right end, behind a
-   divider, as wide as the skeleton's slot. */
-.o-btn.o-switcher-gear {
-  align-self: stretch;
-  width: 48px;
-  height: auto;
-  border-left: 1px solid var(--o-line-2);
-  border-radius: 0 7px 7px 0;
-}
-/* The switcher list's New project and Manage projects rows. */
+/* The switcher list's Project settings, New project and Manage projects rows. */
 .o-btn.o-switcher-action {
   justify-content: flex-start;
   width: 100%;
@@ -1029,6 +1021,22 @@
     0 0 0 0.5px var(--o-outline),
     inset 0 1px 0 var(--o-edge-hi),
     calc(var(--lx) * -6px) calc(var(--ly) * -10px) 26px -8px var(--o-shade-1) !important;
+}
+
+/* ═══════════════ Canvas ═══════════════ */
+/* On desktop the page is a rounded canvas inset from the ground, so the
+   sidebar's boundary is the canvas edge rather than a line. On a phone the
+   page fills the screen and the sidebar is a drawer. */
+:root[data-finish="optic"] [data-slot="sidebar-inset"].o-canvas {
+  background: transparent;
+}
+@media (min-width: 768px) {
+  :root[data-finish="optic"] [data-slot="sidebar-inset"].o-canvas {
+    margin: 8px 8px 8px 0;
+    border-radius: var(--o-r-panel);
+    background: var(--o-canvas);
+    box-shadow: 0 0 0 1px var(--o-canvas-edge);
+  }
 }
 
 /* ═══════════════ Page frame ═══════════════ */
@@ -1470,15 +1478,21 @@
 
 /* ═══════════════ Panels ═══════════════ */
 /* Thick glass slabs over the ground: frosted face, Fresnel, caustic. */
+/* Flat: a face one step up from the canvas and a hairline drawn inside the
+   edge. The glass sheen and cast shadow are for what floats (menus, dialogs,
+   the selected lozenge), so panels drop them even with o-thick and o-cast. */
 .o-panel {
-  --z: 1;
-  --fresnel-r: 20px;
-  --sheen-len: 30%;
   position: relative;
   isolation: isolate;
   border-radius: var(--o-r-panel);
   background: var(--o-slab);
-  backdrop-filter: blur(28px) saturate(1.35);
+  box-shadow: inset 0 0 0 1px var(--o-slab-edge);
+}
+.o-panel.o-cast {
+  box-shadow: inset 0 0 0 1px var(--o-slab-edge);
+}
+.o-panel.o-thick::before {
+  content: none;
 }
 .o-panel-title {
   font-size: var(--o-t-md);
@@ -1893,34 +1907,46 @@ a.o-serp-row:focus-visible .o-ext {
 }
 
 /* Section messages: errors, empty and waiting states inside a panel */
+/* A message in a section's place: empty, error, waiting, out of credits.
+   Left-aligned where the content will appear, the icon on the title's line
+   and the action under the words. Not the centred icon-tile stack: that
+   reads as a placeholder, and it pulls the eye to the middle of an empty
+   panel instead of to the first thing to do. */
 .o-msg {
   display: grid;
-  place-items: center;
-  padding: 48px 24px;
-  text-align: center;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  column-gap: var(--o-lead-gap);
+  align-content: start;
+  padding: var(--o-pad);
+  text-align: left;
 }
 .o-msg.o-compact {
-  padding: 28px 12px;
+  padding: 16px var(--o-pad);
+}
+.o-msg > :not(.o-ic) {
+  grid-column: 2;
+}
+.o-msg:not(:has(> .o-ic)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-msg:not(:has(> .o-ic)) > * {
+  grid-column: 1;
 }
 .o-msg .o-ic {
+  grid-row: 1 / span 3;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: 0 auto 12px;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-fill);
-  color: var(--o-ink-2);
-  box-shadow:
-    inset 0 1px 0 var(--o-edge-hi),
-    inset 0 0 0 1px var(--o-line);
+  width: var(--o-lead-ic);
+  height: 20px;
+  color: var(--o-ink-3);
+}
+.o-msg .o-ic.o-ok {
+  color: var(--o-good);
 }
 .o-msg .o-ic.o-warn {
-  background: var(--o-warn-tint);
   color: var(--o-warn);
 }
 .o-msg .o-ic.o-bad {
-  background: var(--o-bad-tint);
   color: var(--o-bad);
 }
 .o-msg .o-ic svg {
@@ -1931,18 +1957,120 @@ a.o-serp-row:focus-visible .o-ext {
   font-size: var(--o-t-sm);
   line-height: 20px;
   font-weight: 600;
+  text-wrap: balance;
 }
 .o-msg p {
-  max-width: 440px;
-  margin: 2px auto 0;
+  max-width: 520px;
+  margin: 2px 0 0;
   color: var(--o-ink-2);
+  text-wrap: pretty;
 }
 .o-msg .o-actions {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 12px;
+}
+/* A quiet button that starts the row: its text, not its hover box, sits on
+   the message's text edge. */
+.o-msg .o-actions > .o-btn-quiet:first-child {
+  margin-left: -12px;
+}
+.o-msg .o-actions > .o-btn-quiet.o-sm:first-child {
+  margin-left: -10px;
+}
+/* A page's first-run message, the panel's main content: one step up in
+   title size, full-height actions. Every first-run page uses this shape. */
+.o-msg.o-msg-page {
+  padding: 24px var(--o-pad);
+}
+.o-msg.o-msg-page .o-ic {
+  height: 22px;
+}
+.o-msg.o-msg-page h3 {
+  font-size: var(--o-t-md);
+  line-height: 22px;
+}
+.o-msg.o-msg-page p {
+  margin-top: 4px;
+}
+.o-msg.o-msg-page p + p {
+  margin-top: 8px;
+}
+.o-msg p a:not(.o-btn) {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-msg code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.o-msg.o-msg-page .o-actions {
+  align-items: center;
   margin-top: 16px;
+}
+/* Start steps: a row of numbered steps under a first-run message. The number
+   is a lead icon, so step titles share the message's text edge. */
+.o-start-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+  counter-reset: o-start-step;
+}
+.o-start-steps li {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  /* A short step keeps its body under its title when a longer neighbour
+     sets the row's height. */
+  align-content: start;
+  column-gap: var(--o-lead-gap);
+  row-gap: 2px;
+  padding: 20px var(--o-pad) 22px;
+  counter-increment: o-start-step;
+}
+.o-start-steps li + li {
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-start-steps li::before {
+  content: counter(o-start-step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-start-steps b {
+  font-weight: 600;
+  line-height: 20px;
+}
+.o-start-steps li > span {
+  color: var(--o-ink-2);
+}
+@media (max-width: 767px) {
+  .o-start-steps {
+    grid-auto-flow: row;
+  }
+  .o-start-steps li + li {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
 }
 
 /* ═══════════════ Results ═══════════════ */
@@ -1986,12 +2114,13 @@ a.o-serp-row:focus-visible .o-ext {
   --cols: 36px minmax(200px, 560px) 96px 124px 84px 108px minmax(132px, 1fr)
     80px;
 }
+/* The first cell's text starts at the panel's pad, whatever the pad. */
 .o-thead,
 .o-row {
   display: grid;
   grid-template-columns: var(--cols);
   align-items: center;
-  padding: 0 8px;
+  padding: 0 calc(var(--o-pad) - var(--o-cell));
 }
 .o-thead {
   height: 36px;
@@ -2037,7 +2166,7 @@ a.o-serp-row:focus-visible .o-ext {
   padding: 0 var(--o-cell);
   border: 0;
   background: none;
-  color: var(--o-ink-2);
+  color: var(--o-ink-3);
   font: inherit;
   font-size: var(--o-t-xs);
   font-weight: 500;
@@ -2082,7 +2211,7 @@ a.o-serp-row:focus-visible .o-ext {
   cursor: default;
 }
 .o-th.o-static:hover {
-  color: var(--o-ink-2);
+  color: var(--o-ink-3);
 }
 .o-tbody .o-row {
   cursor: pointer;
@@ -2212,6 +2341,20 @@ a.o-serp-row:focus-visible .o-ext {
   gap: 2px;
   padding-right: 8px;
   overflow: visible;
+}
+/* The trailing chevron of a row that opens something (affordance). */
+.o-row-chev {
+  width: 16px;
+  height: 16px;
+  margin: 0 2px 0 4px;
+  flex: none;
+  align-self: center;
+  color: var(--o-ink-3);
+  transition: transform 140ms;
+}
+.o-row:hover .o-row-chev {
+  transform: translateX(2px);
+  color: var(--o-ink-2);
 }
 .o-cell.o-act .o-btn {
   opacity: 0;
@@ -2621,6 +2764,7 @@ a.o-serp-row:focus-visible .o-ext {
 .o-start {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
   gap: var(--o-gap);
 }
 .o-start.o-one {
@@ -2628,6 +2772,25 @@ a.o-serp-row:focus-visible .o-ext {
 }
 .o-start .o-panel {
   padding: var(--o-pad);
+}
+/* A message in a padded start panel brings its own padding: let it reach the
+   panel's edge so its text lands on the head's text edge, not 20px past it. */
+.o-start .o-panel > .o-msg {
+  margin-inline: calc(-1 * var(--o-pad));
+}
+/* One text edge: a head's icon and a row's icon both take the lead box, so
+   head text and row text start at pad + 32, like every other panel. */
+.o-start .o-sub-title:has(> svg) {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+}
+.o-start .o-sub-title > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0 calc((var(--o-lead-ic) - 16px) / 2);
+  color: var(--o-ink-3);
 }
 .o-tiles {
   list-style: none;
@@ -2640,7 +2803,7 @@ a.o-serp-row:focus-visible .o-ext {
 .o-tile {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--o-lead-gap);
   min-height: 44px;
   margin: 0 -8px;
   padding: 4px 8px;
@@ -2661,6 +2824,10 @@ a.o-serp-row:focus-visible .o-ext {
   height: 16px;
   flex: none;
   color: var(--o-ink-3);
+}
+.o-tile > svg:first-child,
+.o-tile > .o-favi:first-child {
+  margin: 0 calc((var(--o-lead-ic) - 16px) / 2);
 }
 .o-tile .o-tile-main {
   flex: 1;
@@ -2904,6 +3071,32 @@ a.o-serp-row:focus-visible .o-ext {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Phones: the market pickers give way (the city label truncates) so the
+   Search button stays inside the bar instead of hanging off its edge. */
+@media (max-width: 520px) {
+  /* Its own full line under the query, so it can shrink without joining
+     the query's line. */
+  .o-search-tools {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .o-search-tools .o-market {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .o-search-tools .o-market > .o-btn {
+    min-width: 0;
+  }
+  .o-search-tools .o-vsep {
+    margin: 0 2px;
+  }
+  .o-search-tools .o-btn-quiet {
+    padding: 0 8px;
+  }
+  .o-search-tools .o-btn-primary {
+    padding: 0 14px;
+  }
+}
 @media (max-width: 767px) {
   :root[data-finish="optic"] {
     --o-gutter: 16px;
@@ -3059,6 +3252,19 @@ a.o-serp-row:focus-visible .o-ext {
   .o-q textarea:not([data-slot]) {
     font-size: 16px;
   }
+  /* Touch tolerance: on touch screens every button's hit area reaches 44px
+     tall (and small ones 44px wide) without changing the layout. */
+  .o-btn::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2)) min(0px, calc((100% - 44px) / 2));
+    z-index: -1;
+  }
+  /* A row's last button sits 4px from the table edge; its hit area must not
+     push the page sideways. Clip only cuts the invisible part. */
+  .o-tbl {
+    overflow-x: clip;
+  }
   .o-kbd {
     display: none !important;
   }
@@ -3096,16 +3302,16 @@ a.o-serp-row:focus-visible .o-ext {
 /* A page title without search tabs: title, a line of description, actions. */
 /* Every top-level page's title, research pages included: the same 40px above
    it, so titles don't shift between pages. */
+/* Actions sit on the title's 32px line on every page, with or without a
+   description, so they don't move between pages. */
+/* The title and actions sit on the panels' text edges (the pad), not on
+   their outer edges, so the page's text shares one left edge. */
 .o-page-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 40px 0 20px;
-}
-/* With no description, the actions centre on the title line. */
-.o-page-head:not(:has(.o-page-head-text > p)) {
-  align-items: center;
+  padding: 32px var(--o-pad) 20px;
 }
 .o-page-head h1 {
   font-size: var(--o-t-xl);
@@ -3125,6 +3331,7 @@ a.o-serp-row:focus-visible .o-ext {
   align-items: center;
   gap: 8px;
   flex: none;
+  min-height: 32px;
 }
 .o-msg-divider {
   box-shadow: inset 0 1px 0 var(--o-line);
@@ -3140,7 +3347,11 @@ a.o-serp-row:focus-visible .o-ext {
   .o-page-head {
     flex-wrap: wrap;
     align-items: flex-start;
-    padding: 20px 0 12px;
+    padding: 20px var(--o-pad) 12px;
+  }
+  /* Wrapped under the title, a leading quiet button's text sits on the edge. */
+  .o-page-head-actions > .o-btn-quiet:first-child {
+    margin-left: -10px;
   }
   .o-page-head h1 {
     font-size: var(--o-t-lg);
@@ -3158,7 +3369,7 @@ a.o-serp-row:focus-visible .o-ext {
   align-items: center;
   column-gap: 16px;
   min-height: 64px;
-  padding: 14px 0 12px;
+  padding: 14px var(--o-pad) 12px;
 }
 .o-trail {
   display: flex;
@@ -3168,10 +3379,18 @@ a.o-serp-row:focus-visible .o-ext {
 }
 /* Links carry 6px of padding for their hover face and give it back in
    margin, so every chevron sits 8px from the words on either side. */
+/* A long name in the trail (a project, a page URL) shortens with an ellipsis
+   rather than pushing the row past a phone's edge. The title keeps its width
+   (up to 70% of the row), the trail takes the rest, and only the trail's last
+   link (the named object) shortens. */
 .o-crumbs {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.o-crumbs > .o-crumb-link:not(:last-of-type) {
   flex: none;
 }
 .o-crumbs > svg {
@@ -3181,8 +3400,10 @@ a.o-serp-row:focus-visible .o-ext {
   color: var(--o-ink-3);
 }
 .o-crumb-link {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   height: 28px;
   margin: 0 -6px;
   padding: 0 6px;
@@ -3193,7 +3414,7 @@ a.o-serp-row:focus-visible .o-ext {
   font: inherit;
   font-size: var(--o-t-md);
   font-weight: 500;
-  line-height: 20px;
+  line-height: 28px;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
@@ -3211,6 +3432,8 @@ a.o-serp-row:focus-visible .o-ext {
 }
 .o-trail-head h1 {
   display: -webkit-box;
+  flex: none;
+  max-width: 70%;
   min-width: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -3251,7 +3474,7 @@ a.o-serp-row:focus-visible .o-ext {
   .o-trail-head {
     grid-template-columns: minmax(0, 1fr);
     min-height: 52px;
-    padding: 8px 0 12px;
+    padding: 8px var(--o-pad) 12px;
   }
   .o-trail-actions {
     order: 1;

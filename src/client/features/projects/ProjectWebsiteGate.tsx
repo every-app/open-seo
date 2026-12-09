@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { ProjectWebsiteSetup } from "@/client/features/projects/ProjectWebsiteSetup";
 import { QueryError } from "@/client/components/QueryState";
+import { GateFrame } from "./GateFrame";
 
 export function ProjectWebsiteGate({
   projectId,
@@ -27,8 +28,8 @@ export function ProjectWebsiteGate({
   if (!project) return null;
   if (project.domain) return children;
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+    <GateFrame>
       <ProjectWebsiteSetup projectId={projectId} />
-    </div>
+    </GateFrame>
   );
 }

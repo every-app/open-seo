@@ -34,12 +34,7 @@ import { Notice } from "./cells";
 import { ScheduledChecksPausedNotice } from "./notices";
 import { ArchiveDialog } from "./dialogs";
 import { ListFilters, TrackerGrid, type ConfigSummary } from "./TrackerGrid";
-import {
-  CreditsSkipNotice,
-  ListSkeleton,
-  RetryButton,
-  StartPanel,
-} from "./ListStates";
+import { CreditsSkipNotice, RetryButton, StartPanel } from "./ListStates";
 
 // Below this many domains the list is short enough to scan by eye, so the
 // filter controls are more chrome than help. Still shown if filters are active
@@ -220,7 +215,14 @@ export function TrackerListPage({
             </div>
           ) : null}
           {summariesQuery.isPending ? (
-            <ListSkeleton />
+            <TrackerGrid
+              loading
+              projectId={projectId}
+              rows={[]}
+              all={[]}
+              onOpen={open}
+              onArchive={setArchiveTarget}
+            />
           ) : !summaries ? (
             <SectionMessage
               icon={WarningIcon}

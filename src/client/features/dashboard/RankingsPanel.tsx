@@ -116,6 +116,15 @@ function summarise(
   };
 }
 
+/** The project's trackers. The dashboard waits for it before showing the
+ *  overview, since it decides whether this panel takes a grid cell. */
+export function rankSummariesQueryOptions(projectId: string) {
+  return {
+    queryKey: ["rankTrackingConfigSummaries", projectId],
+    queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
+  };
+}
+
 /**
  * Rank tracking at a glance: how many tracked keywords sit in the top 3 and
  * top 10 against a week earlier, and the biggest moves. Shown only once a site
@@ -128,10 +137,7 @@ export function RankingsPanel({
   projectId: string;
   domain: string | null;
 }) {
-  const summariesQuery = useQuery({
-    queryKey: ["rankTrackingConfigSummaries", projectId],
-    queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
-  });
+  const summariesQuery = useQuery(rankSummariesQueryOptions(projectId));
   const configs = (summariesQuery.data ?? []).filter(
     (config) => config.isActive,
   );

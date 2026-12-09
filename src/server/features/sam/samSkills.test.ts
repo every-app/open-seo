@@ -3,7 +3,7 @@ import { buildSamSkillSource } from "@/server/features/sam/samSkills";
 
 describe("buildSamSkillSource", () => {
   // Guards the real failure modes: a skill whose frontmatter breaks (build
-  // throws), an internal repo-dev skill leaking into SAM, or the public set
+  // throws), an internal repo-dev skill leaking into Sam, or the public set
   // silently shrinking because a glob or marking change dropped it.
   it("serves exactly the public product skills", async () => {
     const source = buildSamSkillSource();
@@ -24,6 +24,6 @@ describe("buildSamSkillSource", () => {
     ]);
 
     const loaded = await source.load("seo-project-setup");
-    expect(loaded?.body).toContain("Surface note: you are SAM");
+    expect(loaded?.body).toContain("Surface note: you are Sam");
   });
 });

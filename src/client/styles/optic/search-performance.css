@@ -863,8 +863,8 @@
 }
 .o-area-search-performance .sp-start-features li {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 4px 10px;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  gap: 4px var(--o-lead-gap);
   padding: 20px var(--o-pad) 24px;
 }
 .o-area-search-performance .sp-start-features li + li {
@@ -873,7 +873,7 @@
 .o-area-search-performance .sp-start-features svg {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
+  margin: 2px 2px 0;
   color: var(--o-ink-3);
 }
 .o-area-search-performance .sp-start-features b {
@@ -884,6 +884,7 @@
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 18px;
+  text-wrap: pretty;
 }
 @media (max-width: 860px) {
   .o-area-search-performance .sp-start-features {

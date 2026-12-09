@@ -34,6 +34,10 @@ export function DashboardLinkActivity({
   });
   const data = query.data;
   const outOfCredits = getErrorCode(query.error) === "INSUFFICIENT_CREDITS";
+  // The backlink index rejected the request: most often a website it doesn't
+  // cover, but the same code also comes back for a request it couldn't read,
+  // so the message still offers a retry.
+  const unknownSite = getErrorCode(query.error) === "VALIDATION_ERROR";
 
   return (
     <DashPanel
@@ -70,6 +74,34 @@ export function DashboardLinkActivity({
             <p>New backlinks are checked once a day, using a few credits.</p>
             <div className="o-actions">
               <GetCreditsButton />
+            </div>
+          </div>
+        ) : unknownSite ? (
+          <div className="o-msg o-compact o-dash-fill">
+            <span className="o-ic">
+              <LinkIcon aria-hidden />
+            </span>
+            <h3>No backlink data for {domain}</h3>
+            <p>
+              The backlink index only covers public websites. Check the address
+              in project settings.
+            </p>
+            <div className="o-actions">
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                Try again
+              </button>
+              <Link
+                to="/p/$projectId/settings"
+                params={{ projectId }}
+                className="o-btn o-btn-quiet o-sm"
+              >
+                Project settings
+              </Link>
             </div>
           </div>
         ) : (

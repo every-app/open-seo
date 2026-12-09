@@ -29,12 +29,16 @@ export function AuthenticatedAppLayout({
   projectId,
   ready,
   banner,
+  holdContent = false,
 }: {
   children: React.ReactNode;
   projectId?: string;
   /** The session is confirmed. Until then the shell renders but loads nothing. */
   ready: boolean;
   banner?: React.ReactNode;
+  /** Keep the page invisible while it loads, until a banner that would push
+   *  it down has landed. */
+  holdContent?: boolean;
 }) {
   const location = useLocation();
   const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
@@ -130,7 +134,7 @@ export function AuthenticatedAppLayout({
       {/* The Optic glass finish covers the whole app: the light field, the
           tokens on <html>, and refraction for glass elements. */}
       <OpticFinish />
-      <SidebarInset className="min-h-0 overflow-hidden bg-transparent md:!m-0 md:!rounded-none md:!shadow-none">
+      <SidebarInset className="o-canvas min-h-0 overflow-hidden">
         <MobileTopBar />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
@@ -138,7 +142,15 @@ export function AuthenticatedAppLayout({
         />
         <LegacyDockerBanner />
         {banner}
-        <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-auto",
+            holdContent && "invisible",
+          )}
+          aria-busy={holdContent || undefined}
+        >
+          {children}
+        </div>
       </SidebarInset>
 
       {showMissingSeoApiKeyModal ? (

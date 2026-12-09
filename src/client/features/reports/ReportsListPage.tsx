@@ -182,7 +182,8 @@ function ReportsPanel({
     {
       id: "title",
       header: "Title",
-      width: "minmax(240px, 1fr)",
+      // Narrow enough that Title, Updated and the actions fit a phone.
+      width: "minmax(120px, 1fr)",
       sortable: true,
       cell: (report) => (
         <span className="o-rp-title">
@@ -242,7 +243,7 @@ function ReportsPanel({
     {
       id: "updated",
       header: "Updated",
-      width: "128px",
+      width: "112px",
       align: "end",
       sortable: true,
       cell: (report) => (

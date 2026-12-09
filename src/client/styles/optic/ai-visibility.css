@@ -174,14 +174,27 @@
 }
 
 /* ═══════════════ Head ═══════════════ */
+/* Wrapped items start on the text, not under the dot, and each separator
+   travels with the item after it, so no line ends on a "·". */
 .o-area-ai-visibility .av-status {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 0 8px;
   font-size: var(--o-t-sm);
   line-height: 20px;
   color: var(--o-ink);
+}
+.o-area-ai-visibility .av-status:has(> .av-sched) {
+  padding-left: 16px;
+}
+.o-area-ai-visibility .av-status > .av-sched {
+  margin-left: -16px;
+}
+.o-area-ai-visibility .av-then::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--o-ink-3);
 }
 .o-area-ai-visibility .av-status-dim {
   color: var(--o-ink-2);
@@ -243,6 +256,20 @@
 .o-area-ai-visibility .av-key .av-s-citation i {
   background: var(--av-citation);
 }
+/* On a phone the legend goes under the chart title, so neither wraps. */
+@media (max-width: 479px) {
+  .o-area-ai-visibility .o-trend-wrap .o-sub-head {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 4px;
+  }
+  .o-area-ai-visibility .o-trend-wrap .av-key {
+    flex-basis: 100%;
+  }
+  .o-area-ai-visibility .av-key > span {
+    white-space: nowrap;
+  }
+}
 
 /* Chart */
 .o-area-ai-visibility .av-chart {
@@ -268,6 +295,14 @@
 }
 .o-area-ai-visibility .av-chart-empty {
   height: 196px;
+}
+/* Below the plot when a period has a single run, so it never collides with
+   the plotted dots at any score or viewport width. */
+.o-area-ai-visibility .av-chart-one {
+  margin: 8px 0 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
 }
 .o-area-ai-visibility .av-grid {
   stroke: var(--o-line);
@@ -813,9 +848,6 @@
   opacity: 1;
   transform: none;
 }
-.o-area-ai-visibility .av-sep {
-  color: var(--o-ink-3);
-}
 .o-area-ai-visibility .av-status-warn {
   color: var(--o-warn);
 }
@@ -1153,6 +1185,8 @@
   font-size: var(--o-t-sm);
   line-height: 22px;
   color: var(--o-ink);
+  /* Answers quote bare URLs; on a phone one can be wider than the panel. */
+  overflow-wrap: anywhere;
 }
 .o-area-ai-visibility .av-md :is(h1, h2) {
   margin: 20px 0 8px;

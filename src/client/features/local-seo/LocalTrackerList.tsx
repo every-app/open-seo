@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import {
   WarningIcon,
   CaretRightIcon,
+  MapPinIcon,
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
@@ -13,8 +14,10 @@ import {
   ConfirmAction,
   PageFrame,
   PageHead,
+  Panel,
   SectionMessage,
   Spinner,
+  StartSteps,
 } from "@/client/components/optic";
 import {
   deleteLocalTracker,
@@ -22,7 +25,7 @@ import {
 } from "@/serverFunctions/local-seo";
 import { localAreaLabel } from "@/shared/local-seo";
 import { LOCAL_AREAS, localAreaOf } from "./localAreas";
-import { GridGlyph, rankBand } from "./LocalParts";
+import { GridGlyph } from "./LocalParts";
 import { useDistanceUnit } from "./useDistanceUnit";
 
 type Tracker = Awaited<ReturnType<typeof listLocalTrackers>>[number];
@@ -199,72 +202,39 @@ function ListGhost() {
   );
 }
 
-// A made-up check, drawn the way the real map draws ranks.
-const SAMPLE_RANKS = [
-  9,
-  6,
-  5,
-  7,
-  12,
-  6,
-  3,
-  2,
-  4,
-  8,
-  4,
-  2,
-  1,
-  2,
-  6,
-  7,
-  3,
-  2,
-  3,
-  9,
-  14,
-  8,
-  6,
-  11,
-  null,
-];
-
+/** First visit: the action, then what local tracking does in three steps. */
 function StartPanel({ onAdd }: { onAdd: () => void }) {
   return (
-    <section
-      className="o-panel o-thick o-cast o-ls-start"
-      aria-labelledby="ls-start-title"
-    >
-      <div className="o-ls-start-art" aria-hidden>
-        <div className="o-ls-sample">
-          {SAMPLE_RANKS.map((rank, index) => (
-            <i key={index} data-band={rankBand(rank)}>
-              {rank ?? "–"}
-            </i>
-          ))}
-        </div>
-      </div>
-      <div className="o-ls-start-head">
-        <h2 id="ls-start-title">Track where you rank on Google Maps</h2>
-        <button type="button" className="o-btn o-btn-primary" onClick={onAdd}>
-          <PlusIcon aria-hidden />
-          Add business
-        </button>
-      </div>
-      <ol className="o-ls-steps">
-        <li>
-          <b>Find the listing</b>
-          <small>Search the business name and its city.</small>
-        </li>
-        <li>
-          <b>Choose keywords and an area</b>
-          <small>From a neighborhood to a whole metro area.</small>
-        </li>
-        <li>
-          <b>Check rankings</b>
-          <small>Each check runs one search per keyword at every point.</small>
-        </li>
-      </ol>
-    </section>
+    <Panel labelledBy="ls-start-title">
+      <SectionMessage
+        size="page"
+        icon={MapPinIcon}
+        title="Track where you rank on Google Maps"
+        titleId="ls-start-title"
+        actions={
+          <button type="button" className="o-btn o-btn-primary" onClick={onAdd}>
+            <PlusIcon aria-hidden />
+            Add business
+          </button>
+        }
+      />
+      <StartSteps
+        steps={[
+          {
+            title: "Find the listing",
+            body: "Search the business name and its city.",
+          },
+          {
+            title: "Choose keywords and an area",
+            body: "From a neighborhood to a whole metro area.",
+          },
+          {
+            title: "Check rankings",
+            body: "Each check runs one search per keyword at every point.",
+          },
+        ]}
+      />
+    </Panel>
   );
 }
 

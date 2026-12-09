@@ -111,3 +111,42 @@
     padding: 24px;
   }
 }
+
+/* ═══════════════ Inside a page (GateFrame) ═══════════════ */
+/* The page keeps its own title row, so the card is a panel under it: left
+   where the content starts, a title one step below the page's, and a smaller
+   mark so two headings don't compete. */
+.o-gate {
+  display: grid;
+  gap: var(--o-gap);
+}
+.o-gate .o-setup {
+  padding: 28px;
+}
+.o-gate .o-setup-ic {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 14px;
+  border-radius: var(--o-r-sm);
+}
+.o-gate .o-setup-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.o-gate .o-setup-title {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+}
+.o-gate .o-setup-lede {
+  margin-top: 8px;
+}
+.o-setup-note {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+@media (max-width: 639px) {
+  .o-gate .o-setup {
+    padding: 20px;
+  }
+}

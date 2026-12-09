@@ -34,6 +34,20 @@ const METRICS: {
   { key: "serverResponseTime", label: "TTFB", name: "Time to First Byte" },
 ];
 
+/**
+ * A metric's value as a short figure. Lighthouse writes TTFB as a sentence
+ * ("Root document took 310 ms"), which wraps in the grid; show "310 ms" like
+ * the others.
+ */
+function metricText(
+  key: keyof LighthouseMetrics,
+  value: LighthouseMetrics[keyof LighthouseMetrics],
+) {
+  if (key === "serverResponseTime" && value.numericValue != null)
+    return `${Math.round(value.numericValue).toLocaleString()} ms`;
+  return value.displayValue;
+}
+
 /** The checked page, its four scores and its speed metrics. */
 export function LighthouseIssuesSummary({
   finalUrl,
@@ -116,7 +130,7 @@ export function LighthouseIssuesSummary({
                       <span className="o-sr"> ({metric.name})</span>
                     </dt>
                     <dd data-band={band ?? undefined} className="o-tnum">
-                      {value.displayValue}
+                      {metricText(metric.key, value)}
                     </dd>
                   </div>
                 );

@@ -16,7 +16,7 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 
-// The server-side wait in SAM's get_audit_status: a completed audit must
+// The server-side wait in Sam's get_audit_status: a completed audit must
 // return without waiting, and a running one must return as soon as the status
 // line changes — a regression in either turns every status check into the
 // full 50-second budget.

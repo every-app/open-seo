@@ -245,7 +245,7 @@
 .o-area-domain .o-dom-sub-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--o-lead-gap);
 }
 .o-area-domain .o-dom-sub-title svg {
   width: 16px;

@@ -25,7 +25,7 @@ subscribe("chat", (event) => {
 });
 
 // OpenRouter (with usage accounting on) reports the real USD cost of each
-// response under providerMetadata.openrouter.usage.cost. Used by SAM to meter
+// response under providerMetadata.openrouter.usage.cost. Used by Sam to meter
 // LLM spend against the credit pool.
 const openRouterUsageSchema = z.object({
   openrouter: z.object({ usage: z.object({ cost: z.number() }) }),

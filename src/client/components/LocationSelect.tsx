@@ -82,7 +82,7 @@ export function LocationChipSelect({
     >
       <ComboboxTrigger aria-label={`Country: ${label}`} render={trigger}>
         <CountryFlag locationCode={value} />
-        {label}
+        <span className="truncate">{label}</span>
       </ComboboxTrigger>
       <ComboboxContent className="w-64">
         <ComboboxInput

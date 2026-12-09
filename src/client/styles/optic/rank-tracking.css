@@ -4,10 +4,12 @@
 
 /* ═══════════════ Tokens ═══════════════ */
 /* Position bands: the distribution chart, the table's pips and the history
-   cells share one scale. Not checked is hatched, because it is missing data,
-   not a ranking. */
+   cells share one scale. Each band has its own hue, so it reads at a glance
+   (Carter and Ben, 2026-12-09: not a one-hue ramp). Top 3 is a lighter blue
+   on dark, same hue, to keep 3:1 against the panel. Not checked is hatched,
+   because it is missing data, not a ranking. */
 .o-area-rank-tracking {
-  --rt-top3: #1e40af;
+  --rt-top3: light-dark(#1e40af, #3a6ae8);
   --rt-top10: #56b4e9;
   --rt-top20: #e69f00;
   --rt-below20: #6b7280;
@@ -245,53 +247,8 @@
   transform: translateX(2px);
   color: var(--o-ink-2);
 }
-.o-area-rank-tracking .rt-list-skeleton {
-  --cols: minmax(200px, 1.4fr) minmax(150px, 1fr) 92px minmax(150px, 0.9fr);
-}
 
 /* First visit */
-.o-area-rank-tracking .rt-start .o-msg {
-  padding: 48px 24px 36px;
-}
-.o-area-rank-tracking .rt-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  box-shadow: inset 0 1px 0 var(--o-line);
-}
-.o-area-rank-tracking .rt-steps li {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  column-gap: 12px;
-  row-gap: 2px;
-  padding: 20px var(--o-pad) 22px;
-}
-.o-area-rank-tracking .rt-steps li + li {
-  box-shadow: inset 1px 0 0 var(--o-line);
-}
-.o-area-rank-tracking .rt-step-n {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--o-fill);
-  box-shadow: inset 0 0 0 1px var(--o-line-2);
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  font-weight: 600;
-}
-.o-area-rank-tracking .rt-steps b {
-  font-weight: 600;
-  line-height: 24px;
-}
-.o-area-rank-tracking .rt-steps li > span:last-child {
-  color: var(--o-ink-2);
-}
-
 /* ═══════════════ Tracker head ═══════════════ */
 .o-area-rank-tracking .rt-head-actions {
   display: flex;
@@ -519,6 +476,10 @@
 }
 .o-area-rank-tracking .rt-moved [data-dir="down"] {
   color: var(--o-bad);
+}
+/* Nothing moved: no colour, so green and red only ever mark real movement. */
+.o-area-rank-tracking .rt-moved [data-zero] {
+  color: var(--o-ink-3);
 }
 
 /* Distribution chart */
@@ -1672,12 +1633,6 @@
   .o-area-rank-tracking .o-trail-head .o-trail-meta {
     display: flex;
     margin-left: 0;
-  }
-  .o-area-rank-tracking .rt-steps {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .o-area-rank-tracking .rt-steps li + li {
-    box-shadow: inset 0 1px 0 var(--o-line);
   }
   .o-area-rank-tracking .rt-find {
     width: 100%;

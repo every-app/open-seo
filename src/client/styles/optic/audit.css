@@ -297,18 +297,16 @@
 .o-area-audit .o-muted-cell {
   color: var(--o-ink-3);
 }
-.o-area-audit .o-audits-ghost {
-  --cols: minmax(200px, 1fr) 120px 112px 112px 148px 156px 56px;
-}
-
 /* ═══════════════ First visit ═══════════════ */
 .o-area-audit .o-first {
   padding: var(--o-pad);
 }
+/* Rows on the panel, like the lookup pages' "What a lookup shows": no boxes
+   inside the panel, icons in the lead column. */
 .o-area-audit .o-checks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px 24px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -316,18 +314,14 @@
 .o-area-audit .o-checks li {
   align-content: start;
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  column-gap: 10px;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  column-gap: var(--o-lead-gap);
   row-gap: 2px;
-  padding: 12px;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-fill);
-  box-shadow: inset 0 1px 0 var(--o-edge-hi);
 }
 .o-area-audit .o-checks svg {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
+  margin: 2px 2px 0;
   color: var(--o-ink-3);
 }
 .o-area-audit .o-checks b {
@@ -338,6 +332,7 @@
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 16px;
+  text-wrap: pretty;
 }
 
 /* ═══════════════ Dialogs ═══════════════ */
@@ -1444,6 +1439,37 @@
   height: 56px;
   border-radius: 50%;
 }
+/* The summary's ghost: each line as tall as the text it stands for. */
+.o-area-audit .o-lh-ghost-meta,
+.o-area-audit .o-lh-ghost-title,
+.o-area-audit .o-lh-ghost-dt,
+.o-area-audit .o-lh-ghost-dd {
+  display: flex;
+  align-items: center;
+}
+.o-area-audit .o-lh-ghost-meta {
+  grid-column: 1;
+  height: 20px;
+}
+.o-area-audit .o-lh-ghost-title {
+  grid-column: 1;
+  height: 28px;
+  margin-top: 6px;
+}
+.o-area-audit .o-lh-ghost-open {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 104px;
+  height: 28px;
+  border-radius: var(--o-r-sm);
+}
+.o-area-audit .o-lh-ghost-dt {
+  height: 16px;
+}
+.o-area-audit .o-lh-ghost-dd {
+  height: 20px;
+  margin-top: 4px;
+}
 .o-area-audit .o-lh-metrics {
   flex: 1;
   min-width: 300px;
@@ -1607,6 +1633,16 @@
   }
 }
 @media (max-width: 767px) {
+  /* The meta line takes the full width, so it stays one line and the head
+     keeps one height (and its ghost can match it). */
+  .o-area-audit .o-lh-head .o-idetail-meta,
+  .o-area-audit .o-lh-ghost-meta {
+    grid-column: 1 / -1;
+  }
+  .o-area-audit .o-lh-head .o-open,
+  .o-area-audit .o-lh-ghost-open {
+    grid-row: 2;
+  }
   .o-area-audit .o-rings {
     width: 100%;
     justify-content: space-between;

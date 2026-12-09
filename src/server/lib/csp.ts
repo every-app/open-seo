@@ -37,7 +37,7 @@ function posthogSources(posthogHost: string | undefined) {
  *   write style attributes and <style> tags.
  * - images: the app's own, plus Google's favicon service (which redirects to
  *   gstatic.com) for the domains in AI visibility.
- * - connections: the app (the SAM chat socket is named because older Safari
+ * - connections: the app (the Sam chat socket is named because older Safari
  *   does not count wss: as 'self'), PostHog, and Turnstile, whose script
  *   reports back to its own host.
  * - frames: saved reports (same origin) and the Turnstile challenge.

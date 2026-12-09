@@ -160,120 +160,8 @@
   grid-template-columns: 36px minmax(0, 1fr);
 }
 
-/* First visit */
-/* First visit, centred like the other start panels: the sample map, the
-   title and the action, then the three steps in a row. */
-.o-area-local-seo .o-ls-start {
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  padding: 32px 0 0;
-  text-align: center;
-}
-.o-area-local-seo .o-ls-start-art {
-  display: grid;
-  place-items: center;
-  width: min(100% - 48px, 320px);
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-well);
-  box-shadow:
-    inset calc(var(--lx) * -1px) calc(var(--ly) * -2px) 4px var(--o-well-shade),
-    inset calc(var(--lx) * 1px) calc(var(--ly) * 1px) 0 var(--o-well-lip);
-}
-/* Street lines run through the pin centres, out to the well's edges. */
-.o-area-local-seo .o-ls-sample {
-  --pitch: 54px;
-  --mid: 18px;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: repeat(5, 36px);
-  gap: 18px;
-}
-.o-area-local-seo .o-ls-sample::before {
-  content: "";
-  position: absolute;
-  inset: -400px;
-  z-index: -1;
-  background:
-    linear-gradient(var(--o-line-2) 1px, transparent 1px) 0
-      calc(400px + var(--mid) - 0.5px) / 100% var(--pitch),
-    linear-gradient(90deg, var(--o-line-2) 1px, transparent 1px)
-      calc(400px + var(--mid) - 0.5px) 0 / var(--pitch) 100%;
-}
-.o-area-local-seo .o-ls-sample i {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-style: normal;
-  font-size: var(--o-t-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.o-area-local-seo .o-ls-start-head {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-  padding: 0 24px 12px;
-}
-.o-area-local-seo .o-ls-start-head h2 {
-  font-size: var(--o-t-lg);
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-.o-area-local-seo .o-ls-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-  box-shadow: inset 0 1px 0 var(--o-line);
-  counter-reset: ls-step;
-}
-.o-area-local-seo .o-ls-steps li {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  column-gap: 12px;
-  row-gap: 2px;
-  padding: 20px var(--o-pad) 22px;
-  counter-increment: ls-step;
-}
-.o-area-local-seo .o-ls-steps li + li {
-  box-shadow: inset 1px 0 0 var(--o-line);
-}
-.o-area-local-seo .o-ls-steps li::before {
-  content: counter(ls-step);
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--o-fill);
-  box-shadow: inset 0 0 0 1px var(--o-line-2);
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  font-weight: 600;
-}
-.o-area-local-seo .o-ls-steps b {
-  font-weight: 600;
-  line-height: 24px;
-}
-.o-area-local-seo .o-ls-steps small {
-  color: var(--o-ink-2);
-  font-size: var(--o-t-sm);
-  line-height: 20px;
-}
-
 /* ═══════════════ Pins and rank dots ═══════════════ */
-/* The sample grid and the map pins share the pin colours. */
+/* The map pins and history cells share the pin colours. */
 .o-area-local-seo [data-band] {
   --pin: var(--ls-pin-none);
 }
@@ -286,14 +174,6 @@
 .o-area-local-seo [data-band="low"] {
   --pin: var(--ls-pin-low);
 }
-.o-area-local-seo .o-ls-sample i {
-  background: var(--pin);
-  color: #fff;
-  box-shadow:
-    0 0 0 2px var(--ls-pin-ring),
-    0 2px 6px rgba(10, 20, 30, 0.28);
-}
-
 /* ═══════════════ Dialogs ═══════════════ */
 /* The shared credits button, sized like the Optic buttons beside it. */
 .o-area-local-seo .o-dialog-actions [data-slot="button"] {
@@ -1324,34 +1204,12 @@
 }
 
 /* ═══════════════ Narrow ═══════════════ */
-@media (max-width: 860px) {
-  .o-area-local-seo .o-ls-start {
-    padding-top: 24px;
-  }
-  .o-area-local-seo .o-ls-steps {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .o-area-local-seo .o-ls-steps li + li {
-    box-shadow: inset 0 1px 0 var(--o-line);
-  }
-}
 @media (max-width: 640px) {
   .o-area-local-seo .o-ls-biz-link {
     grid-template-columns: 36px minmax(0, 1fr) 28px 16px;
   }
   .o-area-local-seo .o-ls-biz-area {
     display: none;
-  }
-  .o-area-local-seo .o-ls-sample {
-    --pitch: 42px;
-    --mid: 15px;
-    grid-template-columns: repeat(5, 30px);
-    gap: 12px;
-  }
-  .o-area-local-seo .o-ls-sample i {
-    width: 30px;
-    height: 30px;
-    font-size: var(--o-t-xs);
   }
   .o-area-local-seo .o-dialog-foot {
     flex-wrap: wrap;

@@ -3,7 +3,7 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { SkillSource } from "agents/skills";
 
-// Bundle the repo's public-facing skills (.agents/skills) into SAM at build
+// Bundle the repo's public-facing skills (.agents/skills) into Sam at build
 // time. Skills marked `metadata.internal: true` are repo-dev tooling and stay
 // out. The glob names the dot-directory literally, so Vite matches it.
 //
@@ -18,8 +18,8 @@ const skillFiles = import.meta.glob<string>("/.agents/skills/*/SKILL.md", {
 });
 
 // The skill bodies are written for external MCP clients (Claude Code); this
-// note reframes the surface so SAM skips the steps that don't apply in-app.
-const SAM_SURFACE_NOTE = `> Surface note: you are SAM, running inside the OpenSEO app. You are already
+// note reframes the surface so Sam skips the steps that don't apply in-app.
+const SAM_SURFACE_NOTE = `> Surface note: you are Sam, running inside the OpenSEO app. You are already
 > authenticated and scoped to the user's current project — skip any "verify the
 > MCP connection", "choose a project", or skill-install steps. You have no
 > local filesystem: skip local-folder and file steps.
@@ -53,9 +53,9 @@ function parseSkill(path: string, raw: string): SamSkill | null {
   const frontmatter = parsed.data;
   if (frontmatter.metadata?.internal === true) return null;
   // Public for `npx skills add` users but not an in-app workflow: it drafts
-  // GitHub issues for contributors, which SAM has no surface for.
+  // GitHub issues for contributors, which Sam has no surface for.
   if (frontmatter.name === "simple-issue-description") return null;
-  // SAM has no report tools, so the report-writing skill has nothing to drive.
+  // Sam has no report tools, so the report-writing skill has nothing to drive.
   if (frontmatter.name === "seo-report") return null;
   return {
     name: frontmatter.name,

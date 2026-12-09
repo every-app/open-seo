@@ -1,5 +1,5 @@
 // Lightweight, dependency-free site reading shared by the chat agents
-// (onboarding + SAM): discover URLs from the sitemap (falling back to the
+// (onboarding + Sam): discover URLs from the sitemap (falling back to the
 // homepage) and extract readable text from each page via plain fetch. This is
 // enough to let the model infer what a site does. JS-heavy sites degrade
 // gracefully (less text); a Browser Rendering upgrade can slot in behind this

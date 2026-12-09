@@ -234,7 +234,7 @@ export function instrumentMcpToolHandler<TArgs>(
       );
       // Activation milestone for the dashboard and the onboarding emails: a
       // successful call from an external MCP client (OAuth clientId or API
-      // key; SAM and the self-hosted transport are first-party with clientId
+      // key; Sam and the self-hosted transport are first-party with clientId
       // null). Awaited so the write stays inside
       // the request's DB scope; a per-isolate memo keeps this off the hot
       // path after the first call.

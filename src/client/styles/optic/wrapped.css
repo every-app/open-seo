@@ -176,6 +176,15 @@
 .wr-invite {
   overflow: hidden;
 }
+/* The close button sits on the pine cover, so it takes the cover's ink in
+   both themes; the page's ink is dark in the light theme. */
+.wr-invite [data-slot="dialog-close"] {
+  color: #eef2e8;
+}
+.wr-invite [data-slot="dialog-close"]:hover {
+  color: #fff;
+  background: rgb(238 242 232 / 0.12);
+}
 .wr-invite-body {
   display: flex;
   flex-direction: column;
@@ -357,6 +366,10 @@
   flex-direction: column;
   height: 100%;
   padding: calc(34 * var(--u)) calc(40 * var(--u)) calc(30 * var(--u));
+  /* The app's 20px lines, in slide units: a phone's smaller slide scales its
+     lines with its type, so the summary and climbers still clear the footer
+     (and the shared image matches). */
+  line-height: calc(21 * var(--u));
 }
 .wr-slide-in svg {
   flex: none;

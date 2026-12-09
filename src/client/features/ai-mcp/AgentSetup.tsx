@@ -3,7 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { AgentList } from "./AgentList";
 import { ONE_CLICK_INSTALLS } from "./agentInstalls";
-import { AgentSetupPanel, AGENT_SETUP_DESCRIPTION } from "./AgentSetupPanel";
+import {
+  AgentSetupPanel,
+  AGENT_SETUP_DESCRIPTION,
+  AGENT_SETUP_DOCS_URL,
+} from "./AgentSetupPanel";
 import { getAgentSetupPrompt } from "./agentSetupPrompt";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
@@ -89,13 +93,19 @@ export function AgentSetup({
             Paste it into your agent and approve the connection.
           </p>
         ) : null}
+        <p className="o-ob-manual">
+          Using another client?{" "}
+          <a href={AGENT_SETUP_DOCS_URL} target="_blank" rel="noreferrer">
+            Manual setup
+          </a>
+        </p>
       </AgentSetupPanel>
       <div className="o-ob-agent-foot">
         <WizardFooter
           onBack={onBack}
           continueAction={
             <Btn
-              variant={startedSetup ? "primary" : "quiet"}
+              variant={startedSetup ? "primary" : "secondary"}
               onClick={onFinish}
             >
               Go to dashboard <ArrowRightIcon aria-hidden />

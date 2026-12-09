@@ -4,22 +4,19 @@ import { Panel, SectionMessage, Spinner } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 /**
- * A state that takes the chat's place: a gate, a failure, or a wait. One glass
- * panel centred in the page, sized to its content.
+ * A state that takes the chat's place: a gate, a failure, or a wait. It keeps
+ * the chat's title row and puts its panel where the chat's welcome card sits,
+ * so opting in or recovering swaps the content without moving the page.
  */
-export function SamScreen({
-  wide = false,
-  children,
-}: {
-  /** Room for a gate with instructions, rather than a one-line message. */
-  wide?: boolean;
-  children: ReactNode;
-}) {
+export function SamScreen({ children }: { children: ReactNode }) {
   return (
     <div className="o-area-reports">
-      <div className="o-page o-sam-screen">
-        <div className={wide ? "o-sam-screen-box o-wide" : "o-sam-screen-box"}>
-          {children}
+      <div className="o-page o-sam">
+        <header className="o-head o-sam-head">
+          <h1>Sam</h1>
+        </header>
+        <div className="o-sam-scroll">
+          <div className="o-sam-col">{children}</div>
         </div>
       </div>
     </div>
@@ -83,7 +80,10 @@ export function SamError({
   );
 }
 
-/** A gate: an icon, a title, a few short paragraphs, and its actions. */
+/**
+ * A gate: the app's first-run shape (icon on the title's line, a few short
+ * paragraphs, its actions on the text edge).
+ */
 export function SamGate({
   icon: Icon,
   tone = "neutral",
@@ -98,16 +98,16 @@ export function SamGate({
   actions: ReactNode;
 }) {
   return (
-    <SamScreen wide>
-      <Panel className="o-sam-gate">
-        <span
-          className={tone === "warn" ? "o-sam-gate-ic o-warn" : "o-sam-gate-ic"}
-        >
-          <Icon aria-hidden />
-        </span>
-        <h1>{title}</h1>
-        <div className="o-sam-gate-body">{children}</div>
-        <div className="o-sam-gate-actions">{actions}</div>
+    <SamScreen>
+      <Panel labelledBy="sam-gate-title">
+        <div className="o-msg o-msg-page o-sam-gate">
+          <span className={tone === "warn" ? "o-ic o-warn" : "o-ic"}>
+            <Icon aria-hidden />
+          </span>
+          <h3 id="sam-gate-title">{title}</h3>
+          {children}
+          <div className="o-actions">{actions}</div>
+        </div>
       </Panel>
     </SamScreen>
   );

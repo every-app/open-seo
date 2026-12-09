@@ -75,7 +75,7 @@ const keyPageInputSchema = z.object({
 // members disjoint, so a typo like `{ section, contents }` fails validation
 // instead of silently matching another member.
 // Content length and per-project row caps are NOT enforced here — the service
-// owns them so every writer (server fn, MCP tool, SAM) hits the same limits.
+// owns them so every writer (server fn, MCP tool, Sam) hits the same limits.
 const projectContextUpdateSchema = z.union([
   // An empty string goes back to using the project name.
   z.strictObject({ brandName: z.string().trim().max(120) }),

@@ -27,7 +27,7 @@ export const updateAiResearchKeywordsTool = {
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
     // Like the other AI visibility tools, keep the service and its provider
-    // clients out of the MCP and SAM startup graph.
+    // clients out of the MCP and Sam startup graph.
     const { AiVisibilityService } =
       await import("@/server/features/ai-visibility/services/AiVisibilityService");
     const list = await AiVisibilityService.updateResearchKeywords(args);

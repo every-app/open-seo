@@ -249,7 +249,9 @@ function SignUpPage() {
           ? "This installation has no accounts yet. The first one becomes the administrator."
           : invited
             ? "Use the email address that received the invitation."
-            : undefined
+            : isHostedMode
+              ? "Keyword research, rank tracking, site audits and AI visibility, all in one tool."
+              : undefined
       }
       footer={
         standalone ? (

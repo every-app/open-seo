@@ -83,59 +83,61 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
       />
     );
   return (
-    <Panel as="div" className="o-setup">
+    <Panel labelledBy="website-setup-title">
       <form
-        className="space-y-6"
+        className="o-msg o-msg-page"
         onSubmit={(event) => {
           event.preventDefault();
           researchMutation.mutate();
         }}
       >
-        <div>
-          <span className="o-setup-ic">
-            <SparkleIcon aria-hidden />
-          </span>
-          <h1 className="o-setup-title">Set up AI visibility</h1>
-          <p className="o-setup-lede">
-            We’ll research your brand and find the most relevant topics to
-            monitor.
-          </p>
-        </div>
-        <Field>
+        <span className="o-ic">
+          <SparkleIcon aria-hidden />
+        </span>
+        <h3 id="website-setup-title">Set up AI visibility</h3>
+        <p>
+          We’ll research your brand and find the most relevant topics to
+          monitor.
+        </p>
+        <Field className="mt-4 max-w-[400px]">
           <FieldLabel htmlFor="project-website">Website URL</FieldLabel>
           <Input
             id="project-website"
             inputMode="url"
             autoComplete="url"
-            placeholder="Enter your website URL"
+            placeholder="example.com"
             value={website}
             onChange={(event) => setWebsite(event.target.value)}
             required
+            // Spaces alone pass `required`; the browser stops those too.
+            pattern=".*\S.*"
+            title="Enter your website, like example.com"
           />
         </Field>
         {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
-          <InsufficientCreditsError title="We couldn’t research this website" />
+          <div className="mt-4">
+            <InsufficientCreditsError title="We couldn’t research this website" />
+          </div>
         ) : (
           researchMutation.isError && (
-            <Note tone="bad">
-              We couldn’t research this website. Check the URL and provider
-              settings, then try again.
-            </Note>
+            <div className="mt-4">
+              <Note tone="bad">
+                We couldn’t research this website. Check the URL and provider
+                settings, then try again.
+              </Note>
+            </div>
           )
         )}
-        <div className="space-y-3">
-          <button
-            type="submit"
-            disabled={!website.trim()}
-            className="o-btn o-btn-primary o-lg w-full"
-          >
+        <div className="o-actions">
+          {/* Enabled while empty: the required field says what's missing. */}
+          <button type="submit" className="o-btn o-btn-primary">
             Start research
           </button>
-          <p className="o-setup-hint">
+          <span className="o-setup-note">
             {isEveryAppClientAuthMode()
               ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-              : "Research and a first run of your prompts use a small amount of usage credits."}
-          </p>
+              : "Research and a first run of your prompts use usage credits."}
+          </span>
         </div>
       </form>
     </Panel>

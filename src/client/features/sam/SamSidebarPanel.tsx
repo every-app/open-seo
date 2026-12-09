@@ -16,7 +16,7 @@ import { useSamSessions } from "./useSamSessions";
 
 const BETA_NOTICE_DISMISSED_KEY = "sam-beta-notice-dismissed";
 
-// The MCP nudge for users who already opted into SAM: SamBetaGate carries it
+// The MCP nudge for users who already opted into Sam: SamBetaGate carries it
 // before opt-in, and this card keeps it in view afterwards. Dismissible per
 // browser; localStorage is read in an effect so SSR and the first client
 // render stay identical.
@@ -84,9 +84,9 @@ export function SamChatListSkeleton() {
 }
 
 /**
- * The sidebar while the SAM route is open: the active project's chat history
+ * The sidebar while the Sam route is open: the active project's chat history
  * plus a new-chat button. Selecting (or creating) a session navigates to the
- * SAM route; the conversation itself renders in the main content panel.
+ * Sam route; the conversation itself renders in the main content panel.
  */
 export function SamSidebarPanel({
   projectId,

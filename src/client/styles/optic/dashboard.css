@@ -10,16 +10,17 @@
   --o-dash-c1: var(--chart-1);
   --o-dash-c2: var(--chart-2);
 }
+/* The view tabs' labels start on the title's text edge: the band steps in by
+   the pad, less the well's 3px and a button's 12px. */
+.o-area-dashboard .o-band:has(> .o-dash-tabs) {
+  padding-left: calc(var(--o-pad) - 15px);
+}
 .o-area-dashboard .o-dash-tabs button[aria-selected="true"] {
   color: var(--o-ink);
 }
 .o-area-dashboard .o-dash-tabs button:disabled {
   opacity: 1;
   cursor: default;
-}
-.o-area-dashboard .o-dash-ghost-line {
-  display: flex;
-  align-items: center;
 }
 .o-area-dashboard .o-dash-strip {
   margin: 0;
@@ -66,9 +67,12 @@
 .o-area-dashboard .o-dash-src {
   display: grid;
   place-items: center;
-  width: 16px;
+  width: var(--o-lead-ic);
   height: 16px;
   flex: none;
+  /* The head's gap is 8; the lead gap makes the title start where the
+     message titles below it do. */
+  margin-right: calc(var(--o-lead-gap) - 8px);
 }
 .o-area-dashboard .o-dash-src svg {
   width: 16px;
@@ -128,19 +132,12 @@
 }
 .o-area-dashboard .o-dash-fill {
   flex: 1;
-  align-content: center;
+  align-content: start;
 }
-/* A message that fills a whole panel sits halfway between the centre of the
-   space under its 56px head (reads low) and the centre of the card (reads
-   high): 14px moves from its top padding to its bottom, so the panel's height
-   doesn't change. */
+/* A message that takes a whole panel starts where the panel's content would:
+   under the head, on the body's left edge. */
 .o-area-dashboard .o-dash-panel > .o-msg.o-dash-fill {
-  padding-top: 34px;
-  padding-bottom: 62px;
-}
-.o-area-dashboard .o-dash-panel > .o-msg.o-compact.o-dash-fill {
-  padding-top: 14px;
-  padding-bottom: 42px;
+  padding: 4px var(--o-pad) var(--o-pad);
 }
 .o-area-dashboard .o-dash-refetch {
   opacity: 0.5;
@@ -347,6 +344,21 @@
 }
 .o-area-dashboard .o-dash-ghost-chart.o-short {
   min-height: 120px;
+}
+/* Page skeleton cards, at the heights of the cards they stand for. */
+.o-area-dashboard .o-dash-skel[data-card="steps"] {
+  min-height: 314px;
+}
+.o-area-dashboard .o-dash-skel[data-card="connect"] {
+  min-height: 162px;
+}
+.o-area-dashboard .o-dash-skel[data-card="stats"] {
+  min-height: 182px;
+}
+.o-area-dashboard .o-dash-ghost-lines {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
 }
 
 /* ═══════════════ Search: main + new keywords column ═══════════════ */
@@ -569,7 +581,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--o-lead-gap);
   width: 100%;
   min-height: 60px;
   padding: 10px var(--o-pad);
@@ -609,22 +621,19 @@
   width: 2px;
   background: var(--o-accent-line);
 }
+/* A leading icon like every other row's, so the step's text starts on the
+   same column as the cards' titles below. */
 .o-area-dashboard .o-dash-step-ic {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--o-lead-ic);
+  height: 20px;
   flex: none;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-fill);
-  box-shadow:
-    inset 0 1px 0 var(--o-edge-hi),
-    inset 0 0 0 1px var(--o-line);
-  color: var(--o-ink-2);
+  color: var(--o-ink-3);
 }
 .o-area-dashboard .o-dash-step-ic svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .o-area-dashboard .o-dash-step-text {
   min-width: 0;
@@ -638,6 +647,7 @@
   color: var(--o-ink-3);
   font-size: var(--o-t-xs);
   line-height: 16px;
+  text-wrap: pretty;
 }
 .o-area-dashboard .o-dash-step-trigger .o-chev {
   width: 16px;
@@ -653,8 +663,9 @@
   transform: rotate(180deg);
 }
 .o-area-dashboard .o-dash-step-body {
-  /* Under the step's text, past its 32px icon and 12px gap. */
-  padding: 0 var(--o-pad) 16px calc(var(--o-pad) + 44px);
+  /* Under the step's text, past its lead. */
+  padding: 0 var(--o-pad) 16px
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
 }
 .o-area-dashboard .o-dash-step-foot {
   margin-top: 16px;
@@ -673,7 +684,7 @@
 .o-area-dashboard .o-dash-disclose-t {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--o-lead-gap);
   width: 100%;
   height: 44px;
   padding: 0 var(--o-pad);
@@ -694,6 +705,7 @@
 .o-area-dashboard .o-dash-disclose-t .o-chev {
   width: 16px;
   height: 16px;
+  margin: 0 calc((var(--o-lead-ic) - 16px) / 2);
   color: var(--o-ink-3);
   transition: transform 160ms;
 }
@@ -703,7 +715,8 @@
 .o-area-dashboard .o-dash-later,
 .o-area-dashboard .o-dash-done {
   margin: 0;
-  padding: 0 var(--o-pad) 12px calc(var(--o-pad) + 24px);
+  padding: 0 var(--o-pad) 12px
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
   list-style: none;
 }
 .o-area-dashboard .o-dash-later > li {

@@ -10,7 +10,7 @@ export type ToolAuthContext = {
   // The one organization every tool call is bound to. Hosted credentials
   // (OAuth grants, API keys) are pinned at creation to the org that was active
   // then and re-checked against a live membership on every request; self-host
-  // and SAM are bound to their single org / the chat's project org.
+  // and Sam are bound to their single org / the chat's project org.
   organizationId: string;
   // Org role for permission gates (owner/admin/member, comma-joined when
   // multiple). Hosted: stamped per request from the member row in
@@ -18,13 +18,13 @@ export type ToolAuthContext = {
   role: string;
   scopes: string[];
   // OAuth client id, the literal "api_key", or null for first-party callers
-  // (self-host transports, SAM). See isHostedMcpClient.
+  // (self-host transports, Sam). See isHostedMcpClient.
   clientId: string | null;
   baseUrl: string;
   // Which client made the call ("Claude Code", "Codex", "API key", …), for
   // display only — a self-reported hint, never an identity. Reports stamp it
   // into `created_by`; nothing authorizes, filters or bills on it. Always set
-  // on the MCP path; absent on hand-built contexts (SAM), which name
+  // on the MCP path; absent on hand-built contexts (Sam), which name
   // themselves at the tool instead.
   clientLabel?: string;
   // Set only for a guest account that nobody has claimed yet
@@ -121,7 +121,7 @@ function readClientTitle(context: ToolCallContext): string | undefined {
 }
 
 // Hosted credentials always carry a client identity: an OAuth client id or
-// "api_key". First-party callers (self-host transports, SAM) have none. Gates
+// "api_key". First-party callers (self-host transports, Sam) have none. Gates
 // hosted-only side effects such as finishing the onboarding wizard.
 export function isHostedMcpClient(auth: Pick<ToolAuthContext, "clientId">) {
   return auth.clientId !== null;

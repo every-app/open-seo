@@ -48,11 +48,11 @@ function OpenrouterApiKeyHelpPage() {
       intro={
         <>
           OpenSEO needs the <code>OPENROUTER_API_KEY</code> secret before AI
-          features like SAM, the in-app SEO agent, can run. It is optional —
+          features like Sam, the in-app SEO agent, can run. It is optional —
           everything else in OpenSEO works without it.
         </>
       }
-      everyAppIntro="SAM, prompt suggestions and website research run on OpenRouter. On Every App the gateway holds the key once, for every app."
+      everyAppIntro="Sam, prompt suggestions and website research run on OpenRouter. On Every App the gateway holds the key once, for every app."
       secretName="OPENROUTER_API_KEY"
       steps={
         <>

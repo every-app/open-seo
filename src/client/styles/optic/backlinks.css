@@ -82,7 +82,7 @@
 .o-area-backlinks .bl-title-ic {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--o-lead-gap);
 }
 .o-area-backlinks .bl-title-ic svg {
   width: 16px;

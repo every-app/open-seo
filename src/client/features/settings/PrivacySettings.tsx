@@ -22,38 +22,54 @@ export function PrivacySettings() {
     onSuccess: () => refetch({ query: { disableCookieCache: true } }),
     onError: () => toast.error("We couldn't save your email choice."),
   });
-  if (!choices || !session) return null;
+  // The choices wait on a region lookup: hold the section's place with a
+  // ghost where each switch goes, so it doesn't push the page when it lands.
+  const ghost = (
+    <span
+      className="o-ghost"
+      style={{ width: 34, height: 20, borderRadius: 999 }}
+      aria-hidden
+    />
+  );
 
   return (
     <Section title="Privacy and emails">
       <Row
         label="Usage analytics"
-        htmlFor={analyticsId}
+        htmlFor={choices ? analyticsId : undefined}
         description="Share usage analytics and session replays to help improve OpenSEO."
       >
-        <Switch
-          id={analyticsId}
-          checked={choices.analytics}
-          onCheckedChange={(analytics) =>
-            void updatePrivacyChoices({ ...choices, analytics }, true)
-          }
-        />
+        {choices ? (
+          <Switch
+            id={analyticsId}
+            checked={choices.analytics}
+            onCheckedChange={(analytics) =>
+              void updatePrivacyChoices({ ...choices, analytics }, true)
+            }
+          />
+        ) : (
+          ghost
+        )}
       </Row>
       <Row
         label="Product updates"
-        htmlFor={updatesId}
+        htmlFor={session ? updatesId : undefined}
         description="Occasional emails about new features and tips. Unsubscribe anytime."
       >
-        <Switch
-          id={updatesId}
-          checked={
-            productUpdates.isPending
-              ? productUpdates.variables
-              : session.user.productUpdatesOptIn === true
-          }
-          disabled={productUpdates.isPending}
-          onCheckedChange={(optIn) => productUpdates.mutate(optIn)}
-        />
+        {session ? (
+          <Switch
+            id={updatesId}
+            checked={
+              productUpdates.isPending
+                ? productUpdates.variables
+                : session.user.productUpdatesOptIn === true
+            }
+            disabled={productUpdates.isPending}
+            onCheckedChange={(optIn) => productUpdates.mutate(optIn)}
+          />
+        ) : (
+          ghost
+        )}
       </Row>
     </Section>
   );

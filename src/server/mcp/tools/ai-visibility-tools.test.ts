@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 
 describe("AI visibility assistant tools", () => {
-  it("registers the same tools in MCP and SAM and hides SAM's project argument", () => {
+  it("registers the same tools in MCP and Sam and hides Sam's project argument", () => {
     const register = vi.spyOn(McpServer.prototype, "registerTool");
     createOpenSeoMcpServer({ openSeoAuth: context.auth });
     const sam = buildSamMcpTools(context.auth, {
@@ -91,7 +91,7 @@ describe("AI visibility assistant tools", () => {
     register.mockRestore();
   });
   it.each(["get_ai_visibility_results", "get_ai_visibility_sources"])(
-    "lets SAM express one run-wide %s call with null filters",
+    "lets Sam express one run-wide %s call with null filters",
     async (name) => {
       const sam = buildSamMcpTools(context.auth, {
         id: projectId,
@@ -99,7 +99,7 @@ describe("AI visibility assistant tools", () => {
       });
       const schema = sam[name]?.inputSchema;
       if (!(schema instanceof z.ZodObject))
-        throw new Error("Missing SAM object schema");
+        throw new Error("Missing Sam object schema");
       const filters = {
         runId: null,
         topic: null,

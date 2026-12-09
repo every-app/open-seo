@@ -24,7 +24,7 @@ import {
   useAiVisibilityTracker,
 } from "./shared";
 
-const DESCRIPTION =
+export const RESEARCH_DESCRIPTION =
   "Find the questions people ask AI about your market, and the sites the answers cite.";
 
 /**
@@ -69,7 +69,7 @@ export function PromptResearchPage({
       }
     />
   ) : (
-    <PageHead title="Prompt Research" description={DESCRIPTION} />
+    <PageHead title="Prompt Research" description={RESEARCH_DESCRIPTION} />
   );
   const band = state?.configured ? (
     <KeywordSearch

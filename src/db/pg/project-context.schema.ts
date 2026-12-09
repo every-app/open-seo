@@ -14,7 +14,7 @@ import { projects } from "./app.schema";
 const isoNow = sql`to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
 // ============================================================================
-// Project memory: the shared AI context every surface (SAM, MCP, settings UI)
+// Project memory: the shared AI context every surface (Sam, MCP, settings UI)
 // reads and writes. Prose lives in the sections table; list-shaped knowledge is
 // normalized so it stays joinable instead of buried in markdown.
 // ============================================================================
@@ -87,7 +87,7 @@ export const projectKeyPages = pgTable(
   ],
 );
 
-// What research has already been bought and what it concluded, so SAM and
+// What research has already been bought and what it concluded, so Sam and
 // Claude Code stop re-buying the same paid research. Pruned to 90 days on
 // append; the date is server-stamped, never supplied by the caller.
 export const projectResearchLog = pgTable(

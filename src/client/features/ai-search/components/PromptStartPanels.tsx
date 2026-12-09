@@ -75,11 +75,10 @@ export function PromptStartPanels({
       >
         <div className="o-sub-head">
           <h2 className="o-sub-title flex items-center gap-2" id="recent-title">
-            {firstVisit ? null : (
-              <ClockCounterClockwiseIcon
-                className="size-4 text-(--o-ink-3)"
-                aria-hidden
-              />
+            {firstVisit ? (
+              <ChatCenteredIcon aria-hidden />
+            ) : (
+              <ClockCounterClockwiseIcon aria-hidden />
             )}
             {firstVisit ? "Try a prompt" : "Recent searches"}
           </h2>
@@ -167,6 +166,7 @@ export function PromptStartPanels({
               className="o-sub-title flex items-center gap-2"
               id="tracked-title"
             >
+              <ListChecksIcon aria-hidden />
               Prompts you track
             </h2>
             <Link

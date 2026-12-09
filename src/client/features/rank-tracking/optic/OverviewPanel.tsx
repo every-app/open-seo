@@ -115,12 +115,18 @@ export function OverviewPanel({
                     <span className="rt-moved">
                       <span
                         data-dir="up"
+                        data-zero={
+                          summary.up + summary.entered === 0 ? "" : undefined
+                        }
                         title={`${summary.up} up, ${summary.entered} new`}
                       >
                         ↑ {summary.up + summary.entered}
                       </span>
                       <span
                         data-dir="down"
+                        data-zero={
+                          summary.down + summary.lost === 0 ? "" : undefined
+                        }
                         title={`${summary.down} down, ${summary.lost} lost`}
                       >
                         ↓ {summary.down + summary.lost}

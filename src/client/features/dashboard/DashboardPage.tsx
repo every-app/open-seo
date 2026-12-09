@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { cn } from "cn";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, LinkIcon, GearSixIcon } from "@phosphor-icons/react";
@@ -26,7 +27,7 @@ import {
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
 import { Ga4Card } from "./Ga4Card";
-import { RankingsPanel } from "./RankingsPanel";
+import { RankingsPanel, rankSummariesQueryOptions } from "./RankingsPanel";
 import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardKeywords } from "./DashboardKeywords";
@@ -69,13 +70,17 @@ export function DashboardPage({
     refetchInterval: (query) =>
       query.state.data?.audit?.status === AuditStatus.Running ? 3000 : false,
   });
+  const rankSummariesQuery = useQuery({
+    ...rankSummariesQueryOptions(projectId),
+    enabled: tab === "overview",
+  });
 
   const activation = activationQuery.data;
   const overview = overviewQuery.data;
 
   if (activationQuery.isError && !activation) {
     return (
-      <DashboardFrame title="Dashboard" tab={tab} onTabChange={onTabChange}>
+      <DashboardFrame tab={tab} onTabChange={onTabChange}>
         <section className="o-panel o-thick o-cast">
           <SectionMessage
             icon={WarningIcon}
@@ -105,8 +110,13 @@ export function DashboardPage({
   // Wait for the overview too: rendering panels from `overview === undefined`
   // flashes their empty states once the real data lands. An overview error
   // falls through so the page still loads, with the error in the site health
-  // panel.
-  if (!activation || overviewQuery.isPending) {
+  // panel. The tracker list decides whether Rankings takes a cell, so the
+  // overview waits for it rather than reflowing when it lands.
+  if (
+    !activation ||
+    overviewQuery.isPending ||
+    (tab === "overview" && rankSummariesQuery.isPending)
+  ) {
     return <DashboardSkeleton tab={tab} />;
   }
 
@@ -121,7 +131,6 @@ export function DashboardPage({
 
   return (
     <DashboardFrame
-      title={activation.domain || "Dashboard"}
       tab={tab}
       onTabChange={onTabChange}
       actions={
@@ -241,14 +250,16 @@ export function DashboardPage({
   );
 }
 
+/**
+ * The page is named for the view, like its sidebar row. The project and its
+ * website are named once, in the sidebar's project switcher.
+ */
 function DashboardFrame({
-  title,
   tab,
   onTabChange,
   actions,
   children,
 }: {
-  title: string;
   tab: Tab;
   onTabChange?: (tab: Tab) => void;
   actions?: React.ReactNode;
@@ -257,7 +268,7 @@ function DashboardFrame({
   return (
     <div className="o-area-dashboard">
       <PageFrame
-        head={<PageHead title={title} actions={actions} />}
+        head={<PageHead title="Dashboard" actions={actions} />}
         band={<ViewTabs value={tab} onChange={onTabChange} />}
       >
         {children}
@@ -345,47 +356,58 @@ function RefreshError({
   );
 }
 
+const SKELETON_CARDS = [
+  "steps",
+  "connect",
+  "connect",
+  "stats",
+  "stats",
+] as const;
+
 /** The dashboard before its data arrives; the landing redirect shows it too. */
 export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
   return (
     <div className="o-area-dashboard" aria-busy>
       <PageFrame
-        head={
-          <header className="o-page-head">
-            {/* Same line box as the real title, so the tabs don't move when
-                the page arrives. */}
-            <div className="o-page-head-text">
-              <h1 className="o-dash-ghost-line">
-                <Ghost width={220} height={14} />
-              </h1>
-            </div>
-          </header>
-        }
+        head={<PageHead title="Dashboard" />}
         band={<ViewTabs value={tab} />}
       >
+        {/* The overview's fixed order: Get started, the two connection
+            cards, then Rankings and Site health. Each ghost keeps its card's
+            height, so nothing jumps when the page lands. */}
         <div className="o-dash-grid" aria-hidden>
-          {[true, false, false].map((wide, index) => (
+          {SKELETON_CARDS.map((card, index) => (
             <section
               key={index}
-              className={
-                wide
-                  ? "o-panel o-thick o-cast o-dash-panel o-wide"
-                  : "o-panel o-thick o-cast o-dash-panel"
-              }
+              className={cn(
+                "o-panel o-thick o-cast o-dash-panel o-dash-skel",
+                card === "steps" && "o-wide",
+              )}
+              data-card={card}
             >
               <header className="o-dash-head">
-                <Ghost width={140} />
+                <Ghost width={card === "steps" ? 120 : 140} />
               </header>
               <div className="o-dash-body">
-                <div className="o-dash-stats">
-                  {[64, 56, 72, 48].slice(0, wide ? 4 : 3).map((w, i) => (
-                    <div key={i} className="o-stat">
-                      <Ghost width={72} height={6} />
-                      <Ghost width={w} height={14} className="o-dash-ghost-v" />
-                    </div>
-                  ))}
-                </div>
-                <div className="o-dash-ghost-chart" />
+                {card === "stats" ? (
+                  <div className="o-dash-stats">
+                    {[64, 56, 72].map((w, i) => (
+                      <div key={i} className="o-stat">
+                        <Ghost width={72} height={6} />
+                        <Ghost
+                          width={w}
+                          height={14}
+                          className="o-dash-ghost-v"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="o-dash-ghost-lines">
+                    <Ghost width={card === "steps" ? 360 : 220} />
+                    <Ghost width={card === "steps" ? 280 : 160} />
+                  </div>
+                )}
               </div>
             </section>
           ))}

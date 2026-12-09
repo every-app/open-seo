@@ -13,7 +13,7 @@ import type {
   KeyPageRole,
 } from "@/types/schemas/projectContext";
 
-// Backing store for project memory. Every surface (settings UI, MCP tools, SAM)
+// Backing store for project memory. Every surface (settings UI, MCP tools, Sam)
 // reads and writes these same rows through ProjectContextService. Reads execute
 // directly; writes are statement builders the service runs atomically inside
 // one `runBatch`, so a failing op can't leave the project half-updated.

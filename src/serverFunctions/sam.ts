@@ -14,7 +14,7 @@ import { ProjectService } from "@/server/features/projects/services/ProjectServi
 // (ADR 0001); requireProjectContext exposes the verified project.
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 
-// Lists the SAM chat sessions for a project (newest first) for the side-panel.
+// Lists the Sam chat sessions for a project (newest first) for the side-panel.
 export const listSamSessions = createServerFn({ method: "GET" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
@@ -25,7 +25,7 @@ export const listSamSessions = createServerFn({ method: "GET" })
     );
   });
 
-// Creates a new SAM chat session and returns its id; the client then opens a DO
+// Creates a new Sam chat session and returns its id; the client then opens a DO
 // connection keyed by that id.
 export const createSamSession = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -51,7 +51,7 @@ export const createSamSession = createServerFn({ method: "POST" })
 
 const archiveSchema = z.object({ sessionId: z.string().min(1) });
 
-// Archives a SAM chat session: it disappears from the list and can no longer
+// Archives a Sam chat session: it disappears from the list and can no longer
 // be opened, but the registry row and the DO's transcript are kept so a future
 // unarchive can restore it. There is no unarchive UI yet.
 export const archiveSamSession = createServerFn({ method: "POST" })

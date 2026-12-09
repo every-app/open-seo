@@ -14,7 +14,14 @@ import {
 } from "@/client/features/billing/billingAccountQuery";
 import { createBillingPortalSession } from "@/serverFunctions/billing";
 import { BILLING_ROUTE } from "@/shared/billing";
-import { Btn, Spinner } from "@/client/components/optic";
+import { CheckCircleIcon } from "@phosphor-icons/react";
+import {
+  Btn,
+  btnClass,
+  Panel,
+  SectionMessage,
+  Spinner,
+} from "@/client/components/optic";
 import {
   GhostRows,
   LoadError,
@@ -174,15 +181,27 @@ function FixPaymentPage() {
     );
   }
 
+  // The page keeps its name; the outcome is the message in its panel.
   if (!isPastDue) {
     return (
-      <Page title={returned ? "You're all set" : "Your billing is up to date"}>
-        <Note tone="ok">
-          {returned
-            ? "The payment went through and your subscription is active again."
-            : "There's nothing outstanding on your account."}{" "}
-          <Link to={BILLING_ROUTE}>Back to billing</Link>
-        </Note>
+      <Page title="Fix your payment">
+        <Panel>
+          <SectionMessage
+            size="page"
+            tone="ok"
+            icon={CheckCircleIcon}
+            title={returned ? "You're all set" : "Your billing is up to date"}
+            actions={
+              <Link to={BILLING_ROUTE} className={btnClass("secondary")}>
+                Back to billing
+              </Link>
+            }
+          >
+            {returned
+              ? "The payment went through and your subscription is active again."
+              : "There's nothing outstanding on your account."}
+          </SectionMessage>
+        </Panel>
       </Page>
     );
   }

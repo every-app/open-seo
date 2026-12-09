@@ -10,7 +10,7 @@ import {
 } from "@/types/schemas/report-templates";
 
 // Report templates: the named briefs agents follow when writing a report.
-// Every caller (server function, MCP tool, SAM) comes through here, so the caps
+// Every caller (server function, MCP tool, Sam) comes through here, so the caps
 // and the refusal copy exist once. Authorization is NOT done here — the caller
 // has already authorized `projectId` and every query is scoped to it.
 

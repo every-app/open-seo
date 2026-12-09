@@ -9,7 +9,7 @@ const LEGACY_HISTORY_TABLES = [
   "assistant_fts",
 ];
 
-// The standalone build's SAM object: the hosted class plus the operator-only
+// The standalone build's Sam object: the hosted class plus the operator-only
 // RPC the legacy Docker import uses (src/server/standalone/import.ts). Neither
 // method is decorated @callable, so clients can never reach them. Import
 // preserves the logical conversation tree, compactions and config, without

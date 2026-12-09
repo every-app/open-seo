@@ -11,7 +11,7 @@ import { SAM_DEV_SLOT, SamConversation } from "./SamConversation";
 import { SamError, SamPending, SamScreen } from "./SamScreens";
 
 /**
- * The SAM route's content: the active conversation, full-width. The chat
+ * The Sam route's content: the active conversation, full-width. The chat
  * history list lives in the app sidebar's Chat tab (SamSidebarPanel); this
  * component gates on the beta opt-in, then lands the user in the most recent
  * session, creating one when the project has none.
@@ -111,7 +111,7 @@ export function SamChat({
     );
   }
 
-  // SAM cannot answer a turn without OPENROUTER_API_KEY, so surface setup
+  // Sam cannot answer a turn without OPENROUTER_API_KEY, so surface setup
   // instructions instead of letting a chat fail mid-stream (self-hosted only).
   if (access.status === "setup") {
     return (
@@ -196,7 +196,7 @@ export function SamChat({
     <div className="o-area-reports">
       <div className="o-page o-sam">
         {/* Session title, and the shortest path to inspect or correct the
-            shared memory SAM reads and writes during the conversation. */}
+            shared memory Sam reads and writes during the conversation. */}
         <header className="o-head o-sam-head">
           <h1 title={activeSession.title}>{activeSession.title}</h1>
           <span className="o-grow" />

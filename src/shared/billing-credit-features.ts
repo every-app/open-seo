@@ -24,7 +24,7 @@ const CREDIT_FEATURE_LABELS: Record<string, string> = {
   // The onboarding chat is gone, but historical usage events still carry this
   // key — keep the label so old billing breakdowns don't render "Other".
   onboarding: "Onboarding",
-  agent: "SAM Agent",
+  agent: "Sam Agent",
 };
 
 export function creditFeatureLabel(key: string) {

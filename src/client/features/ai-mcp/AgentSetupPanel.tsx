@@ -6,7 +6,7 @@ import type { BtnVariant } from "@/client/components/optic/Button";
 export const AGENT_SETUP_DOCS_URL = "https://openseo.so/docs/agent-setup";
 
 export const AGENT_SETUP_DESCRIPTION =
-  "Paste this prompt into your agent to automatically configure OpenSEO for you.";
+  "Copy the setup prompt and paste it into your agent. It configures OpenSEO for you.";
 
 export function AgentSetupPanel({
   prompt,
@@ -23,6 +23,7 @@ export function AgentSetupPanel({
   /** Shown under the copy button, e.g. what to do after copying. */
   children?: ReactNode;
 }) {
+  // Sits straight on the onboarding card: one surface, no box inside it.
   return (
     <>
       <div className="o-ob-plugin">
@@ -50,16 +51,6 @@ export function AgentSetupPanel({
           ) : null}
         </div>
         {children}
-      </div>
-      <div className="o-ob-manual">
-        <a
-          href={AGENT_SETUP_DOCS_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="o-auth-link o-auth-link-quiet"
-        >
-          Manual setup
-        </a>
       </div>
     </>
   );

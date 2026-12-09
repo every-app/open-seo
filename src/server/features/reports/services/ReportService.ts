@@ -16,7 +16,7 @@ import {
 } from "@/types/schemas/reports";
 
 // Reports: the HTML documents agents write for a project. Every caller (server
-// function, MCP tool, SAM) comes through here, so the caps and the refusal copy
+// function, MCP tool, Sam) comes through here, so the caps and the refusal copy
 // exist once. Authorization is NOT done here — the caller has already
 // authorized `projectId` (ensureUserMiddleware for server functions,
 // withMcpProjectAuth for MCP tools) and every query is scoped to it.

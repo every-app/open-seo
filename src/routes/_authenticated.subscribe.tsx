@@ -88,6 +88,17 @@ function checkoutPlanId(tier: Tier, yearly: boolean) {
   return yearly ? TIERS[tier].annual.planId : TIERS[tier].offer.planId;
 }
 
+/**
+ * The first name to greet with. Email sign-ups store the address's local part
+ * as the name, which reads as a username in a greeting, so greet by name only
+ * when one was given.
+ */
+function greetingName(user?: { name?: string | null; email?: string | null }) {
+  const name = user?.name?.trim() ?? "";
+  if (!name || name === user?.email?.split("@")[0]) return "";
+  return name.split(" ")[0];
+}
+
 function SubscribePage() {
   const navigate = useNavigate();
   const {
@@ -266,7 +277,7 @@ function SubscribePage() {
     });
   }
 
-  const firstName = session?.user?.name?.split(" ")[0] || "";
+  const firstName = greetingName(session?.user);
 
   return (
     // The top padding clears the pinned Back to app and account buttons.

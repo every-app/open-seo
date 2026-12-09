@@ -39,19 +39,26 @@ export function GoogleProjectEmptyState({
   const canAct = canManage || hasGrant;
   const onClick = hasGrant ? onChoose : onLink;
   const showGlyph = !disabled && !hasGrant;
+  // On the dashboard the connection is one offer among several cards, so it
+  // stays secondary; the page's one primary action is the next setup step.
+  const variant = pitch ? "secondary" : "primary";
   const primaryButton = canAct ? (
     <Btn
-      variant="primary"
+      variant={variant}
       size={start ? undefined : "sm"}
       onClick={onClick}
       pending={disabled}
       icon={
         showGlyph ? (
-          // The white chip keeps the brand colours readable on the
-          // primary button.
-          <span className="o-ws-glyph-chip">
+          variant === "primary" ? (
+            // The white chip keeps the brand colours readable on the
+            // primary button.
+            <span className="o-ws-glyph-chip">
+              <GoogleGlyph />
+            </span>
+          ) : (
             <GoogleGlyph />
-          </span>
+          )
         ) : null
       }
     >
@@ -62,7 +69,11 @@ export function GoogleProjectEmptyState({
   if (start)
     return (
       <>
-        {hasGrant ? <p className="o-ws-gcard-desc">{description}</p> : null}
+        <p className="o-ws-gcard-desc">
+          {hasGrant
+            ? description
+            : `Read-only. Brings this project’s ${name} data into OpenSEO.`}
+        </p>
         <div className="o-ws-gcard-actions">
           {children}
           {primaryButton}

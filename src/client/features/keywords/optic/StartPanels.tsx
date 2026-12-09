@@ -80,11 +80,10 @@ export function StartPanels({
       >
         <div className="o-sub-head">
           <h2 className="o-sub-title flex items-center gap-2" id="recent-title">
-            {firstVisit ? null : (
-              <ClockCounterClockwiseIcon
-                className="size-4 text-(--o-ink-3)"
-                aria-hidden
-              />
+            {firstVisit ? (
+              <MagnifyingGlassIcon aria-hidden />
+            ) : (
+              <ClockCounterClockwiseIcon aria-hidden />
             )}
             {firstVisit ? "Try a search" : "Recent searches"}
           </h2>

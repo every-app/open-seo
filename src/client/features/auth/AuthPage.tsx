@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { Btn } from "@/client/components/optic";
+import { Btn, Panel } from "@/client/components/optic";
 import { Wordmark } from "@/client/components/Wordmark";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
 import {
@@ -139,7 +139,7 @@ export function AuthMethodChooser({
 
       <Btn
         size="lg"
-        className="w-full"
+        className="o-auth-email w-full"
         onClick={onContinueWithEmail}
         disabled={disabled || anyBusy}
       >
@@ -183,6 +183,15 @@ function ChatGptLogo() {
   );
 }
 
+/** The OpenSEO mark and name, the same on every page outside the app. */
+export function BrandLockup() {
+  return (
+    <div className="o-brand">
+      <Wordmark />
+    </div>
+  );
+}
+
 export function AuthPageCard({
   title,
   helperText,
@@ -194,17 +203,22 @@ export function AuthPageCard({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  // Sign-in, sign-up and the other account pages (MCP consent too) share
+  // onboarding's frame: the lockup above a glass card, so moving from sign-up
+  // to the first onboarding step keeps the same anchor and surface.
   return (
-    <div className="o-auth-card">
-      <div className="o-auth-head">
-        <Wordmark className="o-auth-logo" />
-        <h1 className="o-auth-title">{title}</h1>
-        {helperText ? <p className="o-auth-helper">{helperText}</p> : null}
-      </div>
-
-      <div className="o-auth-body">{children}</div>
-
-      {footer ? <div className="o-auth-foot">{footer}</div> : null}
+    <div className="o-auth-stack">
+      <BrandLockup />
+      <Panel as="main" className="o-auth-panel">
+        <div className="o-auth-card">
+          <div className="o-auth-head">
+            <h1 className="o-auth-title">{title}</h1>
+            {helperText ? <p className="o-auth-helper">{helperText}</p> : null}
+          </div>
+          <div className="o-auth-body">{children}</div>
+        </div>
+      </Panel>
+      {footer ? <div className="o-auth-after">{footer}</div> : null}
     </div>
   );
 }
@@ -215,13 +229,15 @@ export function AuthPageCard({
  */
 export function AuthPageShell({ children }: { children: React.ReactNode }) {
   return (
-    // `h-[100dvh]` + `overflow-y-auto` makes this a scroll container, and the
-    // auto-margin child centers when it fits but stays fully reachable (top and
-    // bottom) when it's taller than the viewport. Plain `justify-center` clips
-    // the overflow with no way to scroll to it.
+    // `h-[100dvh]` + `overflow-y-auto` makes this a scroll container. The
+    // content hangs from a fixed height near the top instead of centring, so
+    // the lockup stays put from sign-in to sign-up to every onboarding step,
+    // whatever each card's height, and a tall card scrolls.
     <div className="o-area-auth flex h-[100dvh] flex-col items-center overflow-y-auto p-4">
       <OpticFinish />
-      <div className="m-auto flex w-full flex-col items-center">{children}</div>
+      <div className="o-auth-shell-in flex w-full flex-col items-center">
+        {children}
+      </div>
     </div>
   );
 }

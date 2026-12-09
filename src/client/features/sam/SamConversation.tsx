@@ -44,7 +44,7 @@ export function SamConversation({
   // session id. The WebSocket is authorized in the Worker (src/server.ts) before
   // it reaches the DO; billing gates come back as normal assistant messages.
   const agent = useAgent({ agent: "sam-chat", name: sessionId });
-  // SAM streams dense tool-input deltas; unthrottled per-chunk store fanout
+  // Sam streams dense tool-input deltas; unthrottled per-chunk store fanout
   // re-renders the transcript per delta and trips React #185 (cloudflare/agents#1361).
   const {
     messages,
@@ -229,7 +229,7 @@ export function SamConversation({
             <div
               className="o-sam-typing"
               role="status"
-              aria-label="SAM is replying"
+              aria-label="Sam is replying"
             >
               <i />
               <i />
@@ -247,7 +247,7 @@ export function SamConversation({
           {status === "error" ? (
             <div className="o-error-strip o-sam-strip" role="alert">
               <WarningIcon aria-hidden />
-              <span>SAM stopped before finishing this reply.</span>
+              <span>Sam stopped before finishing this reply.</span>
               {lastUserMessage ? (
                 <button
                   type="button"
@@ -273,7 +273,7 @@ export function SamConversation({
           {connectionError ? (
             <div className="o-error-strip o-sam-strip" role="alert">
               <WarningIcon aria-hidden />
-              <span>Lost the connection to SAM.</span>
+              <span>Lost the connection to Sam.</span>
               <button
                 type="button"
                 className="o-btn o-btn-secondary o-sm"
@@ -299,7 +299,7 @@ export function SamConversation({
   );
 }
 
-/** The empty conversation: who SAM is, and questions worth starting with. */
+/** The empty conversation: who Sam is, and questions worth starting with. */
 function Welcome({
   suggestions,
   onPick,
@@ -317,7 +317,7 @@ function Welcome({
           <SparkleIcon />
         </span>
         <div>
-          <h2 id="sam-hello">Hey, I’m SAM</h2>
+          <h2 id="sam-hello">Hey, I’m Sam</h2>
           <p>
             Your in-app SEO agent. I can research keywords, size up competitors,
             read your SERPs, backlinks, rank tracking and Search Console, and

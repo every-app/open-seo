@@ -44,13 +44,13 @@ export function ChatComposer({
       onSubmit={handleSubmit}
     >
       <label className="o-q">
-        <span className="o-sr">Message SAM</span>
+        <span className="o-sr">Message Sam</span>
         <textarea
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={handleKey}
           rows={1}
-          placeholder="Ask SAM to research, analyze, or track anything…"
+          placeholder="Ask Sam to research, analyze, or track anything…"
         />
       </label>
       <div className="o-search-tools">

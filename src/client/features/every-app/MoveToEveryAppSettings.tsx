@@ -21,11 +21,16 @@ enum GatewayPath {
 
 /** Settings → Move to Every App, on self-hosted installs, for owners. */
 export function MoveToEveryAppSettings() {
-  const { data: organization } = useQuery(organizationContextQueryOptions());
+  const { data: organization, isPending } = useQuery(
+    organizationContextQueryOptions(),
+  );
   const [open, setOpen] = useState(false);
+  // Self-hosted installs nearly always run as the owner, so the section holds
+  // its place while the role loads instead of pushing the page down after.
   if (
-    !organization ||
-    !hasOrgPermission(organization.role, { organization: ["delete"] })
+    !isPending &&
+    (!organization ||
+      !hasOrgPermission(organization.role, { organization: ["delete"] }))
   ) {
     return null;
   }
@@ -49,7 +54,7 @@ export function MoveToEveryAppSettings() {
           </>
         }
       >
-        <Btn size="sm" onClick={() => setOpen(true)}>
+        <Btn size="sm" disabled={isPending} onClick={() => setOpen(true)}>
           Move to Every App
         </Btn>
       </Row>
@@ -204,7 +209,7 @@ function MoveSteps({
 
 const PHASE_LABELS: Record<MovePhase, string> = {
   [MovePhase.Data]: "Moving projects and history",
-  [MovePhase.Chats]: "Moving SAM chats",
+  [MovePhase.Chats]: "Moving Sam chats",
   [MovePhase.Files]: "Moving audit and export files",
 };
 
