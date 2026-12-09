@@ -33,6 +33,7 @@ import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
 import { ExecutiveInsights } from "./ExecutiveInsights";
 import { CannibalizationCandidates } from "./CannibalizationCandidates";
+import { CompetitiveSummary } from "./CompetitiveSummary";
 import { Ghost } from "./parts";
 
 type Tab = z.infer<typeof dashboardSiteTabSchema>;
@@ -195,10 +196,13 @@ export function DashboardPage({
               onRetry={() => void overviewQuery.refetch()}
             />
             {activation.domain ? (
-              <DashboardLinkActivity
-                projectId={projectId}
-                domain={activation.domain}
-              />
+              <>
+                <DashboardLinkActivity
+                  projectId={projectId}
+                  domain={activation.domain}
+                />
+                <CompetitiveSummary projectId={projectId} />
+              </>
             ) : null}
           </div>
         </>
