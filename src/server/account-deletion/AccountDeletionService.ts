@@ -8,6 +8,7 @@ import { sendAccountDeletionScheduledEmail } from "@/server/email/loops";
 import { AppError, describeError } from "@/server/lib/errors";
 import { formatDeletionDate } from "@/shared/account-deletion";
 import { AUTUMN_PAID_PLAN_FEATURE_ID } from "@/shared/billing";
+import { runAfterResponse } from "@/server/lib/background";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import { AccountDeletionRepository } from "./AccountDeletionRepository";
 import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
@@ -218,13 +219,17 @@ async function requestDeletion(input: {
     deletionDate: formatDeletionDate(deleteAfter),
   }).catch(async (error: unknown) => {
     console.error("account-deletion: confirmation email failed", error);
-    await captureServerError(error, { source: "account_deletion_email" });
+    await runAfterResponse(
+      captureServerError(error, { source: "account_deletion_email" }),
+    );
   });
-  await captureServerEvent({
-    distinctId: ANALYTICS_DISTINCT_ID,
-    event: "account_deletion:requested",
-    organizationId: null,
-  });
+  await runAfterResponse(
+    captureServerEvent({
+      distinctId: ANALYTICS_DISTINCT_ID,
+      event: "account_deletion:requested",
+      organizationId: null,
+    }),
+  );
   return { deleteAfter };
 }
 
