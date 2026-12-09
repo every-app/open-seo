@@ -4,13 +4,18 @@ import { ChatCenteredTextIcon, PlusIcon } from "@phosphor-icons/react";
 import {
   Checkbox,
   cssVars,
+  ExportMenu,
   PageFrame,
   Panel,
   SelectionDock,
 } from "@/client/components/optic";
+import { exportRows } from "@/client/lib/exportRows";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
-import type { AiTrackerState } from "@/shared/ai-visibility";
+import type {
+  AiResearchedPrompt,
+  AiTrackerState,
+} from "@/shared/ai-visibility";
 import { useWidth } from "./marks";
 import { ResearchRow, Th } from "./ResearchRow";
 import { TopicField } from "./TopicField";
@@ -259,6 +264,25 @@ export function PromptResearchKeyword({
                 ) : null}
               </span>
             ) : null}
+            {prompts.length ? (
+              <>
+                <span className="o-grow" />
+                <ExportMenu
+                  // Each prompt's source URLs share one cell, which the Sheets
+                  // paste would turn into one broken link.
+                  formats={["csv", "excel"]}
+                  label={`Export ${prompts.length} ${prompts.length === 1 ? "prompt" : "prompts"}`}
+                  onExport={(format) =>
+                    void exportRows({
+                      format,
+                      feature: "ai_prompt_research",
+                      ...promptsToTable(prompts),
+                      filename: `prompt-research-${keyword.trim().replaceAll(/\s+/g, "-")}`,
+                    })
+                  }
+                />
+              </>
+            ) : null}
           </header>
           <div ref={boxRef}>{body}</div>
         </Panel>
@@ -293,4 +317,17 @@ export function PromptResearchKeyword({
       )}
     </>
   );
+}
+
+function promptsToTable(prompts: AiResearchedPrompt[]) {
+  return {
+    headers: ["Prompt", "Brand named", "Site cited", "Tracked", "Sources"],
+    rows: prompts.map((prompt) => [
+      prompt.text,
+      prompt.brandMentioned ? "Yes" : "No",
+      prompt.ownDomainCited ? "Yes" : "No",
+      prompt.tracked ? "Yes" : "No",
+      prompt.sources.map((source) => source.url).join("\n"),
+    ]),
+  };
 }

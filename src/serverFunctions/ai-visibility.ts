@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
+import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import { AiVisibilityService } from "@/server/features/ai-visibility/services/AiVisibilityService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { generateAiPromptsSchema } from "@/types/schemas/aiPromptSuggestions";
@@ -20,6 +21,7 @@ import {
   aiAnswerSchema,
   aiExportSchema,
   aiTrendSchema,
+  startAiResearchSetupSchema,
 } from "@/types/schemas/ai-visibility";
 
 export const generateAiVisibilityPrompts = createServerFn({ method: "POST" })
@@ -51,14 +53,22 @@ export const getAiResearchSetup = createServerFn({ method: "POST" })
 
 export const startAiResearchSetup = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(aiProjectSchema)
-  .handler(({ context }) =>
-    AiVisibilityService.startResearchSetup(
-      { projectId: context.projectId },
+  .validator(startAiResearchSetupSchema)
+  .handler(async ({ data, context }) => {
+    const setup = await AiVisibilityService.startResearchSetup(
+      { projectId: context.projectId, website: data.website },
       context,
       { runSeededTracking: true },
-    ),
-  );
+    );
+    if (data.website && !context.project.domain) {
+      await captureMetaSetupStep(
+        MetaSetupEvent.WebsiteAdded,
+        context.organizationId,
+        getRequest(),
+      );
+    }
+    return setup;
+  });
 
 export const listAiResearchKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
