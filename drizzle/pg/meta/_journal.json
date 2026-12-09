@@ -309,6 +309,13 @@
       "when": 1796411381040,
       "tag": "0043_legal_mister_sinister",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796413263711,
+      "tag": "0044_stale_tattoo",
+      "breakpoints": true
     }
   ]
 }

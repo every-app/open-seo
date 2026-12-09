@@ -13,3 +13,4 @@ export * from "./ai-visibility.schema";
 export * from "./local-seo.schema";
 export * from "./catalog.schema";
 export * from "./insight-dashboards.schema";
+export * from "./competitive.schema";

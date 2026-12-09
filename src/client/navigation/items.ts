@@ -5,6 +5,7 @@ import {
   ChartLine,
   Boxes,
   PanelsTopLeft,
+  Swords,
   ClipboardCheck,
   FileText,
   Globe,
@@ -76,6 +77,11 @@ const projectNavItems = [
     to: "/p/$projectId/insights" as const,
     label: "Meus painéis",
     icon: PanelsTopLeft,
+  },
+  {
+    to: "/p/$projectId/competitive" as const,
+    label: "Inteligência competitiva",
+    icon: Swords,
   },
   {
     to: "/p/$projectId/ai-visibility" as const,
@@ -150,6 +156,7 @@ export function getProjectNavGroups(projectId: string) {
       label: "Research",
       items: [
         byPath("/p/$projectId/keywords"),
+        byPath("/p/$projectId/competitive"),
         byPath("/p/$projectId/domain"),
         byPath("/p/$projectId/backlinks"),
       ],

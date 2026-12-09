@@ -52,6 +52,7 @@ import { Route as AppPProjectIdAiVisibilityRouteImport } from './routes/_app/p/$
 import { Route as AppPProjectIdBacklinksRouteImport } from './routes/_app/p/$projectId/backlinks'
 import { Route as AppPProjectIdBrandLookupRouteImport } from './routes/_app/p/$projectId/brand-lookup'
 import { Route as AppPProjectIdCatalogRouteImport } from './routes/_app/p/$projectId/catalog'
+import { Route as AppPProjectIdCompetitiveRouteImport } from './routes/_app/p/$projectId/competitive'
 import { Route as AppPProjectIdContextRouteImport } from './routes/_app/p/$projectId/context'
 import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projectId/domain'
 import { Route as AppPProjectIdInsightsRouteImport } from './routes/_app/p/$projectId/insights'
@@ -301,6 +302,12 @@ const AppPProjectIdCatalogRoute = AppPProjectIdCatalogRouteImport.update({
   path: '/catalog',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdCompetitiveRoute =
+  AppPProjectIdCompetitiveRouteImport.update({
+    id: '/competitive',
+    path: '/competitive',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
 const AppPProjectIdContextRoute = AppPProjectIdContextRouteImport.update({
   id: '/context',
   path: '/context',
@@ -510,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/backlinks': typeof AppPProjectIdBacklinksRoute
   '/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/p/$projectId/catalog': typeof AppPProjectIdCatalogRoute
+  '/p/$projectId/competitive': typeof AppPProjectIdCompetitiveRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/p/$projectId/insights': typeof AppPProjectIdInsightsRoute
@@ -579,6 +587,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/backlinks': typeof AppPProjectIdBacklinksRoute
   '/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/p/$projectId/catalog': typeof AppPProjectIdCatalogRoute
+  '/p/$projectId/competitive': typeof AppPProjectIdCompetitiveRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/p/$projectId/insights': typeof AppPProjectIdInsightsRoute
@@ -652,6 +661,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/backlinks': typeof AppPProjectIdBacklinksRoute
   '/_app/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/_app/p/$projectId/catalog': typeof AppPProjectIdCatalogRoute
+  '/_app/p/$projectId/competitive': typeof AppPProjectIdCompetitiveRoute
   '/_app/p/$projectId/context': typeof AppPProjectIdContextRoute
   '/_app/p/$projectId/domain': typeof AppPProjectIdDomainRoute
   '/_app/p/$projectId/insights': typeof AppPProjectIdInsightsRoute
@@ -726,6 +736,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/backlinks'
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/catalog'
+    | '/p/$projectId/competitive'
     | '/p/$projectId/context'
     | '/p/$projectId/domain'
     | '/p/$projectId/insights'
@@ -795,6 +806,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/backlinks'
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/catalog'
+    | '/p/$projectId/competitive'
     | '/p/$projectId/context'
     | '/p/$projectId/domain'
     | '/p/$projectId/insights'
@@ -867,6 +879,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/backlinks'
     | '/_app/p/$projectId/brand-lookup'
     | '/_app/p/$projectId/catalog'
+    | '/_app/p/$projectId/competitive'
     | '/_app/p/$projectId/context'
     | '/_app/p/$projectId/domain'
     | '/_app/p/$projectId/insights'
@@ -1230,6 +1243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdCatalogRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/competitive': {
+      id: '/_app/p/$projectId/competitive'
+      path: '/competitive'
+      fullPath: '/p/$projectId/competitive'
+      preLoaderRoute: typeof AppPProjectIdCompetitiveRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/context': {
       id: '/_app/p/$projectId/context'
       path: '/context'
@@ -1532,6 +1552,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdBacklinksRoute: typeof AppPProjectIdBacklinksRoute
   AppPProjectIdBrandLookupRoute: typeof AppPProjectIdBrandLookupRoute
   AppPProjectIdCatalogRoute: typeof AppPProjectIdCatalogRoute
+  AppPProjectIdCompetitiveRoute: typeof AppPProjectIdCompetitiveRoute
   AppPProjectIdContextRoute: typeof AppPProjectIdContextRoute
   AppPProjectIdDomainRoute: typeof AppPProjectIdDomainRoute
   AppPProjectIdInsightsRoute: typeof AppPProjectIdInsightsRoute
@@ -1556,6 +1577,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdBacklinksRoute: AppPProjectIdBacklinksRoute,
   AppPProjectIdBrandLookupRoute: AppPProjectIdBrandLookupRoute,
   AppPProjectIdCatalogRoute: AppPProjectIdCatalogRoute,
+  AppPProjectIdCompetitiveRoute: AppPProjectIdCompetitiveRoute,
   AppPProjectIdContextRoute: AppPProjectIdContextRoute,
   AppPProjectIdDomainRoute: AppPProjectIdDomainRoute,
   AppPProjectIdInsightsRoute: AppPProjectIdInsightsRoute,
