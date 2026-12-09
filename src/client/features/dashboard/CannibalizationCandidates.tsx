@@ -1,12 +1,147 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { getCannibalizationCandidates } from "@/serverFunctions/dashboard";
+import { useState } from "react";
+import {
+  getCannibalizationCandidates,
+  saveCannibalizationDecision,
+} from "@/serverFunctions/dashboard";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import { normalizeCannibalizationQuery } from "@/shared/cannibalization";
 
 const count = new Intl.NumberFormat("pt-BR");
 const position = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
+
+type Candidate = Awaited<
+  ReturnType<typeof getCannibalizationCandidates>
+>["candidates"][number];
+type Decision = Awaited<
+  ReturnType<typeof getCannibalizationCandidates>
+>["decisions"][number];
+type Classification = Decision["classification"];
+
+const classifications: { value: Classification; label: string }[] = [
+  { value: "inconclusive", label: "Ainda inconclusivo" },
+  { value: "legitimate_overlap", label: "Sobreposição legítima" },
+  { value: "probable_conflict", label: "Conflito provável" },
+  { value: "technical_duplicate", label: "Duplicação técnica" },
+];
+
+function CandidateReview({
+  projectId,
+  candidate,
+  decision,
+}: {
+  projectId: string;
+  candidate: Candidate;
+  decision: Decision | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const [classification, setClassification] = useState<Classification>(
+    decision?.classification ?? "inconclusive",
+  );
+  const [primaryUrl, setPrimaryUrl] = useState(decision?.primaryUrl ?? "");
+  const [notes, setNotes] = useState(decision?.notes ?? "");
+  const mutation = useMutation({
+    mutationFn: () =>
+      saveCannibalizationDecision({
+        data: {
+          projectId,
+          query: candidate.query,
+          classification,
+          primaryUrl: primaryUrl || null,
+          notes,
+        },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["cannibalization-candidates", projectId],
+      }),
+  });
+  const needsPrimary =
+    classification === "probable_conflict" ||
+    classification === "technical_duplicate";
+
+  return (
+    <form
+      className="mt-4 grid gap-3 border-t pt-4 text-sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        mutation.mutate();
+      }}
+    >
+      <h4 className="font-medium">Revisão humana</h4>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1">
+          Classificação
+          <select
+            className="rounded border bg-background p-2"
+            value={classification}
+            onChange={(event) => {
+              const selected = classifications.find(
+                (item) => item.value === event.target.value,
+              );
+              if (selected) setClassification(selected.value);
+            }}
+          >
+            {classifications.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1">
+          URL principal {needsPrimary ? "(obrigatória)" : "(opcional)"}
+          <select
+            className="rounded border bg-background p-2"
+            value={primaryUrl}
+            onChange={(event) => setPrimaryUrl(event.target.value)}
+            required={needsPrimary}
+          >
+            <option value="">Selecione uma página</option>
+            {candidate.pages.map((page) => (
+              <option key={page.url} value={page.url}>
+                {page.url}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="grid gap-1">
+        Observações
+        <textarea
+          className="min-h-20 rounded border bg-background p-2"
+          maxLength={2000}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          placeholder="Registre a intenção de busca e o motivo da decisão."
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={mutation.isPending || (needsPrimary && !primaryUrl)}
+          className="rounded bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50"
+        >
+          {mutation.isPending ? "Salvando…" : "Salvar revisão"}
+        </button>
+        {decision ? (
+          <span className="text-xs text-muted-foreground">
+            Revisado em {new Date(decision.updatedAt).toLocaleString("pt-BR")}
+          </span>
+        ) : null}
+        {mutation.isSuccess ? <span role="status">Revisão salva.</span> : null}
+        {mutation.isError ? (
+          <span role="alert" className="text-destructive">
+            Não foi possível salvar. Confira se a URL pertence ao projeto.
+          </span>
+        ) : null}
+      </div>
+    </form>
+  );
+}
 
 export function CannibalizationCandidates({
   projectId,
@@ -123,6 +258,15 @@ export function CannibalizationCandidates({
                   </tbody>
                 </table>
               </div>
+              <CandidateReview
+                projectId={projectId}
+                candidate={candidate}
+                decision={query.data.decisions.find(
+                  (item) =>
+                    item.query ===
+                    normalizeCannibalizationQuery(candidate.query),
+                )}
+              />
             </article>
           ))}
         </div>

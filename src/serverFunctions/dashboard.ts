@@ -5,6 +5,7 @@ import { ActivationRepository } from "@/server/features/activation/repositories/
 import { DashboardService } from "@/server/features/dashboard/services/DashboardService";
 import { ExecutiveInsightsService } from "@/server/features/dashboard/services/ExecutiveInsightsService";
 import { CanibalizationService } from "@/server/features/gsc/services/CanibalizationService";
+import { z } from "zod";
 import { insightRangeSchema } from "@/shared/insight-metrics";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireProjectContext } from "@/serverFunctions/middleware";
@@ -56,6 +57,33 @@ export const getCannibalizationCandidates = createServerFn({ method: "POST" })
   .validator(dashboardProjectInputSchema)
   .handler(({ context }) =>
     CanibalizationService.getCandidates(context.projectId),
+  );
+
+export const saveCannibalizationDecision = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    dashboardProjectInputSchema.extend({
+      query: z.string().trim().min(1).max(500),
+      classification: z.enum([
+        "probable_conflict",
+        "legitimate_overlap",
+        "technical_duplicate",
+        "inconclusive",
+      ]),
+      primaryUrl: z.string().url().nullable(),
+      notes: z.string().max(2000),
+    }),
+  )
+  .handler(({ context, data }) =>
+    CanibalizationService.saveDecision({
+      projectId: context.projectId,
+      domain: context.project.domain,
+      userId: context.userId,
+      query: data.query,
+      classification: data.classification,
+      primaryUrl: data.primaryUrl,
+      notes: data.notes,
+    }),
   );
 
 // Hides only the optional GA4 pitch on this project's dashboard. The
