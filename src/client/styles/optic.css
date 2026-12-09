@@ -3304,14 +3304,14 @@ a.o-serp-row:focus-visible .o-ext {
    it, so titles don't shift between pages. */
 /* Actions sit on the title's 32px line on every page, with or without a
    description, so they don't move between pages. */
-/* The title and actions sit on the panels' text edges (the pad), not on
-   their outer edges, so the page's text shares one left edge. */
+/* Flush with the content below, so title, description and actions match the
+   panels' width. */
 .o-page-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 32px var(--o-pad) 20px;
+  padding: 32px 0 20px;
 }
 .o-page-head h1 {
   font-size: var(--o-t-xl);
@@ -3347,7 +3347,7 @@ a.o-serp-row:focus-visible .o-ext {
   .o-page-head {
     flex-wrap: wrap;
     align-items: flex-start;
-    padding: 20px var(--o-pad) 12px;
+    padding: 20px 0 12px;
   }
   /* Wrapped under the title, a leading quiet button's text sits on the edge. */
   .o-page-head-actions > .o-btn-quiet:first-child {
@@ -3369,7 +3369,7 @@ a.o-serp-row:focus-visible .o-ext {
   align-items: center;
   column-gap: 16px;
   min-height: 64px;
-  padding: 14px var(--o-pad) 12px;
+  padding: 14px 0 12px;
 }
 .o-trail {
   display: flex;
@@ -3474,7 +3474,7 @@ a.o-serp-row:focus-visible .o-ext {
   .o-trail-head {
     grid-template-columns: minmax(0, 1fr);
     min-height: 52px;
-    padding: 8px var(--o-pad) 12px;
+    padding: 8px 0 12px;
   }
   .o-trail-actions {
     order: 1;

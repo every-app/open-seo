@@ -67,8 +67,8 @@ judges dark mode at 2x first, because flaws show most there.
     Heads, messages, steps, tiles and list rows all use the lead box, so the
     edges line up down the page. A `SectionMessage` brings its own padding:
     put it straight in a panel or a flush body, never inside another pad.
-    Above the panels, the page title, breadcrumb and view tabs start on the
-    same pad edge, so the title lines up with the panel text under it.
+    Above the panels, the page title, breadcrumb, actions and view tabs sit
+    flush with the panels' outer edges (full content width).
 14. **One primary button per view.** The next step is primary; every other
     action is secondary or quiet. A dialog is its own view.
 

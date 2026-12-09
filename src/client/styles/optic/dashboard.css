@@ -10,11 +10,6 @@
   --o-dash-c1: var(--chart-1);
   --o-dash-c2: var(--chart-2);
 }
-/* The view tabs' labels start on the title's text edge: the band steps in by
-   the pad, less the well's 3px and a button's 12px. */
-.o-area-dashboard .o-band:has(> .o-dash-tabs) {
-  padding-left: calc(var(--o-pad) - 15px);
-}
 .o-area-dashboard .o-dash-tabs button[aria-selected="true"] {
   color: var(--o-ink);
 }

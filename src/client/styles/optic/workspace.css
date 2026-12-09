@@ -28,11 +28,8 @@
 .o-area-workspace .o-ws-top > .o-page-head {
   padding-bottom: 0;
 }
-/* The section tabs' labels start on the title's text edge: the pad, less the
-   well's 3px and a link's 14px. */
 .o-area-workspace .o-ws-top > .o-ws-nav {
   margin-top: 20px;
-  margin-left: calc(var(--o-pad) - 17px);
 }
 .o-area-workspace .o-ws-top > .o-trail-head + .o-ws-nav {
   margin-top: 4px;
