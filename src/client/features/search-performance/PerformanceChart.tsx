@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { cssVars } from "@/client/components/optic";
+import { googleUpdatesByPoint } from "@/client/components/GoogleUpdateMarkers";
 import { ChartTip, type Day } from "./ChartTip";
 import {
   areaPath,
@@ -62,6 +63,8 @@ export function PerformanceChart({
   const n = trend.length;
   const x = (index: number) =>
     left + (n <= 1 ? plotW / 2 : (index * plotW) / (n - 1));
+  // Fork: Google's core and spam updates, as hairlines on the trend.
+  const updates = googleUpdatesByPoint(trend.map((d) => d.date));
 
   // SVG url() references need a plain id.
   const gradientId = `sp-area-${useId().replace(/[^\w-]/g, "")}`;
@@ -242,6 +245,20 @@ export function PerformanceChart({
                 </text>
               );
             })}
+            {trend.map((d, index) =>
+              updates.has(d.date) ? (
+                <line
+                  key={`update-${d.date}`}
+                  x1={crisp(x(index))}
+                  x2={crisp(x(index))}
+                  y1={PAD_TOP}
+                  y2={bottom}
+                  stroke="var(--o-ink-3)"
+                  strokeOpacity={0.5}
+                  strokeDasharray="2 3"
+                />
+              ) : null,
+            )}
             {single && single.key !== "position" ? (
               <path
                 d={areaPath(points(trend, single.key), bottom)}
@@ -329,6 +346,7 @@ export function PerformanceChart({
           prevDay={prevDay}
           metrics={shown}
           compare={compare}
+          updates={day ? updates.get(day.date) : undefined}
         />
       </div>
       <span className="o-sr" aria-live="polite">

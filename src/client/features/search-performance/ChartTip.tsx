@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { cssVars } from "@/client/components/optic";
 import { formatDay } from "./chartMath";
 import type { Metric, MetricKey } from "./metrics";
+import type { GoogleSearchUpdate } from "@/shared/google-search-updates";
 
 export type Day = { date: string } & Record<MetricKey, number | null>;
 
@@ -15,12 +16,15 @@ export function ChartTip({
   prevDay,
   metrics,
   compare,
+  updates,
 }: {
   at: { x: number; y: number } | null;
   day: Day | undefined;
   prevDay: Day | undefined;
   metrics: Metric[];
   compare: boolean;
+  /** Google updates that landed on this day. */
+  updates?: GoogleSearchUpdate[];
 }) {
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -63,6 +67,11 @@ export function ChartTip({
               </div>
             );
           })}
+          {updates?.map((update) => (
+            <div key={update.name} className="sp-tip-date">
+              Google: {update.name}
+            </div>
+          ))}
         </>
       ) : null}
     </div>,

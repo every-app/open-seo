@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cssVars, fmtInt } from "@/client/components/optic";
+import { googleUpdatesByPoint } from "@/client/components/GoogleUpdateMarkers";
 
 type Series = {
   key: string;
@@ -55,6 +56,8 @@ export function TrendLines({
     ]),
   );
   const x = (index: number) => (count <= 1 ? 50 : (index / (count - 1)) * 100);
+  // Fork: Google's core and spam updates, as hairlines on the trend.
+  const updates = googleUpdatesByPoint(data.map((point) => point.date));
   // Lines use the top 88%, so a peak never touches the panel's edge.
   const y = (key: string, index: number) =>
     H - (value(data[index], key) / max[key]) * H * 0.88;
@@ -126,6 +129,21 @@ export function TrendLines({
             d={`M0 ${H} ${data.map((_, i) => `L${x(i)} ${y(series[0].key, i)}`).join(" ")} L100 ${H} Z`}
             fill={`url(#dash-fill-${series[0].key})`}
           />
+          {data.map((point, i) =>
+            updates.has(point.date) ? (
+              <line
+                key={`update-${point.date}`}
+                x1={x(i)}
+                x2={x(i)}
+                y1={0}
+                y2={H}
+                stroke="var(--o-ink-3)"
+                strokeOpacity={0.5}
+                strokeDasharray="2 3"
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : null,
+          )}
           {series.map((s) => (
             <path
               key={s.key}
@@ -186,6 +204,11 @@ export function TrendLines({
                       />
                       <span>{s.label}</span>
                       <b>{(s.format ?? fmtInt)(value(point, s.key))}</b>
+                    </span>
+                  ))}
+                  {updates.get(point.date)?.map((update) => (
+                    <span key={update.name} className="o-t-m">
+                      Google: {update.name}
                     </span>
                   ))}
                 </>
