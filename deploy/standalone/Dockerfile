@@ -13,7 +13,7 @@ COPY . .
 # fallback: the server publishes the mode chosen at initialization
 # (scripts/celld/runtime/configure.mjs) on every page it serves.
 ENV VITE_SHOW_DEVTOOLS=false AUTH_MODE=password
-RUN pnpm build:standalone
+RUN pnpm build:standalone && pnpm build:standalone:mail-gateway
 
 FROM node:22-bookworm-slim@sha256:48e4b67d85f87bd551df43704e24d252f56cc5f8e9718841aace50f19948f0f9 AS runtime
 ARG TARGETARCH
@@ -30,6 +30,7 @@ RUN case "$TARGETARCH" in \
     echo "$checksum  /tmp/celld.gz" | sha256sum -c - && \
     gunzip /tmp/celld.gz && install -m 0755 /tmp/celld /usr/local/bin/celld && rm /tmp/celld
 COPY --from=build /build/dist/celld /opt/openseo
+COPY --from=build /build/dist/mail-gateway.mjs /opt/standalone/
 COPY deploy/standalone/init.sh deploy/standalone/run.sh deploy/standalone/nginx.conf /opt/standalone/
 COPY scripts/celld/runtime/admin.mjs scripts/celld/runtime/configure.mjs scripts/celld/runtime/crawl-gateway.mjs scripts/celld/runtime/import.mjs /opt/standalone/
 RUN mkdir -p /config /data /web-config && chown -R node:node /config /data /web-config

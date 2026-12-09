@@ -29,7 +29,7 @@ docker compose logs -f init
 
 Wait for `OpenSEO initialized and ready.`, open `http://localhost:3001` and create the administrator's account. Registration closes once that account exists, so create it before you put the installation on the internet.
 
-To add teammates, invite them from Team settings. The app copies an invitation link; send it yourself, since there is no email delivery.
+To add teammates, invite them from Team settings. The app copies an invitation link for you to send, or emails it once you connect an SMTP server (see Email in the full guide).
 
 ## Coolify, Portainer and Dokploy
 
@@ -37,7 +37,7 @@ To add teammates, invite them from Team settings. The app copies an invitation l
 
 ## Public HTTPS, updates and backups
 
-Set `BETTER_AUTH_URL` to your public `https://` address and put an HTTPS reverse proxy in front of `127.0.0.1:3001`. To update, pull the new image and restart. The full guide covers both, plus backups, password resets and optional features: [Docker self-hosting guide on GitHub](https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_DOCKER.md).
+Set `BETTER_AUTH_URL` to your public `https://` address and put an HTTPS reverse proxy in front of `127.0.0.1:3001`. To update, pull the new image and restart. The full guide covers both, plus backups, password resets, email and optional features: [Docker self-hosting guide on GitHub](https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_DOCKER.md).
 
 AI Visibility uses your `DATAFORSEO_API_KEY` and sends tracked questions to DataForSEO. Set `OPENROUTER_API_KEY` for setup research, Prompt Research, and generated prompt suggestions. You pay providers directly; the app shows the collection cost before a check or schedule starts. Background answers and daily, weekly, or monthly tracking run on their own while the containers are up. See the [AI Visibility guide](/docs/ai-visibility).
 

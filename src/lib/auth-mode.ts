@@ -63,10 +63,18 @@ export function usesBetterAuth(value: string | null | undefined) {
 declare global {
   // `var` is how a property of globalThis is declared.
   var __OPENSEO_AUTH_MODE__: string | undefined;
+  // Whether a self-hosted install can email password resets and invitations
+  // (a Docker operator connected an SMTP server). Recorded and printed the
+  // same way as the auth mode.
+  var __OPENSEO_SELF_HOSTED_EMAIL__: boolean | undefined;
 }
 
-export function setRuntimeAuthMode(value: string | undefined) {
+export function setRuntimeAuthMode(
+  value: string | undefined,
+  selfHostedEmail = false,
+) {
   globalThis.__OPENSEO_AUTH_MODE__ = value;
+  globalThis.__OPENSEO_SELF_HOSTED_EMAIL__ = selfHostedEmail;
 }
 
 export function getClientAuthMode() {
@@ -76,7 +84,7 @@ export function getClientAuthMode() {
 }
 
 export function runtimeAuthModeScript() {
-  return `globalThis.__OPENSEO_AUTH_MODE__=${JSON.stringify(getClientAuthMode())}`;
+  return `globalThis.__OPENSEO_AUTH_MODE__=${JSON.stringify(getClientAuthMode())};globalThis.__OPENSEO_SELF_HOSTED_EMAIL__=${globalThis.__OPENSEO_SELF_HOSTED_EMAIL__ === true}`;
 }
 
 export function isEveryAppAuthMode(value: string | null | undefined) {
@@ -89,6 +97,16 @@ export function isHostedClientAuthMode() {
 
 export function usesBetterAuthClient() {
   return usesBetterAuth(getClientAuthMode());
+}
+
+// True where password resets and invitations go out by email: OpenSEO Cloud,
+// and a self-hosted install whose operator connected an SMTP server.
+export function canSendAccountEmailClient() {
+  return (
+    isHostedClientAuthMode() ||
+    (usesBetterAuthClient() &&
+      globalThis.__OPENSEO_SELF_HOSTED_EMAIL__ === true)
+  );
 }
 
 export function isEveryAppClientAuthMode() {

@@ -9,7 +9,10 @@ import {
 import { Note } from "@/client/features/settings/optic/layout";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
+import {
+  canSendAccountEmailClient,
+  usesBetterAuthClient,
+} from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
@@ -31,10 +34,10 @@ export const Route = createFileRoute("/forgot-password")({
 function ForgotPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
-  const isHostedMode = isHostedClientAuthMode();
-  // Self-hosted accounts have no email transport; the operator resets
-  // passwords with the admin command.
-  const isOperatorReset = !isHostedMode && usesBetterAuthClient();
+  const canReset = canSendAccountEmailClient();
+  // Self-hosted accounts without an SMTP server have no email transport; the
+  // operator resets passwords with the admin command.
+  const isOperatorReset = !canReset && usesBetterAuthClient();
 
   const form = useAppForm({
     defaultValues: {
@@ -92,7 +95,7 @@ function ForgotPasswordPage() {
               helperText={
                 isSuccess
                   ? undefined
-                  : isHostedMode
+                  : canReset
                     ? "Enter your email and we'll send you a password reset link."
                     : isOperatorReset
                       ? "Ask your server administrator to reset your password."
@@ -126,7 +129,7 @@ function ForgotPasswordPage() {
                           type="email"
                           placeholder="Email address..."
                           autoComplete="email"
-                          disabled={!isHostedMode}
+                          disabled={!canReset}
                           required
                         />
                       )}
@@ -140,7 +143,7 @@ function ForgotPasswordPage() {
                       size="lg"
                       className="w-full"
                       pending={isSubmitting}
-                      disabled={!isHostedMode}
+                      disabled={!canReset}
                     >
                       {isSubmitting
                         ? "Sending reset link..."

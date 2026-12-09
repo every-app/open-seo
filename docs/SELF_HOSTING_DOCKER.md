@@ -31,9 +31,9 @@ Wait for `OpenSEO initialized and ready.`, open <http://localhost:3001> and crea
 
 ## Accounts
 
-Invite teammates from Team settings. The app copies an invitation link; the invited address creates its own account from that link and joins your workspace. There is no email delivery, so send the link yourself.
+Invite teammates from Team settings. The invited address creates its own account from the invitation link and joins your workspace. Without [email](#email), the app copies the link and you send it yourself; with email, OpenSEO sends it.
 
-Password resets and accounts outside the invitation flow are done from a terminal with the admin command. This Bash example keeps the password out of shell history:
+Without email, password resets and accounts outside the invitation flow are done from a terminal with the admin command. This Bash example keeps the password out of shell history:
 
 ```bash
 read -rs -p 'New password: ' password; echo
@@ -42,6 +42,25 @@ unset password
 ```
 
 `create-user you@example.com 'Your name'` creates an account the same way. A reset signs that user out everywhere. Without pnpm, run `docker compose exec -T runtime node /opt/standalone/admin.mjs ...` instead.
+
+### Email
+
+OpenSEO can send invitations and password reset links through your own SMTP server: your mail provider's SMTP settings, or a service such as Amazon SES, Postmark or Resend. Set both variables in `deploy/standalone/.env`:
+
+```sh
+# smtps:// for port 465, smtp:// for port 587 (upgraded with STARTTLS).
+# URL-encode special characters in the user name and password.
+SMTP_URL=smtps://user:password@smtp.example.com:465
+MAIL_FROM=OpenSEO <seo@example.com>
+```
+
+Then apply them:
+
+```sh
+docker compose up -d --force-recreate init web crawl-gateway mail-gateway
+```
+
+The `init` log says `email on`. Sign-in then offers "Forgot password?", and invitations arrive by email. If a message doesn't arrive, `docker compose logs mail-gateway` shows your SMTP server's answer. Leave `SMTP_URL` empty to turn email off again.
 
 ### Without sign-in (advanced)
 
@@ -56,7 +75,7 @@ pnpm standalone:admin claim-legacy-user local-admin you@example.com delegated-lo
 Set credentials in `deploy/standalone/.env`, then apply them without rebuilding:
 
 ```sh
-docker compose up -d --force-recreate init web crawl-gateway
+docker compose up -d --force-recreate init web crawl-gateway mail-gateway
 ```
 
 | Variable                                   | Purpose                                                                                                                    |
