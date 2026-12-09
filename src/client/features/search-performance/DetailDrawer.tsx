@@ -104,13 +104,15 @@ function DetailBody({
   projectId,
   selection,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   onOpenRelated,
 }: {
   projectId: string;
   selection: DetailSelection;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   onOpenRelated: (selection: DetailSelection) => void;
 }) {
   const query = useQuery(detailQueryOptions(projectId, selection, filterInput));
@@ -160,11 +162,11 @@ function DetailBody({
         prevTotals={detail.prevTotals}
         trend={detail.trend}
         prevTrend={detail.prevTrend}
-        showPosition={isWeb}
-        initialMetrics={isWeb ? ["clicks", "position"] : ["clicks"]}
+        showPosition={showPosition}
+        initialMetrics={showPosition ? ["clicks", "position"] : ["clicks"]}
         compact
       />
-      {isWeb ? (
+      {hasQueries ? (
         <div className="sp-related">
           <div className="sp-related-head">
             <h3 className="o-sub-title">
@@ -246,13 +248,15 @@ function DrawerContent({
   projectId,
   selection,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   periodLabel,
 }: {
   projectId: string;
   selection: DetailSelection;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   periodLabel: string;
 }) {
   const [trail, setTrail] = useState<DetailSelection[]>([]);
@@ -320,7 +324,8 @@ function DrawerContent({
           projectId={projectId}
           selection={shown}
           filterInput={filterInput}
-          isWeb={isWeb}
+          hasQueries={hasQueries}
+          showPosition={showPosition}
           onOpenRelated={(next) => setTrail((current) => [...current, next])}
         />
       </div>
@@ -335,14 +340,16 @@ export function DetailDrawer({
   projectId,
   selection,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   periodLabel,
   onClose,
 }: {
   projectId: string;
   selection: DetailSelection | null;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   /** "Last 28 days" */
   periodLabel: string;
   onClose: () => void;
@@ -373,7 +380,8 @@ export function DetailDrawer({
             projectId={projectId}
             selection={shown}
             filterInput={filterInput}
-            isWeb={isWeb}
+            hasQueries={hasQueries}
+            showPosition={showPosition}
             periodLabel={periodLabel}
           />
         ) : null}

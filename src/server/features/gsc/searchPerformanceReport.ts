@@ -46,16 +46,21 @@ export function sumSearchTotals(
   let clicks = 0;
   let impressions = 0;
   let weightedPosition = 0;
+  let positionedImpressions = 0;
   for (const row of rows) {
     clicks += row.clicks;
     impressions += row.impressions;
-    weightedPosition += row.position * row.impressions;
+    if (typeof row.position === "number") {
+      weightedPosition += row.position * row.impressions;
+      positionedImpressions += row.impressions;
+    }
   }
   return {
     clicks,
     impressions,
     ctr: impressions > 0 ? clicks / impressions : 0,
-    position: impressions > 0 ? weightedPosition / impressions : 0,
+    position:
+      positionedImpressions > 0 ? weightedPosition / positionedImpressions : 0,
   };
 }
 
@@ -72,7 +77,7 @@ export function toDimensionRows(
       clicks: row.clicks,
       impressions: row.impressions,
       ctr: row.ctr,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   return output;
@@ -90,7 +95,7 @@ export function bestPagePerQuery(
   for (const row of rows) {
     const query = row.keys?.[0];
     const page = row.keys?.[1];
-    if (!query || !page) continue;
+    if (!query || !page || typeof row.position !== "number") continue;
 
     const current = topPageByQuery.get(query);
     const isBetter =
@@ -163,7 +168,10 @@ export function buildDailyTrend(
       clicks: row?.clicks ?? 0,
       impressions: row?.impressions ?? 0,
       ctr: row?.ctr ?? 0,
-      position: row && row.impressions > 0 ? row.position : null,
+      position:
+        row && row.impressions > 0 && typeof row.position === "number"
+          ? row.position
+          : null,
     });
   }
   return days;
@@ -229,7 +237,7 @@ export function buildClickChanges(
       key,
       clicks: row.clicks,
       prevClicks: before?.clicks ?? 0,
-      position: row.position,
+      position: row.position ?? null,
       prevPosition: before?.position ?? null,
     });
   }
@@ -240,7 +248,7 @@ export function buildClickChanges(
       clicks: 0,
       prevClicks: before.clicks,
       position: null,
-      prevPosition: before.position,
+      prevPosition: before.position ?? null,
     });
   }
   return {

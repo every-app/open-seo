@@ -109,4 +109,20 @@ describe("buildSearchAnalyticsRequest", () => {
         .rowLimit,
     ).toBe(1);
   });
+
+  it("sets scope and defaults dimensions to page for generativeAi, omitting scope for overall", () => {
+    const aiRequest = buildSearchAnalyticsRequest(
+      { projectId: "p1", scope: "generativeAi" },
+      TODAY,
+    );
+    expect(aiRequest.scope).toBe("generativeAi");
+    expect(aiRequest.dimensions).toEqual(["page"]);
+
+    const overallRequest = buildSearchAnalyticsRequest(
+      { projectId: "p1", scope: "overall" },
+      TODAY,
+    );
+    expect(overallRequest).not.toHaveProperty("scope");
+    expect(overallRequest.dimensions).toEqual(["query"]);
+  });
 });

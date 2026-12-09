@@ -214,6 +214,8 @@ async function setSite(input: {
     projectId: input.projectId,
     organizationId: input.organizationId,
     siteUrl: input.siteUrl,
+    platform: match.platformProperty?.platform ?? null,
+    platformHandle: match.platformProperty?.handle ?? null,
     connectedByUserId: input.userId,
     gscAccountId: input.accountId,
     connectedAccountEmail,
@@ -235,6 +237,8 @@ async function getWeeklyPerformance(input: {
   comparisonRowLimit: number;
 }): Promise<{
   siteUrl: string;
+  platform: string | null;
+  platformHandle: string | null;
   days: GscSearchAnalyticsRow[];
   previousDays: GscSearchAnalyticsRow[];
   queries: GscSearchAnalyticsRow[];
@@ -322,6 +326,8 @@ async function getWeeklyPerformance(input: {
 
   return {
     siteUrl: connection.siteUrl,
+    platform: connection.platform,
+    platformHandle: connection.platformHandle,
     days,
     previousDays,
     queries,

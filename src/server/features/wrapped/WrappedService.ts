@@ -20,6 +20,11 @@ import { z } from "zod";
 import { DashboardCacheService } from "@/server/features/dashboard/services/DashboardCacheService";
 import type { GscConnection } from "@/server/features/gsc/repositories/GscConnectionRepository";
 import type { EnsuredProject } from "@/middleware/ensure-user/types";
+import {
+  formatGscPlatformLabel,
+  GSC_PLATFORM_PREFIX,
+  isGscPlatformProperty,
+} from "@/shared/gsc";
 import { WrappedPeriodMode } from "@/shared/seo-wrapped";
 import { normalizeDomain } from "@/types/schemas/domain";
 
@@ -207,7 +212,12 @@ async function buildDeck(project: WrappedProject, connection: GscConnection) {
     ...project,
     domain:
       project.domain ??
-      normalizeDomain(connection.siteUrl.replace(/^sc-domain:/, "")),
+      (isGscPlatformProperty(connection.siteUrl)
+        ? (formatGscPlatformLabel({
+            platform: connection.platform,
+            handle: connection.platformHandle,
+          }) ?? connection.siteUrl.slice(GSC_PLATFORM_PREFIX.length))
+        : normalizeDomain(connection.siteUrl.replace(/^sc-domain:/, ""))),
   };
   const period = resolveWrappedPeriod(site.createdAt);
   const [dailyRows, rankings] = await Promise.all([

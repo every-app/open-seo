@@ -110,15 +110,18 @@ export function summarizeSearch(
   period: WrappedPeriod,
 ): WrappedSearchTotals | null {
   const start = utcDay(period.startDate);
-  const current = { clicks: 0, impressions: 0, weighted: 0 };
-  const previous = { clicks: 0, impressions: 0, weighted: 0 };
+  const current = { clicks: 0, impressions: 0, weighted: 0, positioned: 0 };
+  const previous = { clicks: 0, impressions: 0, weighted: 0, positioned: 0 };
   for (const row of rows) {
     const date = row.keys?.[0];
     if (!date) continue;
     const bucket = utcDay(date) >= start ? current : previous;
     bucket.clicks += row.clicks;
     bucket.impressions += row.impressions;
-    bucket.weighted += row.position * row.impressions;
+    if (typeof row.position === "number") {
+      bucket.weighted += row.position * row.impressions;
+      bucket.positioned += row.impressions;
+    }
   }
   if (current.impressions === 0 && previous.impressions === 0) return null;
   const now = { startDate: period.startDate, days: period.days };
@@ -136,8 +139,8 @@ export function summarizeSearch(
   };
 }
 
-function averagePosition(bucket: { impressions: number; weighted: number }) {
-  return bucket.impressions > 0 ? bucket.weighted / bucket.impressions : null;
+function averagePosition(bucket: { positioned: number; weighted: number }) {
+  return bucket.positioned > 0 ? bucket.weighted / bucket.positioned : null;
 }
 
 type RankSnapshot = {

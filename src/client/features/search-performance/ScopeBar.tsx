@@ -7,16 +7,22 @@ import {
 } from "@/client/components/ui/popover";
 import { Seg, Spinner } from "@/client/components/optic";
 import {
+  effectiveSearchScope,
   SEARCH_PERFORMANCE_RANGES,
+  searchSupportsDevice,
+  searchSupportsQueries,
+  searchTypeSupportsGenerativeAi,
   type SearchPerformanceDateRange,
   type SearchPerformanceSearch,
 } from "@/types/schemas/search-performance";
 import { countryName } from "./countries";
 import {
+  AiSearchLabel,
   BRAND_LABELS,
   DEVICE_LABELS,
   draftFromSearch,
   FilterSheet,
+  SCOPE_LABELS,
   searchFromDraft,
   TYPE_LABELS,
   type FilterDraft,
@@ -32,6 +38,7 @@ export const RANGE_LABELS: Record<SearchPerformanceDateRange, string> = {
 
 const FILTER_KEYS = [
   "type",
+  "scope",
   "device",
   "country",
   "brand",
@@ -48,19 +55,21 @@ type Chip = {
   clear: Partial<SearchPerformanceSearch>;
 };
 
-/** The filters the report actually uses, as chips. */
+/** The filters the report actually uses, as chips. Scope has its own toggle in
+ *  the bar alongside the date range, so it doesn't repeat as a chip. */
 function appliedChips(search: SearchPerformanceSearch): Chip[] {
   const type = search.type ?? "web";
-  const isWeb = type === "web";
+  const scope = effectiveSearchScope(type, search.scope);
+  const hasQueries = searchSupportsQueries(type, scope);
   const chips: Chip[] = [];
-  if (!isWeb)
+  if (type !== "web")
     chips.push({
       id: "type",
       name: "Search type",
       value: TYPE_LABELS[type],
       clear: { type: undefined, tab: undefined },
     });
-  if (search.device && type !== "discover")
+  if (search.device && searchSupportsDevice(type))
     chips.push({
       id: "device",
       name: "Device",
@@ -74,7 +83,7 @@ function appliedChips(search: SearchPerformanceSearch): Chip[] {
       value: countryName(search.country),
       clear: { country: undefined },
     });
-  if (search.brand && isWeb && !search.queryText)
+  if (search.brand && hasQueries && !search.queryText)
     chips.push({
       id: "brand",
       name: "Queries",
@@ -88,7 +97,7 @@ function appliedChips(search: SearchPerformanceSearch): Chip[] {
       value: search.pageText,
       clear: { pageText: undefined, pageMatch: undefined },
     });
-  if (search.queryText && isWeb)
+  if (search.queryText && hasQueries)
     chips.push({
       id: "query",
       name: search.queryMatch === "equals" ? "Query is" : "Query contains",
@@ -123,6 +132,9 @@ export function ScopeBar({
     draftFromSearch(search),
   );
   const chips = appliedChips(search);
+  const type = search.type ?? "web";
+  const supportsAi = searchTypeSupportsGenerativeAi(type);
+  const scope = effectiveSearchScope(type, search.scope);
   // Google doesn't split this property's queries by brand.
   const brandAvailable =
     report?.brandClassified !== false || report.totals.impressions === 0;
@@ -140,6 +152,26 @@ export function ScopeBar({
 
   return (
     <div className="sp-scope o-lens o-thick o-cast" data-glass="bar">
+      <Seg
+        label="Search scope"
+        value={scope}
+        onChange={(next) =>
+          onSearchChange({
+            scope: next === "overall" ? undefined : next,
+            tab: undefined,
+            page: undefined,
+          })
+        }
+        options={[
+          { value: "overall" as const, label: SCOPE_LABELS.overall },
+          {
+            value: "generativeAi" as const,
+            label: <AiSearchLabel />,
+            disabled: !supportsAi,
+          },
+        ]}
+      />
+      <span className="o-vsep" aria-hidden />
       <Seg
         label="Date range"
         value={search.range ?? "last_28_days"}

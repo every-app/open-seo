@@ -72,6 +72,64 @@ describe("sumSearchTotals", () => {
       position: 0,
     });
   });
+
+  it("handles rows where Google omits position (generativeAi, discover, googleNews) without NaN", () => {
+    const rows = [
+      { keys: ["2026-10-01"], clicks: 12, impressions: 200, ctr: 0.06 },
+      { keys: ["2026-10-02"], clicks: 8, impressions: 300, ctr: 0.0267 },
+    ];
+    expect(sumSearchTotals(rows)).toEqual({
+      clicks: 20,
+      impressions: 500,
+      ctr: 0.04,
+      position: 0,
+    });
+    expect(buildDailyTrend(rows, "2026-10-01", "2026-10-02")).toEqual([
+      {
+        date: "2026-10-01",
+        clicks: 12,
+        impressions: 200,
+        ctr: 0.06,
+        position: null,
+      },
+      {
+        date: "2026-10-02",
+        clicks: 8,
+        impressions: 300,
+        ctr: 0.0267,
+        position: null,
+      },
+    ]);
+    expect(
+      buildClickChanges(
+        [
+          {
+            keys: ["https://example.com/a"],
+            clicks: 10,
+            impressions: 100,
+            ctr: 0.1,
+          },
+        ],
+        [
+          {
+            keys: ["https://example.com/a"],
+            clicks: 4,
+            impressions: 50,
+            ctr: 0.08,
+          },
+        ],
+        100,
+      ).gained,
+    ).toEqual([
+      {
+        key: "https://example.com/a",
+        clicks: 10,
+        prevClicks: 4,
+        position: null,
+        prevPosition: null,
+      },
+    ]);
+  });
 });
 
 const row = (query: string, position: number, impressions: number) => ({

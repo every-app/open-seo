@@ -164,7 +164,12 @@ async function getOpportunities(
   }
 
   const candidates: Candidate[] = gsc.rows
-    .filter((row) => row.position >= 4 && row.position <= 20)
+    .filter(
+      (row): row is typeof row & { position: number } =>
+        typeof row.position === "number" &&
+        row.position >= 4 &&
+        row.position <= 20,
+    )
     .map((row) => {
       const page = row.keys?.[0] ?? "";
       const normalizedPage = normalizePageKey(page);

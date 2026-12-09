@@ -56,6 +56,7 @@ export const searchConsoleSchema = z.looseObject({
   connectUrl: z.string().optional(),
   setupDocsUrl: z.string().optional(),
   siteUrl: z.string().optional(),
+  scope: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   dimensions: z.array(z.string()).optional(),
@@ -67,7 +68,7 @@ export const searchConsoleSchema = z.looseObject({
         clicks: z.number(),
         impressions: z.number(),
         ctr: z.number(),
-        // Google omits position for discover and googleNews searches.
+        // Google omits position for discover, googleNews, and scope "generativeAi".
         position: z.number().optional(),
       }),
     )

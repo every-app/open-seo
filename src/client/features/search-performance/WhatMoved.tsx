@@ -79,20 +79,21 @@ const GHOSTS = [64, 48, 72, 40, 56];
 
 /**
  * The queries or pages that gained and lost the most clicks against the
- * previous period. Discover and Google News have no queries or positions, so
- * there it lists pages only.
+ * previous period. Views without queries list pages only.
  */
 export function WhatMoved({
   projectId,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   comparedWith,
   current,
   onOpen,
 }: {
   projectId: string;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   /** "Oct 3 – Oct 30" */
   comparedWith: string;
   current: DetailSelection | null;
@@ -100,7 +101,7 @@ export function WhatMoved({
 }) {
   const [picked, setPicked] =
     useState<SearchPerformanceTableDimension>("query");
-  const dimension = isWeb ? picked : "page";
+  const dimension = hasQueries ? picked : "page";
   const query = useQuery({
     ...changesQueryOptions(projectId, dimension, filterInput),
     // Keep the rows (dimmed) while the filters change, but not across the
@@ -144,7 +145,7 @@ export function WhatMoved({
       ) : (
         <DataGrid
           label={`${noun} that ${kind === "gained" ? "gained" : "lost"} clicks`}
-          columns={columns(dimension, isWeb)}
+          columns={columns(dimension, showPosition)}
           rows={rows}
           getRowId={(row) => row.key}
           currentRowId={current?.dimension === dimension ? current.key : null}
@@ -168,7 +169,7 @@ export function WhatMoved({
         </h2>
         <span className="o-grow" />
         {query.isFetching && changes ? <Spinner label="Updating" /> : null}
-        {isWeb ? (
+        {hasQueries ? (
           <Seg
             label="Show queries or pages"
             value={picked}

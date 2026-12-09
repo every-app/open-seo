@@ -8,6 +8,11 @@ import { getLatestResults } from "@/server/features/rank-tracking/services/rankT
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { getIssueTypePageCountsForAudit } from "@/server/features/audit/repositories/auditSummaryQueries";
 import { AuditStatus } from "@/shared/audit-status";
+import {
+  formatGscPlatformLabel,
+  GSC_PLATFORM_PREFIX,
+  isGscPlatformProperty,
+} from "@/shared/gsc";
 import type { WeeklyReportWeek } from "./weeklyReportWindow";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -116,7 +121,7 @@ export async function buildWeeklyReport(input: {
 
   return {
     projectName: project.name,
-    siteName: siteName(gsc.siteUrl),
+    siteName: siteName(gsc),
     dateRange: formatRange(week.range),
     clicks: integer.format(totals.clicks),
     clicksUp: clicks.up,
@@ -331,11 +336,23 @@ function formatRange(range: { startDate: string; endDate: string }) {
   return `${shortDate.format(Date.parse(range.startDate))} – ${shortDateWithYear.format(Date.parse(range.endDate))}`;
 }
 
-// "sc-domain:example.com" or "https://example.com/" → "example.com".
-function siteName(siteUrl: string) {
-  if (siteUrl.startsWith("sc-domain:"))
-    return siteUrl.slice("sc-domain:".length);
-  return URL.canParse(siteUrl) ? new URL(siteUrl).host : siteUrl;
+// "sc-domain:example.com", "https://example.com/", or a platform property.
+function siteName(gsc: {
+  siteUrl: string;
+  platform: string | null;
+  platformHandle: string | null;
+}) {
+  if (isGscPlatformProperty(gsc.siteUrl)) {
+    return (
+      formatGscPlatformLabel({
+        platform: gsc.platform,
+        handle: gsc.platformHandle,
+      }) ?? gsc.siteUrl.slice(GSC_PLATFORM_PREFIX.length)
+    );
+  }
+  if (gsc.siteUrl.startsWith("sc-domain:"))
+    return gsc.siteUrl.slice("sc-domain:".length);
+  return URL.canParse(gsc.siteUrl) ? new URL(gsc.siteUrl).host : gsc.siteUrl;
 }
 
 function pagePath(page: string) {

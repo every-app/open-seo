@@ -45,17 +45,28 @@ export function exportOpportunities(
 
 /** The full queries or pages dataset (fetched separately, not the visible
  *  page), so pagination never truncates a download. */
-export function exportDimension(
-  dimension: SearchPerformanceTableDimension,
-  rows: Omit<SearchPerformanceTableRow, "prevClicks">[],
-  range: Report["range"],
-  format: ExportFormat,
-  showPosition: boolean,
-): Promise<void> {
+export function exportDimension({
+  dimension,
+  rows,
+  range,
+  format,
+  showPosition,
+  isGenerativeAi = false,
+}: {
+  dimension: SearchPerformanceTableDimension;
+  rows: Omit<SearchPerformanceTableRow, "prevClicks">[];
+  range: Report["range"];
+  format: ExportFormat;
+  showPosition: boolean;
+  isGenerativeAi?: boolean;
+}): Promise<void> {
   const isPage = dimension === "page";
+  const prefix = isGenerativeAi
+    ? "search-performance-ai"
+    : "search-performance";
   return runExport(
     {
-      filename: `search-performance-${isPage ? "pages" : "queries"}-${stamp(range)}`,
+      filename: `${prefix}-${isPage ? "pages" : "queries"}-${stamp(range)}`,
       headers: [
         isPage ? "Page" : "Query",
         "Clicks",

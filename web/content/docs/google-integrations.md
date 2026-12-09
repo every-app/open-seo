@@ -40,8 +40,10 @@ For a walkthrough of adding and verifying a site in Search Console, see [How to 
 
 Open **GSC Insights** in the project sidebar, under My Site.
 
+- **Scope (`All search` / `AI search`):** switch between overall search performance and Google generative AI features only (AI Overviews, AI Mode in Search, and Discover AI features). AI search data starts May 18, 2026, and shows pages only with clicks, impressions and CTR (Google does not report queries or average position for AI search, and does not report AI search data for Google News).
 - **Date range:** last 7 days, 28 days (the default) or 3 months. Search Console data runs about 3 days behind, so ranges end 3 days ago.
-- **Search type:** Web search, Discover or Google News. Discover and Google News show pages only; Google reports no queries or positions for them.
+- **Search type:** Web search, Multimodal (image-based searches such as Google Lens and Circle to Search), Discover or Google News. Multimodal, Discover and Google News show pages only; Discover and Google News also omit average position.
+- **Platform properties:** if you have verified YouTube, Instagram, TikTok or X properties in Search Console, you can select one for a project just like a website or domain property.
 - **Device and country:** narrow everything on the page to one device or country.
 - **Chart:** clicks, impressions, click-through rate and average position, each compared with the period before. Click a metric to show or hide its line. With one metric on, the chart adds the period before as a dashed line.
 - **Biggest changes:** the five queries and the five pages that gained the most clicks since the period before, and the five that lost the most, with how their position moved.
@@ -62,7 +64,7 @@ The **Google Analytics** card on the project dashboard shows organic search over
 
 With [OpenSEO MCP](/docs/mcp) connected, your agent can read both, with no credits:
 
-- **Search Console:** performance by query, page, country, device or date, for web, web multimodal (searches made with an image, such as Google Lens), image, video, news and Discover search, up to 16 months back. It can also check whether specific URLs are indexed, up to 10 at a time. The [Google Search Console MCP](/google-search-console-mcp) page has setup steps and questions to try.
+- **Search Console:** performance by query, page, country, device or date, for web, web multimodal (searches made with an image, such as Google Lens), image, video, news and Discover search — plus generative AI performance (`scope: "generativeAi"`) across web, web multimodal and Discover — up to 16 months back (generative AI from May 18, 2026). Works with website, domain and verified social/video platform properties (YouTube, Instagram, TikTok and X). It can also check whether specific website URLs are indexed, up to 10 at a time. The [Google Search Console MCP](/google-search-console-mcp) page has setup steps and questions to try.
 - **Analytics:** organic overview, landing pages, page performance, key events, traffic acquisition, ecommerce, site search, audience and measurement health.
 - **Both together:** pages ranking 4th to 20th in Search Console, with what their visitors did in Analytics.
 

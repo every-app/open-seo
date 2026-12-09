@@ -77,6 +77,25 @@
   padding: 0 14px;
   font-size: var(--o-t-sm);
 }
+.o-area-search-performance .sp-ai-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.o-area-search-performance .sp-ai-info {
+  display: inline-flex;
+  align-items: center;
+  color: var(--o-ink-3);
+  transition: color 140ms;
+}
+.o-area-search-performance .sp-ai-info:hover {
+  color: var(--o-ink);
+}
+.o-area-search-performance .sp-ai-info svg {
+  width: 14px;
+  height: 14px;
+}
 .o-area-search-performance .sp-scope > .o-vsep {
   width: 1px;
   height: 24px;
@@ -906,14 +925,14 @@
     flex-wrap: wrap;
   }
   .o-area-search-performance .sp-scope > .o-seg {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
   }
   .o-area-search-performance .sp-scope > .o-vsep,
   .o-area-search-performance .sp-scope-end .sp-dates {
     display: none;
   }
   .o-area-search-performance .sp-chips {
-    flex: 1;
+    flex: 1 1 100%;
     padding-top: 4px;
   }
   .o-area-search-performance .sp-tiles {
