@@ -1,5 +1,4 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
-import { Badge } from "@/client/components/ui/badge";
 import { RULES_BY_ID } from "@/shared/guidelines/catalog";
 import { conflictNote } from "@/shared/guidelines/engine-verdicts";
 import type { GuidelineResultRow } from "./GuidelineEvaluationItem";
@@ -9,35 +8,29 @@ import {
   type FindingKind,
 } from "./guideline-view-model";
 
-export const SEVERITY_DOT: Record<GuidelineResultRow["severity"], string> = {
-  critical: "bg-destructive",
-  high: "bg-warning",
-  medium: "bg-muted-foreground/60",
-  low: "bg-muted-foreground/30",
-};
+/** A rule's severity as a dot: red, amber, then two greys. */
+export function SeverityDot({
+  severity,
+}: {
+  severity: GuidelineResultRow["severity"];
+}) {
+  return (
+    <i
+      className="fk-gl-dot"
+      data-sev={severity}
+      title={`${severity} severity`}
+    />
+  );
+}
 
-const KIND_STYLE: Record<
-  FindingKind,
-  { label: string; variant: "destructive" | "outline"; className?: string }
-> = {
-  site: { label: "Fails · site pattern", variant: "destructive" },
-  fail: { label: "Fails", variant: "destructive" },
-  unconfirmed: {
-    label: "Unconfirmed",
-    variant: "outline",
-    className: "border-dashed text-muted-foreground",
-  },
-  conflict: {
-    label: "Engines disagree",
-    variant: "outline",
-    className: "text-muted-foreground",
-  },
-  // Outlined, so it does not read as the filled "Revise" verdict beside it.
-  warning: {
-    label: "Warning",
-    variant: "outline",
-    className: "border-warning text-warning-foreground dark:text-warning",
-  },
+// "Warning" is outlined, so it does not read as the filled "Revise" verdict
+// beside it; "Unconfirmed" is dashed, because it is a lead and not a verdict.
+const KIND_LABEL: Record<FindingKind, string> = {
+  site: "Fails · site pattern",
+  fail: "Fails",
+  unconfirmed: "Unconfirmed",
+  conflict: "Engines disagree",
+  warning: "Warning",
 };
 
 const KIND_HINT: Partial<Record<FindingKind, string>> = {
@@ -76,70 +69,44 @@ export function GuidelineFinding({
     kind === "conflict" ? conflictNote(finding.ruleId) : KIND_HINT[kind];
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="fk-gl-finding">
+      <div className="fk-gl-finding-head">
         {!compact && (
           <>
-            <span
-              className={`size-2 shrink-0 rounded-full ${SEVERITY_DOT[finding.severity]}`}
-              title={`${finding.severity} severity`}
-            />
-            <span className="text-sm font-medium">
-              {rule?.name ?? finding.ruleId}
-            </span>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {finding.ruleId}
-            </span>
+            <SeverityDot severity={finding.severity} />
+            <b>{rule?.name ?? finding.ruleId}</b>
+            <span className="fk-gl-id">{finding.ruleId}</span>
           </>
         )}
-        <Badge
-          variant={KIND_STYLE[kind].variant}
-          size="sm"
-          className={KIND_STYLE[kind].className}
-        >
-          {KIND_STYLE[kind].label}
-        </Badge>
+        <span className="o-ws-tag fk-gl-kind" data-kind={kind}>
+          {KIND_LABEL[kind]}
+        </span>
         {!compact && (
-          <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            {finding.severity}
-          </span>
+          <span className="fk-gl-small capitalize">{finding.severity}</span>
         )}
       </div>
 
-      {hint && (
-        <p className="text-xs text-muted-foreground max-w-prose">{hint}</p>
-      )}
+      {hint && <p className="fk-gl-small">{hint}</p>}
       {finding.reason && !isStandardDowngrade(finding.reason) && (
-        <p className="text-sm text-foreground/80 max-w-prose">
-          {finding.reason}
-        </p>
+        <p>{finding.reason}</p>
       )}
 
       {clusterIds.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded border border-border bg-card px-3 py-2">
+        <ul className="fk-gl-box fk-gl-small">
           {clusterLines.map((line) => (
-            <li
-              key={line}
-              className="text-xs text-muted-foreground break-words"
-            >
-              {line}
-            </li>
+            <li key={line}>{line}</li>
           ))}
         </ul>
       )}
       {kind === "site" && finding.evidence && (
-        <p className="text-xs text-muted-foreground">{finding.evidence}</p>
+        <p className="fk-gl-small">{finding.evidence}</p>
       )}
-      {quote && (
-        <blockquote className="text-sm border-l-2 border-border pl-3 text-muted-foreground italic max-w-prose break-words">
-          {quote}
-        </blockquote>
-      )}
+      {quote && <blockquote className="fk-gl-quote">{quote}</blockquote>}
 
       {!compact && finding.remediation && (
-        <p className="text-sm max-w-prose">
-          <span className="font-medium">How to fix: </span>
-          <span className="text-foreground/80">{finding.remediation}</span>
+        <p>
+          <b>How to fix: </b>
+          {finding.remediation}
         </p>
       )}
 
@@ -162,35 +129,26 @@ export function WhatTheGuidelinesSay({ ruleId }: { ruleId: string }) {
   if (!rule || !sources?.length) return null;
   const engines = rule.engines.map((engine) => ENGINE_LABEL[engine]);
   return (
-    <details className="group text-xs max-w-prose">
-      <summary className="cursor-pointer w-fit text-muted-foreground hover:text-foreground select-none">
+    <details className="fk-gl-small max-w-prose">
+      <summary>
         What {engines.join(" and ")} {engines.length > 1 ? "say" : "says"}
       </summary>
-      <div className="mt-1.5 flex flex-col gap-2 border-l-2 border-primary/30 pl-3">
+      <div className="fk-gl-sources">
         {sources.map((source) => (
           <div
             key={`${source.engine}:${source.source_url}`}
             className="flex flex-col gap-1"
           >
             {source.official_quote && (
-              <p className="text-muted-foreground">
-                {sources.length > 1 && (
-                  <span className="font-medium text-foreground/80">
-                    {ENGINE_LABEL[source.engine]}:{" "}
-                  </span>
-                )}
+              <p>
+                {sources.length > 1 && <b>{ENGINE_LABEL[source.engine]}: </b>}
                 &ldquo;{source.official_quote}&rdquo;
               </p>
             )}
             {source.source_url && (
-              <a
-                href={source.source_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 w-fit text-muted-foreground hover:text-foreground hover:underline"
-              >
+              <a href={source.source_url} target="_blank" rel="noreferrer">
                 {ENGINE_LABEL[source.engine]} source
-                <ArrowSquareOutIcon className="size-3" />
+                <ArrowSquareOutIcon aria-hidden />
               </a>
             )}
           </div>

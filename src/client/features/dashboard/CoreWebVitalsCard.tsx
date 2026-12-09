@@ -1,22 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
+import { GaugeIcon, WarningIcon } from "@phosphor-icons/react";
 import { Line, LineChart, YAxis } from "recharts";
-import { CardShell } from "@/client/components/CardShell";
-import { Badge } from "@/client/components/ui/badge";
 import { ChartContainer, type ChartConfig } from "@/client/components/ui/chart";
-import { Skeleton } from "@/client/components/ui/skeleton";
 import {
   formatVital,
-  RatingBadge,
   WEB_VITAL_LABELS,
 } from "@/client/features/analytics/WebVitalsTab";
 import { getProjectCoreWebVitals } from "@/serverFunctions/coreWebVitals";
-import type { WebVital } from "@/shared/web-vitals";
+import type { WebVital, WebVitalRating } from "@/shared/web-vitals";
+import { DashPanel, Ghost, MetaParts, PanelError, Stat } from "./parts";
 
 const CORE_METRICS = ["lcp", "inp", "cls"] as const;
 const OTHER_METRICS = ["fcp", "ttfb"] as const;
 
 const sparklineConfig = {
-  value: { label: "p75", color: "var(--color-primary)" },
+  value: { label: "p75", color: "var(--o-dash-c1)" },
 } satisfies ChartConfig;
 
 /** Google's own field data for the project's site (mobile Chrome users,
@@ -33,60 +31,65 @@ export function CoreWebVitalsCard({ projectId }: { projectId: string }) {
     return null;
   }
 
+  const ok = data?.status === "ok" ? data : null;
+
   return (
-    <CardShell
+    <DashPanel
+      id="core-web-vitals"
       title="Core Web Vitals"
+      icon={<GaugeIcon aria-hidden />}
+      meta={<MetaParts parts={["Chrome UX Report", "mobile"]} />}
       action={
-        data?.status === "ok" && data.assessment ? (
-          <Badge
-            size="sm"
-            variant={data.assessment === "passed" ? "success" : "destructive"}
+        ok?.assessment ? (
+          <span
+            className="o-ws-status"
+            data-tone={ok.assessment === "passed" ? "ok" : "bad"}
           >
-            {data.assessment === "passed" ? "Passed" : "Failed"}
-          </Badge>
+            {ok.assessment === "passed" ? "Passed" : "Failed"}
+          </span>
         ) : null
       }
     >
-      <p className="mb-4 text-sm text-muted-foreground">
-        {data?.status === "ok" && data.collectionPeriod
-          ? `Chrome UX Report · Mobile · ${data.target} · To ${data.collectionPeriod.lastDate}`
-          : "Chrome UX Report · Mobile"}
-      </p>
       {query.isError ? (
-        <p className="text-sm text-muted-foreground">
-          Couldn&rsquo;t load Chrome UX Report data. Try again shortly.
-        </p>
+        <PanelError
+          title="Couldn't load Chrome UX Report data"
+          error={query.error}
+          icon={WarningIcon}
+          retrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
       ) : !data ? (
-        <div className="space-y-3" aria-busy>
-          <div className="grid grid-cols-3 gap-3">
+        <div className="o-dash-body" aria-busy>
+          <div className="o-dash-stats" aria-hidden>
             {CORE_METRICS.map((metric) => (
-              <Skeleton key={metric} className="h-16" />
+              <div key={metric} className="o-stat">
+                <Ghost width={40} height={6} />
+                <Ghost width={64} height={14} className="o-dash-ghost-v" />
+              </div>
             ))}
           </div>
-          <Skeleton className="h-6" />
         </div>
       ) : data.status === "no_data" ? (
-        <p className="text-sm text-muted-foreground">
-          Google has no Chrome UX Report data for {data.tried.join(" or ")} yet.
-          It publishes field data only for sites with enough Chrome traffic.
-        </p>
+        <div className="o-dash-body">
+          <div className="o-dash-chart-empty o-dash-fill">
+            Google has no Chrome UX Report data for {data.tried.join(" or ")}{" "}
+            yet. It publishes field data only for sites with enough Chrome
+            traffic.
+          </div>
+        </div>
       ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-3">
+        <div className="o-dash-body">
+          <dl className="o-dash-stats fk-cwv-stats">
             {CORE_METRICS.map((metric) => {
               const row = data.metrics.find((m) => m.metric === metric);
               return (
-                <div key={metric} className="flex min-w-0 flex-col gap-1">
-                  <p
-                    className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-                    title={WEB_VITAL_LABELS[metric]}
-                  >
-                    {metric}
-                  </p>
-                  <p className="text-2xl leading-tight font-semibold tabular-nums">
-                    {formatVital(metric, row?.p75 ?? null)}
-                  </p>
-                  <RatingBadge rating={row?.rating ?? null} />
+                <Stat
+                  key={metric}
+                  label={WEB_VITAL_LABELS[metric]}
+                  value={formatVital(metric, row?.p75 ?? null)}
+                  nil={row?.p75 == null}
+                >
+                  <Rating rating={row?.rating ?? null} />
                   <Sparkline
                     metric={metric}
                     values={(data.history ?? []).map((week) => ({
@@ -94,11 +97,14 @@ export function CoreWebVitalsCard({ projectId }: { projectId: string }) {
                       value: week[metric],
                     }))}
                   />
-                </div>
+                </Stat>
               );
             })}
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </dl>
+          <p className="o-dash-fresh">
+            {data.collectionPeriod
+              ? `${data.target}, to ${data.collectionPeriod.lastDate} · `
+              : ""}
             {OTHER_METRICS.map((metric) => {
               const row = data.metrics.find((m) => m.metric === metric);
               return `${metric.toUpperCase()} ${formatVital(metric, row?.p75 ?? null)}`;
@@ -108,7 +114,23 @@ export function CoreWebVitalsCard({ projectId }: { projectId: string }) {
           </p>
         </div>
       )}
-    </CardShell>
+    </DashPanel>
+  );
+}
+
+function Rating({ rating }: { rating: WebVitalRating | null }) {
+  if (!rating) return null;
+  return (
+    <span
+      className="o-ws-status"
+      data-tone={rating === "good" ? "ok" : rating === "poor" ? "bad" : "warn"}
+    >
+      {rating === "good"
+        ? "Good"
+        : rating === "poor"
+          ? "Poor"
+          : "Needs improvement"}
+    </span>
   );
 }
 
@@ -123,7 +145,7 @@ function Sparkline({
   return (
     <ChartContainer
       config={sparklineConfig}
-      className="mt-1 h-10 w-full"
+      className="mt-2 h-10 w-full"
       aria-label={`${WEB_VITAL_LABELS[metric]} weekly trend`}
     >
       <LineChart

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { WarningIcon } from "@phosphor-icons/react";
+import { RobotIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   getAgentReadiness,
@@ -8,14 +8,16 @@ import {
   updateAgentReadinessConfig,
 } from "@/serverFunctions/agent-readiness";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { EmptyState } from "@/client/components/EmptyState";
-import { PageHeader, SectionHeader } from "@/client/components/PageHeader";
+import {
+  Btn,
+  DataGrid,
+  Panel,
+  SectionMessage,
+  Switch,
+  type GridColumn,
+} from "@/client/components/optic";
 import { QueryState } from "@/client/components/QueryState";
-import { StatTile } from "@/client/components/StatTile";
-import { Alert, AlertTitle } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
-import { Card, CardContent } from "@/client/components/ui/card";
-import { Label } from "@/client/components/ui/label";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
 import {
   Select,
   SelectContent,
@@ -23,17 +25,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import { Switch } from "@/client/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  GhostRows,
+  Note,
+  Row,
+  Section,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { AgentReadinessChecks } from "./AgentReadinessChecks";
+
+type HistoryEntry = Awaited<
+  ReturnType<typeof getAgentReadiness>
+>["history"][number];
 
 type Profile = "content" | "apiApp";
 
@@ -43,16 +46,54 @@ const PROFILE_ITEMS: { value: Profile; label: string }[] = [
 ];
 
 function formatDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   return new Date(iso).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   });
 }
 
+const HISTORY_COLUMNS: GridColumn<HistoryEntry>[] = [
+  {
+    id: "date",
+    header: "Date",
+    width: "minmax(160px, 1fr)",
+    cell: (entry) => formatDate(entry.startedAt),
+  },
+  {
+    id: "trigger",
+    header: "Trigger",
+    width: "minmax(96px, 160px)",
+    cell: (entry) => <span className="o-ws-muted">{entry.trigger}</span>,
+  },
+  {
+    id: "openseo",
+    header: "OpenSEO",
+    width: "120px",
+    align: "end",
+    cell: (entry) =>
+      entry.status === "completed"
+        ? `${entry.passed}/${entry.applicable}`
+        : entry.status,
+  },
+  {
+    id: "cloudflare",
+    header: "Cloudflare",
+    width: "120px",
+    align: "end",
+    cell: (entry) =>
+      entry.cloudflareLevel !== null ? (
+        `${entry.cloudflareLevel}/5`
+      ) : (
+        <span className="o-nil">–</span>
+      ),
+  },
+];
+
 export function AgentReadinessPage({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
-  const scheduleSwitchId = useId();
+  const profileId = useId();
+  const scheduleId = useId();
   const queryKey = ["agentReadiness", projectId];
   const query = useQuery({
     queryKey,
@@ -82,96 +123,49 @@ export function AgentReadinessPage({ projectId }: { projectId: string }) {
   const domain = query.data?.domain ?? null;
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Agent readiness"
-        description={
-          <>
-            How well {domain ?? "this site"} can be discovered, read and used by
-            AI agents — checked by OpenSEO and by Cloudflare&apos;s scanner.
-          </>
+    <WorkspacePage
+      wide
+      title="Agent readiness"
+      description={
+        <>
+          How well {domain ?? "this site"} can be discovered, read and used by
+          AI agents, checked by OpenSEO and by Cloudflare&apos;s scanner.
+        </>
+      }
+      actions={
+        <Btn
+          variant="primary"
+          pending={scan.isPending}
+          disabled={!domain}
+          onClick={() => scan.mutate()}
+        >
+          {scan.isPending ? "Scanning" : "Scan now"}
+        </Btn>
+      }
+    >
+      <QueryState
+        query={query}
+        errorFallback="Could not load agent readiness."
+        loading={
+          <Panel className="fk-pad">
+            <GhostRows rows={4} label="Loading agent readiness" />
+          </Panel>
         }
-        actions={
-          <Button
-            size="sm"
-            pending={scan.isPending}
-            disabled={!domain}
-            onClick={() => scan.mutate()}
-          >
-            Scan now
-          </Button>
-        }
-      />
-
-      <QueryState query={query} errorFallback="Could not load agent readiness.">
+      >
         {({ latest, checks, history, config: settings }) => (
           <>
-            <Card size="sm">
-              <CardContent className="flex flex-wrap items-center gap-6">
-                <div className="flex items-center gap-2 text-sm">
-                  <span>Site type</span>
-                  <Select
-                    items={PROFILE_ITEMS}
-                    value={settings.profile}
-                    disabled={config.isPending}
-                    onValueChange={(profile) => {
-                      if (profile === null) return;
-                      config.mutate({
-                        profile,
-                        scheduleEnabled: settings.scheduleEnabled,
-                      });
-                    }}
-                  >
-                    <SelectTrigger size="sm" aria-label="Site type">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PROFILE_ITEMS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id={scheduleSwitchId}
-                    size="sm"
-                    checked={settings.scheduleEnabled}
-                    disabled={config.isPending || !domain}
-                    onCheckedChange={(checked) =>
-                      config.mutate({
-                        profile: settings.profile,
-                        scheduleEnabled: checked,
-                      })
-                    }
-                  />
-                  <Label htmlFor={scheduleSwitchId} className="font-normal">
-                    Scan daily
-                  </Label>
-                </div>
-                {settings.scheduleEnabled && (
-                  <span className="text-xs text-muted-foreground">
-                    Next scan: {formatDate(settings.nextRunAt)}
-                  </span>
-                )}
-              </CardContent>
-            </Card>
-
             {!latest ? (
-              <EmptyState
-                title="No scans yet"
-                description={
-                  domain
+              <Panel>
+                <SectionMessage icon={RobotIcon} title="No scans yet">
+                  {domain
                     ? "Run the first one."
-                    : "Set the project's domain first."
-                }
-              />
+                    : "Set the project's domain first."}
+                </SectionMessage>
+              </Panel>
             ) : (
               <>
-                <Card>
-                  <CardContent className="grid gap-4 md:grid-cols-3">
+                <Panel>
+                  <StatTiles>
                     <StatTile
                       label="OpenSEO checks"
                       value={`${latest.passed}/${latest.applicable}`}
@@ -183,7 +177,7 @@ export function AgentReadinessPage({ projectId }: { projectId: string }) {
                         latest.cloudflareStatus === "ok" &&
                         latest.cloudflareLevel !== null
                           ? `${latest.cloudflareLevel}/5`
-                          : "—"
+                          : "–"
                       }
                       hint={
                         latest.cloudflareStatus === "ok"
@@ -200,60 +194,83 @@ export function AgentReadinessPage({ projectId }: { projectId: string }) {
                           : "product"
                       }`}
                     />
-                  </CardContent>
-                </Card>
+                  </StatTiles>
+                </Panel>
 
                 {latest.errorMessage && (
-                  <Alert variant="warning">
-                    <WarningIcon aria-hidden />
-                    <AlertTitle className="font-normal">
-                      {latest.errorMessage}
-                    </AlertTitle>
-                  </Alert>
+                  <Note tone="warn">{latest.errorMessage}</Note>
                 )}
 
                 <AgentReadinessChecks checks={checks} />
               </>
             )}
 
+            <Section title="Scan settings">
+              <Row
+                label="Site type"
+                description="Which checks apply: a content site, or a product with an API or app."
+                htmlFor={profileId}
+              >
+                <Select
+                  items={PROFILE_ITEMS}
+                  value={settings.profile}
+                  disabled={config.isPending}
+                  onValueChange={(profile) => {
+                    if (profile === null) return;
+                    config.mutate({
+                      profile,
+                      scheduleEnabled: settings.scheduleEnabled,
+                    });
+                  }}
+                >
+                  <SelectTrigger id={profileId} size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROFILE_ITEMS.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Row>
+              <Row
+                label="Scan daily"
+                description={
+                  settings.scheduleEnabled
+                    ? `Next scan: ${formatDate(settings.nextRunAt)}`
+                    : "Scan this site once a day and keep the history."
+                }
+                htmlFor={scheduleId}
+              >
+                <Switch
+                  id={scheduleId}
+                  checked={settings.scheduleEnabled}
+                  disabled={config.isPending || !domain}
+                  onCheckedChange={(checked) =>
+                    config.mutate({
+                      profile: settings.profile,
+                      scheduleEnabled: checked,
+                    })
+                  }
+                />
+              </Row>
+            </Section>
+
             {history.length > 1 && (
-              <section className="space-y-3">
-                <SectionHeader title="History" />
-                <TableCard>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Trigger</TableHead>
-                        <TableHead>OpenSEO</TableHead>
-                        <TableHead>Cloudflare</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {history.map((entry) => (
-                        <TableRow key={entry.id}>
-                          <TableCell>{formatDate(entry.startedAt)}</TableCell>
-                          <TableCell>{entry.trigger}</TableCell>
-                          <TableCell className="tabular-nums">
-                            {entry.status === "completed"
-                              ? `${entry.passed}/${entry.applicable}`
-                              : entry.status}
-                          </TableCell>
-                          <TableCell className="tabular-nums">
-                            {entry.cloudflareLevel !== null
-                              ? `${entry.cloudflareLevel}/5`
-                              : "—"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableCard>
-              </section>
+              <Section title="History" count={history.length} flush>
+                <DataGrid
+                  label="Scan history"
+                  columns={HISTORY_COLUMNS}
+                  rows={history}
+                  getRowId={(entry) => entry.id}
+                />
+              </Section>
             )}
           </>
         )}
       </QueryState>
-    </div>
+    </WorkspacePage>
   );
 }

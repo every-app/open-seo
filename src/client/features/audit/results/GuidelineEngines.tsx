@@ -4,8 +4,7 @@
  * two engines' views.
  */
 import { useMemo } from "react";
-import { ScalesIcon } from "@phosphor-icons/react";
-import { SegmentedToggle } from "@/client/components/SegmentedToggle";
+import { Seg } from "@/client/components/optic";
 import {
   ENGINES,
   type Engine,
@@ -84,22 +83,20 @@ export function EngineSummary({
   tallies: Array<{ engine: Engine; counts: Record<Verdict, number> }>;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <SegmentedToggle
-        showLabels
-        items={tallies.map((tally) => ({
+    <div className="fk-gl-engines">
+      <Seg
+        size="sm"
+        label="Search engine"
+        options={tallies.map((tally) => ({
           value: tally.engine,
           label: ENGINE_LABEL[tally.engine],
-          icon: <ScalesIcon />,
         }))}
         value={engine}
         onChange={onChange}
       />
       {tallies.map(({ engine: judged, counts }) => (
-        <span key={judged} className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground/80">
-            {ENGINE_LABEL[judged]}:
-          </span>{" "}
+        <span key={judged}>
+          <b>{ENGINE_LABEL[judged]}:</b>{" "}
           {VERDICT_ORDER.filter((verdict) => counts[verdict] > 0)
             .map(
               (verdict) => `${counts[verdict]} ${VERDICT_STYLE[verdict].label}`,

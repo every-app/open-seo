@@ -1,7 +1,6 @@
 import { ArrowSquareOutIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { sort } from "remeda";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
+import { btnClass } from "@/client/components/optic";
 import { RULES_BY_ID, type Verdict } from "@/shared/guidelines/catalog";
 import { GuidelineFinding } from "./GuidelineFinding";
 import { findingKind, unansweredByReason } from "./guideline-view-model";
@@ -35,28 +34,22 @@ export interface GuidelineResultRow {
  */
 export const VERDICT_STYLE: Record<
   Verdict,
-  {
-    label: string;
-    variant: "destructive" | "warning" | "secondary" | "success";
-    bar: string;
-  }
+  { label: string; tone: "bad" | "warn" | "flat" | "good" }
 > = {
-  reject: { label: "Reject", variant: "destructive", bar: "bg-destructive" },
-  revise: { label: "Revise", variant: "warning", bar: "bg-warning" },
-  pass_with_warnings: {
-    label: "Pass with warnings",
-    variant: "secondary",
-    bar: "bg-muted-foreground/30",
-  },
-  pass: { label: "Pass", variant: "success", bar: "bg-success" },
+  reject: { label: "Reject", tone: "bad" },
+  revise: { label: "Revise", tone: "warn" },
+  pass_with_warnings: { label: "Pass with warnings", tone: "flat" },
+  pass: { label: "Pass", tone: "good" },
 };
 
-const VERDICT_RULE: Record<Verdict, string> = {
-  reject: "border-l-destructive/60",
-  revise: "border-l-warning/60",
-  pass_with_warnings: "border-l-muted-foreground/30",
-  pass: "border-l-success/50",
-};
+/** A verdict as a small tinted label. */
+export function VerdictTag({ verdict }: { verdict: Verdict }) {
+  return (
+    <span className="fk-gl-verdict" data-tone={VERDICT_STYLE[verdict].tone}>
+      {VERDICT_STYLE[verdict].label}
+    </span>
+  );
+}
 
 const SEVERITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 } as const;
 
@@ -118,46 +111,42 @@ export function GuidelineEvaluationItem({
 
   return (
     <li
-      className={
-        isOpen
-          ? `border-l-2 ${VERDICT_RULE[evaluation.verdict]} bg-muted/30`
-          : "border-l-2 border-l-transparent"
-      }
+      className="fk-gl-item"
+      data-tone={VERDICT_STYLE[evaluation.verdict].tone}
+      data-open={isOpen ? "" : undefined}
     >
-      <div className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/50 transition-colors">
+      <div className="fk-gl-row">
         <button
           type="button"
-          className="flex items-center gap-3 flex-1 min-w-0 text-left"
+          className="fk-gl-toggle"
           onClick={onToggle}
           aria-expanded={isOpen}
         >
-          <Badge
-            variant={VERDICT_STYLE[evaluation.verdict].variant}
-            className="sm:w-[8.5rem]"
-          >
-            {VERDICT_STYLE[evaluation.verdict].label}
-          </Badge>
-          <span className="flex-1 min-w-0">
+          <span className="fk-gl-slot">
+            <VerdictTag verdict={evaluation.verdict} />
+          </span>
+          <span className="fk-gl-main">
             <span
-              className={`block truncate text-sm ${isSite ? "font-medium" : ""}`}
+              className="fk-gl-title"
+              data-strong={isSite ? "" : undefined}
               title={isSite ? undefined : evaluation.pageUrl}
             >
               {isSite ? "Whole site" : displayUrl(evaluation.pageUrl)}
             </span>
-            <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span className="fk-gl-meta">
               {isSite ? (
                 <span>Judged from the crawl inventory</span>
               ) : (
                 evaluation.pageType && <span>{evaluation.pageType}</span>
               )}
               {evaluation.ymyl && (
-                <Badge
-                  variant="warning"
-                  size="sm"
+                <span
+                  className="fk-gl-verdict"
+                  data-tone="warn"
                   title="Your Money or Your Life topic: judged against a higher bar"
                 >
                   YMYL
-                </Badge>
+                </span>
               )}
               <span>{findingSummary(findings)}</span>
               {otherVerdicts.map(({ label, verdict }) => (
@@ -166,47 +155,40 @@ export function GuidelineEvaluationItem({
                 </span>
               ))}
               {contentNotJudged && (
-                <Badge
-                  variant="outline"
-                  size="sm"
-                  className="border-dashed text-muted-foreground"
-                >
+                <span className="o-ws-tag fk-gl-kind" data-kind="unconfirmed">
                   Content not judged
-                </Badge>
+                </span>
               )}
             </span>
           </span>
-          <CaretRightIcon
-            className={`size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`}
-          />
+          <CaretRightIcon className="fk-gl-caret" aria-hidden />
         </button>
-        {!isSite && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            nativeButton={false}
-            className="text-muted-foreground"
+        {isSite ? (
+          <span className="fk-gl-pad" aria-hidden />
+        ) : (
+          <a
+            className={`${btnClass("quiet", "sm")} o-icon-btn`}
+            href={evaluation.pageUrl}
+            target="_blank"
+            rel="noreferrer"
             aria-label="Open page"
             title="Open page"
-            render={
-              <a href={evaluation.pageUrl} target="_blank" rel="noreferrer" />
-            }
           >
-            <ArrowSquareOutIcon className="size-3.5" />
-          </Button>
+            <ArrowSquareOutIcon aria-hidden />
+          </a>
         )}
       </div>
 
       {isOpen && (
-        <div className="pl-[11.25rem] pr-4 pb-4 pt-0.5 flex flex-col gap-4 max-md:pl-4">
+        <div className="fk-gl-body">
           {evaluation.errorMessage && (
-            <p className="text-sm text-destructive">
+            <p className="text-(--o-bad)">
               {isSite ? "The site" : "This page"} could not be evaluated:{" "}
               {evaluation.errorMessage}
             </p>
           )}
           {contentNotJudged && (
-            <p className="text-sm text-muted-foreground max-w-prose">
+            <p className="fk-gl-muted">
               The served HTML has almost no text (the page is probably rendered
               in the browser), so no content rule was put to a judge. The
               verdict covers the page data only.
@@ -216,7 +198,7 @@ export function GuidelineEvaluationItem({
             leads.length === 0 &&
             !evaluation.errorMessage &&
             !contentNotJudged && (
-              <p className="text-sm text-muted-foreground">
+              <p className="fk-gl-muted">
                 {isSite
                   ? "Nothing to fix across the site."
                   : "Nothing to fix on this page."}
@@ -229,13 +211,10 @@ export function GuidelineEvaluationItem({
             />
           ))}
           {leads.length > 0 && (
-            <details
-              className="flex flex-col gap-3"
-              open={confirmed.length === 0}
-            >
-              <summary className="cursor-pointer w-fit text-sm text-muted-foreground hover:text-foreground select-none">
+            <details open={confirmed.length === 0}>
+              <summary>
                 {leads.length} unconfirmed lead{leads.length === 1 ? "" : "s"}{" "}
-                <span className="text-xs text-muted-foreground/80">
+                <span className="fk-gl-small">
                   (flagged, but no judge quoted the page; they cannot block it)
                 </span>
               </summary>
@@ -260,16 +239,16 @@ export function GuidelineEvaluationItem({
 function UnansweredRules({ unanswered }: { unanswered: GuidelineResultRow[] }) {
   if (unanswered.length === 0) return null;
   return (
-    <details className="text-xs text-muted-foreground">
-      <summary className="cursor-pointer w-fit hover:text-foreground select-none">
+    <details className="fk-gl-small">
+      <summary>
         {unanswered.length} rule{unanswered.length === 1 ? "" : "s"} not
         answered
       </summary>
       <ul className="mt-2 flex flex-col gap-2">
         {unansweredByReason(unanswered).map(({ reason, ruleIds }) => (
           <li key={reason}>
-            <p className="text-foreground/80">{reason}</p>
-            <p className="text-muted-foreground">
+            <p className="text-(--o-ink)">{reason}</p>
+            <p>
               {ruleIds.map((id) => RULES_BY_ID.get(id)?.name ?? id).join(" · ")}
             </p>
           </li>

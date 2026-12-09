@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getGuidelineResults } from "@/serverFunctions/audit";
+import { Spinner } from "@/client/components/optic";
 import { QueryState } from "@/client/components/QueryState";
-import { Spinner } from "@/client/components/ui/spinner";
 import { GuidelinesView } from "@/client/features/audit/results/GuidelinesView";
 
 /**
@@ -24,14 +24,14 @@ export function GuidelinesTab({
   });
 
   return (
-    <div className="p-4">
+    <div className="fk-gl">
       <QueryState
         query={query}
         errorFallback="Could not load the guideline evaluation."
         loading={
-          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+          <div className="o-load-line" role="status">
             <Spinner />
-            Loading content guideline verdicts…
+            <span>Loading content guideline verdicts</span>
           </div>
         }
       >
