@@ -418,7 +418,7 @@ function DemoVideo() {
         playsInline
         controls={playing}
         preload="metadata"
-        aria-label="OpenSEO product demo: keyword research, backlinks, site audit, and an agent report"
+        aria-label="OpenSEO product demo: keyword research, AI visibility, backlinks, site audit, and an agent report"
         onPlay={() => setPlaying(true)}
       >
         <source src="/demo.mp4" type="video/mp4" />
