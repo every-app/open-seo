@@ -1,3 +1,4 @@
+import { runPageReporters } from "@/server/lib/audit/issues/page-reporters";
 import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCrawlThrottle } from "@/server/lib/audit/crawl-throttle";
@@ -284,4 +285,44 @@ describe("crawlPage", () => {
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(0);
   }, 25_000);
+});
+
+it("reports Googlebot noindex alongside a general robots directive", async () => {
+  const inspect = async (meta: string) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            `<html><head><title>Pricing</title>${meta}</head><body>Pricing</body></html>`,
+            { headers: { "content-type": "text/html" } },
+          ),
+      ),
+    );
+    const page = await crawlPage(
+      PAGE_URL,
+      0,
+      true,
+      createCrawlThrottle(Date.now() + 90_000),
+    );
+    if (!page) throw new Error("Page was not crawled");
+    return {
+      indexable: page.isIndexable,
+      reportsNoIndex: runPageReporters(page).some(
+        (issue) => issue.issueType === "noindex-page",
+      ),
+    };
+  };
+  expect(await inspect('<meta name="robots" content="noindex">')).toEqual({
+    indexable: false,
+    reportsNoIndex: true,
+  });
+  expect(
+    await inspect(
+      '<meta name="robots" content="follow"><meta name="Googlebot" content="noindex">',
+    ),
+  ).toEqual({
+    indexable: false,
+    reportsNoIndex: true,
+  });
 });
