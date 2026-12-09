@@ -18,17 +18,13 @@ describe("buildCannibalizationCandidates", () => {
       row("jaleco feminino", "https://jaleca.com.br/produto/jaleco-a", 25),
     ]);
 
-    expect(candidates).toEqual([
-      expect.objectContaining({
-        query: "jaleco feminino",
-        impressions: 65,
-        samePageType: false,
-        pages: expect.arrayContaining([
-          expect.objectContaining({ impressions: 40 }),
-          expect.objectContaining({ impressions: 25 }),
-        ]),
-      }),
-    ]);
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.query).toBe("jaleco feminino");
+    expect(candidates[0]?.impressions).toBe(65);
+    expect(candidates[0]?.samePageType).toBe(false);
+    expect(
+      new Set(candidates[0]?.pages.map((page) => page.impressions)),
+    ).toEqual(new Set([25, 40]));
   });
 
   it("does not count tracking-parameter duplicates as competing pages", () => {
