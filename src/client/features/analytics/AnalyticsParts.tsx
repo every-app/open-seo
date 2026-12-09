@@ -1,15 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { Panel } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
-import { StatTile } from "@/client/components/StatTile";
-import { Card } from "@/client/components/ui/card";
-import { Input } from "@/client/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
 import { analyticsErrorMessage } from "@/client/features/analytics/analyticsQueries";
-import { umamiConnectionOptions } from "@/client/features/umami/umamiQueries";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { GhostRows, Note } from "@/client/features/settings/optic/layout";
+import { umamiConnectionOptions } from "@/client/features/umami/umamiQueries";
 
 const NOT_CONNECTED_MESSAGES = {
   not_connected: "Umami isn't connected to this project any more.",
@@ -39,11 +35,7 @@ export function AnalyticsConnectionLost({
       queryKey: umamiConnectionOptions(projectId).queryKey,
     });
   }, [queryClient, projectId]);
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {NOT_CONNECTED_MESSAGES[reason]}
-    </p>
-  );
+  return <Note tone="bad">{NOT_CONNECTED_MESSAGES[reason]}</Note>;
 }
 
 type LiveAnswer =
@@ -58,84 +50,49 @@ function isConnected<T extends LiveAnswer>(
 
 /**
  * The loading, error and connection-lost states every live read shares;
- * `children` renders the connected answer.
+ * `children` renders the connected answer. The states are padded to sit in a
+ * panel; `frame="panel"` gives them a panel of their own (for an answer that
+ * renders several panels) and `frame="none"` leaves them bare (in a sheet).
  */
 export function LiveRead<T extends LiveAnswer>({
   projectId,
   query,
   fallback,
-  skeleton = <SkeletonTableRows columns={4} />,
+  frame = "pad",
   children,
 }: {
   projectId: string;
   query: UseQueryResult<T, unknown>;
   fallback: string;
-  skeleton?: ReactNode;
+  frame?: "pad" | "panel" | "none";
   children: (data: Extract<T, { connected: true }>) => ReactNode;
 }) {
-  if (query.isError && !query.data) {
-    return (
+  const data = query.data;
+  if (data && isConnected(data)) return <>{children(data)}</>;
+  const state =
+    query.isError && !data ? (
       <QueryError
         cause={query.error}
         fallback={analyticsErrorMessage(query.error, fallback)}
         onRetry={() => void query.refetch()}
         isRetrying={query.isFetching}
       />
+    ) : !data ? (
+      <GhostRows rows={4} />
+    ) : (
+      <AnalyticsConnectionLost
+        projectId={projectId}
+        reason={data.connected ? "not_connected" : data.reason}
+      />
     );
-  }
-  const data = query.data;
-  if (!data) return <>{skeleton}</>;
-  if (isConnected(data)) return <>{children(data)}</>;
-  return (
-    <AnalyticsConnectionLost
-      projectId={projectId}
-      reason={data.connected ? "not_connected" : data.reason}
-    />
-  );
-}
-
-export function MetricCard(props: {
-  label: string;
-  value: string;
-  delta?: { current: number | null; previous: number | null };
-  hint?: string;
-}) {
-  return (
-    <Card className="gap-0 p-4">
-      <StatTile {...props} />
-    </Card>
-  );
-}
-
-/** Pill tabs that switch a tab's sub-view. */
-export function ViewSwitch<T extends string>({
-  value,
-  items,
-  onChange,
-  label,
-}: {
-  value: T;
-  items: ReadonlyArray<{ value: T; label: string }>;
-  onChange: (value: T) => void;
-  label: string;
-}) {
-  return (
-    <Tabs
-      value={value}
-      onValueChange={(next) => {
-        const picked = items.find((item) => item.value === next);
-        if (picked) onChange(picked.value);
-      }}
-    >
-      <TabsList aria-label={label} className="h-auto! flex-wrap">
-        {items.map((item) => (
-          <TabsTrigger key={item.value} value={item.value}>
-            {item.label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
-  );
+  if (frame === "none") return state;
+  if (frame === "panel")
+    return (
+      <Panel>
+        <div className="fk-pad">{state}</div>
+      </Panel>
+    );
+  return <div className="fk-pad">{state}</div>;
 }
 
 /** A ranked list with proportional bars, for short breakdowns. */
@@ -152,45 +109,33 @@ export function BarList({
 }) {
   const max = Math.max(1, ...rows.map((row) => row.value));
   if (rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">{empty}</p>;
+    return <p className="fk-text">{empty}</p>;
   }
   return (
-    <ul className="space-y-1.5">
+    <ul className="fk-bars">
       {rows.map((row) => {
         const content = (
           <>
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0 rounded-md bg-primary/10"
-              style={{ width: `${(row.value / max) * 100}%` }}
-            />
-            <span className="relative min-w-0 truncate" title={row.label}>
+            <i aria-hidden style={{ width: `${(row.value / max) * 100}%` }} />
+            <span title={row.label}>
               {row.label || "(none)"}
-              {row.hint ? (
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {row.hint}
-                </span>
-              ) : null}
+              {row.hint ? <small>{row.hint}</small> : null}
             </span>
-            <span className="relative shrink-0 tabular-nums">
-              {format(row.value)}
-            </span>
+            <b>{format(row.value)}</b>
           </>
         );
-        const className =
-          "relative flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-left text-sm";
         return (
           <li key={row.label}>
             {onSelect ? (
               <button
                 type="button"
-                className={`${className} hover:bg-muted`}
+                className="fk-bar"
                 onClick={() => onSelect(row.label)}
               >
                 {content}
               </button>
             ) : (
-              <div className={className}>{content}</div>
+              <div className="fk-bar">{content}</div>
             )}
           </li>
         );
@@ -199,69 +144,27 @@ export function BarList({
   );
 }
 
-const MAX_SEARCH_LENGTH = 200;
-
-/** A filter box that applies on submit or blur. */
-export function SearchBox({
-  initial,
-  placeholder,
-  onSubmit,
-}: {
-  initial: string;
-  placeholder: string;
-  onSubmit: (value: string) => void;
-}) {
-  const [value, setValue] = useState(initial);
-  return (
-    <form
-      role="search"
-      className="relative max-w-sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit(value.trim());
-      }}
-    >
-      <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        type="search"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={value}
-        maxLength={MAX_SEARCH_LENGTH}
-        onChange={(event) => setValue(event.target.value)}
-        onBlur={() => {
-          if (value.trim() !== initial) onSubmit(value.trim());
-        }}
-        className="h-8 pl-8"
-      />
-    </form>
-  );
-}
-
-/** A titled block inside a tab. */
+/** A titled panel inside a tab, with an optional line under the title. */
 export function Section({
   title,
   description,
   action,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-base font-semibold">{title}</h2>
-          {description ? (
-            <p className="text-sm text-muted-foreground">{description}</p>
-          ) : null}
-        </div>
+    <Panel>
+      <header className="o-res-head">
+        <h2 className="o-panel-title">{title}</h2>
+        <span className="o-grow" />
         {action}
-      </div>
+        {description ? <p className="fk-head-note">{description}</p> : null}
+      </header>
       {children}
-    </section>
+    </Panel>
   );
 }

@@ -1,20 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { EmptyState } from "@/client/components/EmptyState";
-import { Badge } from "@/client/components/ui/badge";
-import { Card } from "@/client/components/ui/card";
+import { GaugeIcon } from "@phosphor-icons/react";
 import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  DataGrid,
+  Panel,
+  SectionMessage,
+  type GridColumn,
+} from "@/client/components/optic";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
 import { LiveRead, Section } from "@/client/features/analytics/AnalyticsParts";
 import { webVitalsOptions } from "@/client/features/analytics/analyticsQueries";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import type { getUmamiWebVitals } from "@/serverFunctions/umamiAnalytics";
 import type { WebVital, WebVitalRating } from "@/shared/web-vitals";
 
 type Rating = WebVitalRating | null;
@@ -35,26 +31,74 @@ export function formatVital(metric: WebVital, value: number | null) {
     : `${Math.round(value)} ms`;
 }
 
-export function RatingBadge({ rating }: { rating: Rating }) {
+function RatingBadge({ rating }: { rating: Rating }) {
   if (!rating) return null;
   return (
-    <Badge
-      size="sm"
-      variant={
-        rating === "good"
-          ? "success"
-          : rating === "poor"
-            ? "destructive"
-            : "warning"
-      }
+    <span
+      className="o-ws-status"
+      data-tone={rating === "good" ? "ok" : rating === "poor" ? "bad" : "warn"}
     >
       {rating === "good"
         ? "Good"
         : rating === "poor"
           ? "Poor"
           : "Needs improvement"}
-    </Badge>
+    </span>
   );
+}
+
+type VitalsRow = Extract<
+  Awaited<ReturnType<typeof getUmamiWebVitals>>,
+  { connected: true }
+>["pages"][number];
+
+/** Largest Contentful Paint percentiles for one page, device or browser. */
+function vitalsColumns(column: string): GridColumn<VitalsRow>[] {
+  return [
+    {
+      id: "name",
+      header: column,
+      width: "minmax(160px, 1fr)",
+      cell: (row) => <span title={row.name}>{row.name}</span>,
+    },
+    {
+      id: "p50",
+      header: "p50",
+      width: "88px",
+      align: "end",
+      hideBelow: 560,
+      cell: (row) => formatVital("lcp", row.p50),
+    },
+    {
+      id: "p75",
+      header: "p75",
+      width: "88px",
+      align: "end",
+      cell: (row) => formatVital("lcp", row.p75),
+    },
+    {
+      id: "p95",
+      header: "p95",
+      width: "88px",
+      align: "end",
+      hideBelow: 560,
+      cell: (row) => formatVital("lcp", row.p95),
+    },
+    {
+      id: "samples",
+      header: "Samples",
+      width: "96px",
+      align: "end",
+      hideBelow: 640,
+      cell: (row) => formatCount(row.count),
+    },
+    {
+      id: "rating",
+      header: "Rating",
+      width: "160px",
+      cell: (row) => <RatingBadge rating={row.rating} />,
+    },
+  ];
 }
 
 /** Web Vitals percentiles from Umami's performance report. */
@@ -64,58 +108,62 @@ export function WebVitalsTab({ projectId, dates, channel }: AnalyticsTabProps) {
     <LiveRead
       projectId={projectId}
       query={query}
+      frame="panel"
       fallback="Couldn't load Web Vitals from Umami."
     >
       {(result) =>
         !result.available ? (
-          <EmptyState
-            title="Web Vitals aren't available on this Umami version"
-            description="Umami reports Web Vitals from version 3.2. Upgrade the instance to see them here."
-          />
+          <Panel>
+            <SectionMessage
+              icon={GaugeIcon}
+              title="Web Vitals aren't available on this Umami version"
+            >
+              Umami reports Web Vitals from version 3.2. Upgrade the instance to
+              see them here.
+            </SectionMessage>
+          </Panel>
         ) : !result.hasData ? (
-          <EmptyState
-            title="No Web Vitals data"
-            description={
-              <>
-                Umami records Web Vitals only when its tracking script has
-                performance tracking on. Add{" "}
-                <code>data-performance=&quot;true&quot;</code> to the Umami{" "}
-                <code>&lt;script&gt;</code> tag on your site; real visits then
-                fill this tab.
-              </>
-            }
-          />
+          <Panel>
+            <SectionMessage icon={GaugeIcon} title="No Web Vitals data">
+              Umami records Web Vitals only when its tracking script has
+              performance tracking on. Add{" "}
+              <code>data-performance=&quot;true&quot;</code> to the Umami{" "}
+              <code>&lt;script&gt;</code> tag on your site; real visits then
+              fill this tab.
+            </SectionMessage>
+          </Panel>
         ) : (
-          <div className="space-y-6">
-            <p className="text-sm text-muted-foreground">
-              {formatCount(result.sampleCount)} measurements from real visits.
-              Ratings use the 75th percentile and Google&rsquo;s Core Web Vitals
-              thresholds.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              {result.metrics.map((metric) => (
-                <Card key={metric.metric} className="gap-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {metric.metric}
-                    </p>
-                    <RatingBadge rating={metric.rating} />
+          <>
+            <Section
+              title="Web Vitals"
+              description={`${formatCount(result.sampleCount)} measurements from real visits. Ratings use the 75th percentile and Google’s Core Web Vitals thresholds.`}
+            >
+              <dl className="fk-stats">
+                {result.metrics.map((metric) => (
+                  <div key={metric.metric} className="fk-stat">
+                    <dt className="flex items-center gap-3">
+                      <span title={WEB_VITAL_LABELS[metric.metric]}>
+                        {metric.metric.toUpperCase()}
+                      </span>
+                      <RatingBadge rating={metric.rating} />
+                    </dt>
+                    <dd className="o-v">
+                      {formatVital(metric.metric, metric.p75)}
+                    </dd>
+                    <dd className="fk-stat-hint">
+                      {WEB_VITAL_LABELS[metric.metric]} · p50{" "}
+                      {formatVital(metric.metric, metric.p50)} · p95{" "}
+                      {formatVital(metric.metric, metric.p95)}
+                    </dd>
+                    <dd className="fk-stat-hint">
+                      Good ≤ {formatVital(metric.metric, metric.thresholds[0])},
+                      poor &gt;{" "}
+                      {formatVital(metric.metric, metric.thresholds[1])}
+                    </dd>
                   </div>
-                  <p className="text-2xl font-semibold tabular-nums">
-                    {formatVital(metric.metric, metric.p75)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {WEB_VITAL_LABELS[metric.metric]} · p50{" "}
-                    {formatVital(metric.metric, metric.p50)} · p95{" "}
-                    {formatVital(metric.metric, metric.p95)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Good ≤ {formatVital(metric.metric, metric.thresholds[0])},
-                    poor &gt; {formatVital(metric.metric, metric.thresholds[1])}
-                  </p>
-                </Card>
-              ))}
-            </div>
+                ))}
+              </dl>
+            </Section>
             {(
               [
                 ["Largest Contentful Paint by page", "Page", result.pages],
@@ -125,48 +173,16 @@ export function WebVitalsTab({ projectId, dates, channel }: AnalyticsTabProps) {
             ).map(([title, column, rows]) =>
               rows.length === 0 ? null : (
                 <Section key={title} title={title}>
-                  <TableCard>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{column}</TableHead>
-                          <TableHead className="text-right">p50</TableHead>
-                          <TableHead className="text-right">p75</TableHead>
-                          <TableHead className="text-right">p95</TableHead>
-                          <TableHead className="text-right">Samples</TableHead>
-                          <TableHead />
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {rows.map((row) => (
-                          <TableRow key={row.name}>
-                            <TableCell className="max-w-md truncate">
-                              {row.name}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatVital("lcp", row.p50)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatVital("lcp", row.p75)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatVital("lcp", row.p95)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatCount(row.count)}
-                            </TableCell>
-                            <TableCell>
-                              <RatingBadge rating={row.rating} />
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableCard>
+                  <DataGrid
+                    label={title}
+                    columns={vitalsColumns(column)}
+                    rows={[...rows]}
+                    getRowId={(row) => row.name}
+                  />
                 </Section>
               ),
             )}
-          </div>
+          </>
         )
       }
     </LiveRead>

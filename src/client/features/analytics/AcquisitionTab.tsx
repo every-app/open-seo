@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { StatTile } from "@/client/components/StatTile";
-import { Card } from "@/client/components/ui/card";
+import {
+  DataGrid,
+  Panel,
+  Seg,
+  type GridColumn,
+} from "@/client/components/optic";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
 import {
   Sheet,
   SheetContent,
@@ -9,21 +14,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/client/components/ui/sheet";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
-import {
-  BarList,
-  LiveRead,
-  ViewSwitch,
-} from "@/client/features/analytics/AnalyticsParts";
+import { BarList, LiveRead } from "@/client/features/analytics/AnalyticsParts";
 import {
   campaignDetailOptions,
   campaignsOptions,
@@ -34,6 +26,7 @@ import {
 } from "@/client/features/analytics/analyticsQueries";
 import { BreakdownTab } from "@/client/features/analytics/BreakdownTab";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import type { getUmamiCampaigns } from "@/serverFunctions/umamiAnalytics";
 
 const VIEWS = [
   { value: "channel", label: "Channels" },
@@ -53,40 +46,96 @@ const FIELD_LABELS: Record<CampaignField, string> = {
 
 type Selected = { field: CampaignField; value: string };
 
+type Combination = Extract<
+  Awaited<ReturnType<typeof getUmamiCampaigns>>,
+  { connected: true }
+>["combinations"][number];
+
+/** The campaign a combination opens: its campaign, else its source. */
+function combinationTarget(row: Combination): Selected | null {
+  return row.campaign
+    ? { field: "utm_campaign", value: row.campaign }
+    : row.source
+      ? { field: "utm_source", value: row.source }
+      : null;
+}
+
+const COMBINATION_COLUMNS: GridColumn<Combination>[] = [
+  {
+    id: "source",
+    header: "Source",
+    width: "minmax(120px, 1fr)",
+    cell: (row) => row.source ?? "—",
+  },
+  {
+    id: "medium",
+    header: "Medium",
+    width: "minmax(100px, 1fr)",
+    cell: (row) => row.medium ?? "—",
+  },
+  {
+    id: "campaign",
+    header: "Campaign",
+    width: "minmax(120px, 1fr)",
+    cell: (row) => row.campaign ?? "—",
+  },
+  {
+    id: "content",
+    header: "Content",
+    width: "minmax(100px, 1fr)",
+    hideBelow: 640,
+    cell: (row) => (
+      <span className="text-(--o-ink-3)">{row.content ?? "—"}</span>
+    ),
+  },
+  {
+    id: "visits",
+    header: "Visits",
+    width: "96px",
+    align: "end",
+    cell: (row) => formatCount(row.count),
+  },
+];
+
 /** Umami's channels and referrers, and UTM campaigns with their landing
  *  pages and conversions. */
 export function AcquisitionTab(props: AnalyticsTabProps) {
   const { search, onSearchChange } = props;
   const view: View =
     VIEWS.find((item) => item.value === search.view)?.value ?? "channel";
-  return (
-    <div className="space-y-3">
-      <ViewSwitch
-        label="Acquisition view"
-        value={view}
-        items={VIEWS}
-        onChange={(next) =>
-          onSearchChange({ view: next, page: undefined, q: undefined })
-        }
+  const switcher = (
+    <Seg
+      label="Acquisition view"
+      value={view}
+      options={[...VIEWS]}
+      onChange={(next) =>
+        onSearchChange({ view: next, page: undefined, q: undefined })
+      }
+    />
+  );
+  if (view === "channel")
+    return (
+      <BreakdownTab
+        key="channel"
+        {...props}
+        switcher={switcher}
+        views={[{ value: "channel", label: "Channels", column: "Channel" }]}
       />
-      {view === "channel" ? (
-        <BreakdownTab
-          key="channel"
-          {...props}
-          views={[{ value: "channel", label: "Channels", column: "Channel" }]}
-        />
-      ) : view === "referrer" ? (
-        <BreakdownTab
-          key="referrer"
-          {...props}
-          views={[
-            { value: "referrer", label: "Referrers", column: "Referrer" },
-          ]}
-        />
-      ) : (
-        <Campaigns {...props} view={view} />
-      )}
-    </div>
+    );
+  if (view === "referrer")
+    return (
+      <BreakdownTab
+        key="referrer"
+        {...props}
+        switcher={switcher}
+        views={[{ value: "referrer", label: "Referrers", column: "Referrer" }]}
+      />
+    );
+  return (
+    <Panel className="o-results">
+      <header className="o-res-head">{switcher}</header>
+      <Campaigns {...props} view={view} />
+    </Panel>
   );
 }
 
@@ -106,23 +155,21 @@ function Campaigns({
       >
         {(result) =>
           view === "utm" ? (
-            <div className="space-y-3">
+            <div className="fk-pad">
               {!result.utmReportAvailable ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="fk-text">
                   This Umami can&rsquo;t run its UTM report. The Campaigns view
                   still shows UTM combinations from landing URLs.
                 </p>
               ) : null}
-              <p className="text-sm text-muted-foreground">
+              <p className="fk-text">
                 Pageviews per UTM value, all traffic. Choose a value to see its
                 landing pages and events.
               </p>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="fk-an-lists">
                 {result.fields.map((field) => (
-                  <Card key={field.field} className="gap-3 p-4">
-                    <h3 className="text-sm font-semibold">
-                      {FIELD_LABELS[field.field]}
-                    </h3>
+                  <div key={field.field}>
+                    <h3 className="o-sub-title">{FIELD_LABELS[field.field]}</h3>
                     <BarList
                       rows={field.rows.slice(0, 15).map((row) => ({
                         label: row.value,
@@ -133,63 +180,32 @@ function Campaigns({
                         setSelected({ field: field.field, value })
                       }
                     />
-                  </Card>
+                  </div>
                 ))}
               </div>
             </div>
           ) : result.combinations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="fk-pad fk-text">
               No landing URL carried UTM parameters in this range.
             </p>
           ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
+            <>
+              <p className="fk-tools">
                 Source, medium and campaign combinations read from landing URLs,
                 in visits. Choose a row to see the campaign&rsquo;s landing
                 pages and events.
               </p>
-              <TableCard>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Source</TableHead>
-                      <TableHead>Medium</TableHead>
-                      <TableHead>Campaign</TableHead>
-                      <TableHead>Content</TableHead>
-                      <TableHead className="text-right">Visits</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.combinations.map((row) => {
-                      const target: Selected | null = row.campaign
-                        ? { field: "utm_campaign", value: row.campaign }
-                        : row.source
-                          ? { field: "utm_source", value: row.source }
-                          : null;
-                      return (
-                        <TableRow
-                          key={JSON.stringify(row)}
-                          className={target ? "cursor-pointer" : undefined}
-                          onClick={() => {
-                            if (target) setSelected(target);
-                          }}
-                        >
-                          <TableCell>{row.source ?? "—"}</TableCell>
-                          <TableCell>{row.medium ?? "—"}</TableCell>
-                          <TableCell>{row.campaign ?? "—"}</TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {row.content ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {formatCount(row.count)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableCard>
-            </div>
+              <DataGrid
+                label="UTM combinations"
+                columns={COMBINATION_COLUMNS}
+                rows={result.combinations}
+                getRowId={(row) => JSON.stringify(row)}
+                onRowOpen={(row) => {
+                  const target = combinationTarget(row);
+                  if (target) setSelected(target);
+                }}
+              />
+            </>
           )
         }
       </LiveRead>
@@ -241,16 +257,17 @@ function CampaignSheet({
             dates.
           </SheetDescription>
         </SheetHeader>
-        <div className="space-y-4 px-4 pb-4">
+        <div className="fk-an-sheet">
           {selected ? (
             <LiveRead
               projectId={projectId}
               query={query}
+              frame="none"
               fallback="Couldn't load this campaign from Umami."
             >
               {(detail) => (
                 <>
-                  <div className="grid grid-cols-2 gap-3">
+                  <StatTiles>
                     <StatTile
                       label="Visits"
                       value={formatCount(detail.totals.visits)}
@@ -267,9 +284,9 @@ function CampaignSheet({
                       label="Avg. visit"
                       value={formatDuration(detail.totals.avgVisitSeconds)}
                     />
-                  </div>
+                  </StatTiles>
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">Landing pages</h3>
+                    <h3 className="o-sub-title">Landing pages</h3>
                     <BarList
                       rows={detail.landingPages.map((row) => ({
                         label: row.name,
@@ -278,7 +295,7 @@ function CampaignSheet({
                     />
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">Events</h3>
+                    <h3 className="o-sub-title">Events</h3>
                     <BarList
                       rows={detail.events.map((row) => ({
                         label: row.event,

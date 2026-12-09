@@ -1,21 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { SkeletonStatGrid } from "@/client/components/SkeletonPresets";
-import { Card } from "@/client/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+import { DataGrid, type GridColumn } from "@/client/components/optic";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
 import { DailyChart } from "@/client/features/analytics/AnalyticsCharts";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
 import {
   BarList,
   LiveRead,
-  MetricCard,
   Section,
 } from "@/client/features/analytics/AnalyticsParts";
 import {
@@ -27,6 +17,10 @@ import {
 } from "@/client/features/analytics/analyticsQueries";
 import { OrganicLandingsTable } from "@/client/features/analytics/OrganicLandingsTable";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import type {
+  getUmamiAiReferrals,
+  getUmamiSearchEngines,
+} from "@/serverFunctions/umamiAnalytics";
 
 const ENGINE_LABELS: Record<string, string> = {
   google: "Google",
@@ -51,6 +45,132 @@ const ASSISTANT_LABELS: Record<string, string> = {
   other: "Other assistants",
 };
 
+type EngineRow = Extract<
+  Awaited<ReturnType<typeof getUmamiSearchEngines>>,
+  { connected: true }
+>["engines"][number];
+
+const ENGINE_COLUMNS: GridColumn<EngineRow>[] = [
+  {
+    id: "engine",
+    header: "Search engine",
+    width: "minmax(200px, 1fr)",
+    cell: (row) => (
+      <>
+        <span className="font-medium">
+          {ENGINE_LABELS[row.engine] ?? row.engine}
+        </span>
+        {row.domains.length > 0 ? (
+          <span
+            className="ml-2 text-xs text-(--o-ink-3)"
+            title={row.domains.join(", ")}
+          >
+            {row.domains.slice(0, 3).join(", ")}
+            {row.domains.length > 3 ? ", …" : ""}
+          </span>
+        ) : null}
+      </>
+    ),
+  },
+  {
+    id: "visits",
+    header: "Visits",
+    width: "96px",
+    align: "end",
+    cell: (row) => formatCount(row.visits),
+  },
+  {
+    id: "before",
+    header: "Before",
+    width: "96px",
+    align: "end",
+    hideBelow: 560,
+    cell: (row) => (
+      <span className="text-(--o-ink-3)">
+        {formatCount(row.previousVisits)}
+      </span>
+    ),
+  },
+  {
+    id: "visitors",
+    header: "Visitors",
+    width: "96px",
+    align: "end",
+    cell: (row) => formatCount(row.visitors),
+  },
+  {
+    id: "bounce",
+    header: "Bounce",
+    width: "96px",
+    align: "end",
+    hideBelow: 640,
+    cell: (row) => formatPercent(row.bounceRate),
+  },
+  {
+    id: "avg",
+    header: "Avg. visit",
+    width: "96px",
+    align: "end",
+    hideBelow: 720,
+    cell: (row) => formatDuration(row.avgVisitSeconds),
+  },
+];
+
+type AssistantRow = Extract<
+  Awaited<ReturnType<typeof getUmamiAiReferrals>>,
+  { connected: true }
+>["assistants"][number];
+
+const ASSISTANT_COLUMNS: GridColumn<AssistantRow>[] = [
+  {
+    id: "assistant",
+    header: "Assistant",
+    width: "minmax(160px, 1fr)",
+    cell: (row) => (
+      <span className="font-medium">
+        {ASSISTANT_LABELS[row.assistant] ?? row.assistant}
+      </span>
+    ),
+  },
+  {
+    id: "referred",
+    header: "Referred visits",
+    width: "120px",
+    align: "end",
+    cell: (row) => formatCount(row.referredVisits),
+  },
+  {
+    id: "bounce",
+    header: "Bounce",
+    width: "96px",
+    align: "end",
+    hideBelow: 640,
+    cell: (row) => formatPercent(row.referredBounceRate),
+  },
+  {
+    id: "tagged",
+    header: "Tagged views",
+    help: "Pageviews whose link carried the assistant's utm_source",
+    width: "120px",
+    align: "end",
+    cell: (row) => formatCount(row.taggedViews),
+  },
+  {
+    id: "seen",
+    header: "Seen as",
+    width: "minmax(160px, 1fr)",
+    hideBelow: 760,
+    cell: (row) => {
+      const seen = [...row.hosts, ...row.utmSources].join(", ");
+      return (
+        <span className="text-xs text-(--o-ink-3)" title={seen}>
+          {seen}
+        </span>
+      );
+    },
+  },
+];
+
 /** Organic search and AI assistant traffic, and the organic landing pages
  *  next to Search Console and Bing. */
 export function SeoTab(props: AnalyticsTabProps) {
@@ -61,7 +181,7 @@ export function SeoTab(props: AnalyticsTabProps) {
   const enginesQuery = useQuery(searchEnginesOptions(projectId, dates));
 
   return (
-    <div className="space-y-6">
+    <>
       <Section
         title="Organic search"
         description="Visits referred by a search engine's own host. Paid clicks with a search referrer count too."
@@ -70,19 +190,11 @@ export function SeoTab(props: AnalyticsTabProps) {
           projectId={projectId}
           query={organicQuery}
           fallback="Couldn't load organic traffic."
-          skeleton={<SkeletonStatGrid />}
         >
           {(organic) => (
-            <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-              <Card className="p-4">
-                <DailyChart
-                  data={organic.trend}
-                  label="Organic visitors per day"
-                  series={[{ key: "visitors", label: "Organic visitors" }]}
-                />
-              </Card>
-              <div className="grid grid-cols-2 gap-3">
-                <MetricCard
+            <>
+              <StatTiles>
+                <StatTile
                   label="Visits"
                   value={formatCount(organic.current.visits)}
                   delta={{
@@ -90,7 +202,7 @@ export function SeoTab(props: AnalyticsTabProps) {
                     previous: organic.previous.visits,
                   }}
                 />
-                <MetricCard
+                <StatTile
                   label="Visitors"
                   value={formatCount(organic.current.visitors)}
                   delta={{
@@ -98,16 +210,23 @@ export function SeoTab(props: AnalyticsTabProps) {
                     previous: organic.previous.visitors,
                   }}
                 />
-                <MetricCard
+                <StatTile
                   label="Bounce rate"
                   value={formatPercent(organic.current.bounceRate)}
                 />
-                <MetricCard
+                <StatTile
                   label="Avg. visit"
                   value={formatDuration(organic.current.avgVisitSeconds)}
                 />
+              </StatTiles>
+              <div className="fk-chart">
+                <DailyChart
+                  data={organic.trend}
+                  label="Organic visitors per day"
+                  series={[{ key: "visitors", label: "Organic visitors" }]}
+                />
               </div>
-            </div>
+            </>
           )}
         </LiveRead>
         <LiveRead
@@ -117,59 +236,16 @@ export function SeoTab(props: AnalyticsTabProps) {
         >
           {(result) =>
             result.engines.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="fk-pad fk-text">
                 No search engine referred a visit in this period.
               </p>
             ) : (
-              <TableCard>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Search engine</TableHead>
-                      <TableHead className="text-right">Visits</TableHead>
-                      <TableHead className="text-right">Before</TableHead>
-                      <TableHead className="text-right">Visitors</TableHead>
-                      <TableHead className="text-right">Bounce</TableHead>
-                      <TableHead className="text-right">Avg. visit</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.engines.map((row) => (
-                      <TableRow key={row.engine}>
-                        <TableCell>
-                          <span className="font-medium">
-                            {ENGINE_LABELS[row.engine] ?? row.engine}
-                          </span>
-                          {row.domains.length > 0 ? (
-                            <span
-                              className="ml-2 text-xs text-muted-foreground"
-                              title={row.domains.join(", ")}
-                            >
-                              {row.domains.slice(0, 3).join(", ")}
-                              {row.domains.length > 3 ? ", …" : ""}
-                            </span>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatCount(row.visits)}
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground tabular-nums">
-                          {formatCount(row.previousVisits)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatCount(row.visitors)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatPercent(row.bounceRate)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatDuration(row.avgVisitSeconds)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableCard>
+              <DataGrid
+                label="Visits by search engine"
+                columns={ENGINE_COLUMNS}
+                rows={result.engines}
+                getRowId={(row) => row.engine}
+              />
             )
           }
         </LiveRead>
@@ -183,7 +259,7 @@ export function SeoTab(props: AnalyticsTabProps) {
       >
         <OrganicLandingsTable {...props} />
       </Section>
-    </div>
+    </>
   );
 }
 
@@ -204,54 +280,22 @@ function AiAssistants({
       >
         {(result) =>
           result.assistants.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="fk-pad fk-text">
               No visits from AI assistants recorded in this period.
               {result.utmReportAvailable
                 ? ""
                 : " This Umami can't run its UTM report, so only referrer hosts were checked."}
             </p>
           ) : (
-            <div className="space-y-3">
-              <TableCard>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Assistant</TableHead>
-                      <TableHead className="text-right">
-                        Referred visits
-                      </TableHead>
-                      <TableHead className="text-right">Bounce</TableHead>
-                      <TableHead className="text-right">
-                        Tagged views (utm_source)
-                      </TableHead>
-                      <TableHead>Seen as</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.assistants.map((row) => (
-                      <TableRow key={row.assistant}>
-                        <TableCell className="font-medium">
-                          {ASSISTANT_LABELS[row.assistant] ?? row.assistant}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatCount(row.referredVisits)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatPercent(row.referredBounceRate)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatCount(row.taggedViews)}
-                        </TableCell>
-                        <TableCell className="max-w-64 truncate text-xs text-muted-foreground">
-                          {[...row.hosts, ...row.utmSources].join(", ")}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableCard>
-              <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-                <Card className="p-4">
+            <>
+              <DataGrid
+                label="AI assistants"
+                columns={ASSISTANT_COLUMNS}
+                rows={result.assistants}
+                getRowId={(row) => row.assistant}
+              />
+              <div className="fk-an-split">
+                <div className="fk-pad">
                   <DailyChart
                     data={result.trend}
                     label="AI assistant visitors per day"
@@ -260,18 +304,18 @@ function AiAssistants({
                       { key: "tagged", label: "Tagged (utm_source)" },
                     ]}
                   />
-                </Card>
-                <Card className="gap-3 p-4">
-                  <h3 className="text-sm font-semibold">Landing pages</h3>
+                </div>
+                <div className="fk-pad">
+                  <h3 className="o-sub-title">Landing pages</h3>
                   <BarList
                     rows={result.landingPages.map((row) => ({
                       label: row.path,
                       value: row.referred + row.tagged,
                     }))}
                   />
-                </Card>
+                </div>
               </div>
-            </div>
+            </>
           )
         }
       </LiveRead>

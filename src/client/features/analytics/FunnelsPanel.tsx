@@ -4,8 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
-import { Card } from "@/client/components/ui/card";
+import { Btn, Panel, PanelHead } from "@/client/components/optic";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
 import { LiveRead, Section } from "@/client/features/analytics/AnalyticsParts";
 import {
@@ -56,7 +55,7 @@ export function FunnelsPanel({ projectId, dates, channel }: AnalyticsTabProps) {
   const savedQuery = useQuery(savedReportsOptions(projectId));
 
   return (
-    <div className="space-y-6">
+    <>
       <Section
         title="Saved funnels"
         description="Funnels saved in Umami, run for the selected dates."
@@ -70,29 +69,32 @@ export function FunnelsPanel({ projectId, dates, channel }: AnalyticsTabProps) {
             const funnels = saved.reports.filter((report) => report.funnel);
             if (!saved.available) {
               return (
-                <p className="text-sm text-muted-foreground">
+                <p className="fk-pad fk-text">
                   This Umami version can&rsquo;t list saved reports.
                 </p>
               );
             }
             if (funnels.length === 0) {
               return (
-                <p className="text-sm text-muted-foreground">
+                <p className="fk-pad fk-text">
                   No funnels are saved on this website in Umami. Build one
                   below.
                 </p>
               );
             }
             return (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 px-5 pb-5">
                 {funnels.map((report) => (
-                  <Button
+                  <Btn
                     key={report.id}
                     size="sm"
+                    aria-pressed={
+                      run?.kind === "saved" && run.reportId === report.id
+                    }
                     variant={
                       run?.kind === "saved" && run.reportId === report.id
-                        ? "default"
-                        : "outline"
+                        ? "primary"
+                        : "secondary"
                     }
                     title={report.funnel?.steps
                       .map((step) => step.value)
@@ -102,7 +104,7 @@ export function FunnelsPanel({ projectId, dates, channel }: AnalyticsTabProps) {
                     }
                   >
                     {report.name || "Untitled funnel"}
-                  </Button>
+                  </Btn>
                 ))}
               </div>
             );
@@ -114,11 +116,13 @@ export function FunnelsPanel({ projectId, dates, channel }: AnalyticsTabProps) {
         title="Build a funnel"
         description="Two to six steps: page paths (a * matches any text) or custom event names."
       >
-        <FunnelBuilder
-          onRun={(steps, windowMinutes) =>
-            setRun({ kind: "adhoc", steps, windowMinutes })
-          }
-        />
+        <div className="fk-pad">
+          <FunnelBuilder
+            onRun={(steps, windowMinutes) =>
+              setRun({ kind: "adhoc", steps, windowMinutes })
+            }
+          />
+        </div>
       </Section>
 
       {run ? (
@@ -128,7 +132,7 @@ export function FunnelsPanel({ projectId, dates, channel }: AnalyticsTabProps) {
           scope={{ ...dates, channel }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -152,7 +156,7 @@ function FunnelBuilder({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-3">
+      <form.Form className="max-w-[720px] space-y-4">
         <form.AppField name="steps" mode="array">
           {(stepsField) => (
             <div className="space-y-2">
@@ -177,31 +181,28 @@ function FunnelBuilder({
                       />
                     )}
                   </form.AppField>
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="mt-6"
+                    className="o-btn o-btn-quiet o-icon-btn fk-an-step-remove"
                     aria-label={`Remove step ${index + 1}`}
+                    title="Remove step"
                     disabled={stepsField.state.value.length <= 2}
                     onClick={() => stepsField.removeValue(index)}
                   >
-                    <TrashIcon />
-                  </Button>
+                    <TrashIcon aria-hidden />
+                  </button>
                 </div>
               ))}
-              <Button
-                type="button"
-                variant="outline"
+              <Btn
                 size="sm"
+                icon={<PlusIcon aria-hidden />}
                 disabled={stepsField.state.value.length >= 6}
                 onClick={() =>
                   stepsField.pushValue({ type: "path", value: "" })
                 }
               >
-                <PlusIcon data-icon="inline-start" />
                 Add step
-              </Button>
+              </Btn>
             </div>
           )}
         </form.AppField>
@@ -241,7 +242,8 @@ function FunnelResult({
     }),
   );
   return (
-    <Card className="gap-3 p-4">
+    <Panel>
+      <PanelHead title="Funnel result" />
       <LiveRead
         projectId={projectId}
         query={query}
@@ -249,47 +251,46 @@ function FunnelResult({
       >
         {(result) =>
           !result.available ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="fk-pad fk-text">
               Funnels aren&rsquo;t available on this Umami version.
             </p>
           ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
+            <div className="fk-pad">
+              <p className="fk-text">
                 {result.savedName ? `${result.savedName} · ` : ""}
                 {result.windowMinutes}-minute window between steps.
               </p>
-              <ol className="space-y-2">
+              <ol className="fk-an-funnel">
                 {result.steps.map((step, index) => (
-                  <li key={index} className="space-y-1">
-                    <div className="flex items-center justify-between gap-3 text-sm">
+                  <li key={index}>
+                    <div className="fk-an-funnel-line">
                       <span className="min-w-0 truncate">
-                        <span className="mr-2 text-muted-foreground">
+                        <span className="mr-2 text-(--o-ink-3)">
                           {index + 1}.
                         </span>
-                        <span className="mr-1 text-xs text-muted-foreground uppercase">
+                        <span className="mr-1 text-xs text-(--o-ink-3) uppercase">
                           {step.type}
                         </span>
                         {step.value}
                       </span>
-                      <span className="shrink-0 tabular-nums">
+                      <span className="o-tnum shrink-0">
                         {formatCount(step.visitors)} visitors
                         {step.remainingRate !== null && index > 0 ? (
-                          <span className="ml-2 text-muted-foreground">
+                          <span className="ml-2 text-(--o-ink-3)">
                             {formatPercent(step.remainingRate)} of step 1
                           </span>
                         ) : null}
                       </span>
                     </div>
-                    <div className="h-2 rounded bg-muted">
-                      <div
-                        className="h-2 rounded bg-primary"
+                    <div className="fk-an-funnel-track">
+                      <i
                         style={{
                           width: `${(step.remainingRate ?? (index === 0 ? 1 : 0)) * 100}%`,
                         }}
                       />
                     </div>
                     {step.dropped !== null && step.dropped > 0 ? (
-                      <p className="text-xs text-destructive">
+                      <p className="text-xs text-(--o-bad)">
                         {formatCount(step.dropped)} dropped (
                         {formatPercent(step.dropoffRate)})
                       </p>
@@ -301,6 +302,6 @@ function FunnelResult({
           )
         }
       </LiveRead>
-    </Card>
+    </Panel>
   );
 }

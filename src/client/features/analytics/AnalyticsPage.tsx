@@ -1,12 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Btn, btnClass, Panel, Seg } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonStatGrid } from "@/client/components/SkeletonPresets";
-import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import { Input } from "@/client/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -14,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import { TabsTrigger } from "@/client/components/ui/tabs";
 import { AcquisitionTab } from "@/client/features/analytics/AcquisitionTab";
 import {
   activeVisitorsOptions,
@@ -22,7 +17,6 @@ import {
   formatDay,
   type AnalyticsChannel,
 } from "@/client/features/analytics/analyticsQueries";
-import { ViewSwitch } from "@/client/features/analytics/AnalyticsParts";
 import {
   AUDIENCE_VIEWS,
   BreakdownTab,
@@ -32,6 +26,10 @@ import { EventsTab } from "@/client/features/analytics/EventsTab";
 import { OverviewTab } from "@/client/features/analytics/OverviewTab";
 import { SeoTab } from "@/client/features/analytics/SeoTab";
 import { WebVitalsTab } from "@/client/features/analytics/WebVitalsTab";
+import {
+  GhostRows,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { UmamiConnectionCard } from "@/client/features/umami/UmamiConnectionCard";
 import { umamiConnectionOptions } from "@/client/features/umami/umamiQueries";
 import {
@@ -54,10 +52,24 @@ const RANGE_ITEMS = UMAMI_RANGES.map((value) => ({
   label: RANGE_LABELS[value],
 }));
 
-const CHANNEL_ITEMS = [
+const CHANNEL_OPTIONS: { value: AnalyticsChannel; label: string }[] = [
   { value: "all", label: "All traffic" },
   { value: "organic_search", label: "Organic search" },
-] as const;
+];
+
+const TAB_LABELS: Record<(typeof UMAMI_ANALYTICS_TABS)[number], string> = {
+  overview: "Overview",
+  seo: "SEO",
+  pages: "Pages",
+  acquisition: "Acquisition",
+  events: "Events & conversions",
+  audience: "Audience",
+  vitals: "Web Vitals",
+};
+const TAB_OPTIONS = UMAMI_ANALYTICS_TABS.map((value) => ({
+  value,
+  label: TAB_LABELS[value],
+}));
 
 export type AnalyticsTabProps = {
   projectId: string;
@@ -83,66 +95,85 @@ export function AnalyticsPage({
 }) {
   const connectionQuery = useQuery(umamiConnectionOptions(projectId));
   const connection = connectionQuery.data;
+  const connected = Boolean(connection?.connected);
 
   return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold">Analytics</h1>
-            <p className="text-sm text-muted-foreground">
-              {connection?.connected && connection.website ? (
-                <>
-                  <span className="break-all">
-                    {connection.website.name || connection.website.domain}
-                  </span>
-                  {" · "}
-                  {connection.mode === "cloud"
-                    ? "Umami Cloud"
-                    : "Self-hosted Umami"}
-                </>
-              ) : (
-                "Visitors, sources, events and Web Vitals from Umami, next to your Search Console and Bing data."
-              )}
-            </p>
-          </div>
-          {connection?.connected ? (
-            <div className="flex shrink-0 items-center gap-3">
-              <ActiveNow projectId={projectId} />
-              <Link
-                to="/p/$projectId/settings/integrations"
-                params={{ projectId }}
-                hash="umami"
-                className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Manage connection
-              </Link>
-            </div>
-          ) : null}
-        </div>
-
-        {connectionQuery.isPending ? (
-          <SkeletonStatGrid />
-        ) : !connection ? (
-          <QueryError
-            error={connectionQuery.error}
-            fallback="Couldn't check this project's Umami connection."
-            onRetry={() => void connectionQuery.refetch()}
-            isRetrying={connectionQuery.isFetching}
-          />
-        ) : !connection.connected ? (
-          <div className="max-w-2xl">
-            <UmamiConnectionCard projectId={projectId} />
-          </div>
+    <WorkspacePage
+      wide
+      title="Analytics"
+      description={
+        connection?.connected && connection.website ? (
+          <>
+            <span className="break-all">
+              {connection.website.name || connection.website.domain}
+            </span>
+            {" · "}
+            {connection.mode === "cloud" ? "Umami Cloud" : "Self-hosted Umami"}
+          </>
         ) : (
-          <AnalyticsBody
-            projectId={projectId}
-            search={search}
-            onSearchChange={onSearchChange}
-          />
-        )}
-      </div>
-    </div>
+          "Visitors, sources, events and Web Vitals from Umami, next to your Search Console and Bing data."
+        )
+      }
+      actions={
+        connected ? (
+          <>
+            <ActiveNow projectId={projectId} />
+            <Link
+              to="/p/$projectId/settings/integrations"
+              params={{ projectId }}
+              hash="umami"
+              className={btnClass("quiet", "sm")}
+            >
+              Manage connection
+            </Link>
+          </>
+        ) : null
+      }
+      nav={
+        connected ? (
+          <div className="fk-tabs">
+            <Seg
+              label="Analytics view"
+              value={search.tab ?? "overview"}
+              options={TAB_OPTIONS}
+              onChange={(tab) =>
+                onSearchChange({
+                  tab,
+                  view: undefined,
+                  q: undefined,
+                  page: undefined,
+                })
+              }
+            />
+          </div>
+        ) : null
+      }
+    >
+      {connectionQuery.isPending ? (
+        <Panel>
+          <div className="fk-pad">
+            <GhostRows rows={4} label="Loading analytics" />
+          </div>
+        </Panel>
+      ) : !connection ? (
+        <QueryError
+          error={connectionQuery.error}
+          fallback="Couldn't check this project's Umami connection."
+          onRetry={() => void connectionQuery.refetch()}
+          isRetrying={connectionQuery.isFetching}
+        />
+      ) : !connection.connected ? (
+        <div className="fk-connect">
+          <UmamiConnectionCard projectId={projectId} />
+        </div>
+      ) : (
+        <AnalyticsBody
+          projectId={projectId}
+          search={search}
+          onSearchChange={onSearchChange}
+        />
+      )}
+    </WorkspacePage>
   );
 }
 
@@ -151,13 +182,13 @@ function ActiveNow({ projectId }: { projectId: string }) {
   const active = activeQuery.data;
   if (!active?.connected) return null;
   return (
-    <Badge
-      variant="success"
+    <span
+      className="o-ws-status"
+      data-tone="ok"
       title="Visitors seen in the last 5 minutes, on every host the Umami website tracks"
     >
-      <span className="size-1.5 rounded-full bg-current" />
       {active.activeVisitors} active now
-    </Badge>
+    </span>
   );
 }
 
@@ -184,15 +215,27 @@ function AnalyticsBody({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+      <div className="fk-an-scope">
+        <p>
           {formatDay(dates.startDate)} – {formatDay(dates.endDate)} (UTC)
+          {tab === "seo"
+            ? " · Visits referred by search engines and AI assistants, whatever the traffic switch says."
+            : ""}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <ViewSwitch
+        <div className="fk-an-scope-ctl">
+          {range === "custom" ? (
+            <CustomRange
+              key={`${dates.startDate}-${dates.endDate}`}
+              dates={dates}
+              onApply={(from, to) =>
+                onSearchChange({ from, to, page: undefined })
+              }
+            />
+          ) : null}
+          <Seg
             label="Traffic"
             value={channel}
-            items={CHANNEL_ITEMS}
+            options={CHANNEL_OPTIONS}
             onChange={(next) =>
               onSearchChange({ channel: next, page: undefined })
             }
@@ -210,7 +253,7 @@ function AnalyticsBody({
               );
             }}
           >
-            <SelectTrigger size="sm" className="w-40" aria-label="Date range">
+            <SelectTrigger className="w-40" aria-label="Date range">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -223,60 +266,22 @@ function AnalyticsBody({
           </Select>
         </div>
       </div>
-      {range === "custom" ? (
-        <CustomRange
-          key={`${dates.startDate}-${dates.endDate}`}
-          dates={dates}
-          onApply={(from, to) => onSearchChange({ from, to, page: undefined })}
-        />
-      ) : null}
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <DataTableTabs
-          value={tab}
-          onValueChange={(value) => {
-            const next = UMAMI_ANALYTICS_TABS.find((item) => item === value);
-            if (next) {
-              onSearchChange({
-                tab: next,
-                view: undefined,
-                q: undefined,
-                page: undefined,
-              });
-            }
-          }}
-          description={
-            tab === "seo"
-              ? "Visits referred by search engines and AI assistants, whatever the traffic switch says."
-              : undefined
-          }
-        >
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="seo">SEO</TabsTrigger>
-          <TabsTrigger value="pages">Pages</TabsTrigger>
-          <TabsTrigger value="acquisition">Acquisition</TabsTrigger>
-          <TabsTrigger value="events">Events & conversions</TabsTrigger>
-          <TabsTrigger value="audience">Audience</TabsTrigger>
-          <TabsTrigger value="vitals">Web Vitals</TabsTrigger>
-        </DataTableTabs>
-        <div className="p-4">
-          {tab === "overview" ? (
-            <OverviewTab {...props} />
-          ) : tab === "seo" ? (
-            <SeoTab {...props} />
-          ) : tab === "pages" ? (
-            <BreakdownTab key="pages" {...props} views={PAGE_VIEWS} />
-          ) : tab === "acquisition" ? (
-            <AcquisitionTab {...props} />
-          ) : tab === "events" ? (
-            <EventsTab {...props} />
-          ) : tab === "audience" ? (
-            <BreakdownTab key="audience" {...props} views={AUDIENCE_VIEWS} />
-          ) : (
-            <WebVitalsTab {...props} />
-          )}
-        </div>
-      </div>
+      {tab === "overview" ? (
+        <OverviewTab {...props} />
+      ) : tab === "seo" ? (
+        <SeoTab {...props} />
+      ) : tab === "pages" ? (
+        <BreakdownTab key="pages" {...props} views={PAGE_VIEWS} />
+      ) : tab === "acquisition" ? (
+        <AcquisitionTab {...props} />
+      ) : tab === "events" ? (
+        <EventsTab {...props} />
+      ) : tab === "audience" ? (
+        <BreakdownTab key="audience" {...props} views={AUDIENCE_VIEWS} />
+      ) : (
+        <WebVitalsTab {...props} />
+      )}
     </>
   );
 }
@@ -293,33 +298,30 @@ function CustomRange({
   const valid = Boolean(from && to && from <= to);
   return (
     <form
-      className="flex flex-wrap items-end justify-end gap-2"
+      className="fk-an-custom"
       onSubmit={(event) => {
         event.preventDefault();
         if (valid) onApply(from, to);
       }}
     >
-      <label className="space-y-1 text-xs text-muted-foreground">
-        From
-        <Input
-          type="date"
-          value={from}
-          onChange={(event) => setFrom(event.target.value)}
-          className="h-8 w-40"
-        />
-      </label>
-      <label className="space-y-1 text-xs text-muted-foreground">
-        To
-        <Input
-          type="date"
-          value={to}
-          onChange={(event) => setTo(event.target.value)}
-          className="h-8 w-40"
-        />
-      </label>
-      <Button type="submit" size="sm" disabled={!valid}>
+      <input
+        type="date"
+        className="o-input"
+        aria-label="From"
+        value={from}
+        onChange={(event) => setFrom(event.target.value)}
+      />
+      <span aria-hidden>–</span>
+      <input
+        type="date"
+        className="o-input"
+        aria-label="To"
+        value={to}
+        onChange={(event) => setTo(event.target.value)}
+      />
+      <Btn type="submit" disabled={!valid}>
         Apply
-      </Button>
+      </Btn>
     </form>
   );
 }

@@ -1,23 +1,20 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import {
-  createColumnHelper,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table";
+  Btn,
+  btnClass,
+  DataGrid,
+  SectionMessage,
+  Seg,
+  type GridColumn,
+  type GridSort,
+} from "@/client/components/optic";
+import { FilterBox, GridFoot } from "@/client/components/GridParts";
 import { QueryError } from "@/client/components/QueryState";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import { TablePagination } from "@/client/components/table/TablePagination";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
-import {
-  AnalyticsConnectionLost,
-  SearchBox,
-  ViewSwitch,
-} from "@/client/features/analytics/AnalyticsParts";
+import { AnalyticsConnectionLost } from "@/client/features/analytics/AnalyticsParts";
 import {
   analyticsErrorMessage,
   formatDuration,
@@ -28,6 +25,8 @@ import {
   formatCount,
   formatPosition,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { sortRows } from "@/client/features/search-performance/tableParts";
+import { GhostRows, Note } from "@/client/features/settings/optic/layout";
 import type { getUmamiOrganicLandings } from "@/serverFunctions/umamiAnalytics";
 import { UMAMI_PAGE_SIZES } from "@/types/schemas/umami";
 
@@ -43,129 +42,116 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
 
-const rightAligned = {
-  headerClassName: "text-right",
-  cellClassName: "text-right tabular-nums",
-} as const;
+const SORT_VALUES: Record<string, (row: LandingRow) => number | null> = {
+  visits: (row) => row.visits,
+  bounceRate: (row) => row.bounceRate ?? null,
+  avgVisitSeconds: (row) => row.avgVisitSeconds ?? null,
+  gscClicks: (row) => row.google?.clicks ?? null,
+  gscImpressions: (row) => row.google?.impressions ?? null,
+  gscPosition: (row) => row.google?.position ?? null,
+  bingClicks: (row) => row.bing?.clicks ?? null,
+  bingPosition: (row) => row.bing?.position ?? null,
+};
 
-const helper = createColumnHelper<LandingRow>();
+const optional = (
+  value: number | null | undefined,
+  format: (value: number) => string,
+) => (value == null ? "—" : format(value));
 
-function sortable(label: string) {
-  return ({
-    column,
-  }: {
-    column: Parameters<typeof SortableHeader>[0]["column"];
-  }) => <SortableHeader column={column} label={label} align="right" />;
-}
-
-function buildColumns(projectId: string) {
-  return [
-    helper.accessor("path", {
-      enableSorting: false,
-      header: () => "Landing page",
-      cell: ({ row }) => (
-        <div className="max-w-md space-y-1">
-          <span className="block truncate" title={row.original.path}>
-            {row.original.path}
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {row.original.highImpressionsPoorRetention ? (
-              <Badge size="sm" variant="warning">
-                Poor retention
-              </Badge>
-            ) : null}
-            {row.original.visitsWithoutGscClicks ? (
-              <Badge size="sm" variant="info">
-                No Google clicks
-              </Badge>
-            ) : null}
-            <Link
-              to="/p/$projectId/search-performance"
-              params={{ projectId }}
-              search={{
-                tab: "pages",
-                pageText: row.original.path,
-                pageMatch: "contains",
-              }}
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              GSC
-            </Link>
-            <Link
-              to="/p/$projectId/bing"
-              params={{ projectId }}
-              search={{ tab: "pages", q: row.original.path }}
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Bing
-            </Link>
-          </div>
-        </div>
-      ),
-    }),
-    helper.accessor("visits", {
-      header: sortable("Visits"),
-      cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
-    }),
-    helper.accessor("bounceRate", {
-      header: sortable("Bounce"),
-      cell: ({ getValue }) => formatPercent(getValue()),
-      sortUndefined: "last",
-      meta: rightAligned,
-    }),
-    helper.accessor("avgVisitSeconds", {
-      header: sortable("Avg. visit"),
-      cell: ({ getValue }) => formatDuration(getValue()),
-      meta: rightAligned,
-    }),
-    helper.accessor((row) => row.google?.clicks ?? null, {
-      id: "gscClicks",
-      header: sortable("GSC clicks"),
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value === null ? "—" : formatCount(value);
-      },
-      meta: rightAligned,
-    }),
-    helper.accessor((row) => row.google?.impressions ?? null, {
-      id: "gscImpressions",
-      header: sortable("GSC impr."),
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value === null ? "—" : formatCount(value);
-      },
-      meta: rightAligned,
-    }),
-    helper.accessor((row) => row.google?.position ?? null, {
-      id: "gscPosition",
-      header: sortable("GSC pos."),
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value === null ? "—" : formatPosition(value);
-      },
-      meta: rightAligned,
-    }),
-    helper.accessor((row) => row.bing?.clicks ?? null, {
-      id: "bingClicks",
-      header: sortable("Bing clicks"),
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value === null ? "—" : formatCount(value);
-      },
-      meta: rightAligned,
-    }),
-    helper.accessor((row) => row.bing?.position ?? null, {
-      id: "bingPosition",
-      header: sortable("Bing pos."),
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value === null ? "—" : formatPosition(value);
-      },
-      meta: rightAligned,
-    }),
-  ];
-}
+const COLUMNS: GridColumn<LandingRow>[] = [
+  {
+    id: "path",
+    header: "Landing page",
+    width: "minmax(180px, 1fr)",
+    cell: (row) => <span title={row.path}>{row.path}</span>,
+  },
+  {
+    id: "flags",
+    header: "Flags",
+    width: "224px",
+    hideBelow: 1180,
+    cell: (row) => (
+      <span className="flex gap-1">
+        {row.highImpressionsPoorRetention ? (
+          <span className="o-ws-tag fk-tag-warn">Poor retention</span>
+        ) : null}
+        {row.visitsWithoutGscClicks ? (
+          <span className="o-ws-tag o-ws-tag-accent">No Google clicks</span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    id: "visits",
+    header: "Visits",
+    width: "80px",
+    align: "end",
+    sortable: true,
+    cell: (row) => formatCount(row.visits),
+  },
+  {
+    id: "bounceRate",
+    header: "Bounce",
+    width: "84px",
+    align: "end",
+    sortable: true,
+    hideBelow: 640,
+    cell: (row) => formatPercent(row.bounceRate),
+  },
+  {
+    id: "avgVisitSeconds",
+    header: "Avg. visit",
+    width: "96px",
+    align: "end",
+    sortable: true,
+    hideBelow: 980,
+    cell: (row) => formatDuration(row.avgVisitSeconds),
+  },
+  {
+    id: "gscClicks",
+    header: "GSC clicks",
+    width: "100px",
+    align: "end",
+    sortable: true,
+    cell: (row) => optional(row.google?.clicks, formatCount),
+  },
+  {
+    id: "gscImpressions",
+    header: "GSC impr.",
+    width: "100px",
+    align: "end",
+    sortable: true,
+    hideBelow: 760,
+    cell: (row) => optional(row.google?.impressions, formatCount),
+  },
+  {
+    id: "gscPosition",
+    header: "GSC pos.",
+    width: "92px",
+    align: "end",
+    sortable: true,
+    hideBelow: 860,
+    cell: (row) => optional(row.google?.position, formatPosition),
+  },
+  {
+    id: "bingClicks",
+    header: "Bing clicks",
+    width: "104px",
+    align: "end",
+    sortable: true,
+    hideBelow: 560,
+    cell: (row) => optional(row.bing?.clicks, formatCount),
+  },
+  {
+    id: "bingPosition",
+    header: "Bing pos.",
+    width: "92px",
+    align: "end",
+    sortable: true,
+    hideBelow: 920,
+    cell: (row) => optional(row.bing?.position, formatPosition),
+  },
+];
 
 const ENGINE_NOTES = {
   not_connected: "isn't connected to this project",
@@ -178,36 +164,29 @@ export function OrganicLandingsTable({ projectId, dates }: AnalyticsTabProps) {
   const query = useQuery(organicLandingsOptions(projectId, dates));
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 25,
-  });
+  const [sort, setSort] = useState<GridSort>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(25);
   const result = query.data;
   const rows = useMemo(() => {
     if (!result?.connected) return [];
-    return result.rows.filter(
+    const matching = result.rows.filter(
       (row) =>
         (filter === "all" ||
           (filter === "retention" && row.highImpressionsPoorRetention) ||
           (filter === "unattributed" && row.visitsWithoutGscClicks)) &&
         (!text || row.path.toLowerCase().includes(text.toLowerCase())),
     );
-  }, [result, filter, text]);
-  const columns = useMemo(() => buildColumns(projectId), [projectId]);
-  const table = useDataTable({
-    data: rows,
-    columns,
-    state: { sorting, pagination },
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    withSorting: true,
-    withPagination: true,
-  });
+    return sort
+      ? sortRows(matching, sort, (row, field) => SORT_VALUES[field](row))
+      : matching;
+  }, [result, filter, text, sort]);
 
   if (result && !result.connected) {
     return (
-      <AnalyticsConnectionLost projectId={projectId} reason={result.reason} />
+      <div className="fk-pad">
+        <AnalyticsConnectionLost projectId={projectId} reason={result.reason} />
+      </div>
     );
   }
   const notes = result
@@ -220,60 +199,19 @@ export function OrganicLandingsTable({ projectId, dates }: AnalyticsTabProps) {
           : null,
       ].filter(Boolean)
     : [];
+  const isFiltered = filter !== "all" || Boolean(text);
 
   return (
-    <div className="space-y-3">
-      {notes.length > 0 ? (
-        <Alert variant="info">
-          <AlertDescription>
-            {notes.join("; ")}, so those columns stay empty. Search Console also
-            lags about three days behind Umami.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ViewSwitch
-          label="Landing page filter"
-          value={filter}
-          items={FILTERS}
-          onChange={(next) => {
-            setFilter(next);
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-          }}
-        />
-        <SearchBox
-          initial={text}
-          placeholder="Filter landing pages…"
-          onSubmit={(value) => {
-            setText(value);
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-          }}
-        />
-      </div>
-      {result?.connected && filter === "retention" ? (
-        <p className="text-sm text-muted-foreground">
-          Pages with at least {result.thresholds.highImpressions} Google
-          impressions whose organic visits bounce{" "}
-          {formatPercent(result.thresholds.poorRetentionBounceRate)} of the time
-          or more: searchers find them but leave after one page.
-        </p>
-      ) : null}
-      {result?.connected && filter === "unattributed" ? (
-        <p className="text-sm text-muted-foreground">
-          Pages with organic visits but no Google click: the visits came from
-          other engines, or Google hid the query for privacy.
-        </p>
-      ) : null}
-      <DataTable
-        table={table}
-        isLoading={query.isPending}
-        isFiltered={filter !== "all" || Boolean(text)}
-        onClearFilters={() => {
-          setFilter("all");
-          setText("");
-        }}
-        error={
-          query.isError ? (
+    <>
+      {notes.length > 0 || query.isError ? (
+        <div className="fk-pad">
+          {notes.length > 0 ? (
+            <Note>
+              {notes.join("; ")}, so those columns stay empty. Search Console
+              also lags about three days behind Umami.
+            </Note>
+          ) : null}
+          {query.isError ? (
             <QueryError
               cause={query.error}
               fallback={analyticsErrorMessage(
@@ -283,30 +221,136 @@ export function OrganicLandingsTable({ projectId, dates }: AnalyticsTabProps) {
               onRetry={() => void query.refetch()}
               isRetrying={query.isFetching}
             />
-          ) : undefined
-        }
-        empty={{
-          title: "No organic landing pages in this range",
-          description:
-            "No search engine referred a visit, and Search Console and Bing report no pages for these dates.",
-        }}
-        footer={
-          rows.length > pagination.pageSize ? (
-            <TablePagination
-              page={pagination.pageIndex + 1}
-              pageSize={pagination.pageSize}
+          ) : null}
+        </div>
+      ) : null}
+      <div className="fk-tools">
+        <Seg
+          label="Landing page filter"
+          value={filter}
+          options={[...FILTERS]}
+          onChange={(next) => {
+            setFilter(next);
+            setPage(1);
+          }}
+        />
+        <span className="o-grow" />
+        <FilterBox
+          key={text}
+          initial={text}
+          placeholder="Filter landing pages…"
+          onSubmit={(value) => {
+            setText(value);
+            setPage(1);
+          }}
+        />
+        {result?.connected && filter === "retention" ? (
+          <p className="basis-full">
+            Pages with at least {result.thresholds.highImpressions} Google
+            impressions whose organic visits bounce{" "}
+            {formatPercent(result.thresholds.poorRetentionBounceRate)} of the
+            time or more: searchers find them but leave after one page.
+          </p>
+        ) : null}
+        {result?.connected && filter === "unattributed" ? (
+          <p className="basis-full">
+            Pages with organic visits but no Google click: the visits came from
+            other engines, or Google hid the query for privacy.
+          </p>
+        ) : null}
+      </div>
+      {query.isPending ? (
+        <div className="fk-pad">
+          <GhostRows rows={6} />
+        </div>
+      ) : rows.length === 0 ? (
+        query.isError ? null : isFiltered ? (
+          <SectionMessage
+            divider
+            icon={MagnifyingGlassMinusIcon}
+            title="No landing pages match these filters"
+            actions={
+              <Btn
+                size="sm"
+                onClick={() => {
+                  setFilter("all");
+                  setText("");
+                }}
+              >
+                Clear filters
+              </Btn>
+            }
+          />
+        ) : (
+          <SectionMessage
+            divider
+            icon={MagnifyingGlassMinusIcon}
+            title="No organic landing pages in this range"
+          >
+            No search engine referred a visit, and Search Console and Bing
+            report no pages for these dates.
+          </SectionMessage>
+        )
+      ) : (
+        <>
+          <DataGrid
+            label="Organic landing pages"
+            columns={COLUMNS}
+            rows={rows.slice((page - 1) * pageSize, page * pageSize)}
+            getRowId={(row) => row.path}
+            sort={sort}
+            onSort={(field) =>
+              setSort((current) =>
+                current?.field === field
+                  ? { field, dir: current.dir === "asc" ? "desc" : "asc" }
+                  : // Positions rank best first.
+                    { field, dir: field.endsWith("Position") ? "asc" : "desc" },
+              )
+            }
+            actionsVisible
+            actionsWidth="112px"
+            rowActions={(row) => (
+              <>
+                <Link
+                  to="/p/$projectId/search-performance"
+                  params={{ projectId }}
+                  search={{
+                    tab: "pages",
+                    pageText: row.path,
+                    pageMatch: "contains",
+                  }}
+                  className={btnClass("quiet", "sm")}
+                  title="Open this page in GSC Insights"
+                >
+                  GSC
+                </Link>
+                <Link
+                  to="/p/$projectId/bing"
+                  params={{ projectId }}
+                  search={{ tab: "pages", q: row.path }}
+                  className={btnClass("quiet", "sm")}
+                  title="Open this page in Bing Insights"
+                >
+                  Bing
+                </Link>
+              </>
+            )}
+          />
+          {rows.length > pageSize ? (
+            <GridFoot
+              page={page}
+              pageSize={pageSize}
               pageSizes={UMAMI_PAGE_SIZES}
               totalCount={rows.length}
-              onPageChange={(page) =>
-                setPagination((prev) => ({ ...prev, pageIndex: page - 1 }))
-              }
-              onPageSizeChange={(pageSize) =>
-                setPagination({ pageIndex: 0, pageSize })
-              }
+              onPage={setPage}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
             />
-          ) : undefined
-        }
-      />
-    </div>
+          ) : null}
+        </>
+      )}
+    </>
   );
 }

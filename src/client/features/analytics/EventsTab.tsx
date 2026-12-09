@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { sort } from "remeda";
 import { useQuery } from "@tanstack/react-query";
-import { Card } from "@/client/components/ui/card";
+import { CursorClickIcon } from "@phosphor-icons/react";
+import {
+  DataGrid,
+  Panel,
+  PanelHead,
+  SectionMessage,
+  Seg,
+  type GridColumn,
+} from "@/client/components/optic";
 import {
   Sheet,
   SheetContent,
@@ -9,22 +17,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/client/components/ui/sheet";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { DailyChart } from "@/client/features/analytics/AnalyticsCharts";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
-import {
-  BarList,
-  LiveRead,
-  ViewSwitch,
-} from "@/client/features/analytics/AnalyticsParts";
+import { BarList, LiveRead } from "@/client/features/analytics/AnalyticsParts";
 import {
   eventDetailOptions,
   eventListOptions,
@@ -35,6 +30,7 @@ import {
   JourneyPanel,
 } from "@/client/features/analytics/ReportPanels";
 import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import type { getUmamiEventList } from "@/serverFunctions/umamiAnalytics";
 
 const VIEWS = [
   { value: "events", label: "Events" },
@@ -63,18 +59,84 @@ function seriesRows(
   );
 }
 
+type EventRow = Extract<
+  Awaited<ReturnType<typeof getUmamiEventList>>,
+  { connected: true }
+>["rows"][number];
+
+/** The percent change against the previous period, when there was one. */
+function eventChange(row: EventRow): number | null {
+  const previous = row.previousCount ?? null;
+  return previous && previous > 0
+    ? Math.round(((row.count - previous) / previous) * 100)
+    : null;
+}
+
+const EVENT_COLUMNS: GridColumn<EventRow>[] = [
+  {
+    id: "event",
+    header: "Event",
+    width: "minmax(180px, 1fr)",
+    cell: (row) => <span className="font-medium">{row.event}</span>,
+  },
+  {
+    id: "count",
+    header: "Count",
+    width: "104px",
+    align: "end",
+    cell: (row) => formatCount(row.count),
+  },
+  {
+    id: "before",
+    header: "Before",
+    width: "104px",
+    align: "end",
+    cell: (row) => (
+      <span className="text-(--o-ink-3)">
+        {row.previousCount == null ? "—" : formatCount(row.previousCount)}
+      </span>
+    ),
+  },
+  {
+    id: "change",
+    header: "Change",
+    width: "96px",
+    align: "end",
+    cell: (row) => {
+      const change = eventChange(row);
+      if (change === null) return "—";
+      return (
+        <span
+          className={
+            change > 0
+              ? "text-(--o-good)"
+              : change < 0
+                ? "text-(--o-bad)"
+                : undefined
+          }
+        >
+          {change > 0 ? "+" : ""}
+          {change}%
+        </span>
+      );
+    },
+  },
+];
+
 export function EventsTab(props: AnalyticsTabProps) {
   const { search, onSearchChange } = props;
   const view: View =
     VIEWS.find((item) => item.value === search.view)?.value ?? "events";
   return (
-    <div className="space-y-4">
-      <ViewSwitch
-        label="Events view"
-        value={view}
-        items={VIEWS}
-        onChange={(next) => onSearchChange({ view: next })}
-      />
+    <>
+      <div className="fk-an-views">
+        <Seg
+          label="Events view"
+          value={view}
+          options={[...VIEWS]}
+          onChange={(next) => onSearchChange({ view: next })}
+        />
+      </div>
       {view === "events" ? (
         <EventList {...props} />
       ) : view === "funnels" ? (
@@ -84,7 +146,7 @@ export function EventsTab(props: AnalyticsTabProps) {
       ) : (
         <AttributionPanel {...props} />
       )}
-    </div>
+    </>
   );
 }
 
@@ -92,7 +154,8 @@ function EventList({ projectId, dates, channel }: AnalyticsTabProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const query = useQuery(eventListOptions(projectId, { ...dates, channel }));
   return (
-    <>
+    <Panel className="o-results">
+      <PanelHead title="Custom events" />
       <LiveRead
         projectId={projectId}
         query={query}
@@ -101,20 +164,23 @@ function EventList({ projectId, dates, channel }: AnalyticsTabProps) {
         {(result) => {
           if (result.rows.length === 0) {
             return (
-              <p className="text-sm text-muted-foreground">
-                No custom events recorded in this range. Track them with
-                Umami&rsquo;s <code>data-umami-event</code> attribute or{" "}
-                <code>umami.track()</code>.
-              </p>
+              <SectionMessage
+                divider
+                icon={CursorClickIcon}
+                title="No custom events recorded in this range"
+              >
+                Track them with Umami&rsquo;s <code>data-umami-event</code>{" "}
+                attribute or <code>umami.track()</code>.
+              </SectionMessage>
             );
           }
           const charted = [
             ...new Set(result.points.map((point) => point.event)),
           ].slice(0, 10);
           return (
-            <div className="space-y-3">
+            <>
               {charted.length > 0 ? (
-                <Card className="p-4">
+                <div className="fk-chart">
                   <DailyChart
                     data={seriesRows(result.points, charted)}
                     label="Top custom events per day"
@@ -123,64 +189,17 @@ function EventList({ projectId, dates, channel }: AnalyticsTabProps) {
                       label: event,
                     }))}
                   />
-                </Card>
+                </div>
               ) : null}
-              <TableCard>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Event</TableHead>
-                      <TableHead className="text-right">Count</TableHead>
-                      <TableHead className="text-right">Before</TableHead>
-                      <TableHead className="text-right">Change</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.rows.map((row) => {
-                      const previous = row.previousCount ?? null;
-                      const change =
-                        previous && previous > 0
-                          ? Math.round(
-                              ((row.count - previous) / previous) * 100,
-                            )
-                          : null;
-                      return (
-                        <TableRow
-                          key={row.event}
-                          className="cursor-pointer"
-                          onClick={() => setSelected(row.event)}
-                        >
-                          <TableCell className="font-medium">
-                            {row.event}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {formatCount(row.count)}
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground tabular-nums">
-                            {previous === null ? "—" : formatCount(previous)}
-                          </TableCell>
-                          <TableCell
-                            className={`text-right tabular-nums ${
-                              change === null
-                                ? ""
-                                : change > 0
-                                  ? "text-success"
-                                  : change < 0
-                                    ? "text-destructive"
-                                    : ""
-                            }`}
-                          >
-                            {change === null
-                              ? "—"
-                              : `${change > 0 ? "+" : ""}${change}%`}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableCard>
-            </div>
+              <DataGrid
+                label="Custom events"
+                columns={EVENT_COLUMNS}
+                rows={result.rows}
+                getRowId={(row) => row.event}
+                currentRowId={selected}
+                onRowOpen={(row) => setSelected(row.event)}
+              />
+            </>
           );
         }}
       </LiveRead>
@@ -190,7 +209,7 @@ function EventList({ projectId, dates, channel }: AnalyticsTabProps) {
         event={selected}
         onClose={() => setSelected(null)}
       />
-    </>
+    </Panel>
   );
 }
 
@@ -226,11 +245,12 @@ function EventSheet({
             properties, ten values each).
           </SheetDescription>
         </SheetHeader>
-        <div className="space-y-4 px-4 pb-4">
+        <div className="fk-an-sheet">
           {event ? (
             <LiveRead
               projectId={projectId}
               query={query}
+              frame="none"
               fallback="Couldn't load this event from Umami."
             >
               {(detail) => (
@@ -242,16 +262,16 @@ function EventSheet({
                     series={[{ key: "count", label: "Count" }]}
                   />
                   {detail.properties.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="fk-text">
                       No properties recorded with this event.
                     </p>
                   ) : (
                     detail.properties.map((property) => (
                       <div key={property.name} className="space-y-2">
-                        <h3 className="text-sm font-semibold">
+                        <h3 className="o-sub-title">
                           {property.name}
                           {property.moreValues > 0 ? (
-                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            <span className="ml-2 text-xs font-normal text-(--o-ink-3)">
                               +{property.moreValues} more values
                             </span>
                           ) : null}
@@ -266,7 +286,7 @@ function EventSheet({
                     ))
                   )}
                   {detail.moreProperties > 0 ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-(--o-ink-3)">
                       {detail.moreProperties} more properties not shown.
                     </p>
                   ) : null}

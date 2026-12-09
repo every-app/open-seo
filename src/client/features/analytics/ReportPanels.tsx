@@ -3,9 +3,12 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Card } from "@/client/components/ui/card";
 import type { AnalyticsTabProps } from "@/client/features/analytics/AnalyticsPage";
-import { BarList, LiveRead } from "@/client/features/analytics/AnalyticsParts";
+import {
+  BarList,
+  LiveRead,
+  Section,
+} from "@/client/features/analytics/AnalyticsParts";
 import {
   attributionOptions,
   journeyOptions,
@@ -53,73 +56,74 @@ export function JourneyPanel({ projectId, dates, channel }: AnalyticsTabProps) {
   });
 
   return (
-    <div className="space-y-4">
-      <form.AppForm>
-        <form.Form className="grid items-end gap-3 sm:grid-cols-[10rem_1fr_auto]">
-          <form.AppField name="steps">
-            {(field) => (
-              <field.SelectField label="Length" items={STEP_COUNTS} />
-            )}
-          </form.AppField>
-          <form.AppField name="startStep">
-            {(field) => (
-              <field.TextField
-                label="Start at (optional)"
-                placeholder="/ or an event name"
-              />
-            )}
-          </form.AppField>
-          <form.SubmitButton size="sm">Show journeys</form.SubmitButton>
-        </form.Form>
-      </form.AppForm>
+    <Section
+      title="Journeys"
+      description="The most common sequences of pages and events, optionally from a start page or event."
+    >
+      <div className="fk-pad">
+        <form.AppForm>
+          <form.Form className="fk-an-form sm:grid-cols-[10rem_minmax(0,24rem)_auto]">
+            <form.AppField name="steps">
+              {(field) => (
+                <field.SelectField label="Length" items={STEP_COUNTS} />
+              )}
+            </form.AppField>
+            <form.AppField name="startStep">
+              {(field) => (
+                <field.TextField
+                  label="Start at (optional)"
+                  placeholder="/ or an event name"
+                />
+              )}
+            </form.AppField>
+            <form.SubmitButton>Show journeys</form.SubmitButton>
+          </form.Form>
+        </form.AppForm>
+      </div>
       {input ? (
-        <Card className="p-4">
-          <LiveRead
-            projectId={projectId}
-            query={query}
-            fallback="Couldn't run the journey report in Umami."
-          >
-            {(result) =>
-              !result.available ? (
-                <p className="text-sm text-muted-foreground">{UNAVAILABLE}</p>
-              ) : result.paths.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No journeys recorded for these dates.
-                </p>
-              ) : (
-                <ol className="space-y-2">
-                  {result.paths.map((path, index) => (
-                    <li
-                      key={index}
-                      className="flex items-start justify-between gap-3 text-sm"
-                    >
-                      <span className="flex min-w-0 flex-wrap items-center gap-1">
-                        {path.steps.map((step, stepIndex) => (
-                          <span
-                            key={stepIndex}
-                            className="flex items-center gap-1"
-                          >
-                            {stepIndex > 0 ? (
-                              <span className="text-muted-foreground">→</span>
-                            ) : null}
-                            <span className="rounded bg-muted px-1.5 py-0.5 break-all">
-                              {step}
-                            </span>
-                          </span>
-                        ))}
-                      </span>
-                      <span className="shrink-0 tabular-nums">
-                        {formatCount(path.count)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )
-            }
-          </LiveRead>
-        </Card>
+        <LiveRead
+          projectId={projectId}
+          query={query}
+          fallback="Couldn't run the journey report in Umami."
+        >
+          {(result) =>
+            !result.available ? (
+              <p className="fk-pad fk-text">{UNAVAILABLE}</p>
+            ) : result.paths.length === 0 ? (
+              <p className="fk-pad fk-text">
+                No journeys recorded for these dates.
+              </p>
+            ) : (
+              <ol className="fk-an-journeys">
+                {result.paths.map((path, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start justify-between gap-3"
+                  >
+                    <span className="flex min-w-0 flex-wrap items-center gap-1">
+                      {path.steps.map((step, stepIndex) => (
+                        <span
+                          key={stepIndex}
+                          className="flex items-center gap-1"
+                        >
+                          {stepIndex > 0 ? (
+                            <span className="text-(--o-ink-3)">→</span>
+                          ) : null}
+                          <span className="fk-an-step">{step}</span>
+                        </span>
+                      ))}
+                    </span>
+                    <span className="o-tnum shrink-0">
+                      {formatCount(path.count)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )
+          }
+        </LiveRead>
       ) : null}
-    </div>
+    </Section>
   );
 }
 
@@ -169,26 +173,31 @@ export function AttributionPanel({
   });
 
   return (
-    <div className="space-y-4">
-      <form.AppForm>
-        <form.Form className="grid items-end gap-3 sm:grid-cols-[9rem_9rem_1fr_auto]">
-          <form.AppField name="model">
-            {(field) => <field.SelectField label="Credit" items={MODELS} />}
-          </form.AppField>
-          <form.AppField name="type">
-            {(field) => <field.SelectField label="Goal" items={STEP_TYPES} />}
-          </form.AppField>
-          <form.AppField name="value">
-            {(field) => (
-              <field.TextField
-                label="Event or path"
-                placeholder="signup_completed or /thanks"
-              />
-            )}
-          </form.AppField>
-          <form.SubmitButton size="sm">Attribute</form.SubmitButton>
-        </form.Form>
-      </form.AppForm>
+    <Section
+      title="Attribution"
+      description="Which referrers, paid ads and UTM values led to a chosen page or event."
+    >
+      <div className="fk-pad">
+        <form.AppForm>
+          <form.Form className="fk-an-form sm:grid-cols-[9rem_9rem_minmax(0,24rem)_auto]">
+            <form.AppField name="model">
+              {(field) => <field.SelectField label="Credit" items={MODELS} />}
+            </form.AppField>
+            <form.AppField name="type">
+              {(field) => <field.SelectField label="Goal" items={STEP_TYPES} />}
+            </form.AppField>
+            <form.AppField name="value">
+              {(field) => (
+                <field.TextField
+                  label="Event or path"
+                  placeholder="signup_completed or /thanks"
+                />
+              )}
+            </form.AppField>
+            <form.SubmitButton>Attribute</form.SubmitButton>
+          </form.Form>
+        </form.AppForm>
+      </div>
       {input ? (
         <LiveRead
           projectId={projectId}
@@ -197,17 +206,17 @@ export function AttributionPanel({
         >
           {(result) =>
             !result.available ? (
-              <p className="text-sm text-muted-foreground">{UNAVAILABLE}</p>
+              <p className="fk-pad fk-text">{UNAVAILABLE}</p>
             ) : (
-              <div className="space-y-3">
+              <div className="fk-pad">
                 {result.total ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="fk-text">
                     {formatCount(result.total.visitors)} visitors reached the
                     goal in {formatCount(result.total.visits)} visits. Counts
                     below are visits credited to each source.
                   </p>
                 ) : null}
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <div className="fk-an-lists">
                   {(
                     [
                       ["Referrers", result.referrers],
@@ -217,15 +226,15 @@ export function AttributionPanel({
                       ["UTM campaign", result.utmCampaigns],
                     ] as const
                   ).map(([title, rows]) => (
-                    <Card key={title} className="gap-3 p-4">
-                      <h3 className="text-sm font-semibold">{title}</h3>
+                    <div key={title}>
+                      <h3 className="o-sub-title">{title}</h3>
                       <BarList
                         rows={rows.map((row) => ({
                           label: row.name,
                           value: row.visits,
                         }))}
                       />
-                    </Card>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -233,6 +242,6 @@ export function AttributionPanel({
           }
         </LiveRead>
       ) : null}
-    </div>
+    </Section>
   );
 }
