@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { PageHeader } from "@/client/components/PageHeader";
+import { Panel } from "@/client/components/optic";
 import { QueryState } from "@/client/components/QueryState";
+import {
+  GhostRows,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
+import { SitemapsCard } from "@/client/features/sitemaps/SitemapsCard";
 import { getIndexingSetup } from "@/serverFunctions/indexing";
 import { GoogleIndexingApiCard } from "./GoogleIndexingApiCard";
 import { GoogleIndexingSection } from "./GoogleIndexingSection";
@@ -11,7 +16,6 @@ import { IndexNowKeyCard } from "./IndexNowKeyCard";
 import { SitemapCandidatesCard } from "./SitemapCandidatesCard";
 import { SubmitUrlsCard } from "./SubmitUrlsCard";
 import { UpstreamOutageAlert } from "./UpstreamOutageAlert";
-import { SitemapsCard } from "@/client/features/sitemaps/SitemapsCard";
 
 export function IndexingPage({ projectId }: { projectId: string }) {
   const setup = useQuery({
@@ -20,22 +24,30 @@ export function IndexingPage({ projectId }: { projectId: string }) {
   });
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Indexing"
-        description="Keep Google and Bing registered with your sitemaps, see which sitemap URLs Google has indexed, tell Bing and the other IndexNow engines about new and changed pages, and keep a record of every notice. Google does not take part in IndexNow."
-      />
+    <WorkspacePage
+      wide
+      title="Indexing"
+      description="Keep Google and Bing registered with your sitemaps, see which sitemap URLs Google has indexed, tell Bing and the other IndexNow engines about new and changed pages, and keep a record of every notice. Google does not take part in IndexNow."
+    >
       <SitemapsCard projectId={projectId} />
       <GoogleIndexingSection projectId={projectId} />
-      <QueryState query={setup} errorFallback="Could not load indexing setup.">
+      <QueryState
+        query={setup}
+        errorFallback="Could not load indexing setup."
+        loading={
+          <Panel className="fk-ix-wait">
+            <GhostRows rows={4} label="Loading indexing setup" />
+          </Panel>
+        }
+      >
         {(data) => (
-          <div className="space-y-6">
+          <>
             <UpstreamOutageAlert outages={data.outages} />
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="fk-pair">
               <IndexNowKeyCard projectId={projectId} setup={data} />
               <IndexingAutomationCard projectId={projectId} setup={data} />
             </div>
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="fk-pair">
               {data.canManage && <SubmitUrlsCard projectId={projectId} />}
               <SitemapCandidatesCard
                 projectId={projectId}
@@ -43,10 +55,10 @@ export function IndexingPage({ projectId }: { projectId: string }) {
               />
             </div>
             <GoogleIndexingApiCard projectId={projectId} setup={data} />
-          </div>
+          </>
         )}
       </QueryState>
       <IndexingLogSection projectId={projectId} />
-    </div>
+    </WorkspacePage>
   );
 }

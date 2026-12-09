@@ -1,4 +1,3 @@
-import { Badge } from "@/client/components/ui/badge";
 import {
   URL_SUBMISSION_STATUSES,
   type UrlSubmissionChannel,
@@ -26,15 +25,15 @@ export const STATUS_LABELS: Record<UrlSubmissionStatus, string> = {
   skipped_quota: "Over quota",
 };
 
-const STATUS_VARIANTS = {
-  received: "success",
-  pending: "info",
-  rejected: "destructive",
-  failed: "destructive",
-  throttled: "warning",
-  skipped_duplicate: "outline",
-  skipped_quota: "warning",
-} as const satisfies Record<UrlSubmissionStatus, string>;
+const STATUS_TONES: Record<UrlSubmissionStatus, string | undefined> = {
+  received: "ok",
+  pending: undefined,
+  rejected: "bad",
+  failed: "bad",
+  throttled: "warn",
+  skipped_duplicate: undefined,
+  skipped_quota: "warn",
+};
 
 export const CHANNEL_LABELS: Record<UrlSubmissionChannel, string> = {
   indexnow: "IndexNow",
@@ -51,7 +50,9 @@ export const SOURCE_LABELS: Record<UrlSubmissionSource, string> = {
 
 export function StatusBadge({ status }: { status: UrlSubmissionStatus }) {
   return (
-    <Badge variant={STATUS_VARIANTS[status]}>{STATUS_LABELS[status]}</Badge>
+    <span className="o-ws-status" data-tone={STATUS_TONES[status]}>
+      {STATUS_LABELS[status]}
+    </span>
   );
 }
 

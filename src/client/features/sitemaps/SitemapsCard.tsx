@@ -1,32 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
-import { WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { z } from "zod";
-import { useAppForm } from "@/client/components/form/useAppForm";
-import { InlineConfirm } from "@/client/components/InlineConfirm";
-import { PermissionHint } from "@/client/components/PermissionHint";
+import { Btn, ConfirmAction } from "@/client/components/optic";
 import { QueryState } from "@/client/components/QueryState";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { TrashIcon } from "@phosphor-icons/react";
 import { bingProjectKey } from "@/client/features/bing/bingQueries";
 import { indexingQueryKeys } from "@/client/features/indexing/indexingShared";
+import {
+  GhostRows,
+  Note,
+  Section,
+} from "@/client/features/settings/optic/layout";
 import { submitSitemaps, updateSitemaps } from "@/serverFunctions/sitemaps";
 import type { SitemapEngine } from "@/shared/sitemaps";
+import { AddSitemapForm } from "./AddSitemapForm";
 import { SitemapRow, SitemapSection, TrackedBadges } from "./SitemapRows";
 import {
   sitemapsKey,
@@ -40,14 +28,6 @@ type SitemapChanges = Omit<
 >;
 
 const ENGINE_NAMES = { google: "Google", bing: "Bing" } as const;
-
-const addSchema = z.object({
-  url: z
-    .string()
-    .trim()
-    .url("Enter the sitemap's full URL.")
-    .startsWith("https://", "Sitemaps must use https."),
-});
 
 /**
  * The project's sitemaps: the tracked list with each one's Google and Bing
@@ -116,42 +96,40 @@ export function SitemapsCard({ projectId }: { projectId: string }) {
   }, [data, applyChanges]);
 
   return (
-    <Card id="sitemaps" className="scroll-mt-6">
-      <CardHeader>
-        <CardTitle>Sitemaps</CardTitle>
-        <CardDescription>
-          The sitemaps OpenSEO tracks for this site, and whether Google Search
-          Console and Bing Webmaster Tools have each one. Detected sitemaps are
-          suggestions until you track them.
-        </CardDescription>
-        {data?.canManage ? (
-          <CardAction>
-            <Button
-              size="sm"
-              variant="outline"
-              pending={update.isPending && update.variables?.detect === true}
-              onClick={() => update.mutate({ detect: true })}
-            >
-              Detect again
-            </Button>
-          </CardAction>
-        ) : null}
-      </CardHeader>
-      <CardContent>
-        <QueryState query={query} errorFallback="Could not load sitemaps.">
-          {(sitemaps) => (
-            <SitemapsBody
-              projectId={projectId}
-              data={sitemaps}
-              busy={update.isPending}
-              onChange={(changes) => update.mutate(changes)}
-              submitting={submit.isPending ? submit.variables : null}
-              onSubmit={(engine) => submit.mutate(engine)}
-            />
-          )}
-        </QueryState>
-      </CardContent>
-    </Card>
+    <Section
+      id="sitemaps"
+      title="Sitemaps"
+      description="The sitemaps OpenSEO tracks for this site, and whether Google Search Console and Bing Webmaster Tools have each one. Detected sitemaps are suggestions until you track them."
+      actions={
+        data?.canManage ? (
+          <Btn
+            size="sm"
+            pending={update.isPending && update.variables?.detect === true}
+            onClick={() => update.mutate({ detect: true })}
+          >
+            Detect again
+          </Btn>
+        ) : null
+      }
+      flush
+    >
+      <QueryState
+        query={query}
+        errorFallback="Could not load sitemaps."
+        loading={<GhostRows rows={3} label="Loading sitemaps" />}
+      >
+        {(sitemaps) => (
+          <SitemapsBody
+            projectId={projectId}
+            data={sitemaps}
+            busy={update.isPending}
+            onChange={(changes) => update.mutate(changes)}
+            submitting={submit.isPending ? submit.variables : null}
+            onSubmit={(engine) => submit.mutate(engine)}
+          />
+        )}
+      </QueryState>
+    </Section>
   );
 }
 
@@ -171,88 +149,95 @@ function SitemapsBody({
   onSubmit: (engine: SitemapEngine) => void;
 }) {
   const { canManage } = data;
+  const [removing, setRemoving] = useState<string | null>(null);
   const readOnlyGoogle = data.google.connected && !data.google.canSubmit;
   const rowActions = (url: string) =>
     canManage ? (
       <>
-        <Button
-          size="xs"
-          variant="outline"
+        <Btn
+          size="sm"
           disabled={busy}
           onClick={() => onChange({ track: [url] })}
         >
           Track
-        </Button>
-        <Button
-          size="xs"
-          variant="ghost"
+        </Btn>
+        <Btn
+          size="sm"
+          variant="quiet"
           disabled={busy}
           onClick={() => onChange({ ignore: [url] })}
         >
           Ignore
-        </Button>
+        </Btn>
       </>
     ) : null;
+  const noTracked = data.tracked.length === 0;
+  const hasNotes =
+    readOnlyGoogle ||
+    Boolean(data.google.problem) ||
+    noTracked ||
+    data.bing.stale;
 
   return (
-    <div className="space-y-6">
-      {readOnlyGoogle ? (
-        <Alert variant="warning">
-          <WarningIcon aria-hidden />
-          <AlertTitle className="font-normal">
-            Search Console is connected with read-only access. Reconnect Search
-            Console to let OpenSEO submit sitemaps.
-          </AlertTitle>
-          <AlertDescription>
-            <Link
-              to="/p/$projectId/settings/integrations"
-              params={{ projectId }}
-              hash="search-console"
-            >
-              Open Search Console settings
-            </Link>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {data.google.problem ? (
-        <Alert variant="warning">
-          <WarningIcon aria-hidden />
-          <AlertTitle className="font-normal">{data.google.problem}</AlertTitle>
-        </Alert>
-      ) : null}
-
-      {data.tracked.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No tracked sitemaps yet.{" "}
-          {data.suggested.length > 0
-            ? "Track the suggested ones below to compare them with Google and Bing."
-            : "Add your sitemap below."}
-        </p>
-      ) : null}
-      {data.bing.stale ? (
-        <p className="text-sm text-muted-foreground">
-          Bing data may be out of date
-          {data.bing.lastSyncError
-            ? ` (last sync failed: ${data.bing.lastSyncError})`
-            : ""}
-          .{" "}
-          <Link to="/p/$projectId/bing" params={{ projectId }}>
-            Sync Bing now
-          </Link>{" "}
-          before submitting what looks missing.
-        </p>
+    <>
+      {hasNotes ? (
+        <div className="fk-ix-body">
+          {readOnlyGoogle ? (
+            <Note tone="warn">
+              <p>
+                Search Console is connected with read-only access. Reconnect
+                Search Console to let OpenSEO submit sitemaps.
+              </p>
+              <p>
+                <Link
+                  to="/p/$projectId/settings/integrations"
+                  params={{ projectId }}
+                  hash="search-console"
+                >
+                  Open Search Console settings
+                </Link>
+              </p>
+            </Note>
+          ) : null}
+          {data.google.problem ? (
+            <Note tone="warn">{data.google.problem}</Note>
+          ) : null}
+          {noTracked ? (
+            <p className="text-(--o-ink-2)">
+              No tracked sitemaps yet.{" "}
+              {data.suggested.length > 0
+                ? "Track the suggested ones below to compare them with Google and Bing."
+                : "Add your sitemap below."}
+            </p>
+          ) : null}
+          {data.bing.stale ? (
+            <p className="text-(--o-ink-2)">
+              Bing data may be out of date
+              {data.bing.lastSyncError
+                ? ` (last sync failed: ${data.bing.lastSyncError})`
+                : ""}
+              .{" "}
+              <Link
+                className="o-dash-inline-link"
+                to="/p/$projectId/bing"
+                params={{ projectId }}
+              >
+                Sync Bing now
+              </Link>{" "}
+              before submitting what looks missing.
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <SitemapSection
-        title={`Tracked (${data.tracked.length})`}
-        empty={data.tracked.length === 0}
+        title="Tracked"
+        total={data.tracked.length}
         action={
-          canManage ? (
-            <div className="flex flex-wrap gap-2">
-              {(["google", "bing"] as const).map((engine) => (
-                <Button
+          canManage
+            ? (["google", "bing"] as const).map((engine) => (
+                <Btn
                   key={engine}
                   size="sm"
-                  variant="outline"
                   pending={submitting === engine}
                   disabled={
                     data.missing[engine] === 0 ||
@@ -268,10 +253,9 @@ function SitemapsBody({
                 >
                   Submit missing to {ENGINE_NAMES[engine]} (
                   {data.missing[engine]})
-                </Button>
-              ))}
-            </div>
-          ) : null
+                </Btn>
+              ))
+            : null
         }
       >
         {data.tracked.map((row) => (
@@ -281,12 +265,16 @@ function SitemapsBody({
             badges={<TrackedBadges row={row} bingStale={data.bing.stale} />}
             actions={
               canManage ? (
-                <InlineConfirm
-                  label={`Stop tracking ${row.url}`}
-                  confirmLabel="Stop tracking"
-                  pending={busy}
-                  onConfirm={() => onChange({ remove: [row.url] })}
-                />
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={`Stop tracking ${row.url}`}
+                  title="Stop tracking"
+                  disabled={busy}
+                  onClick={() => setRemoving(row.url)}
+                >
+                  <TrashIcon aria-hidden />
+                </button>
               ) : null
             }
           />
@@ -294,21 +282,20 @@ function SitemapsBody({
       </SitemapSection>
 
       <SitemapSection
-        title={`Suggested (${data.suggested.length})`}
+        title="Suggested"
+        total={data.suggested.length}
         description="Found in robots.txt or at /sitemap.xml. Track the ones that are yours; ignored ones aren't suggested again."
-        empty={data.suggested.length === 0}
         action={
           canManage && data.suggested.length > 1 ? (
-            <Button
+            <Btn
               size="sm"
-              variant="outline"
               disabled={busy}
               onClick={() =>
                 onChange({ track: data.suggested.map((row) => row.url) })
               }
             >
               Track all
-            </Button>
+            </Btn>
           ) : null
         }
       >
@@ -322,16 +309,16 @@ function SitemapsBody({
       </SitemapSection>
 
       <SitemapSection
-        title={`Unknown to OpenSEO (${data.engineOnly.length})`}
+        title="Unknown to OpenSEO"
+        total={data.engineOnly.length}
         description="Registered in Google or Bing but not tracked here, often an old sitemap. Track it if it's current, or ignore it."
-        empty={data.engineOnly.length === 0}
       >
         {data.engineOnly.map((row) => (
           <SitemapRow
             key={row.url}
             url={row.url}
             badges={
-              <span className="text-xs text-muted-foreground">
+              <span>
                 In{" "}
                 {[row.google ? "Google" : null, row.bing ? "Bing" : null]
                   .filter(Boolean)
@@ -344,25 +331,22 @@ function SitemapsBody({
       </SitemapSection>
 
       {data.ignored.length > 0 ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">
-            Ignored ({data.ignored.length})
-          </summary>
-          <ul className="divide-y divide-border">
+        <details className="fk-ix-ignored">
+          <summary>Ignored ({data.ignored.length})</summary>
+          <ul className="fk-ix-rows">
             {data.ignored.map((row) => (
               <SitemapRow
                 key={row.url}
                 url={row.url}
                 actions={
                   canManage ? (
-                    <Button
-                      size="xs"
-                      variant="outline"
+                    <Btn
+                      size="sm"
                       disabled={busy}
                       onClick={() => onChange({ track: [row.url] })}
                     >
                       Track
-                    </Button>
+                    </Btn>
                   ) : null
                 }
               />
@@ -371,43 +355,30 @@ function SitemapsBody({
         </details>
       ) : null}
 
-      {canManage ? (
-        <AddSitemapForm onAdd={(url) => onChange({ add: [url] })} />
-      ) : (
-        <PermissionHint action="change this project's sitemaps" />
-      )}
-    </div>
-  );
-}
-
-function AddSitemapForm({ onAdd }: { onAdd: (url: string) => void }) {
-  const form = useAppForm({
-    defaultValues: { url: "" },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: addSchema },
-    onSubmit: ({ value, formApi }) => {
-      onAdd(value.url.trim());
-      formApi.reset();
-    },
-  });
-  return (
-    <form.AppForm>
-      <form.Form className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <form.AppField name="url">
-            {(field) => (
-              <field.TextField
-                label="Add a sitemap"
-                placeholder="https://example.com/sitemap-news.xml"
-                className="font-mono text-xs"
-              />
-            )}
-          </form.AppField>
-        </div>
-        <form.SubmitButton size="sm" variant="outline">
-          Add
-        </form.SubmitButton>
-      </form.Form>
-    </form.AppForm>
+      <div className="fk-ix-foot">
+        {canManage ? (
+          <AddSitemapForm onAdd={(url) => onChange({ add: [url] })} />
+        ) : (
+          <p className="text-(--o-ink-2)">
+            Ask an organization owner or admin to change this project&rsquo;s
+            sitemaps.
+          </p>
+        )}
+      </div>
+      {removing ? (
+        <ConfirmAction
+          title="Stop tracking this sitemap?"
+          confirmLabel="Stop tracking"
+          onClose={() => setRemoving(null)}
+          onConfirm={() => {
+            onChange({ remove: [removing] });
+            setRemoving(null);
+          }}
+        >
+          OpenSEO stops comparing {removing} with Google and Bing and stops
+          watching it for new URLs. Nothing changes in Search Console or Bing.
+        </ConfirmAction>
+      ) : null}
+    </>
   );
 }

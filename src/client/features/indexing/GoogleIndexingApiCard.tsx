@@ -1,28 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { CopyButton } from "@/client/components/CopyButton";
-import { PermissionHint } from "@/client/components/PermissionHint";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { Btn, ConfirmAction, CopyButton } from "@/client/components/optic";
+import { Note, Section } from "@/client/features/settings/optic/layout";
 import {
   checkGoogleIndexing,
   removeGoogleIndexing,
@@ -35,18 +19,18 @@ import { formatDateTime, indexingQueryKeys } from "./indexingShared";
 type Setup = Awaited<ReturnType<typeof getIndexingSetup>>;
 type GoogleIndexing = Setup["googleIndexing"];
 
-const STATUS_BADGES = {
-  ok: { label: "Working", variant: "success" },
-  not_configured: { label: "Not set up", variant: "outline" },
-  invalid_key: { label: "Invalid key", variant: "destructive" },
-  api_disabled: { label: "API not enabled", variant: "warning" },
-  not_owner: { label: "Not an owner", variant: "warning" },
-  quota_exceeded: { label: "Quota exceeded", variant: "warning" },
-  error: { label: "Check failed", variant: "destructive" },
-} as const satisfies Record<
+const STATUS_MARKS: Record<
   GoogleIndexingStatus,
-  { label: string; variant: string }
->;
+  { label: string; tone?: "ok" | "warn" | "bad" }
+> = {
+  ok: { label: "Working", tone: "ok" },
+  not_configured: { label: "Not set up" },
+  invalid_key: { label: "Invalid key", tone: "bad" },
+  api_disabled: { label: "API not enabled", tone: "warn" },
+  not_owner: { label: "Not an owner", tone: "warn" },
+  quota_exceeded: { label: "Quota exceeded", tone: "warn" },
+  error: { label: "Check failed", tone: "bad" },
+};
 
 const formSchema = z.object({
   serviceAccountJson: z.string(),
@@ -132,11 +116,11 @@ function KeyForm({
             />
           )}
         </form.AppField>
-        <div className="flex gap-2">
+        <div className="fk-ix-line">
           <form.SubmitButton size="sm">Save and check</form.SubmitButton>
-          <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          <Btn variant="quiet" size="sm" onClick={onDone}>
             Cancel
-          </Button>
+          </Btn>
         </div>
       </form.Form>
     </form.AppForm>
@@ -144,36 +128,40 @@ function KeyForm({
 }
 
 function StatusDetails({ google }: { google: GoogleIndexing }) {
-  const ok = google.status === "ok";
   return (
-    <Alert
-      variant={
-        ok ? "success" : google.status === "not_configured" ? "info" : "warning"
+    <Note
+      tone={
+        google.status === "ok"
+          ? "ok"
+          : google.status === "not_configured"
+            ? "info"
+            : "warn"
       }
     >
-      {ok ? <CheckCircleIcon aria-hidden /> : <WarningIcon aria-hidden />}
-      <AlertTitle className="font-normal">{google.reason}</AlertTitle>
+      <p>{google.reason}</p>
       {google.steps.length > 0 && (
-        <AlertDescription>
+        <>
           <ol className="list-decimal space-y-1 pl-4">
             {google.steps.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
           {google.fixUrl && (
-            <SafeExternalLink
-              url={google.fixUrl}
-              label={
-                google.status === "api_disabled"
-                  ? "Enable the API in Google Cloud"
-                  : "Open Search Console users"
-              }
-              className="mt-2 inline-flex items-center gap-1 font-medium underline underline-offset-4"
-            />
+            <p>
+              <SafeExternalLink
+                url={google.fixUrl}
+                label={
+                  google.status === "api_disabled"
+                    ? "Enable the API in Google Cloud"
+                    : "Open Search Console users"
+                }
+                className="o-ws-ext"
+              />
+            </p>
           )}
-        </AlertDescription>
+        </>
       )}
-    </Alert>
+    </Note>
   );
 }
 
@@ -194,7 +182,7 @@ export function GoogleIndexingApiCard({
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const { googleIndexing: google, canManage } = setup;
   const configured = google.status !== "not_configured";
-  const badge = STATUS_BADGES[google.status];
+  const mark = STATUS_MARKS[google.status];
   const refresh = () =>
     queryClient.invalidateQueries({
       queryKey: indexingQueryKeys.setup(projectId),
@@ -216,27 +204,21 @@ export function GoogleIndexingApiCard({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          Google Indexing API
-          <Badge variant={badge.variant}>{badge.label}</Badge>
-        </CardTitle>
-        <CardDescription>
-          Only for pages with JobPosting or BroadcastEvent structured data.
-          Google may ignore other pages sent through it, or treat that use as
-          spam. OpenSEO checks the service account; your site sends the
-          notifications.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Section
+      title="Google Indexing API"
+      description="Only for pages with JobPosting or BroadcastEvent structured data. Google may ignore other pages sent through it, or treat that use as spam. OpenSEO checks the service account; your site sends the notifications."
+      actions={
+        <span className="o-ws-status" data-tone={mark.tone}>
+          {mark.label}
+        </span>
+      }
+    >
+      <div className="fk-ix-body">
         {configured && (
-          <div className="space-y-2 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-muted-foreground">Service account</span>
-              <code className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">
-                {google.clientEmail}
-              </code>
+          <div className="fk-ix-stack">
+            <div className="fk-ix-line">
+              <span className="text-(--o-ink-2)">Service account</span>
+              <code className="fk-ix-code">{google.clientEmail}</code>
               {google.clientEmail && (
                 <CopyButton
                   value={google.clientEmail}
@@ -245,9 +227,9 @@ export function GoogleIndexingApiCard({
                 />
               )}
             </div>
-            <p className="text-muted-foreground">
+            <p className="text-(--o-ink-2)">
               Checked with{" "}
-              <span className="font-mono break-all">{google.sampleUrl}</span>
+              <span className="fk-mono break-all">{google.sampleUrl}</span>
               {google.lastCheckedAt &&
                 ` · last check ${formatDateTime(google.lastCheckedAt)}`}
               {google.statusChangedAt &&
@@ -259,7 +241,10 @@ export function GoogleIndexingApiCard({
         {!editing && <StatusDetails google={google} />}
 
         {!canManage ? (
-          <PermissionHint action="set up the Google Indexing API" />
+          <p className="text-(--o-ink-2)">
+            Ask an organization owner or admin to set up the Google Indexing
+            API.
+          </p>
         ) : editing ? (
           <KeyForm
             projectId={projectId}
@@ -267,52 +252,49 @@ export function GoogleIndexingApiCard({
             onDone={() => setEditing(false)}
           />
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="fk-ix-line">
             {configured ? (
               <>
-                <Button
+                <Btn
                   size="sm"
+                  variant="primary"
                   pending={check.isPending}
                   onClick={() => check.mutate()}
                 >
                   Check now
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditing(true)}
-                >
+                </Btn>
+                <Btn size="sm" onClick={() => setEditing(true)}>
                   Edit key or URL
-                </Button>
-                <Button
+                </Btn>
+                <Btn
                   size="sm"
-                  variant="ghost"
+                  variant="quiet"
+                  className="o-ws-quiet-danger"
                   onClick={() => setConfirmingRemove(true)}
                 >
                   Remove
-                </Button>
+                </Btn>
               </>
             ) : (
-              <Button size="sm" onClick={() => setEditing(true)}>
+              <Btn size="sm" variant="primary" onClick={() => setEditing(true)}>
                 Add service account key
-              </Button>
+              </Btn>
             )}
           </div>
         )}
-      </CardContent>
+      </div>
       {confirmingRemove && (
-        <ConfirmDialog
+        <ConfirmAction
           title="Remove the Google Indexing API key?"
           confirmLabel="Remove"
-          destructive
           pending={remove.isPending}
           onConfirm={() => remove.mutate()}
           onClose={() => setConfirmingRemove(false)}
         >
           OpenSEO deletes the saved service account key and stops checking it.
           Nothing changes in Google Cloud or Search Console.
-        </ConfirmDialog>
+        </ConfirmAction>
       )}
-    </Card>
+    </Section>
   );
 }

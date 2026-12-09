@@ -1,31 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  DownloadSimpleIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { CopyButton } from "@/client/components/CopyButton";
-import { PermissionHint } from "@/client/components/PermissionHint";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Alert, AlertTitle } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { Btn, CopyButton } from "@/client/components/optic";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/client/components/ui/collapsible";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { Note, Section } from "@/client/features/settings/optic/layout";
 import {
   generateIndexNowKey,
   importIndexNowKey,
@@ -66,15 +52,12 @@ function downloadKeyFile(key: string) {
 function KeyFileHelp() {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <CaretRightIcon
-          className="size-3.5 transition-transform group-data-[panel-open]:rotate-90"
-          aria-hidden
-        />
+      <CollapsibleTrigger className="o-ws-disclose">
+        <CaretRightIcon aria-hidden />
         How do I add a file to my site?
       </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+      <CollapsibleContent className="o-ws-disclosed">
+        <ul className="o-ws-bullets">
           <li>
             Site built from code: put the file in the folder your site serves
             as-is, often called <code>public</code> or <code>static</code>.
@@ -151,11 +134,11 @@ function ImportKeyForm({
             />
           )}
         </form.AppField>
-        <div className="flex gap-2">
+        <div className="fk-ix-line">
           <form.SubmitButton size="sm">Import key</form.SubmitButton>
-          <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          <Btn variant="quiet" size="sm" onClick={onDone}>
             Cancel
-          </Button>
+          </Btn>
         </div>
       </form.Form>
     </form.AppForm>
@@ -194,55 +177,52 @@ export function IndexNowKeyCard({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>IndexNow key</CardTitle>
-        <CardDescription>
-          IndexNow shares each notice with Bing, Yandex, Naver, Seznam and other
-          participants. Google does not take part.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Section
+      title="IndexNow key"
+      description="IndexNow shares each notice with Bing, Yandex, Naver, Seznam and other participants. Google does not take part."
+    >
+      <div className="fk-ix-body">
         {!canManage ? (
-          <PermissionHint action="set up IndexNow" />
+          <p className="text-(--o-ink-2)">
+            Ask an organization owner or admin to set up IndexNow.
+          </p>
         ) : importing ? (
           <ImportKeyForm
             projectId={projectId}
             onDone={() => setImporting(false)}
           />
         ) : !indexNow.key ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              pending={generate.isPending}
-              disabled={!setup.host}
-              onClick={() => generate.mutate()}
-            >
-              Generate key
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setImporting(true)}
-            >
-              Import existing key
-            </Button>
+          <>
+            <div className="fk-ix-line">
+              <Btn
+                size="sm"
+                variant="primary"
+                pending={generate.isPending}
+                disabled={!setup.host}
+                onClick={() => generate.mutate()}
+              >
+                Generate key
+              </Btn>
+              <Btn size="sm" onClick={() => setImporting(true)}>
+                Import existing key
+              </Btn>
+            </div>
             {!setup.host && (
-              <p className="w-full text-sm text-muted-foreground">
+              <p className="text-(--o-ink-2)">
                 Set the project&apos;s website domain first.
               </p>
             )}
-          </div>
+          </>
         ) : null}
 
         {indexNow.key && !importing && (
           <>
-            <div className="space-y-2 text-sm">
+            <div className="fk-ix-stack">
               <p>
                 Publish a plain-text file at this URL containing only the key:
               </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <code className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">
+              <div className="fk-ix-line">
+                <code className="fk-ix-code">
                   {indexNow.keyFileUrl ?? "Set the project's domain first"}
                 </code>
                 {indexNow.keyFileUrl && (
@@ -253,10 +233,8 @@ export function IndexNowKeyCard({
                   />
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <code className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">
-                  {indexNow.keyFileContent}
-                </code>
+              <div className="fk-ix-line">
+                <code className="fk-ix-code">{indexNow.keyFileContent}</code>
                 <CopyButton
                   value={indexNow.keyFileContent ?? ""}
                   successMessage="Key copied"
@@ -265,56 +243,50 @@ export function IndexNowKeyCard({
               </div>
               {!indexNow.verifiedAt && !indexNow.keyLocation && (
                 <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => downloadKeyFile(indexNow.key ?? "")}
-                  >
-                    <DownloadSimpleIcon className="size-4" aria-hidden />
-                    Download key file
-                  </Button>
+                  <div>
+                    <Btn
+                      size="sm"
+                      icon={<DownloadSimpleIcon aria-hidden />}
+                      onClick={() => downloadKeyFile(indexNow.key ?? "")}
+                    >
+                      Download key file
+                    </Btn>
+                  </div>
                   <KeyFileHelp />
                 </>
               )}
             </div>
 
             {indexNow.verifiedAt ? (
-              <Alert variant="success">
-                <CheckCircleIcon aria-hidden />
-                <AlertTitle className="font-normal">
-                  Verified {formatDateTime(indexNow.verifiedAt)}
-                </AlertTitle>
-              </Alert>
+              <Note tone="ok">
+                Verified {formatDateTime(indexNow.verifiedAt)}
+              </Note>
             ) : indexNow.lastError ? (
-              <Alert variant="warning">
-                <WarningIcon aria-hidden />
-                <AlertTitle className="font-normal">
-                  {indexNow.lastError}
-                </AlertTitle>
-              </Alert>
+              <Note tone="warn">{indexNow.lastError}</Note>
             ) : null}
 
             {canManage && (
-              <div className="flex flex-wrap gap-2">
-                <Button
+              <div className="fk-ix-line">
+                <Btn
                   size="sm"
+                  variant={indexNow.verifiedAt ? "secondary" : "primary"}
                   pending={verify.isPending}
                   onClick={() => verify.mutate()}
                 >
                   {indexNow.verifiedAt ? "Verify again" : "Verify key file"}
-                </Button>
-                <Button
+                </Btn>
+                <Btn
                   size="sm"
-                  variant="ghost"
+                  variant="quiet"
                   onClick={() => setImporting(true)}
                 >
                   Use a different key
-                </Button>
+                </Btn>
               </div>
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }

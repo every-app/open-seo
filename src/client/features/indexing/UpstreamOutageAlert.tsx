@@ -1,9 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
+import { Note } from "@/client/features/settings/optic/layout";
 
 /**
  * IndexNow or Bing's API (or the relay in front of them) is unreachable, so
@@ -18,28 +13,27 @@ export function UpstreamOutageAlert({
   if (outages.length === 0) return null;
   const indexNowDown = outages.some((outage) => outage.upstream === "indexnow");
   return (
-    <Alert variant="warning">
-      <WarningIcon aria-hidden />
-      <AlertTitle>
+    <Note tone="warn">
+      <p className="font-medium">
         {indexNowDown && outages.length === 1
           ? "IndexNow is using a fallback"
           : "Sending is paused"}
-      </AlertTitle>
-      <AlertDescription className="break-words">
-        {outages.map((outage) => (
-          <p key={outage.upstream}>{outage.message}</p>
-        ))}
-        {indexNowDown && (
-          <p>
-            Meanwhile IndexNow notices go straight to Yandex and Yep, which
-            share them with Bing and the other engines.
-          </p>
-        )}
-        <p>
-          URLs that weren&apos;t sent are not marked failed; the sitemap watch
-          sends them once the retry gets through.
+      </p>
+      {outages.map((outage) => (
+        <p key={outage.upstream} className="break-words">
+          {outage.message}
         </p>
-      </AlertDescription>
-    </Alert>
+      ))}
+      {indexNowDown && (
+        <p>
+          Meanwhile IndexNow notices go straight to Yandex and Yep, which share
+          them with Bing and the other engines.
+        </p>
+      )}
+      <p>
+        URLs that weren&apos;t sent are not marked failed; the sitemap watch
+        sends them once the retry gets through.
+      </p>
+    </Note>
   );
 }

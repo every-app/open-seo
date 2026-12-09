@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { SectionHeader } from "@/client/components/PageHeader";
-import { StatTile } from "@/client/components/StatTile";
-import { TablePagination } from "@/client/components/table/TablePagination";
-import { Card, CardContent } from "@/client/components/ui/card";
-import { Input } from "@/client/components/ui/input";
+import { TrayIcon } from "@phosphor-icons/react";
+import { GridFoot } from "@/client/components/GridParts";
+import { QueryError } from "@/client/components/QueryState";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
+import {
+  Btn,
+  DataGrid,
+  SectionMessage,
+  type GridColumn,
+} from "@/client/components/optic";
 import {
   Select,
   SelectContent,
@@ -12,15 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+import { GhostRows, Section } from "@/client/features/settings/optic/layout";
 import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
 import { getIndexingLog } from "@/serverFunctions/indexing";
 import {
@@ -42,6 +39,71 @@ import {
 
 const PAGE_SIZE = 50;
 const ALL = "all";
+
+type LogRow = Awaited<ReturnType<typeof getIndexingLog>>["rows"][number];
+
+const COLUMNS: GridColumn<LogRow>[] = [
+  {
+    id: "sent",
+    header: "Sent",
+    width: "160px",
+    cell: (row) => (
+      <span className="text-(--o-ink-2)">
+        {formatDateTime(row.submittedAt)}
+      </span>
+    ),
+  },
+  {
+    id: "url",
+    header: "URL",
+    width: "minmax(220px, 1.6fr)",
+    cell: (row) => (
+      <span className="fk-ix-url" title={row.url}>
+        {row.url}
+      </span>
+    ),
+  },
+  {
+    id: "status",
+    header: "Status",
+    width: "120px",
+    cell: (row) => <StatusBadge status={row.status} />,
+  },
+  {
+    id: "channel",
+    header: "Channel",
+    width: "104px",
+    hideBelow: 760,
+    cell: (row) =>
+      row.channel ? (
+        CHANNEL_LABELS[row.channel]
+      ) : (
+        <span className="o-nil">–</span>
+      ),
+  },
+  {
+    id: "source",
+    header: "Source",
+    width: "112px",
+    hideBelow: 680,
+    cell: (row) => SOURCE_LABELS[row.source],
+  },
+  {
+    id: "detail",
+    header: "Detail",
+    width: "minmax(140px, 1fr)",
+    hideBelow: 980,
+    cell: (row) => {
+      const detail =
+        row.errorMessage ?? (row.httpStatus ? `HTTP ${row.httpStatus}` : "");
+      return (
+        <span className="text-(--o-ink-2)" title={detail}>
+          {detail}
+        </span>
+      );
+    },
+  },
+];
 
 type Filters = {
   url: string;
@@ -135,31 +197,35 @@ export function IndexingLogSection({ projectId }: { projectId: string }) {
   const week = log.data?.counts.last7Days ?? {};
   const month = log.data?.counts.last30Days ?? {};
 
-  return (
-    <section className="space-y-3">
-      <SectionHeader title="Submission log" />
-      <Card>
-        <CardContent className="grid gap-4 md:grid-cols-4">
-          <StatTile label="Announced, 7 days" value={String(sent(week))} />
-          <StatTile label="Announced, 30 days" value={String(sent(month))} />
-          <StatTile
-            label="Refused or failed, 7 days"
-            value={String(problems(week))}
-            tone={problems(week) > 0 ? "destructive" : undefined}
-          />
-          <StatTile
-            label="Skipped, 7 days"
-            value={String(
-              (week.skipped_duplicate ?? 0) + (week.skipped_quota ?? 0),
-            )}
-            hint="duplicates and over-quota"
-          />
-        </CardContent>
-      </Card>
+  const rows = log.data?.rows ?? [];
+  const filtered =
+    filters.url !== "" ||
+    filters.status !== ALL ||
+    filters.source !== ALL ||
+    filters.channel !== ALL;
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          className="h-7 w-64 text-sm"
+  return (
+    <Section title="Submission log" flush>
+      <StatTiles>
+        <StatTile label="Announced, 7 days" value={String(sent(week))} />
+        <StatTile label="Announced, 30 days" value={String(sent(month))} />
+        <StatTile
+          label="Refused or failed, 7 days"
+          value={String(problems(week))}
+          tone={problems(week) > 0 ? "destructive" : undefined}
+        />
+        <StatTile
+          label="Skipped, 7 days"
+          value={String(
+            (week.skipped_duplicate ?? 0) + (week.skipped_quota ?? 0),
+          )}
+          hint="duplicates and over-quota"
+        />
+      </StatTiles>
+
+      <div className="fk-tools">
+        <input
+          className="o-input"
           placeholder="Filter by URL"
           aria-label="Filter by URL"
           value={urlDraft}
@@ -189,65 +255,65 @@ export function IndexingLogSection({ projectId }: { projectId: string }) {
       </div>
 
       {log.isError ? (
-        <p className="text-sm text-destructive">
-          Could not load the submission log.
-        </p>
+        <div className="fk-ix-body">
+          <QueryError
+            fallback="Could not load the submission log."
+            onRetry={() => void log.refetch()}
+            isRetrying={log.isFetching}
+          />
+        </div>
+      ) : !log.data ? (
+        <GhostRows rows={5} label="Loading the submission log" />
+      ) : rows.length === 0 ? (
+        <SectionMessage
+          compact
+          divider
+          icon={TrayIcon}
+          title={
+            filtered
+              ? "No submissions match these filters"
+              : "No submissions yet"
+          }
+          actions={
+            filtered ? (
+              <Btn
+                size="sm"
+                onClick={() => {
+                  setUrlDraft("");
+                  update({
+                    url: "",
+                    status: ALL,
+                    source: ALL,
+                    channel: ALL,
+                  });
+                }}
+              >
+                Clear filters
+              </Btn>
+            ) : null
+          }
+        >
+          {filtered
+            ? null
+            : "Every URL sent to IndexNow or Bing shows up here, newest first."}
+        </SectionMessage>
       ) : (
-        <TableCard>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Sent</TableHead>
-                <TableHead>URL</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Channel</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Detail</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(log.data?.rows ?? []).map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatDateTime(row.submittedAt)}
-                  </TableCell>
-                  <TableCell className="max-w-md truncate font-mono text-xs">
-                    {row.url}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={row.status} />
-                  </TableCell>
-                  <TableCell>
-                    {row.channel ? CHANNEL_LABELS[row.channel] : "—"}
-                  </TableCell>
-                  <TableCell>{SOURCE_LABELS[row.source]}</TableCell>
-                  <TableCell className="max-w-sm text-xs whitespace-normal text-muted-foreground">
-                    {row.errorMessage ??
-                      (row.httpStatus ? `HTTP ${row.httpStatus}` : "")}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {log.data && log.data.rows.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="text-center text-muted-foreground"
-                  >
-                    No submissions yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-          <TablePagination
+        <>
+          <DataGrid
+            label="Submission log"
+            columns={COLUMNS}
+            rows={rows}
+            getRowId={(row) => String(row.id)}
+          />
+          <GridFoot
             page={page}
             pageSize={PAGE_SIZE}
-            totalCount={log.data?.total ?? null}
-            isLoading={log.isFetching}
-            onPageChange={setPage}
+            totalCount={log.data.total}
+            busy={log.isFetching}
+            onPage={setPage}
           />
-        </TableCard>
+        </>
       )}
-    </section>
+    </Section>
   );
 }

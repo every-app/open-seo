@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/client/components/ui/badge";
 import type { SitemapsData } from "./sitemapQueries";
 
 type TrackedRow = SitemapsData["tracked"][number];
@@ -9,36 +8,38 @@ const count = (value: number) => value.toLocaleString();
 /** Google's view of one tracked sitemap, as a few badges. */
 function GoogleBadges({ google }: { google: TrackedRow["google"] }) {
   if (google.state === "not_connected") {
-    return <Badge variant="outline">Google: not connected</Badge>;
+    return <span className="o-ws-status">Google: not connected</span>;
   }
   if (google.state === "unknown") {
-    return <Badge variant="outline">Google: unknown</Badge>;
+    return <span className="o-ws-status">Google: unknown</span>;
   }
   if (google.state === "missing") {
     return (
-      <Badge variant="warning">
+      <span className="o-ws-status" data-tone="warn">
         {google.outsideProperty
           ? "Outside the Search Console property"
           : "Missing in Google"}
-      </Badge>
+      </span>
     );
   }
   return (
     <>
-      <Badge variant="success">Google ✓</Badge>
-      {google.isPending ? <Badge variant="info">Pending</Badge> : null}
+      <span className="o-ws-status" data-tone="ok">
+        Google ✓
+      </span>
+      {google.isPending ? <span className="o-ws-status">Pending</span> : null}
       {google.errors > 0 ? (
-        <Badge variant="destructive">
+        <span className="o-ws-status" data-tone="bad">
           {count(google.errors)} error{google.errors === 1 ? "" : "s"}
-        </Badge>
+        </span>
       ) : null}
       {google.warnings > 0 ? (
-        <Badge variant="warning">
+        <span className="o-ws-status" data-tone="warn">
           {count(google.warnings)} warning{google.warnings === 1 ? "" : "s"}
-        </Badge>
+        </span>
       ) : null}
       {google.submitted !== null ? (
-        <span className="text-xs text-muted-foreground">
+        <span>
           {count(google.indexed ?? 0)} of {count(google.submitted)} indexed
         </span>
       ) : null}
@@ -55,34 +56,36 @@ function BingBadges({
   stale: boolean;
 }) {
   if (bing.state === "not_connected") {
-    return <Badge variant="outline">Bing: not connected</Badge>;
+    return <span className="o-ws-status">Bing: not connected</span>;
   }
   if (bing.state === "unknown") {
-    return <Badge variant="outline">Bing: not synced yet</Badge>;
+    return <span className="o-ws-status">Bing: not synced yet</span>;
   }
   if (bing.state === "missing") {
     return stale ? (
-      <Badge variant="outline">Not in Bing's last sync</Badge>
+      <span className="o-ws-status">Not in Bing's last sync</span>
     ) : (
-      <Badge variant="warning">Missing in Bing</Badge>
+      <span className="o-ws-status" data-tone="warn">
+        Missing in Bing
+      </span>
     );
   }
   return (
     <>
-      <Badge variant="success">Bing ✓</Badge>
+      <span className="o-ws-status" data-tone="ok">
+        Bing ✓
+      </span>
       {bing.status && bing.status !== "Success" ? (
-        <Badge variant="warning">{bing.status}</Badge>
-      ) : null}
-      {bing.urlCount !== null ? (
-        <span className="text-xs text-muted-foreground">
-          {count(bing.urlCount)} URLs
+        <span className="o-ws-status" data-tone="warn">
+          {bing.status}
         </span>
       ) : null}
+      {bing.urlCount !== null ? <span>{count(bing.urlCount)} URLs</span> : null}
     </>
   );
 }
 
-/** One sitemap URL with its badges and row actions. */
+/** One sitemap URL with its marks and row actions. */
 export function SitemapRow({
   url,
   badges,
@@ -93,16 +96,12 @@ export function SitemapRow({
   actions?: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <div className="min-w-0 space-y-1">
-        <p className="font-mono text-xs break-all">{url}</p>
-        {badges ? (
-          <div className="flex flex-wrap items-center gap-1.5">{badges}</div>
-        ) : null}
+    <li className="fk-ix-row">
+      <div className="fk-ix-row-main">
+        <p className="fk-mono">{url}</p>
+        {badges ? <div className="fk-ix-marks">{badges}</div> : null}
       </div>
-      {actions ? (
-        <div className="flex shrink-0 items-center gap-1">{actions}</div>
-      ) : null}
+      {actions ? <div className="fk-ix-row-actions">{actions}</div> : null}
     </li>
   );
 }
@@ -125,28 +124,30 @@ export function TrackedBadges({
 /** A titled list of sitemap rows; renders nothing when empty. */
 export function SitemapSection({
   title,
+  total,
   description,
   action,
   children,
-  empty,
 }: {
   title: string;
+  total: number;
   description?: string;
   action?: ReactNode;
   children: ReactNode;
-  empty: boolean;
 }) {
-  if (empty) return null;
+  if (total === 0) return null;
   return (
-    <section className="space-y-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">{title}</h3>
+    <section>
+      <div className="fk-ix-head">
+        <h3>
+          {title}
+          <span className="o-count">{total.toLocaleString()}</span>
+        </h3>
+        <span className="o-grow" />
         {action}
       </div>
-      {description ? (
-        <p className="text-xs text-muted-foreground">{description}</p>
-      ) : null}
-      <ul className="divide-y divide-border">{children}</ul>
+      {description ? <p className="fk-ix-head-note">{description}</p> : null}
+      <ul className="fk-ix-rows">{children}</ul>
     </section>
   );
 }

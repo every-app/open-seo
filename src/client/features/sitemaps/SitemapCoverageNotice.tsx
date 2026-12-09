@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { WarningIcon } from "@phosphor-icons/react";
-import { Alert, AlertTitle } from "@/client/components/ui/alert";
+import { Note } from "@/client/features/settings/optic/layout";
 import type { SitemapEngine } from "@/shared/sitemaps";
 import { sitemapsOptions } from "./sitemapQueries";
 
@@ -36,18 +35,11 @@ export function SitemapCoverageNotice({
           : null;
   if (!message) return null;
   return (
-    <Alert variant="warning" className="mt-4">
-      <WarningIcon aria-hidden />
-      <AlertTitle className="font-normal">
-        {message}{" "}
-        <Link
-          to="/p/$projectId/indexing"
-          params={{ projectId }}
-          hash="sitemaps"
-        >
-          Review sitemaps
-        </Link>
-      </AlertTitle>
-    </Alert>
+    <Note tone="warn">
+      {message}{" "}
+      <Link to="/p/$projectId/indexing" params={{ projectId }} hash="sitemaps">
+        Review sitemaps
+      </Link>
+    </Note>
   );
 }

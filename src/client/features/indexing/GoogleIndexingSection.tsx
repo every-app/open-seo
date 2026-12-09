@@ -5,13 +5,18 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { SectionHeader } from "@/client/components/PageHeader";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import { StatTile } from "@/client/components/StatTile";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import { Card, CardContent } from "@/client/components/ui/card";
+import { StatTile, StatTiles } from "@/client/components/StatTile";
+import {
+  Btn,
+  btnClass,
+  DataGrid,
+  SectionMessage,
+  type GridColumn,
+} from "@/client/components/optic";
 import {
   Select,
   SelectContent,
@@ -19,15 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { DailyLineChart } from "@/client/features/bing/BingCharts";
 import {
   getIndexingStatus,
@@ -38,7 +34,17 @@ import {
   INDEXING_PROBLEM_KINDS,
   type IndexingProblemKind,
 } from "@/shared/indexing";
+import {
+  GhostRows,
+  LoadError,
+  Note,
+  Section,
+} from "@/client/features/settings/optic/layout";
 import { formatDateTime, indexingQueryKeys } from "./indexingShared";
+
+type Status = Awaited<ReturnType<typeof getIndexingStatus>>;
+type TemplateRow = Status["byTemplate"][number];
+type ProblemRow = Status["problems"][number];
 
 const SHOWN_TEMPLATES = 15;
 const PROBLEM_ROWS = 100;
@@ -54,12 +60,135 @@ const PROBLEM_LABELS: Record<IndexingProblemKind, string> = {
 };
 
 const trendConfig = {
-  indexed: { label: "Indexed", color: "#14b8a6" },
-  notIndexed: { label: "Not indexed", color: "#f59e0b" },
+  indexed: { label: "Indexed", color: "var(--o-kd-1)" },
+  notIndexed: { label: "Not indexed", color: "var(--o-kd-2)" },
 };
 
 function formatCount(value: number) {
   return value.toLocaleString();
+}
+
+const count = (value: (row: TemplateRow) => number) => (row: TemplateRow) =>
+  formatCount(value(row));
+
+const TEMPLATE_COLUMNS: GridColumn<TemplateRow>[] = [
+  {
+    id: "template",
+    header: "URL template",
+    width: "minmax(200px, 1fr)",
+    cell: (row) => (
+      <span className="fk-ix-url" title={row.template}>
+        {row.template}
+      </span>
+    ),
+  },
+  {
+    id: "urls",
+    header: "URLs",
+    width: "96px",
+    align: "end",
+    cell: count((row) => row.urls),
+  },
+  {
+    id: "indexed",
+    header: "Indexed",
+    width: "96px",
+    align: "end",
+    cell: count((row) => row.indexed),
+  },
+  {
+    id: "notIndexed",
+    header: "Not indexed",
+    width: "112px",
+    align: "end",
+    cell: count((row) => row.notIndexed),
+  },
+  {
+    id: "notInspected",
+    header: "Not inspected",
+    width: "120px",
+    align: "end",
+    hideBelow: 560,
+    cell: count((row) => row.notInspected),
+  },
+];
+
+function problemColumns(siteUrl: string): GridColumn<ProblemRow>[] {
+  return [
+    {
+      id: "url",
+      header: "URL",
+      width: "minmax(220px, 1.4fr)",
+      cell: (row) => (
+        <SafeExternalLink
+          url={searchConsoleInspectionUrl(siteUrl, row.url)}
+          label={row.url}
+          className="fk-ix-url"
+        />
+      ),
+    },
+    {
+      id: "problems",
+      header: "Problems",
+      width: "minmax(160px, 1fr)",
+      cell: (row) => (
+        <span
+          className="fk-ix-tags"
+          title={row.kinds.map((kind) => PROBLEM_LABELS[kind]).join(", ")}
+        >
+          {row.kinds.map((kind) => (
+            <span key={kind} className="o-ws-tag">
+              {PROBLEM_LABELS[kind]}
+            </span>
+          ))}
+        </span>
+      ),
+    },
+    {
+      id: "coverage",
+      header: "Coverage",
+      width: "minmax(140px, 1fr)",
+      hideBelow: 900,
+      cell: (row) => {
+        const text = row.coverageState ?? row.lastError;
+        return text ? (
+          <span className="text-(--o-ink-2)" title={text}>
+            {text}
+          </span>
+        ) : (
+          <span className="o-nil">–</span>
+        );
+      },
+    },
+    {
+      id: "canonical",
+      header: "Google canonical",
+      width: "minmax(140px, 1fr)",
+      hideBelow: 1100,
+      cell: (row) =>
+        row.googleCanonical && row.googleCanonical !== row.userCanonical ? (
+          <span
+            className="fk-ix-url text-(--o-ink-2)"
+            title={row.googleCanonical}
+          >
+            {row.googleCanonical}
+          </span>
+        ) : (
+          <span className="o-nil">–</span>
+        ),
+    },
+    {
+      id: "firstSeen",
+      header: "First seen",
+      width: "150px",
+      hideBelow: 700,
+      cell: (row) => (
+        <span className="text-(--o-ink-2)">
+          {formatDateTime(row.firstSeenAt)}
+        </span>
+      ),
+    },
+  ];
 }
 
 /** Which sitemap URLs Google has indexed, from the daily URL inspections. */
@@ -107,107 +236,99 @@ export function GoogleIndexingSection({ projectId }: { projectId: string }) {
   ];
 
   return (
-    <section className="space-y-3">
-      <SectionHeader
-        title="Google indexing"
-        hint="OpenSEO checks the URLs in your sitemaps with Search Console's URL Inspection every day, within Google's daily quota: new URLs first, then URLs not indexed yet, and indexed ones weekly."
-      />
+    <Section
+      title="Google indexing"
+      description="OpenSEO checks the URLs in your sitemaps with Search Console's URL Inspection every day, within Google's daily quota: new URLs first, then URLs not indexed yet, and indexed ones weekly."
+      flush
+    >
       {status.isError && (
-        <p className="text-sm text-destructive">
-          Could not load Google indexing.
-        </p>
+        <LoadError
+          fallback="Could not load Google indexing."
+          onRetry={() => void status.refetch()}
+          retrying={status.isFetching}
+        />
       )}
+      {!data && status.isPending ? (
+        <GhostRows rows={3} label="Loading Google indexing" />
+      ) : null}
       {data && !data.siteUrl && (
-        <Card>
-          <CardContent className="text-sm text-muted-foreground">
-            Connect Search Console to see which of your sitemap URLs Google has
-            indexed.
-          </CardContent>
-        </Card>
+        <SectionMessage
+          compact
+          icon={MagnifyingGlassIcon}
+          title="Search Console isn't connected"
+          actions={
+            <Link
+              className={btnClass("secondary", "sm")}
+              to="/p/$projectId/settings/integrations"
+              params={{ projectId }}
+              hash="search-console"
+            >
+              Connect Search Console
+            </Link>
+          }
+        >
+          Connect Search Console to see which of your sitemap URLs Google has
+          indexed.
+        </SectionMessage>
       )}
       {data?.siteUrl && (
         <>
-          <Card>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-4">
-                <StatTile
-                  label="Sitemap URLs"
-                  value={formatCount(data.totals.monitored)}
-                  hint={`${data.monitor.inspectionsToday}/${data.monitor.dailyBudget} inspections today`}
-                />
-                <StatTile
-                  label="Indexed"
-                  value={formatCount(data.totals.indexed)}
-                  tone="success"
-                />
-                <StatTile
-                  label="Not indexed"
-                  value={formatCount(data.totals.notIndexed)}
-                  tone={data.totals.notIndexed > 0 ? "destructive" : undefined}
-                />
-                <StatTile
-                  label="Not inspected yet"
-                  value={formatCount(data.totals.notInspected)}
-                  hint={`Last run ${formatDateTime(data.monitor.lastRunAt)}`}
-                />
-              </div>
-              {data.monitor.lastError && (
-                <p className="text-sm text-destructive">
-                  {data.monitor.lastError}
-                </p>
-              )}
-              {data.trend.length > 1 && (
-                <DailyLineChart
-                  data={data.trend}
-                  config={trendConfig}
-                  label="Indexed and not indexed sitemap URLs per day"
-                  lines={[{ key: "indexed" }, { key: "notIndexed" }]}
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          {data.byTemplate.length > 0 && (
-            <TableCard>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>URL template</TableHead>
-                    <TableHead className="text-right">URLs</TableHead>
-                    <TableHead className="text-right">Indexed</TableHead>
-                    <TableHead className="text-right">Not indexed</TableHead>
-                    <TableHead className="text-right">Not inspected</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.byTemplate.slice(0, SHOWN_TEMPLATES).map((row) => (
-                    <TableRow key={row.template}>
-                      <TableCell className="font-mono text-xs">
-                        {row.template}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(row.urls)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(row.indexed)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(row.notIndexed)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(row.notInspected)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
+          <StatTiles>
+            <StatTile
+              label="Sitemap URLs"
+              value={formatCount(data.totals.monitored)}
+              hint={`${data.monitor.inspectionsToday}/${data.monitor.dailyBudget} inspections today`}
+            />
+            <StatTile
+              label="Indexed"
+              value={formatCount(data.totals.indexed)}
+              tone="success"
+            />
+            <StatTile
+              label="Not indexed"
+              value={formatCount(data.totals.notIndexed)}
+              tone={data.totals.notIndexed > 0 ? "destructive" : undefined}
+            />
+            <StatTile
+              label="Not inspected yet"
+              value={formatCount(data.totals.notInspected)}
+              hint={`Last run ${formatDateTime(data.monitor.lastRunAt)}`}
+            />
+          </StatTiles>
+          {data.monitor.lastError && (
+            <Note tone="bad">{data.monitor.lastError}</Note>
+          )}
+          {data.trend.length > 1 && (
+            <div className="fk-chart">
+              <DailyLineChart
+                data={data.trend}
+                config={trendConfig}
+                label="Indexed and not indexed sitemap URLs per day"
+                lines={[{ key: "indexed" }, { key: "notIndexed" }]}
+              />
+            </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium">
-              Problems ({formatCount(data.problemTotal)})
-            </p>
+          {data.byTemplate.length > 0 && (
+            <>
+              <div className="fk-ix-head">
+                <h3>By URL template</h3>
+              </div>
+              <DataGrid
+                label="Indexing by URL template"
+                columns={TEMPLATE_COLUMNS}
+                rows={data.byTemplate.slice(0, SHOWN_TEMPLATES)}
+                getRowId={(row) => row.template}
+              />
+            </>
+          )}
+
+          <div className="fk-ix-head">
+            <h3>
+              Problems
+              <span className="o-count">{formatCount(data.problemTotal)}</span>
+            </h3>
+            <span className="o-grow" />
             <Select<IndexingProblemKind | typeof ALL>
               items={problemItems}
               value={problem}
@@ -227,79 +348,29 @@ export function GoogleIndexingSection({ projectId }: { projectId: string }) {
               </SelectContent>
             </Select>
           </div>
-          <TableCard>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>URL</TableHead>
-                  <TableHead>Problems</TableHead>
-                  <TableHead>Coverage</TableHead>
-                  <TableHead>Google canonical</TableHead>
-                  <TableHead>First seen</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.problems.map((row) => (
-                  <TableRow key={row.url}>
-                    <TableCell className="max-w-md">
-                      <SafeExternalLink
-                        url={searchConsoleInspectionUrl(
-                          data.siteUrl ?? "",
-                          row.url,
-                        )}
-                        label={row.url}
-                        className="inline-flex items-center gap-1 font-mono text-xs break-all hover:underline"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {row.kinds.map((kind) => (
-                          <Badge key={kind} variant="outline">
-                            {PROBLEM_LABELS[kind]}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="max-w-xs text-xs whitespace-normal text-muted-foreground">
-                      {row.coverageState ?? row.lastError ?? "—"}
-                    </TableCell>
-                    <TableCell className="max-w-xs font-mono text-xs break-all text-muted-foreground">
-                      {row.googleCanonical &&
-                      row.googleCanonical !== row.userCanonical
-                        ? row.googleCanonical
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(row.firstSeenAt)}
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={reinspect.isPending}
-                        onClick={() => reinspect.mutate(row.url)}
-                      >
-                        Inspect now
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {data.problems.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="text-center text-muted-foreground"
-                    >
-                      No problems found.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TableCard>
+          {data.problems.length === 0 ? (
+            <SectionMessage compact divider title="No problems found" />
+          ) : (
+            <DataGrid
+              label="Indexing problems"
+              columns={problemColumns(data.siteUrl)}
+              rows={data.problems}
+              getRowId={(row) => row.url}
+              actionsVisible
+              actionsWidth="124px"
+              rowActions={(row) => (
+                <Btn
+                  size="sm"
+                  disabled={reinspect.isPending}
+                  onClick={() => reinspect.mutate(row.url)}
+                >
+                  Inspect now
+                </Btn>
+              )}
+            />
+          )}
         </>
       )}
-    </section>
+    </Section>
   );
 }

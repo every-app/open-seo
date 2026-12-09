@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { WarningIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Alert, AlertTitle } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { Btn } from "@/client/components/optic";
+import { Note, Section } from "@/client/features/settings/optic/layout";
 import {
   getIndexingCandidates,
   runIndexingSitemapCheck,
@@ -30,11 +22,11 @@ function UrlList({
 }) {
   if (total === 0) return null;
   return (
-    <div className="space-y-1">
-      <p className="text-sm font-medium">
+    <div>
+      <p className="fk-ix-sub">
         {title} ({total.toLocaleString()})
       </p>
-      <ul className="space-y-0.5 font-mono text-xs break-all text-muted-foreground">
+      <ul className="fk-ix-urls">
         {urls.slice(0, SHOWN_URLS).map((url) => (
           <li key={url}>{url}</li>
         ))}
@@ -88,29 +80,25 @@ export function SitemapCandidatesCard({
   const pending = data?.ok ? data.newCount + data.changedCount : 0;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sitemap changes</CardTitle>
-        <CardDescription>
-          New URLs and URLs whose lastmod moved since the last check. The first
-          check only records the sitemap as a baseline.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <Button
+    <Section
+      title="Sitemap changes"
+      description="New URLs and URLs whose lastmod moved since the last check. The first check only records the sitemap as a baseline."
+    >
+      <div className="fk-ix-body">
+        <div className="fk-ix-line">
+          <Btn
             size="sm"
-            variant="outline"
             pending={preview.isFetching}
             onClick={() =>
               requested ? void preview.refetch() : setRequested(true)
             }
           >
             {data ? "Refresh preview" : "Preview changes"}
-          </Button>
+          </Btn>
           {canManage && (
-            <Button
+            <Btn
               size="sm"
+              variant="primary"
               pending={run.isPending}
               onClick={() => run.mutate()}
             >
@@ -119,30 +107,18 @@ export function SitemapCandidatesCard({
                 : pending > 0
                   ? `Submit these ${pending.toLocaleString()}`
                   : "Check and submit now"}
-            </Button>
+            </Btn>
           )}
         </div>
 
         {preview.isError && (
-          <p className="text-sm text-destructive">
-            Could not read the sitemaps.
-          </p>
+          <Note tone="bad">Could not read the sitemaps.</Note>
         )}
-        {data && !data.ok && (
-          <Alert variant="warning">
-            <WarningIcon aria-hidden />
-            <AlertTitle className="font-normal">{data.problem}</AlertTitle>
-          </Alert>
-        )}
-        {data?.ok && data.warning && (
-          <Alert variant="warning">
-            <WarningIcon aria-hidden />
-            <AlertTitle className="font-normal">{data.warning}</AlertTitle>
-          </Alert>
-        )}
+        {data && !data.ok && <Note tone="warn">{data.problem}</Note>}
+        {data?.ok && data.warning && <Note tone="warn">{data.warning}</Note>}
         {data?.ok && (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+          <>
+            <p className="text-(--o-ink-2)">
               {data.totalUrls.toLocaleString()} URLs in the sitemaps of{" "}
               {data.origin}
               {data.truncated ? " (capped)" : ""}.{" "}
@@ -169,9 +145,9 @@ export function SitemapCandidatesCard({
                 />
               </>
             )}
-          </div>
+          </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }

@@ -1,20 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
-import { WarningIcon } from "@phosphor-icons/react";
+import { useId } from "react";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { Switch } from "@/client/components/optic";
+import { Note, Section } from "@/client/features/settings/optic/layout";
 import { submitUrlsForIndexing } from "@/serverFunctions/indexing";
 import {
   INDEXING_CHANNEL_CHOICES,
@@ -50,6 +40,7 @@ const formSchema = z.object({
 
 export function SubmitUrlsCard({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
+  const forceId = useId();
   const submit = useMutation({
     mutationFn: (value: z.infer<typeof formSchema>) =>
       submitUrlsForIndexing({
@@ -82,15 +73,16 @@ export function SubmitUrlsCard({ projectId }: { projectId: string }) {
   const result = submit.data;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Submit URLs</CardTitle>
-        <CardDescription>
+    <Section
+      title="Submit URLs"
+      description={
+        <>
           One URL per line. &quot;Received&quot; means the engine got the
           notice, not that the page is indexed.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        </>
+      }
+    >
+      <div className="fk-ix-body">
         <form.AppForm>
           <form.Form className="space-y-3">
             <form.AppField name="urls">
@@ -103,50 +95,58 @@ export function SubmitUrlsCard({ projectId }: { projectId: string }) {
                 />
               )}
             </form.AppField>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <form.AppField name="channel">
-                {(field) => (
-                  <field.SelectField label="Channel" items={CHANNEL_ITEMS} />
-                )}
-              </form.AppField>
-              <form.AppField name="force">
-                {(field) => (
-                  <field.CheckboxField
-                    label="Send again even if sent recently"
-                    description="Ignore the dedupe window."
+            <form.AppField name="channel">
+              {(field) => (
+                <field.SelectField label="Channel" items={CHANNEL_ITEMS} />
+              )}
+            </form.AppField>
+            <form.Field name="force">
+              {(field) => (
+                <div className="o-toggle-row fk-ix-toggle">
+                  <span>
+                    <b id={`${forceId}-label`}>
+                      Send again even if sent recently
+                    </b>
+                    <small id={`${forceId}-help`}>
+                      Ignore the dedupe window.
+                    </small>
+                  </span>
+                  <Switch
+                    id={forceId}
+                    aria-labelledby={`${forceId}-label`}
+                    aria-describedby={`${forceId}-help`}
+                    checked={field.state.value}
+                    onCheckedChange={(checked) => field.handleChange(checked)}
                   />
-                )}
-              </form.AppField>
-            </div>
+                </div>
+              )}
+            </form.Field>
             <form.SubmitButton size="sm">Submit</form.SubmitButton>
           </form.Form>
         </form.AppForm>
 
         {result?.problem ? (
-          <Alert variant="warning">
-            <WarningIcon aria-hidden />
-            <AlertTitle className="font-normal">{result.problem}</AlertTitle>
-          </Alert>
+          <Note tone="warn">{result.problem}</Note>
         ) : result ? (
-          <Alert variant={result.results.length > 0 ? "success" : "default"}>
-            <AlertTitle className="font-normal">
+          <Note tone={result.results.length > 0 ? "ok" : "info"}>
+            <p>
               {result.results.length > 0
                 ? `${summarizeCounts(result.counts)}${result.channel ? ` via ${result.channel === "indexnow" ? "IndexNow" : "Bing API"}` : ""}`
                 : "No URL on this project's site to send."}
-            </AlertTitle>
+            </p>
             {result.dropped.length > 0 && (
-              <AlertDescription>
+              <p className="break-words">
                 Left out {result.dropped.length}:{" "}
                 {result.dropped
                   .slice(0, 3)
                   .map((entry) => `${entry.url} (${entry.reason})`)
                   .join(", ")}
                 {result.dropped.length > 3 ? "…" : ""}
-              </AlertDescription>
+              </p>
             )}
-          </Alert>
+          </Note>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
