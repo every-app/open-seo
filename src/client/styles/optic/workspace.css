@@ -103,6 +103,8 @@
   flex: none;
 }
 .o-area-workspace .o-ws-sec-body {
+  /* Keeps a first or last child's margin (a note) inside the divider line. */
+  display: flow-root;
   padding: 0 var(--o-pad);
   box-shadow: inset 0 1px 0 var(--o-line);
 }
