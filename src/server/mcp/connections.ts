@@ -1,3 +1,4 @@
+import { CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { sortBy } from "remeda";
 import { z } from "zod";
 import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
@@ -40,7 +41,12 @@ async function listMcpConnections(userId: string) {
 
   const oauthConnections = await Promise.all(
     grants.map(async (grant) => {
-      const client = await oauth.lookupClient(grant.clientId);
+      const client = await oauth
+        .lookupClient(grant.clientId)
+        .catch((error: unknown) => {
+          if (error instanceof CimdFetchError) return null;
+          throw error;
+        });
       return {
         kind: "oauth" as const,
         id: grant.id,

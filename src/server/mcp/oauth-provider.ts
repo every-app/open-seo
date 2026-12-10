@@ -1,5 +1,6 @@
 import {
   AuthorizationError,
+  CimdFetchError,
   OAuthError,
   OAuthProvider,
   authorizationErrorRedirect,
@@ -35,6 +36,13 @@ import {
 } from "@/server/mcp/context";
 import { handleOAuthError } from "@/server/mcp/oauth-errors";
 import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
+import { OAUTH_AUTHORIZATION_SERVER_PATH } from "@/shared/poppy";
+import {
+  handlePoppyOAuthDiscoveryRequest,
+  inspectTokenClientAssertion,
+  supportsCimdRuntime,
+  withPoppyProtectedResources,
+} from "@/server/mcp/oauth-poppy";
 import { normalizeClientRegistrationRequest } from "@/server/mcp/oauth-registration";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
 import { handleMcpApiKeyRequest } from "@/server/mcp/api-key-auth";
@@ -99,7 +107,7 @@ function authorizationErrorResponse(error: AuthorizationError) {
 
 async function getAuthorizeSessionBlocker(
   request: Request,
-  redirectUri: string,
+  authRequest: AuthRequest,
 ) {
   try {
     await resolveHostedContext(request.headers);
@@ -108,17 +116,24 @@ async function getAuthorizeSessionBlocker(
     const appError = asAppError(error);
     if (appError?.code === "UNAUTHENTICATED") {
       // The person chose "Continue with ChatGPT" in ChatGPT's connect window,
-      // so no guest account stands in: the sign-in page starts it for them.
-      if (asksForChatGptSignIn(request.url)) return redirectToSignIn(request);
+      // or connected via a Poppy/CIMD client URL: skip silent guest creation
+      // and use normal sign-in + consent.
+      if (
+        asksForChatGptSignIn(request.url) ||
+        /^https:\/\//i.test(authRequest.clientId ?? "")
+      ) {
+        return redirectToSignIn(request);
+      }
       // No session: an eligible browser gets a guest account instead of the
       // sign-in page (src/server/auth/guest-accounts.ts). A failed check
       // (database, feature flag) must never block the normal sign-in.
-      const guest = await checkGuestEligibility(request, redirectUri).catch(
-        (checkError: unknown) => {
-          console.error("mcp.guest eligibility check failed", checkError);
-          return { eligible: false } as const;
-        },
-      );
+      const guest = await checkGuestEligibility(
+        request,
+        authRequest.redirectUri,
+      ).catch((checkError: unknown) => {
+        console.error("mcp.guest eligibility check failed", checkError);
+        return { eligible: false } as const;
+      });
       return guest.eligible
         ? redirectToGuestConnect(request)
         : redirectToSignIn(request);
@@ -160,13 +175,19 @@ async function handleOAuthAuthorizeRequest(
     if (error instanceof AuthorizationError) {
       return authorizationErrorResponse(error);
     }
+    if (error instanceof CimdFetchError) {
+      return jsonResponse(
+        {
+          error: "invalid_client",
+          error_description: "Unable to resolve client metadata document",
+        },
+        { status: 400 },
+      );
+    }
     throw error;
   }
 
-  const sessionBlocker = await getAuthorizeSessionBlocker(
-    request,
-    authRequest.redirectUri,
-  );
+  const sessionBlocker = await getAuthorizeSessionBlocker(request, authRequest);
   if (sessionBlocker) return sessionBlocker;
 
   return Response.redirect(buildConsentUrl(request).toString(), 302);
@@ -206,6 +227,12 @@ async function handleOAuthConsentResponse(
   try {
     authRequest = await oauth.parseAuthRequest(authorizeRequest);
   } catch (error) {
+    if (error instanceof CimdFetchError) {
+      return jsonResponse(
+        { error: "Unable to resolve client metadata document" },
+        { status: 400 },
+      );
+    }
     if (!(error instanceof AuthorizationError)) throw error;
     return jsonResponse(
       {
@@ -242,13 +269,24 @@ async function handleOAuthConsentResponse(
     );
   }
 
-  const redirectTo = await completeMcpGrant({
-    request,
-    oauth,
-    authRequest,
-    scopes,
-    context,
-  });
+  let redirectTo: string;
+  try {
+    redirectTo = await completeMcpGrant({
+      request,
+      oauth,
+      authRequest,
+      scopes,
+      context,
+    });
+  } catch (error) {
+    if (error instanceof CimdFetchError) {
+      return jsonResponse(
+        { error: "Unable to resolve client metadata document" },
+        { status: 400 },
+      );
+    }
+    throw error;
+  }
   return jsonResponse({ redirectTo });
 }
 
@@ -329,6 +367,7 @@ function createProvider(appFetch: AppFetch, resource: string) {
     refreshTokenIdleTTL: MCP_REFRESH_TOKEN_TTL_SECONDS,
     clientRegistrationTTL: MCP_CLIENT_REGISTRATION_TTL_SECONDS,
     allowPrivateUseRedirectUris: true,
+    clientIdMetadataDocumentEnabled: supportsCimdRuntime(),
     resourceMetadata: {
       resource,
       scopes_supported: [MCP_SCOPE],
@@ -366,8 +405,20 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
     async fetch(request: Request, env: OpenSeoOAuthEnv, ctx: ExecutionContext) {
       const url = new URL(request.url);
 
+      const poppyDiscoveryResponse = handlePoppyOAuthDiscoveryRequest(
+        request,
+        getHostedBaseUrl(),
+      );
+      if (poppyDiscoveryResponse) return poppyDiscoveryResponse;
+
       const apiKeyResponse = await handleMcpApiKeyRequest(request, env, ctx);
       if (apiKeyResponse) return apiKeyResponse;
+
+      if (url.pathname === OAUTH_TOKEN_PATH) {
+        const checked = await inspectTokenClientAssertion(request, url.origin);
+        if ("response" in checked) return checked.response;
+        return getProvider().fetch(checked.request, env, ctx);
+      }
 
       if (url.pathname === OAUTH_REGISTER_PATH) {
         return getProvider().fetch(
@@ -377,7 +428,16 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
         );
       }
 
-      return getProvider().fetch(request, env, ctx);
+      const response = await getProvider().fetch(request, env, ctx);
+      if (
+        url.pathname === OAUTH_AUTHORIZATION_SERVER_PATH &&
+        request.method === "GET" &&
+        response.ok &&
+        url.origin === new URL(getHostedBaseUrl()).origin
+      ) {
+        return withPoppyProtectedResources(response, getHostedBaseUrl());
+      }
+      return response;
     },
 
     // Resume the bounded sweep across cron runs, including past live records.

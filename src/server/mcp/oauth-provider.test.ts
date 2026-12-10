@@ -306,16 +306,19 @@ describe("OpenSEO OAuth provider configuration", () => {
     ).rejects.toThrow("internal storage detail");
   });
 
-  it("sends someone who chose Continue with ChatGPT to sign in, not to a guest account", async () => {
+  it("sends someone who chose Continue with ChatGPT or a CIMD client to sign in, not to a guest account", async () => {
     const provider = createOpenSeoOAuthProvider(() => new Response("app"));
     await dispatch(provider, new Request("https://app.openseo.so/health"));
-    const authorize = async (query: string) => {
+    const authorize = async (query: string, clientId = "client-1") => {
       const response = await invokeDefaultHandler(
         new Request(`https://app.openseo.so/api/auth/oauth2/authorize${query}`),
         {
           OAUTH_PROVIDER: {
             parseAuthRequest: () =>
-              Promise.resolve({ redirectUri: "https://chatgpt.com/callback" }),
+              Promise.resolve({
+                clientId,
+                redirectUri: "https://chatgpt.com/callback",
+              }),
           },
         },
       );
@@ -329,5 +332,11 @@ describe("OpenSEO OAuth provider configuration", () => {
     expect(signIn.searchParams.get("redirect")).toBe(
       "/api/auth/oauth2/authorize?state=1&target_flow=chatgpt_siwc",
     );
+
+    const cimdSignIn = await authorize(
+      "?state=2",
+      "HTTPS://agent.example/agent.json",
+    );
+    expect(cimdSignIn.pathname).toBe("/sign-in");
   });
 });

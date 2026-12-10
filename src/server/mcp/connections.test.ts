@@ -1,5 +1,11 @@
+import { CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { beforeEach, expect, it, vi } from "vitest";
 import { McpConnectionsService } from "./connections";
+
+vi.mock("cloudflare:workers", () => ({
+  // oxlint-disable-next-line typescript/no-extraneous-class -- runtime shim for workers-oauth-provider
+  WorkerEntrypoint: class {},
+}));
 
 const helpers = vi.hoisted(() => ({
   listUserGrants: vi.fn(),
@@ -94,4 +100,35 @@ it("lists and revokes the agent connections of guests the user claimed", async (
     grantId: "grant-guest",
   });
   expect(helpers.revokeGrant).toHaveBeenCalledWith("grant-guest", "guest-1");
+});
+
+it("keeps a grant listed and revocable when its CIMD metadata document fails to load", async () => {
+  helpers.listUserGrants.mockResolvedValue({
+    items: [
+      {
+        id: "grant-broken-cimd",
+        clientId: "https://gone.example/agent.json",
+        metadata: null,
+        createdAt: 1_700_000_200,
+      },
+      {
+        id: "grant-ok",
+        clientId: "claude",
+        metadata: null,
+        createdAt: 1_700_000_100,
+      },
+    ],
+  });
+  helpers.lookupClient.mockImplementation((clientId: string) =>
+    clientId.startsWith("https://")
+      ? Promise.reject(new CimdFetchError(clientId, new Error("404 Not Found")))
+      : Promise.resolve({ clientName: "Claude", redirectUris: [] }),
+  );
+
+  await expect(
+    McpConnectionsService.listMcpConnections("user-1"),
+  ).resolves.toMatchObject([
+    { id: "grant-broken-cimd", clientName: "MCP client", webChat: null },
+    { id: "grant-ok", clientName: "Claude" },
+  ]);
 });

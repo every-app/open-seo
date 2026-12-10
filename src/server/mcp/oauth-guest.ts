@@ -76,6 +76,11 @@ export async function handleOAuthGuestRequest(
   const signIn = {
     redirectTo: `/sign-in?${new URLSearchParams({ redirect: authorizeTarget })}`,
   };
+  // CIMD / Poppy clients must sign in and go through explicit consent rather
+  // than silent guest provisioning.
+  if (/^https:\/\//i.test(authRequest.clientId)) {
+    return jsonResponse(signIn);
+  }
   const eligibility = await checkGuestEligibility(
     request,
     authRequest.redirectUri,

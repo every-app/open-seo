@@ -13,6 +13,8 @@ import { Route as CampaignRouteImport } from './routes/_campaign'
 import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as AgentSetupDottxtRouteImport } from './routes/agent-setup[.]txt'
 import { Route as BlogsRouteImport } from './routes/blogs'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as Char91DotwellKnownChar93PoppyChar91DotChar93jsonRouteImport } from './routes/[.well-known]/poppy[.]json'
 import { Route as CampaignAgenciesRouteImport } from './routes/_campaign/agencies'
 import { Route as CampaignAgentsRouteImport } from './routes/_campaign/agents'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
@@ -132,6 +134,18 @@ const BlogsRoute = BlogsRouteImport.update({
   path: '/blogs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute =
+  Char91DotwellKnownChar93PoppyChar91DotChar93jsonRouteImport.update({
+    id: '/.well-known/poppy.json',
+    path: '/.well-known/poppy.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const CampaignAgenciesRoute = CampaignAgenciesRouteImport.update({
   id: '/agencies',
   path: '/agencies',
@@ -700,6 +714,8 @@ export interface FileRoutesByFullPath {
   '/': typeof MarketingIndexRoute
   '/agent-setup.txt': typeof AgentSetupDottxtRoute
   '/blogs': typeof BlogsRouteWithChildren
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/poppy.json': typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   '/agencies': typeof CampaignAgenciesRoute
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
@@ -803,6 +819,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof MarketingIndexRoute
   '/agent-setup.txt': typeof AgentSetupDottxtRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/poppy.json': typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   '/agencies': typeof CampaignAgenciesRoute
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
@@ -909,6 +927,8 @@ export interface FileRoutesById {
   '/_marketing': typeof MarketingRouteWithChildren
   '/agent-setup.txt': typeof AgentSetupDottxtRoute
   '/blogs': typeof BlogsRouteWithChildren
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/poppy.json': typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   '/_campaign/agencies': typeof CampaignAgenciesRoute
   '/_campaign/agents': typeof CampaignAgentsRoute
   '/_marketing/about': typeof MarketingAboutRoute
@@ -1016,6 +1036,8 @@ export interface FileRouteTypes {
     | '/'
     | '/agent-setup.txt'
     | '/blogs'
+    | '/.well-known/oauth-protected-resource'
+    | '/.well-known/poppy.json'
     | '/agencies'
     | '/agents'
     | '/about'
@@ -1119,6 +1141,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/agent-setup.txt'
+    | '/.well-known/oauth-protected-resource'
+    | '/.well-known/poppy.json'
     | '/agencies'
     | '/agents'
     | '/about'
@@ -1224,6 +1248,8 @@ export interface FileRouteTypes {
     | '/_marketing'
     | '/agent-setup.txt'
     | '/blogs'
+    | '/.well-known/oauth-protected-resource'
+    | '/.well-known/poppy.json'
     | '/_campaign/agencies'
     | '/_campaign/agents'
     | '/_marketing/about'
@@ -1331,6 +1357,8 @@ export interface RootRouteChildren {
   MarketingRoute: typeof MarketingRouteWithChildren
   AgentSetupDottxtRoute: typeof AgentSetupDottxtRoute
   BlogsRoute: typeof BlogsRouteWithChildren
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   ApiBacklinkCheckRoute: typeof ApiBacklinkCheckRoute
   ApiCompetitorAnalysisRoute: typeof ApiCompetitorAnalysisRoute
   ApiCompetitorKeywordFinderRoute: typeof ApiCompetitorKeywordFinderRoute
@@ -1381,6 +1409,20 @@ declare module '@tanstack/react-router' {
       path: '/blogs'
       fullPath: '/blogs'
       preLoaderRoute: typeof BlogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/poppy.json': {
+      id: '/.well-known/poppy.json'
+      path: '/.well-known/poppy.json'
+      fullPath: '/.well-known/poppy.json'
+      preLoaderRoute: typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_campaign/agencies': {
@@ -2311,6 +2353,10 @@ const rootRouteChildren: RootRouteChildren = {
   MarketingRoute: MarketingRouteWithChildren,
   AgentSetupDottxtRoute: AgentSetupDottxtRoute,
   BlogsRoute: BlogsRouteWithChildren,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute:
+    Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute,
   ApiBacklinkCheckRoute: ApiBacklinkCheckRoute,
   ApiCompetitorAnalysisRoute: ApiCompetitorAnalysisRoute,
   ApiCompetitorKeywordFinderRoute: ApiCompetitorKeywordFinderRoute,
