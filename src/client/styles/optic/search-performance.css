@@ -534,6 +534,51 @@
   font-size: var(--o-t-xs);
   line-height: 18px;
 }
+.o-area-search-performance .sp-pos-btn {
+  gap: 5px;
+}
+/* Base UI inserts a hidden focus guard before an open PopoverTrigger, which
+   breaks .o-chip > button:first-child while the popover is open or closing. */
+.o-area-search-performance .sp-pos-chip > button:not(.o-x) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.o-area-search-performance .sp-pos-k {
+  color: var(--o-ink-2);
+  font-weight: 400;
+}
+.o-area-search-performance .sp-pos-caret {
+  width: 12px;
+  height: 12px;
+  color: var(--o-ink-3);
+}
+.o-area-search-performance.sp-pos-pop {
+  width: 280px;
+}
+.o-area-search-performance .sp-pos-body {
+  padding: 8px 16px 16px;
+}
+.o-area-search-performance .sp-pos-body .o-range-inputs {
+  margin-top: 0;
+}
+.o-area-search-performance .sp-pos-body .o-presets {
+  margin-top: 10px;
+}
+.o-area-search-performance .sp-pos-error {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  color: var(--o-bad);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
 .o-area-search-performance .sp-load-line {
   box-shadow: inset 0 1px 0 var(--o-line);
 }

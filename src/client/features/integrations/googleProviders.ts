@@ -180,9 +180,11 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
     dependentKeys: (projectId) => [
       ["gscGrantStatus"],
       ["searchPerformance", projectId],
+      ["searchPerformanceOpportunities", projectId],
       ["searchPerformanceTable", projectId],
       ["dashboardActivation", projectId],
       ["dashboardGscReport", projectId],
+      ["dashboardGscOpportunities", projectId],
       ["seoWrapped", projectId],
     ],
   },

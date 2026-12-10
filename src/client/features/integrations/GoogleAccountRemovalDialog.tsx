@@ -40,8 +40,10 @@ export function GoogleAccountRemovalDialog({
               "gscSites",
               "gscGrantStatus",
               "searchPerformance",
+              "searchPerformanceOpportunities",
               "searchPerformanceTable",
               "dashboardGscReport",
+              "dashboardGscOpportunities",
               "dashboardActivation",
               "seoWrapped",
             ]

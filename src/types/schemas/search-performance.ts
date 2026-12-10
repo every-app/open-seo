@@ -111,8 +111,69 @@ export const searchPerformanceInputSchema = z.object(
   searchPerformanceFilterShape,
 );
 
-/** The dimensions that get their own paginated table (query + page). Striking
- *  distance is computed from the overview call and never paginates. */
+/** Default Opportunities band ("striking distance"): already ranking, not yet
+ *  in the top spots. Applied only when neither bound is explicitly set, so
+ *  open-ended ranges like 21+ (minPosition=21, maxPosition=undefined) stay open. */
+export const OPPORTUNITY_DEFAULT_MIN_POSITION = 5;
+export const OPPORTUNITY_DEFAULT_MAX_POSITION = 20;
+
+export type OpportunityPositionRange = {
+  minPosition?: number;
+  maxPosition?: number;
+};
+
+/** Resolve an explicit or unset position band. When neither bound is set (or
+ *  the bounds are inverted), fall back to the default 5–20 striking-distance
+ *  band. */
+export function resolveOpportunityPositionRange(
+  range: OpportunityPositionRange,
+): OpportunityPositionRange {
+  const { minPosition, maxPosition } = range;
+  if (
+    (minPosition === undefined && maxPosition === undefined) ||
+    (minPosition !== undefined &&
+      maxPosition !== undefined &&
+      minPosition > maxPosition)
+  ) {
+    return {
+      minPosition: OPPORTUNITY_DEFAULT_MIN_POSITION,
+      maxPosition: OPPORTUNITY_DEFAULT_MAX_POSITION,
+    };
+  }
+  return {
+    ...(minPosition !== undefined ? { minPosition } : {}),
+    ...(maxPosition !== undefined ? { maxPosition } : {}),
+  };
+}
+
+export function isDefaultOpportunityPositionRange(
+  range: OpportunityPositionRange,
+): boolean {
+  return (
+    range.minPosition === OPPORTUNITY_DEFAULT_MIN_POSITION &&
+    range.maxPosition === OPPORTUNITY_DEFAULT_MAX_POSITION
+  );
+}
+
+/** Opportunities under the page's filters and chosen position band. */
+export const searchPerformanceOpportunitiesInputSchema = z
+  .object({
+    ...searchPerformanceFilterShape,
+    minPosition: z.number().finite().min(1).optional(),
+    maxPosition: z.number().finite().min(1).optional(),
+  })
+  .refine(
+    (data) =>
+      data.minPosition === undefined ||
+      data.maxPosition === undefined ||
+      data.minPosition <= data.maxPosition,
+    {
+      message: "Minimum position must be at most maximum position.",
+      path: ["minPosition"],
+    },
+  );
+
+/** The dimensions that get their own paginated table (query + page). */
 export const SEARCH_PERFORMANCE_TABLE_DIMENSIONS = ["query", "page"] as const;
 export type SearchPerformanceTableDimension =
   (typeof SEARCH_PERFORMANCE_TABLE_DIMENSIONS)[number];
@@ -159,6 +220,18 @@ const textMatchParam = z
   .optional()
   .catch(undefined);
 
+const optionalSearchPositionParam = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .regex(/^\d+(\.\d+)?$/)
+      .transform(Number),
+  ])
+  .pipe(z.number().finite().min(1))
+  .optional()
+  .catch(undefined);
+
 /** /p/$projectId/search-performance query params. */
 export const searchPerformanceSearchSchema = z.object({
   tab: z.enum(SEARCH_PERFORMANCE_TABS).optional().catch(undefined),
@@ -172,6 +245,8 @@ export const searchPerformanceSearchSchema = z.object({
   pageMatch: textMatchParam,
   queryText: searchTextParam,
   queryMatch: textMatchParam,
+  minPos: optionalSearchPositionParam,
+  maxPos: optionalSearchPositionParam,
   page: optionalSearchPositiveIntParam,
   size: z.coerce
     .number()
