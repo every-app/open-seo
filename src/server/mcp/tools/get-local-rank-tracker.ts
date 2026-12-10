@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { groupBy } from "remeda";
 import { LocalSeoService } from "@/server/features/local-seo/services/LocalSeoService";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { buildProjectMeta, withSavedResultLink } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import {
   looseObjectOutputSchema,
@@ -251,13 +251,10 @@ export const getLocalRankTrackerTool = {
             ])),
     ].join("\n");
 
+    const trackerPath = `/p/${args.projectId}/local-seo/${args.trackerId}`;
     return mcpResponse({
-      text,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        `/p/${args.projectId}/local-seo/${args.trackerId}`,
-      ),
+      text: withSavedResultLink(text, context, trackerPath),
+      meta: buildProjectMeta(context, args.projectId, trackerPath),
       structuredContent: {
         tracker,
         results: { rows, totalCount, offset, limit, nextOffset, checkRunning },

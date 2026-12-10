@@ -190,3 +190,21 @@ export function buildProjectMeta(
     url: path ? buildDashboardUrl(context.baseUrl, path, params) : undefined,
   };
 }
+
+/**
+ * Ends a tool's text with a link to its result in the app, for a result the
+ * project keeps (saved keywords, an audit, a tracker's checks), so the user can
+ * open it there. Hosted MCP clients only: Sam already runs inside the app.
+ * utm_content tells these visits apart from the agent's other links in.
+ */
+export function withSavedResultLink(
+  text: string,
+  context: { auth: Pick<ToolAuthContext, "clientId">; baseUrl: string },
+  path: string,
+) {
+  if (!isHostedMcpClient(context.auth)) return text;
+  const url = buildDashboardUrl(context.baseUrl, path, {
+    utm_content: "saved_result",
+  });
+  return `${text}\n\nSaved to your OpenSEO project: ${url}`;
+}

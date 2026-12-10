@@ -22,6 +22,9 @@ export const BASE_PLAN_OFFER: PlanOffer = {
   monthlyCreditsUsd: 10,
 };
 
+// The free plan's credits: a one-time grant in Autumn that never refills.
+export const FREE_PLAN_CREDITS_USD = 0.5;
+
 export const PRO_PLAN_OFFER: PlanOffer = {
   planId: AUTUMN_PRO_PLAN_ID,
   name: "Pro Plan",

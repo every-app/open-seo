@@ -26,7 +26,7 @@ import {
 } from "@/shared/audit-issues";
 import { PAGE_FETCH_CLASSES } from "@/shared/audit-fetch-class";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { buildProjectMeta, withSavedResultLink } from "@/server/mcp/context";
 import {
   formatMcpCell,
   formatMcpTable,
@@ -592,13 +592,13 @@ export const getAuditIssuesTool = {
             .filter((block) => block !== null)
             .join("\n\n");
 
+    const path = auditPath(args.projectId, audit.id);
+    // A running audit, or one that crawled nothing, has no results to open.
+    const hasResults =
+      audit.status !== AuditStatus.Running && audit.pagesCrawled > 0;
     return mcpResponse({
-      text,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        auditPath(args.projectId, audit.id),
-      ),
+      text: hasResults ? withSavedResultLink(text, context, path) : text,
+      meta: buildProjectMeta(context, args.projectId, path),
       structuredContent: { summary, issues, total, page },
     });
   }),

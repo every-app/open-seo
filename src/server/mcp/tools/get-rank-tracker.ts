@@ -7,7 +7,7 @@ import {
   type RankTrackingSkipReason,
 } from "@/shared/rank-tracking";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { buildProjectMeta, withSavedResultLink } from "@/server/mcp/context";
 import {
   looseObjectOutputSchema,
   optionalMetaOutputSchema,
@@ -272,13 +272,10 @@ export const getRankTrackerTool = {
           ? "No keywords at this offset."
           : formatMcpTable(rows, RANK_RESULT_COLUMNS),
     ].join("\n");
+    const trackerPath = `/p/${args.projectId}/rank-tracking/${args.trackerId}`;
     return mcpResponse({
-      text,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        `/p/${args.projectId}/rank-tracking/${args.trackerId}`,
-      ),
+      text: withSavedResultLink(text, context, trackerPath),
+      meta: buildProjectMeta(context, args.projectId, trackerPath),
       structuredContent: {
         config,
         results: { ...results, rows, totalCount, offset, limit, nextOffset },
