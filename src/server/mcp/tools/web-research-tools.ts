@@ -146,7 +146,7 @@ const mapWebsiteInput = {
     .max(256)
     .optional()
     .describe(
-      "Only return URLs matching this regex. Only matches count toward `maxLinks`.",
+      "Only return URLs matching this RE2 regex (no lookahead or backreferences). Only matches count toward `maxLinks`.",
     ),
   includeSubdomains: z
     .boolean()
@@ -252,14 +252,16 @@ const crawlWebsiteInput = {
     .min(1)
     .max(256)
     .optional()
-    .describe("Only follow and scrape URLs matching this regex."),
+    .describe(
+      "Only follow and scrape URLs matching this RE2 regex (no lookahead or backreferences).",
+    ),
   excludeUrlRegex: z
     .string()
     .min(1)
     .max(256)
     .optional()
     .describe(
-      "Never follow or scrape URLs matching this regex, even when they match `urlRegex`. The start URL is always scraped.",
+      "Never follow or scrape URLs matching this RE2 regex (no lookahead or backreferences), even when they match `urlRegex`. The start URL is always scraped.",
     ),
 } as const;
 
