@@ -88,6 +88,8 @@ import { Route as MarketingLibraryAiAgentSeoHumanInTheLoopContentRouteImport } f
 import { Route as MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRouteImport } from './routes/_marketing/library/ai-agent-seo/run-seo-from-your-ai-assistant'
 import { Route as MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRouteImport } from './routes/_marketing/library/ai-agent-seo/skills-memory-and-the-trace'
 import { Route as MarketingLibraryAiAgentSeoWhatToAutomateRouteImport } from './routes/_marketing/library/ai-agent-seo/what-to-automate'
+import { Route as MarketingLibraryAiVisibilityIndexRouteImport } from './routes/_marketing/library/ai-visibility/index'
+import { Route as MarketingLibraryAiVisibilityAeoPlaybookRouteImport } from './routes/_marketing/library/ai-visibility/aeo-playbook'
 import { Route as MarketingLibraryCompetitiveAnalysisIndexRouteImport } from './routes/_marketing/library/competitive-analysis/index'
 import { Route as MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRouteImport } from './routes/_marketing/library/competitive-analysis/backlink-gap-analysis'
 import { Route as MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRouteImport } from './routes/_marketing/library/competitive-analysis/competitor-traffic-estimates'
@@ -543,6 +545,18 @@ const MarketingLibraryAiAgentSeoWhatToAutomateRoute =
     path: '/library/ai-agent-seo/what-to-automate',
     getParentRoute: () => MarketingRoute,
   } as any)
+const MarketingLibraryAiVisibilityIndexRoute =
+  MarketingLibraryAiVisibilityIndexRouteImport.update({
+    id: '/library/ai-visibility/',
+    path: '/library/ai-visibility/',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingLibraryAiVisibilityAeoPlaybookRoute =
+  MarketingLibraryAiVisibilityAeoPlaybookRouteImport.update({
+    id: '/library/ai-visibility/aeo-playbook',
+    path: '/library/ai-visibility/aeo-playbook',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingLibraryCompetitiveAnalysisIndexRoute =
   MarketingLibraryCompetitiveAnalysisIndexRouteImport.update({
     id: '/library/competitive-analysis/',
@@ -793,6 +807,7 @@ export interface FileRoutesByFullPath {
   '/library/ai-agent-seo/run-seo-from-your-ai-assistant': typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   '/library/ai-agent-seo/skills-memory-and-the-trace': typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   '/library/ai-agent-seo/what-to-automate': typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  '/library/ai-visibility/aeo-playbook': typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   '/library/competitive-analysis/backlink-gap-analysis': typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   '/library/competitive-analysis/competitor-traffic-estimates': typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   '/library/competitive-analysis/find-your-real-competitors': typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -817,6 +832,7 @@ export interface FileRoutesByFullPath {
   '/library/site-audit/technical-seo-audit-checklist': typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   '/seo-report/r/$token': typeof MarketingSeoReportRTokenRoute
   '/library/ai-agent-seo/': typeof MarketingLibraryAiAgentSeoIndexRoute
+  '/library/ai-visibility/': typeof MarketingLibraryAiVisibilityIndexRoute
   '/library/competitive-analysis/': typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   '/library/keyword-research/': typeof MarketingLibraryKeywordResearchIndexRoute
   '/library/link-building/': typeof MarketingLibraryLinkBuildingIndexRoute
@@ -899,6 +915,7 @@ export interface FileRoutesByTo {
   '/library/ai-agent-seo/run-seo-from-your-ai-assistant': typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   '/library/ai-agent-seo/skills-memory-and-the-trace': typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   '/library/ai-agent-seo/what-to-automate': typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  '/library/ai-visibility/aeo-playbook': typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   '/library/competitive-analysis/backlink-gap-analysis': typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   '/library/competitive-analysis/competitor-traffic-estimates': typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   '/library/competitive-analysis/find-your-real-competitors': typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -923,6 +940,7 @@ export interface FileRoutesByTo {
   '/library/site-audit/technical-seo-audit-checklist': typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   '/seo-report/r/$token': typeof MarketingSeoReportRTokenRoute
   '/library/ai-agent-seo': typeof MarketingLibraryAiAgentSeoIndexRoute
+  '/library/ai-visibility': typeof MarketingLibraryAiVisibilityIndexRoute
   '/library/competitive-analysis': typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   '/library/keyword-research': typeof MarketingLibraryKeywordResearchIndexRoute
   '/library/link-building': typeof MarketingLibraryLinkBuildingIndexRoute
@@ -1009,6 +1027,7 @@ export interface FileRoutesById {
   '/_marketing/library/ai-agent-seo/run-seo-from-your-ai-assistant': typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   '/_marketing/library/ai-agent-seo/skills-memory-and-the-trace': typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   '/_marketing/library/ai-agent-seo/what-to-automate': typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  '/_marketing/library/ai-visibility/aeo-playbook': typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   '/_marketing/library/competitive-analysis/backlink-gap-analysis': typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   '/_marketing/library/competitive-analysis/competitor-traffic-estimates': typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   '/_marketing/library/competitive-analysis/find-your-real-competitors': typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -1033,6 +1052,7 @@ export interface FileRoutesById {
   '/_marketing/library/site-audit/technical-seo-audit-checklist': typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   '/_marketing/seo-report_/r/$token': typeof MarketingSeoReportRTokenRoute
   '/_marketing/library/ai-agent-seo/': typeof MarketingLibraryAiAgentSeoIndexRoute
+  '/_marketing/library/ai-visibility/': typeof MarketingLibraryAiVisibilityIndexRoute
   '/_marketing/library/competitive-analysis/': typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   '/_marketing/library/keyword-research/': typeof MarketingLibraryKeywordResearchIndexRoute
   '/_marketing/library/link-building/': typeof MarketingLibraryLinkBuildingIndexRoute
@@ -1118,6 +1138,7 @@ export interface FileRouteTypes {
     | '/library/ai-agent-seo/run-seo-from-your-ai-assistant'
     | '/library/ai-agent-seo/skills-memory-and-the-trace'
     | '/library/ai-agent-seo/what-to-automate'
+    | '/library/ai-visibility/aeo-playbook'
     | '/library/competitive-analysis/backlink-gap-analysis'
     | '/library/competitive-analysis/competitor-traffic-estimates'
     | '/library/competitive-analysis/find-your-real-competitors'
@@ -1142,6 +1163,7 @@ export interface FileRouteTypes {
     | '/library/site-audit/technical-seo-audit-checklist'
     | '/seo-report/r/$token'
     | '/library/ai-agent-seo/'
+    | '/library/ai-visibility/'
     | '/library/competitive-analysis/'
     | '/library/keyword-research/'
     | '/library/link-building/'
@@ -1224,6 +1246,7 @@ export interface FileRouteTypes {
     | '/library/ai-agent-seo/run-seo-from-your-ai-assistant'
     | '/library/ai-agent-seo/skills-memory-and-the-trace'
     | '/library/ai-agent-seo/what-to-automate'
+    | '/library/ai-visibility/aeo-playbook'
     | '/library/competitive-analysis/backlink-gap-analysis'
     | '/library/competitive-analysis/competitor-traffic-estimates'
     | '/library/competitive-analysis/find-your-real-competitors'
@@ -1248,6 +1271,7 @@ export interface FileRouteTypes {
     | '/library/site-audit/technical-seo-audit-checklist'
     | '/seo-report/r/$token'
     | '/library/ai-agent-seo'
+    | '/library/ai-visibility'
     | '/library/competitive-analysis'
     | '/library/keyword-research'
     | '/library/link-building'
@@ -1333,6 +1357,7 @@ export interface FileRouteTypes {
     | '/_marketing/library/ai-agent-seo/run-seo-from-your-ai-assistant'
     | '/_marketing/library/ai-agent-seo/skills-memory-and-the-trace'
     | '/_marketing/library/ai-agent-seo/what-to-automate'
+    | '/_marketing/library/ai-visibility/aeo-playbook'
     | '/_marketing/library/competitive-analysis/backlink-gap-analysis'
     | '/_marketing/library/competitive-analysis/competitor-traffic-estimates'
     | '/_marketing/library/competitive-analysis/find-your-real-competitors'
@@ -1357,6 +1382,7 @@ export interface FileRouteTypes {
     | '/_marketing/library/site-audit/technical-seo-audit-checklist'
     | '/_marketing/seo-report_/r/$token'
     | '/_marketing/library/ai-agent-seo/'
+    | '/_marketing/library/ai-visibility/'
     | '/_marketing/library/competitive-analysis/'
     | '/_marketing/library/keyword-research/'
     | '/_marketing/library/link-building/'
@@ -1949,6 +1975,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingLibraryAiAgentSeoWhatToAutomateRouteImport
       parentRoute: typeof MarketingRoute
     }
+    '/_marketing/library/ai-visibility/': {
+      id: '/_marketing/library/ai-visibility/'
+      path: '/library/ai-visibility'
+      fullPath: '/library/ai-visibility/'
+      preLoaderRoute: typeof MarketingLibraryAiVisibilityIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/library/ai-visibility/aeo-playbook': {
+      id: '/_marketing/library/ai-visibility/aeo-playbook'
+      path: '/library/ai-visibility/aeo-playbook'
+      fullPath: '/library/ai-visibility/aeo-playbook'
+      preLoaderRoute: typeof MarketingLibraryAiVisibilityAeoPlaybookRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/_marketing/library/competitive-analysis/': {
       id: '/_marketing/library/competitive-analysis/'
       path: '/library/competitive-analysis'
@@ -2211,6 +2251,7 @@ interface MarketingRouteChildren {
   MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute: typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute: typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   MarketingLibraryAiAgentSeoWhatToAutomateRoute: typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  MarketingLibraryAiVisibilityAeoPlaybookRoute: typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute: typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute: typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute: typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -2235,6 +2276,7 @@ interface MarketingRouteChildren {
   MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute: typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   MarketingSeoReportRTokenRoute: typeof MarketingSeoReportRTokenRoute
   MarketingLibraryAiAgentSeoIndexRoute: typeof MarketingLibraryAiAgentSeoIndexRoute
+  MarketingLibraryAiVisibilityIndexRoute: typeof MarketingLibraryAiVisibilityIndexRoute
   MarketingLibraryCompetitiveAnalysisIndexRoute: typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   MarketingLibraryKeywordResearchIndexRoute: typeof MarketingLibraryKeywordResearchIndexRoute
   MarketingLibraryLinkBuildingIndexRoute: typeof MarketingLibraryLinkBuildingIndexRoute
@@ -2295,6 +2337,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
     MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute,
   MarketingLibraryAiAgentSeoWhatToAutomateRoute:
     MarketingLibraryAiAgentSeoWhatToAutomateRoute,
+  MarketingLibraryAiVisibilityAeoPlaybookRoute:
+    MarketingLibraryAiVisibilityAeoPlaybookRoute,
   MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute:
     MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute,
   MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute:
@@ -2341,6 +2385,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
     MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute,
   MarketingSeoReportRTokenRoute: MarketingSeoReportRTokenRoute,
   MarketingLibraryAiAgentSeoIndexRoute: MarketingLibraryAiAgentSeoIndexRoute,
+  MarketingLibraryAiVisibilityIndexRoute:
+    MarketingLibraryAiVisibilityIndexRoute,
   MarketingLibraryCompetitiveAnalysisIndexRoute:
     MarketingLibraryCompetitiveAnalysisIndexRoute,
   MarketingLibraryKeywordResearchIndexRoute:
