@@ -67,6 +67,7 @@ import { Route as GuidesIndexRouteImport } from './routes/guides/index'
 import { Route as GuidesSplatRouteImport } from './routes/guides/$'
 import { Route as JsMetaDotjsRouteImport } from './routes/js/meta[.]js'
 import { Route as JsScriptDotjsRouteImport } from './routes/js/script[.]js'
+import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as CampaignStartAngleRouteImport } from './routes/_campaign/start.$angle'
 import { Route as MarketingCareersIndexRouteImport } from './routes/_marketing/careers/index'
 import { Route as MarketingCareersHeadOfSeoAndEducationRouteImport } from './routes/_marketing/careers/head-of-seo-and-education'
@@ -422,6 +423,11 @@ const JsScriptDotjsRoute = JsScriptDotjsRouteImport.update({
   path: '/js/script.js',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RSlugRoute = RSlugRouteImport.update({
+  id: '/r/$slug',
+  path: '/r/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CampaignStartAngleRoute = CampaignStartAngleRouteImport.update({
   id: '/start/$angle',
   path: '/start/$angle',
@@ -764,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/guides/$': typeof GuidesSplatRoute
   '/js/meta.js': typeof JsMetaDotjsRoute
   '/js/script.js': typeof JsScriptDotjsRoute
+  '/r/$slug': typeof RSlugRoute
   '/blogs/': typeof BlogsIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -869,6 +876,7 @@ export interface FileRoutesByTo {
   '/guides/$': typeof GuidesSplatRoute
   '/js/meta.js': typeof JsMetaDotjsRoute
   '/js/script.js': typeof JsScriptDotjsRoute
+  '/r/$slug': typeof RSlugRoute
   '/blogs': typeof BlogsIndexRoute
   '/docs': typeof DocsIndexRoute
   '/guides': typeof GuidesIndexRoute
@@ -977,6 +985,7 @@ export interface FileRoutesById {
   '/guides/$': typeof GuidesSplatRoute
   '/js/meta.js': typeof JsMetaDotjsRoute
   '/js/script.js': typeof JsScriptDotjsRoute
+  '/r/$slug': typeof RSlugRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/blogs/': typeof BlogsIndexRoute
   '/docs/': typeof DocsIndexRoute
@@ -1086,6 +1095,7 @@ export interface FileRouteTypes {
     | '/guides/$'
     | '/js/meta.js'
     | '/js/script.js'
+    | '/r/$slug'
     | '/blogs/'
     | '/docs/'
     | '/guides/'
@@ -1191,6 +1201,7 @@ export interface FileRouteTypes {
     | '/guides/$'
     | '/js/meta.js'
     | '/js/script.js'
+    | '/r/$slug'
     | '/blogs'
     | '/docs'
     | '/guides'
@@ -1298,6 +1309,7 @@ export interface FileRouteTypes {
     | '/guides/$'
     | '/js/meta.js'
     | '/js/script.js'
+    | '/r/$slug'
     | '/_marketing/'
     | '/blogs/'
     | '/docs/'
@@ -1377,6 +1389,7 @@ export interface RootRouteChildren {
   GuidesSplatRoute: typeof GuidesSplatRoute
   JsMetaDotjsRoute: typeof JsMetaDotjsRoute
   JsScriptDotjsRoute: typeof JsScriptDotjsRoute
+  RSlugRoute: typeof RSlugRoute
   DocsIndexRoute: typeof DocsIndexRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
 }
@@ -1787,6 +1800,13 @@ declare module '@tanstack/react-router' {
       path: '/js/script.js'
       fullPath: '/js/script.js'
       preLoaderRoute: typeof JsScriptDotjsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$slug': {
+      id: '/r/$slug'
+      path: '/r/$slug'
+      fullPath: '/r/$slug'
+      preLoaderRoute: typeof RSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_campaign/start/$angle': {
@@ -2375,6 +2395,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesSplatRoute: GuidesSplatRoute,
   JsMetaDotjsRoute: JsMetaDotjsRoute,
   JsScriptDotjsRoute: JsScriptDotjsRoute,
+  RSlugRoute: RSlugRoute,
   DocsIndexRoute: DocsIndexRoute,
   GuidesIndexRoute: GuidesIndexRoute,
 }
