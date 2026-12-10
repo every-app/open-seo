@@ -22,6 +22,12 @@ export const authRedirectSearchSchema = z.object({
   redirect: z.string().optional(),
 });
 
+// Sign-up and the auth layout around it: the pricing page's Base monthly
+// button (see getExistingAccountRedirect).
+export const signUpPlanSearchSchema = authRedirectSearchSchema.extend({
+  plan: z.literal("base").optional().catch(undefined),
+});
+
 export function useAuthPageState(redirect: string | undefined) {
   const redirectTo = getCurrentAuthRedirect(redirect);
   const oauthQuery =

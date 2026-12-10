@@ -70,6 +70,21 @@ export function getCurrentAuthRedirect(
   return getAuthRedirectFromSearch(location?.search, redirect);
 }
 
+/**
+ * Where an account that already exists goes from /sign-up. The pricing page's
+ * Base monthly button signs up with ?plan=base: a new account starts free and
+ * goes through onboarding, but an account that already exists chose the
+ * plan, so it goes to that plan's checkout instead of back to the app.
+ */
+export function getExistingAccountRedirect(
+  redirectTo: string,
+  plan: "base" | undefined,
+) {
+  return plan && redirectTo === "/"
+    ? `/subscribe?upgrade=true&plan=${plan}`
+    : redirectTo;
+}
+
 export function getCurrentAuthRedirectFromHref(href: string) {
   const url = new URL(href, "https://openseo.local");
   return normalizeAuthRedirect(`${url.pathname}${url.search}${url.hash}`);

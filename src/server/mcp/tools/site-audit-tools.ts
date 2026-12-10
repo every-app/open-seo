@@ -39,7 +39,7 @@ import {
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
-import { buildDashboardUrl } from "@/server/mcp/urls";
+import { buildPlansUrl, PlansLinkSource } from "@/server/mcp/urls";
 import {
   renderingCostText,
   renderingEstimateText,
@@ -64,7 +64,6 @@ import {
   PAID_MAX_AUDIT_PAGES,
   RENDERED_CRAWL_TIME_LIMIT_HOURS,
 } from "@/shared/audit-limits";
-import { BILLING_ROUTE } from "@/shared/billing";
 import { auditPagesSortFields } from "@/types/schemas/audit";
 
 const auditIdSchema = z
@@ -276,7 +275,7 @@ export const runSiteAuditTool = {
         ? ` Audits crawl at least ${MIN_AUDIT_PAGES} pages, so this one has a budget of ${maxPages}, not the ${requestedPages} requested.`
         : maxPages < requestedPages
           ? limitTier === "free"
-            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
+            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid OpenSEO plan. Plans and what they include: ${buildPlansUrl({ baseUrl: context.baseUrl, clientId: context.auth.clientId }, PlansLinkSource.AuditCap)}`
             : ` Audits are limited to ${maxPages.toLocaleString("en-US")} pages, so this audit covers at most ${maxPages.toLocaleString("en-US")} of the ${requestedPages.toLocaleString("en-US")} requested.`
           : "";
 

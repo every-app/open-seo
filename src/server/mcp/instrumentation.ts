@@ -17,9 +17,10 @@ import {
 import { incrementSelfHostMcpToolCallCount } from "@/server/lib/self-host-telemetry";
 import { toolErrorMessage } from "@/server/mcp/tool-error-message";
 import {
-  buildDashboardUrl,
   buildGuestSignUpUrl,
+  buildPlansUrl,
   GUEST_SIGN_UP_NOTE,
+  PlansLinkSource,
 } from "@/server/mcp/urls";
 import { BILLING_ROUTE } from "@/shared/billing";
 
@@ -275,14 +276,15 @@ export function instrumentMcpToolHandler<TArgs>(
 
 // The agent sees only the error message, and a bare INSUFFICIENT_CREDITS code
 // or paid-plan refusal gives it nothing to tell the user, so it tends to
-// retry. Explain it instead, with a plain billing link and no upgrade or
-// purchase pitch (directory policies ban promotional content). A provider
-// outage or an unknown area gets the same note as per-item tool errors; every
-// other error passes through unchanged.
+// retry. Explain it instead, with the plans link (buildPlansUrl) and no
+// prices, plan list, or upgrade pitch: app directories allow a tool to say
+// what the user's plan or credits don't cover, not to sell an upgrade. A
+// provider outage or an unknown area gets the same note as per-item tool
+// errors; every other error passes through unchanged.
 function agentFacingError(
   error: unknown,
   appError: AppError | null,
-  auth: Pick<ToolContext["auth"], "baseUrl" | "guestClaimToken">,
+  auth: Pick<ToolContext["auth"], "baseUrl" | "clientId" | "guestClaimToken">,
 ): unknown {
   if (
     appError?.code === "UPSTREAM_UNAVAILABLE" ||
@@ -290,17 +292,16 @@ function agentFacingError(
   )
     return new AppError(appError.code, toolErrorMessage(appError));
   if (appError?.code === "PAYMENT_REQUIRED" && !auth.guestClaimToken) {
-    const message = /[.!?]$/.test(appError.message)
-      ? appError.message
-      : `${appError.message}.`;
     return new AppError(
       "PAYMENT_REQUIRED",
-      `${message} Retrying won't help. The organization owner can manage the plan at ${buildDashboardUrl(auth.baseUrl, BILLING_ROUTE)}`,
+      `${asSentence(appError.message)} Retrying won't help. Plans and what they include: ${buildPlansUrl(auth, PlansLinkSource.PaidGate)}`,
     );
   }
   if (appError?.code !== "INSUFFICIENT_CREDITS") return error;
   const detail =
-    appError.message === appError.code ? "" : `${appError.message} `;
+    appError.message === appError.code
+      ? ""
+      : `${asSentence(appError.message)} `;
   // A guest can't buy credits until it has a real account, so its link
   // creates one (keeping the guest's projects) and then opens Billing.
   if (auth.guestClaimToken) {
@@ -309,8 +310,14 @@ function agentFacingError(
       `${detail}This guest OpenSEO account has used its free credits. Retrying won't help. To add credits, the user needs a full OpenSEO account: they can create one, or sign in to an existing one, at ${buildGuestSignUpUrl(auth.baseUrl, BILLING_ROUTE)}. ${GUEST_SIGN_UP_NOTE}`,
     );
   }
+  // A refusal with its own message already says why, and some (a held
+  // balance, a spent auto-reload budget) clear without new credits.
   return new AppError(
     "INSUFFICIENT_CREDITS",
-    `${detail}This OpenSEO organization doesn't have enough credits for this request. Retrying won't help until the organization has more credits. The organization owner can add credits at ${buildDashboardUrl(auth.baseUrl, BILLING_ROUTE)}`,
+    `${detail || "This OpenSEO account doesn't have enough credits for this request. Retrying won't help until this account has more credits. "}Plans and what they include: ${buildPlansUrl(auth, PlansLinkSource.CreditsRefused)}`,
   );
+}
+
+function asSentence(message: string) {
+  return /[.!?]$/.test(message) ? message : `${message}.`;
 }

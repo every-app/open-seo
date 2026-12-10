@@ -4,6 +4,7 @@ import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import {
   AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+  AUTUMN_SEO_DATA_CREDITS_PER_USD,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
   applyBillingMarkupUsd,
   creditsForProviderUsd,
@@ -452,7 +453,9 @@ export async function releaseTaskCredits(
  * credits-exhausted email event are sent. A top-up balance that covers the
  * estimate and still refuses is the organization's monthly auto-reload
  * budget (Autumn's usage limit): the error says so, as nothing but raising
- * it or the next cycle helps.
+ * it or the next cycle helps. Any other refusal gives the estimate and the
+ * balance, for the agent to tell the user, unless Autumn returned no monthly
+ * balance to quote.
  * The caller must settle every returned hold with `settleUsageCredits` once
  * its calls' real cost is known.
  */
@@ -502,6 +505,10 @@ export async function reserveUsageCredits(args: {
 
   const holds: UsageCreditHold[] = [];
   let monthlyRemaining = 0;
+  // Paid plans' monthly credits have a refill date; the free plan's one-time
+  // grant has none. Null when Autumn returned no monthly balance, which has
+  // happened to paying accounts: the refusal then quotes no numbers.
+  let monthlyRefills: boolean | null = null;
   let topupRemaining = 0;
   let budgetReached = false;
   let refusedCalls: number[] = [];
@@ -512,6 +519,7 @@ export async function reserveUsageCredits(args: {
     );
     if (monthly?.allowed) return { holds: [monthly.hold], refusedCalls };
     monthlyRemaining = monthly?.balance?.remaining ?? 0;
+    if (monthly?.balance) monthlyRefills = monthly.balance.nextResetAt != null;
 
     const partial = await holdFitting(
       AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
@@ -587,11 +595,44 @@ export async function reserveUsageCredits(args: {
     throw new AppError(
       "INSUFFICIENT_CREDITS",
       budgetReached
-        ? "The organization has hit its monthly auto-reload budget, so its top-up credits are paused until the owner raises it or the billing cycle resets."
-        : undefined,
+        ? "This account has reached its monthly auto-reload budget, so its top-up credits are paused until the budget is raised on the Billing page or the billing cycle resets."
+        : monthlyRefills === null
+          ? undefined
+          : shortOfCreditsMessage({
+              estimatedCredits: creditsFor(refusedCalls),
+              monthlyRemaining: Math.max(monthlyRemaining, 0),
+              topupRemaining: Math.max(topupRemaining, 0),
+              monthlyRefills,
+            }),
     );
   }
   return { holds, refusedCalls };
+}
+
+// The free plan's one-time grant in Autumn.
+const FREE_PLAN_CREDITS_USD = 0.5;
+
+const formatCredits = (credits: number) => credits.toLocaleString("en-US");
+
+// What an agent tells a user whose request costs more than their balance:
+// both numbers, and whether the credits come back.
+function shortOfCreditsMessage(args: {
+  estimatedCredits: number;
+  monthlyRemaining: number;
+  topupRemaining: number;
+  monthlyRefills: boolean;
+}) {
+  const total = args.monthlyRemaining + args.topupRemaining;
+  // Each provider call is held on one balance, so two balances that cover
+  // the request only together still refuse it.
+  const balance =
+    total >= args.estimatedCredits
+      ? `this account has ${formatCredits(args.monthlyRemaining)} monthly and ${formatCredits(args.topupRemaining)} top-up credits left, and each lookup has to fit in one of them`
+      : `this account has ${formatCredits(total)} left`;
+  const refill = args.monthlyRefills
+    ? "This account's plan refills its credits each month."
+    : `Free accounts come with a one-time $${FREE_PLAN_CREDITS_USD.toFixed(2)} of credits (${formatCredits(FREE_PLAN_CREDITS_USD * AUTUMN_SEO_DATA_CREDITS_PER_USD)} credits), which don't refill.`;
+  return `This request needs about ${formatCredits(args.estimatedCredits)} credits and ${balance}. ${refill}`;
 }
 
 /**
