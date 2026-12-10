@@ -53,9 +53,12 @@ const propertySchema = z.object({
   currencyCode: z.string().min(1),
 });
 
+// ProtoJSON omits a scalar field at its default value (false, "", 0, or an
+// enum's *_UNSPECIFIED), even one the reference marks Required. Each Admin
+// API schema below fills that default in, so an unset field reads as unset.
 const dataStreamSchema = z.object({
   name: dataStreamNameSchema,
-  type: z.string(),
+  type: z.string().default("DATA_STREAM_TYPE_UNSPECIFIED"),
   displayName: z.string().default(""),
   createTime: z.string().optional(),
   updateTime: z.string().optional(),
@@ -75,7 +78,6 @@ const dataStreamsResponseSchema = z.object({
   nextPageToken: z.string().optional(),
 });
 const enhancedMeasurementSettingsSchema = z.object({
-  // ProtoJSON omits scalar fields at their default values.
   streamEnabled: z.boolean().default(false),
   scrollsEnabled: z.boolean().default(false),
   outboundClicksEnabled: z.boolean().default(false),
@@ -92,9 +94,12 @@ const keyEventSchema = z.object({
   createTime: z.string().optional(),
   deletable: z.boolean().optional(),
   custom: z.boolean().optional(),
-  countingMethod: z.string(),
+  countingMethod: z.string().default("COUNTING_METHOD_UNSPECIFIED"),
   defaultValue: z
-    .object({ numericValue: z.number(), currencyCode: z.string() })
+    .object({
+      numericValue: z.number().default(0),
+      currencyCode: z.string().default(""),
+    })
     .optional(),
 });
 const keyEventsResponseSchema = z.object({
@@ -103,9 +108,9 @@ const keyEventsResponseSchema = z.object({
 });
 const customDimensionSchema = z.object({
   parameterName: z.string(),
-  displayName: z.string(),
+  displayName: z.string().default(""),
   description: z.string().optional().default(""),
-  scope: z.string(),
+  scope: z.string().default("DIMENSION_SCOPE_UNSPECIFIED"),
   disallowAdsPersonalization: z.boolean().optional().default(false),
 });
 const customDimensionsResponseSchema = z.object({
@@ -114,10 +119,10 @@ const customDimensionsResponseSchema = z.object({
 });
 const customMetricSchema = z.object({
   parameterName: z.string(),
-  displayName: z.string(),
+  displayName: z.string().default(""),
   description: z.string().optional().default(""),
-  measurementUnit: z.string(),
-  scope: z.string(),
+  measurementUnit: z.string().default("MEASUREMENT_UNIT_UNSPECIFIED"),
+  scope: z.string().default("METRIC_SCOPE_UNSPECIFIED"),
   restrictedMetricType: z.array(z.string()).optional().default([]),
 });
 const customMetricsResponseSchema = z.object({
@@ -166,6 +171,29 @@ function adminMessageForStatus(status: number): string {
   }
   if (status === 429) return "Google Analytics rate limit reached.";
   return `Google Analytics Admin API error (${status}).`;
+}
+
+/**
+ * Parses a measurement settings response. A mismatch logs which field failed
+ * and why (Zod's messages name types, never the values Google sent).
+ */
+function parseAdminResponse<T>(
+  schema: z.ZodType<T>,
+  resource: string,
+  data: unknown,
+): T {
+  const parsed = schema.safeParse(data);
+  if (parsed.success) return parsed.data;
+  console.warn("ga4.admin-malformed-response", {
+    event: "ga4.admin-malformed-response",
+    resource,
+    issues: parsed.error.issues.slice(0, 10).map((issue) => ({
+      path: issue.path.join("."),
+      code: issue.code,
+      message: issue.message,
+    })),
+  });
+  throw new Ga4MalformedResponseError();
 }
 
 type Authenticated = { fetch: typeof fetch; headers: Record<string, string> };
@@ -286,7 +314,9 @@ export function createGa4AdminClient(opts: {
         "dataStreams",
       );
       url.searchParams.set("pageSize", "200");
-      const response = dataStreamsResponseSchema.parse(
+      const response = parseAdminResponse(
+        dataStreamsResponseSchema,
+        "dataStreams",
         await request(url.toString()),
       );
       return response.dataStreams ?? [];
@@ -294,7 +324,9 @@ export function createGa4AdminClient(opts: {
 
     async getEnhancedMeasurementSettings(streamName: string) {
       const canonicalName = dataStreamNameSchema.parse(streamName);
-      return enhancedMeasurementSettingsSchema.parse(
+      return parseAdminResponse(
+        enhancedMeasurementSettingsSchema,
+        "enhancedMeasurementSettings",
         await request(
           `${GA4_ADMIN_ALPHA_API_BASE}/${canonicalName}/enhancedMeasurementSettings`,
         ),
@@ -304,7 +336,9 @@ export function createGa4AdminClient(opts: {
     async listKeyEvents(propertyId: string) {
       const url = propertyUrl(GA4_ADMIN_API_BASE, propertyId, "keyEvents");
       url.searchParams.set("pageSize", "200");
-      const response = keyEventsResponseSchema.parse(
+      const response = parseAdminResponse(
+        keyEventsResponseSchema,
+        "keyEvents",
         await request(url.toString()),
       );
       return response.keyEvents ?? [];
@@ -317,7 +351,9 @@ export function createGa4AdminClient(opts: {
         "customDimensions",
       );
       url.searchParams.set("pageSize", "200");
-      const response = customDimensionsResponseSchema.parse(
+      const response = parseAdminResponse(
+        customDimensionsResponseSchema,
+        "customDimensions",
         await request(url.toString()),
       );
       return response.customDimensions ?? [];
@@ -326,7 +362,9 @@ export function createGa4AdminClient(opts: {
     async listCustomMetrics(propertyId: string) {
       const url = propertyUrl(GA4_ADMIN_API_BASE, propertyId, "customMetrics");
       url.searchParams.set("pageSize", "200");
-      const response = customMetricsResponseSchema.parse(
+      const response = parseAdminResponse(
+        customMetricsResponseSchema,
+        "customMetrics",
         await request(url.toString()),
       );
       return response.customMetrics ?? [];
