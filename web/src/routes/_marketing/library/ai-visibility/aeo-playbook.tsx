@@ -4,6 +4,7 @@ import Content, {
   frontmatter,
 } from "../../../../../content/marketing/library/aeo-playbook.mdx";
 import { LibrarySpokePage } from "@/components/library-page";
+import { SendToAgent } from "@/components/send-to-agent";
 import { buildPageSeo } from "@/lib/seo";
 import { AI_VISIBILITY_LIBRARY } from "@/lib/strategy-libraries";
 
@@ -61,7 +62,7 @@ export const Route = createFileRoute(
       path={PATH}
       library={AI_VISIBILITY_LIBRARY}
     >
-      <Content components={{ ...defaultMdxComponents }} />
+      <Content components={{ ...defaultMdxComponents, SendToAgent }} />
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger

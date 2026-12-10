@@ -16,7 +16,7 @@ export const Route = createFileRoute("/r/$slug")({
   loader: ({ params }) => getLinkGate({ data: params.slug }),
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `${loaderData.title} - OpenSEO` : "OpenSEO" },
+      ...(loaderData ? [{ title: loaderData.title }] : []),
       { name: "robots", content: "noindex" },
     ],
     links: [
@@ -94,7 +94,6 @@ function LinkGatePage() {
 
   return (
     <main className="itc link-gate">
-      <p className="link-gate-brand">OpenSEO</p>
       <h1 className="link-gate-title">{title}</h1>
       <p className="link-gate-description">{description}</p>
 

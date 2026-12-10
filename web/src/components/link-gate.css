@@ -12,15 +12,8 @@ body:has(.link-gate) {
   padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
 }
 
-.link-gate-brand {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
 .link-gate-title {
-  margin: 20px 0 0;
+  margin: 0;
   font-size: clamp(28px, 8vw, 36px);
   font-weight: 600;
   line-height: 1.1;
