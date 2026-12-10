@@ -81,6 +81,7 @@ binding authorization failed".
 | `LOOPS_TRANSACTIONAL_INVITATION_ID`       | Invitation template ID                              |
 | `LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID` | Account deletion confirmation template ID           |
 | `POSTHOG_PROJECT_ID`                      | PostHog project, for account deletion               |
+| `POSTHOG_API_HOST`                        | PostHog app host behind a proxy; optional           |
 | `LOOPS_PRODUCT_UPDATES_LIST_ID`           | Product-updates mailing list ID; optional           |
 | `LOOPS_WEEKLY_REPORT_EVENT_NAME`          | Weekly report Loops event name; optional            |
 | `META_PIXEL_ID`                           | Meta pixel ID for signup attribution; optional      |

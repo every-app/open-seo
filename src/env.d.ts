@@ -107,6 +107,8 @@ declare namespace Cloudflare {
     // Self-serve account deletion (hosted only): the Loops template that
     // confirms the request, and a PostHog personal API key (person read and
     // write) with its project ID to delete the person's analytics.
+    // POSTHOG_API_HOST is PostHog's app host (e.g. https://eu.posthog.com),
+    // read only when POSTHOG_HOST is a reverse proxy; unset means US cloud.
     LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
     // The weekly Search Console report (hosted only). Unset sends nothing.
     LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
@@ -114,6 +116,7 @@ declare namespace Cloudflare {
     // webhook calls.
     LOOPS_WEBHOOK_SECRET?: string;
     POSTHOG_PROJECT_ID?: string;
+    POSTHOG_API_HOST?: string;
     POSTHOG_ACCOUNT_DELETION_API_KEY?: string;
 
     // Cloudflare Turnstile — signup captcha (hosted only). Secret verifies

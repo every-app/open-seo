@@ -51,13 +51,20 @@ const personListSchema = z.object({
 /** Deletes the person and queues deletion of their events and session
  *  recordings. PostHog's private
  *  API lives on the app host (us.posthog.com), not the ingestion host
- *  (us.i.posthog.com) the capture key uses. */
+ *  (us.i.posthog.com) the capture key uses. POSTHOG_HOST may also be a
+ *  reverse proxy, which must never see the personal API key: then the app
+ *  host is POSTHOG_API_HOST, or US cloud. */
 export async function deletePostHogPerson(userId: string) {
   const ingestionHost = await getRequiredEnvValue("POSTHOG_HOST");
-  const host = new URL(ingestionHost).origin.replace(
-    ".i.posthog.com",
-    ".posthog.com",
+  const cloud = /^(us|eu)\.i\.posthog\.com$/.exec(
+    new URL(ingestionHost).hostname,
   );
+  const host = cloud
+    ? `https://${cloud[1]}.posthog.com`
+    : new URL(
+        (await getOptionalEnvValue("POSTHOG_API_HOST")) ??
+          "https://us.posthog.com",
+      ).origin;
   const projectId = encodeURIComponent(
     await getRequiredEnvValue("POSTHOG_PROJECT_ID"),
   );
