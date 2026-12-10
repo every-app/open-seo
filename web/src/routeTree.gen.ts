@@ -66,6 +66,8 @@ import { Route as GuidesSplatRouteImport } from './routes/guides/$'
 import { Route as JsMetaDotjsRouteImport } from './routes/js/meta[.]js'
 import { Route as JsScriptDotjsRouteImport } from './routes/js/script[.]js'
 import { Route as CampaignStartAngleRouteImport } from './routes/_campaign/start.$angle'
+import { Route as MarketingCareersIndexRouteImport } from './routes/_marketing/careers/index'
+import { Route as MarketingCareersHeadOfSeoAndEducationRouteImport } from './routes/_marketing/careers/head-of-seo-and-education'
 import { Route as MarketingFeaturesIndexRouteImport } from './routes/_marketing/features/index'
 import { Route as MarketingFeaturesAiBrandVisibilityRouteImport } from './routes/_marketing/features/ai-brand-visibility'
 import { Route as MarketingFeaturesAiSearchPromptsRouteImport } from './routes/_marketing/features/ai-search-prompts'
@@ -411,6 +413,17 @@ const CampaignStartAngleRoute = CampaignStartAngleRouteImport.update({
   path: '/start/$angle',
   getParentRoute: () => CampaignRoute,
 } as any)
+const MarketingCareersIndexRoute = MarketingCareersIndexRouteImport.update({
+  id: '/careers/',
+  path: '/careers/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingCareersHeadOfSeoAndEducationRoute =
+  MarketingCareersHeadOfSeoAndEducationRouteImport.update({
+    id: '/careers/head-of-seo-and-education',
+    path: '/careers/head-of-seo-and-education',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingFeaturesIndexRoute = MarketingFeaturesIndexRouteImport.update({
   id: '/features/',
   path: '/features/',
@@ -739,6 +752,7 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/start/$angle': typeof CampaignStartAngleRoute
+  '/careers/head-of-seo-and-education': typeof MarketingCareersHeadOfSeoAndEducationRoute
   '/features/ai-brand-visibility': typeof MarketingFeaturesAiBrandVisibilityRoute
   '/features/ai-search-prompts': typeof MarketingFeaturesAiSearchPromptsRoute
   '/features/backlink-checker': typeof MarketingFeaturesBacklinkCheckerRoute
@@ -749,6 +763,7 @@ export interface FileRoutesByFullPath {
   '/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/careers/': typeof MarketingCareersIndexRoute
   '/features/': typeof MarketingFeaturesIndexRoute
   '/library/': typeof MarketingLibraryIndexRoute
   '/library/ai-agent-seo/human-in-the-loop-content': typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
@@ -840,6 +855,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/guides': typeof GuidesIndexRoute
   '/start/$angle': typeof CampaignStartAngleRoute
+  '/careers/head-of-seo-and-education': typeof MarketingCareersHeadOfSeoAndEducationRoute
   '/features/ai-brand-visibility': typeof MarketingFeaturesAiBrandVisibilityRoute
   '/features/ai-search-prompts': typeof MarketingFeaturesAiSearchPromptsRoute
   '/features/backlink-checker': typeof MarketingFeaturesBacklinkCheckerRoute
@@ -850,6 +866,7 @@ export interface FileRoutesByTo {
   '/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/careers': typeof MarketingCareersIndexRoute
   '/features': typeof MarketingFeaturesIndexRoute
   '/library': typeof MarketingLibraryIndexRoute
   '/library/ai-agent-seo/human-in-the-loop-content': typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
@@ -945,6 +962,7 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/_campaign/start/$angle': typeof CampaignStartAngleRoute
+  '/_marketing/careers/head-of-seo-and-education': typeof MarketingCareersHeadOfSeoAndEducationRoute
   '/_marketing/features/ai-brand-visibility': typeof MarketingFeaturesAiBrandVisibilityRoute
   '/_marketing/features/ai-search-prompts': typeof MarketingFeaturesAiSearchPromptsRoute
   '/_marketing/features/backlink-checker': typeof MarketingFeaturesBacklinkCheckerRoute
@@ -955,6 +973,7 @@ export interface FileRoutesById {
   '/_marketing/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/_marketing/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/_marketing/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/_marketing/careers/': typeof MarketingCareersIndexRoute
   '/_marketing/features/': typeof MarketingFeaturesIndexRoute
   '/_marketing/library/': typeof MarketingLibraryIndexRoute
   '/_marketing/library/ai-agent-seo/human-in-the-loop-content': typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
@@ -1049,6 +1068,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/guides/'
     | '/start/$angle'
+    | '/careers/head-of-seo-and-education'
     | '/features/ai-brand-visibility'
     | '/features/ai-search-prompts'
     | '/features/backlink-checker'
@@ -1059,6 +1079,7 @@ export interface FileRouteTypes {
     | '/features/rank-tracking'
     | '/features/saved-keywords'
     | '/features/site-audit'
+    | '/careers/'
     | '/features/'
     | '/library/'
     | '/library/ai-agent-seo/human-in-the-loop-content'
@@ -1150,6 +1171,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/guides'
     | '/start/$angle'
+    | '/careers/head-of-seo-and-education'
     | '/features/ai-brand-visibility'
     | '/features/ai-search-prompts'
     | '/features/backlink-checker'
@@ -1160,6 +1182,7 @@ export interface FileRouteTypes {
     | '/features/rank-tracking'
     | '/features/saved-keywords'
     | '/features/site-audit'
+    | '/careers'
     | '/features'
     | '/library'
     | '/library/ai-agent-seo/human-in-the-loop-content'
@@ -1254,6 +1277,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/guides/'
     | '/_campaign/start/$angle'
+    | '/_marketing/careers/head-of-seo-and-education'
     | '/_marketing/features/ai-brand-visibility'
     | '/_marketing/features/ai-search-prompts'
     | '/_marketing/features/backlink-checker'
@@ -1264,6 +1288,7 @@ export interface FileRouteTypes {
     | '/_marketing/features/rank-tracking'
     | '/_marketing/features/saved-keywords'
     | '/_marketing/features/site-audit'
+    | '/_marketing/careers/'
     | '/_marketing/features/'
     | '/_marketing/library/'
     | '/_marketing/library/ai-agent-seo/human-in-the-loop-content'
@@ -1729,6 +1754,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CampaignStartAngleRouteImport
       parentRoute: typeof CampaignRoute
     }
+    '/_marketing/careers/': {
+      id: '/_marketing/careers/'
+      path: '/careers'
+      fullPath: '/careers/'
+      preLoaderRoute: typeof MarketingCareersIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/careers/head-of-seo-and-education': {
+      id: '/_marketing/careers/head-of-seo-and-education'
+      path: '/careers/head-of-seo-and-education'
+      fullPath: '/careers/head-of-seo-and-education'
+      preLoaderRoute: typeof MarketingCareersHeadOfSeoAndEducationRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/_marketing/features/': {
       id: '/_marketing/features/'
       path: '/features'
@@ -2092,6 +2131,7 @@ interface MarketingRouteChildren {
   MarketingWebsiteTrafficCheckerRoute: typeof MarketingWebsiteTrafficCheckerRoute
   MarketingWhyOpenseoRoute: typeof MarketingWhyOpenseoRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
+  MarketingCareersHeadOfSeoAndEducationRoute: typeof MarketingCareersHeadOfSeoAndEducationRoute
   MarketingFeaturesAiBrandVisibilityRoute: typeof MarketingFeaturesAiBrandVisibilityRoute
   MarketingFeaturesAiSearchPromptsRoute: typeof MarketingFeaturesAiSearchPromptsRoute
   MarketingFeaturesBacklinkCheckerRoute: typeof MarketingFeaturesBacklinkCheckerRoute
@@ -2102,6 +2142,7 @@ interface MarketingRouteChildren {
   MarketingFeaturesRankTrackingRoute: typeof MarketingFeaturesRankTrackingRoute
   MarketingFeaturesSavedKeywordsRoute: typeof MarketingFeaturesSavedKeywordsRoute
   MarketingFeaturesSiteAuditRoute: typeof MarketingFeaturesSiteAuditRoute
+  MarketingCareersIndexRoute: typeof MarketingCareersIndexRoute
   MarketingFeaturesIndexRoute: typeof MarketingFeaturesIndexRoute
   MarketingLibraryIndexRoute: typeof MarketingLibraryIndexRoute
   MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute: typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
@@ -2168,6 +2209,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingWebsiteTrafficCheckerRoute: MarketingWebsiteTrafficCheckerRoute,
   MarketingWhyOpenseoRoute: MarketingWhyOpenseoRoute,
   MarketingIndexRoute: MarketingIndexRoute,
+  MarketingCareersHeadOfSeoAndEducationRoute:
+    MarketingCareersHeadOfSeoAndEducationRoute,
   MarketingFeaturesAiBrandVisibilityRoute:
     MarketingFeaturesAiBrandVisibilityRoute,
   MarketingFeaturesAiSearchPromptsRoute: MarketingFeaturesAiSearchPromptsRoute,
@@ -2179,6 +2222,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingFeaturesRankTrackingRoute: MarketingFeaturesRankTrackingRoute,
   MarketingFeaturesSavedKeywordsRoute: MarketingFeaturesSavedKeywordsRoute,
   MarketingFeaturesSiteAuditRoute: MarketingFeaturesSiteAuditRoute,
+  MarketingCareersIndexRoute: MarketingCareersIndexRoute,
   MarketingFeaturesIndexRoute: MarketingFeaturesIndexRoute,
   MarketingLibraryIndexRoute: MarketingLibraryIndexRoute,
   MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute:

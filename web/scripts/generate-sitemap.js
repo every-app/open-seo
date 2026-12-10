@@ -30,6 +30,8 @@ const STATIC_PATHS = [
   "/tools",
   "/open-source-seo",
   "/about",
+  "/careers",
+  "/careers/head-of-seo-and-education",
   "/why-openseo",
   "/google-search-console-mcp",
   "/keyword-research-mcp",
