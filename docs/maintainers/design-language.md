@@ -241,16 +241,18 @@ screen done.
   project page, since it opens one.
 - **The project switcher keeps two lines' height** (2026-12-08), so a project
   without a domain, or the switcher loading, doesn't move the nav under it.
-- **The project switcher leads the sidebar** (2026-12-09). A raised face above
-  the nav rows, the project's favicon or first letter on a 28px tile, the name
-  in semibold and an up/down caret, so it outranks the current nav row in both
-  themes. In light the face is half clear with a hairline and a lit edge and no
-  drop shadow; a white face with a shadow jumped off the sidebar. A favicon
-  fills the 28px tile like an app icon (asked at 64px, clipped to the corners,
-  on white, under a hairline), so an opaque icon is the tile rather than a box
-  inside it. Transparent icons can't be told apart without reading pixels,
-  which the favicon service's missing CORS headers rule out, so all are full
-  bleed.
+- **The project switcher leads the sidebar** (2026-12-09, refined 2026-12-10).
+  A raised control (`--o-r-ctl`, matching the nav rows) above the nav, with the
+  project's favicon or first letter at 20px (`--o-lead-ic`, aligned with the
+  wordmark and nav icons, and matching header favicons elsewhere), the name in
+  semibold and an up/down caret, so it outranks the current nav row without
+  oversizing its mark. In light the face is half clear with a hairline and a lit
+  edge and no drop shadow; a white face with a shadow jumped off the sidebar. A
+  favicon fills the 20px tile (asked at 64px for crisp 2x/3x rendering, clipped
+  to the corners, on white, under a hairline), so an opaque icon is the tile
+  rather than a box inside it. Transparent icons can't be told apart without
+  reading pixels, which the favicon service's missing CORS headers rule out, so
+  all are full bleed.
 - **Nothing refracts** (2026-12-09). Menus, popovers, selects, the search bar,
   chart tips and the selection bar share one frosted glass (`o-lens` for the
   bars and tips): one CSS blur and an even tint from edge to edge, a 1px rim lit
