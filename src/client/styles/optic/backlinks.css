@@ -348,6 +348,10 @@
   gap: 8px;
   min-width: 0;
 }
+/* The site icon keeps its size when the name is cut short. */
+.o-area-backlinks .bl-src .o-favi {
+  flex: none;
+}
 .o-area-backlinks .bl-src-text {
   flex: 1 1 auto;
   display: flex;
@@ -560,9 +564,16 @@
   .o-area-backlinks .bl-src-text .bl-path {
     display: none;
   }
+  /* The pinned site column leaves room for a second column. */
+  .o-area-backlinks .o-tbl {
+    --bl-site-min: 160px;
+  }
 }
 @container (max-width: 640px) {
   .o-area-backlinks .bl-res-head {
+    flex-wrap: wrap;
+  }
+  .o-area-backlinks .bl-head-main {
     flex-wrap: wrap;
   }
   .o-area-backlinks .bl-head-sep {

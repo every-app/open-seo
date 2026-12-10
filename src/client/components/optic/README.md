@@ -119,6 +119,7 @@ rule overrides; give a plain `<input>` the class `o-input`.
 | Any table                                            | `DataGrid` (+ `Pager`)                         |
 | A table while it loads                               | `DataGrid` with `loading` (column `ghost`)     |
 | Row actions that always show (Restore, Download)     | `DataGrid` with `actionsVisible`               |
+| A wide table: scroll sideways, first column pinned   | `DataGrid` with `scrollX`                      |
 | Selection actions                                    | `SelectionDock` in `PageFrame`'s `dock`        |
 | Export                                               | `ExportMenu` (`trigger`: button, dock or icon) |
 | The Filter button, its sheet and the applied chips   | `FilterSheet`, `FilterChip`                    |

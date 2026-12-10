@@ -2602,6 +2602,67 @@ a.o-serp-row:focus-visible .o-ext {
   }
 }
 
+/* Scroll sideways (DataGrid `scrollX`): every column shows, the header moves
+   with the rows, and the first column stays put. The table sits 1px inside
+   the panel so pinned cells never cover its edge. */
+.o-tbl[data-scroll-x] {
+  /* Positioned, so absolute bits (the header's hidden "Actions") scroll
+     inside it rather than widening the page. */
+  position: relative;
+  overflow: auto hidden;
+  margin-inline: 1px;
+}
+.o-tbl[data-scroll-x] .o-thead,
+.o-tbl[data-scroll-x] .o-row {
+  /* Each column at its minimum: rows and header share one width. */
+  min-width: min-content;
+  padding: 0 calc(var(--o-pad) - var(--o-cell) - 1px) 0 0;
+}
+.o-tbl[data-scroll-x] .o-pin {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  /* The row's tint and hairlines, repainted by ::after over the slab. */
+  background-color: inherit;
+  box-shadow: inherit;
+}
+.o-tbl[data-scroll-x] .o-thead > .o-pin {
+  padding-left: calc(var(--o-pad) - var(--o-cell) - 1px);
+}
+.o-tbl[data-scroll-x] .o-cell.o-pin {
+  padding-left: calc(var(--o-pad) - 1px);
+}
+.o-tbl[data-scroll-x] .o-pin::before,
+.o-tbl[data-scroll-x] .o-pin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.o-tbl[data-scroll-x] .o-pin::before {
+  background: var(--o-slab);
+}
+.o-tbl[data-scroll-x] .o-pin::after {
+  background-color: inherit;
+  box-shadow: inherit;
+}
+/* Rows pass under the pinned column: a hairline marks its edge. */
+.o-tbl[data-scrolled] .o-pin::before {
+  box-shadow: inset -1px 0 0 var(--o-line-2);
+}
+/* The focus ring's open end continues in the scrolling part of the row. */
+.o-tbl[data-scroll-x] .o-tbody .o-row:focus-visible > .o-pin::after {
+  border-radius: var(--o-r-xs) 0 0 var(--o-r-xs);
+  box-shadow:
+    inset 2px 2px 0 var(--o-focus),
+    inset 0 -2px 0 var(--o-focus);
+}
+
 /* ═══════════════ Filter panel ═══════════════ */
 .o-filter-pop {
   width: 460px;

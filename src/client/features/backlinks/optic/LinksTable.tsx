@@ -234,21 +234,21 @@ export function LinksTable({
     {
       id: "source",
       header: "Linking page",
-      width: "minmax(160px, 2.4fr)",
+      // Wide enough on a laptop for a typical site name and a path stub;
+      // phones narrow it (backlinks.css) to keep a second column in view.
+      width: "minmax(var(--bl-site-min, 220px), 2.4fr)",
       cell: (item) => <SourceCell item={item} onToggle={toggle} />,
     },
     {
       id: "anchor",
       header: "Anchor text",
       width: "minmax(120px, 1.2fr)",
-      hideBelow: 560,
       cell: linkCell((row) => <AnchorCell row={row} />),
     },
     {
       id: "target",
       header: "Links to",
-      width: "minmax(110px, 0.9fr)",
-      hideBelow: 1000,
+      width: "minmax(90px, 0.9fr)",
       cell: linkCell((row) =>
         row.urlTo ? (
           <span className="bl-target" title={row.urlTo}>
@@ -264,7 +264,6 @@ export function LinksTable({
       header: "Follow",
       help: "Follow links pass authority to the page. Nofollow, UGC and sponsored links ask search engines not to.",
       width: "96px",
-      hideBelow: 640,
       cell: linkCell((row) => <FollowCell row={row} />),
     },
     {
@@ -285,7 +284,6 @@ export function LinksTable({
       width: "124px",
       align: "end",
       sortable: true,
-      hideBelow: 1200,
       cell: linkCell((row) => (
         <Authority value={row.rank} label="Link authority" />
       )),
@@ -297,7 +295,6 @@ export function LinksTable({
       width: "72px",
       align: "end",
       sortable: true,
-      hideBelow: 520,
       cell: linkCell((row) => <SpamScore value={row.spamScore} />),
     },
     {
@@ -307,7 +304,6 @@ export function LinksTable({
       width: "104px",
       align: "end",
       sortable: true,
-      hideBelow: 700,
       cell: linkCell((row) => (
         <SeenDate
           value={row.firstSeen}
@@ -323,6 +319,7 @@ export function LinksTable({
 
   return (
     <DataGrid
+      scrollX
       label="Links"
       actionsWidth="72px"
       columns={columns}

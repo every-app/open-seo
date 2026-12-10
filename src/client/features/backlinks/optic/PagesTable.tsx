@@ -49,7 +49,6 @@ export function PagesTable({
       width: "148px",
       align: "end",
       sortable: true,
-      hideBelow: 480,
       cell: (row) => <Count value={row.referringDomains} />,
     },
     {
@@ -59,7 +58,6 @@ export function PagesTable({
       width: "136px",
       align: "end",
       sortable: true,
-      hideBelow: 560,
       cell: (row) => <Authority value={row.rank} label="Page authority" />,
     },
     {
@@ -69,13 +67,13 @@ export function PagesTable({
       width: "116px",
       align: "end",
       sortable: true,
-      hideBelow: 720,
       cell: (row) => <Count value={row.brokenBacklinks} />,
     },
   ];
 
   return (
     <DataGrid
+      scrollX
       actionsWidth="72px"
       label="Top pages"
       columns={columns}

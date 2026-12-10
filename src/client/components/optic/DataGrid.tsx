@@ -58,6 +58,10 @@ export type GridSort = { field: string; dir: "asc" | "desc" };
  *   point (Restore, Download).
  * - `loading`: ghost rows under the real header, in the real tracks, so the
  *   skeleton is the table and nothing moves when the rows land.
+ * - `scrollX`: every column shows (`hideBelow` is ignored) and the table
+ *   scrolls sideways when they don't fit, with the first column pinned. Give
+ *   each column a fixed minimum width ("96px", "minmax(160px, 2fr)"). Not
+ *   styled yet for `selection` or `currentRowId`.
  * Arrow keys (or j/k) move between rows, Space selects, Enter opens.
  */
 export function DataGrid<T>({
@@ -75,6 +79,7 @@ export function DataGrid<T>({
   actionsVisible = false,
   isChildRow,
   loading = false,
+  scrollX = false,
 }: {
   label: string;
   columns: GridColumn<T>[];
@@ -95,12 +100,15 @@ export function DataGrid<T>({
   isChildRow?: (row: T) => boolean;
   /** Ghost rows instead of `rows`: true for 4, or how many. */
   loading?: boolean | number;
+  /** Scroll sideways instead of hiding columns; the first column stays put. */
+  scrollX?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<string | null>(null);
   const [width, setWidth] = useState(1200);
   const [focusIndex, setFocusIndex] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -119,9 +127,12 @@ export function DataGrid<T>({
     setFocusIndex(0);
   }, [rows]);
 
-  const visible = columns.filter(
-    (column) => !column.hideBelow || width >= column.hideBelow,
-  );
+  const visible = scrollX
+    ? columns
+    : columns.filter(
+        (column) => !column.hideBelow || width >= column.hideBelow,
+      );
+  const pin = (index: number) => (scrollX && index === 0 ? "o-pin" : undefined);
   const tracks = [
     selection ? "36px" : null,
     ...visible.map((column) => column.width),
@@ -169,6 +180,13 @@ export function DataGrid<T>({
       aria-label={label}
       aria-busy={loading !== false || undefined}
       data-actions={actionsVisible ? "always" : undefined}
+      data-scroll-x={scrollX ? "" : undefined}
+      data-scrolled={scrolled ? "" : undefined}
+      onScroll={
+        scrollX
+          ? (event) => setScrolled(event.currentTarget.scrollLeft > 0)
+          : undefined
+      }
       style={cssVars({ "--cols": tracks })}
     >
       <div className="o-thead" role="row">
@@ -189,11 +207,11 @@ export function DataGrid<T>({
             />
           </span>
         ) : null}
-        {visible.map((column) => {
+        {visible.map((column, index) => {
           const end = column.align === "end";
           if (!column.sortable || !onSort) {
             return (
-              <span key={column.id} role="columnheader">
+              <span key={column.id} className={pin(index)} role="columnheader">
                 <span
                   className={cn("o-th o-static", end && "o-num")}
                   title={column.help}
@@ -205,7 +223,7 @@ export function DataGrid<T>({
           }
           const sorted = sort?.field === column.id;
           return (
-            <span key={column.id} role="columnheader">
+            <span key={column.id} className={pin(index)} role="columnheader">
               <button
                 type="button"
                 className={cn("o-th", end && "o-num")}
@@ -270,12 +288,13 @@ export function DataGrid<T>({
                   aria-hidden
                 >
                   {selection ? <span className="o-cell o-cb" /> : null}
-                  {visible.map((column) => (
+                  {visible.map((column, columnIndex) => (
                     <span
                       key={column.id}
                       className={cn(
                         "o-cell",
                         column.align === "end" && "o-num",
+                        pin(columnIndex),
                       )}
                     >
                       {column.ghost
@@ -327,12 +346,13 @@ export function DataGrid<T>({
                       />
                     </span>
                   ) : null}
-                  {visible.map((column) => (
+                  {visible.map((column, columnIndex) => (
                     <span
                       key={column.id}
                       className={cn(
                         "o-cell",
                         column.align === "end" && "o-num",
+                        pin(columnIndex),
                       )}
                       role="cell"
                     >
