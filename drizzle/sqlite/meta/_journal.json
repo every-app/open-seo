@@ -568,6 +568,13 @@
       "when": 1796842050047,
       "tag": "0080_lucky_scarlet_witch",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1796982904711,
+      "tag": "0081_skinny_fixer",
+      "breakpoints": true
     }
   ]
 }

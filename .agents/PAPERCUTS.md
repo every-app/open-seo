@@ -10,6 +10,7 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-11T10:30:00Z` — `claude` — `node .agents/skills/design-pass/scripts/check.mjs` fails on a machine whose Playwright cache holds other chromium builds than the pinned `@playwright/test` expects ("Executable doesn't exist … chromium_headless_shell-1217"); the script calls `chromium.launch()` with no override. Honor `PLAYWRIGHT_BROWSERS_PATH`/an `--executable` flag in the script or say in the skill that `npx playwright install chromium` must run first.
 - [ ] `2026-12-07T20:28:44Z` — `claude` — When main takes a PR's migration number and the PR regenerates its migration under the next number, the PR preview deploy fails with "table `<name>` already exists": the stage's D1 already ran the old file, which D1 tracks by name. The only fix is destroying the stage (`pnpm destroy:preview --stage pr-<n> --yes`) and re-running the check. Make the preview workflow recreate the stage's D1 when a migration it applied is no longer in `drizzle/sqlite`, or say so in `docs/maintainers/preview-deployments.md`.
 - [ ] `2026-10-19T19:28:32Z` — `codex` — `pnpm cf-typegen` regenerates thousands of unrelated runtime types and changes `Env` inheritance, breaking existing Workflow fixtures and ambient bindings. Split binding generation from runtime updates so a new binding can be generated without an unrelated type migration; meanwhile declare new bindings in `src/env.d.ts`.
 

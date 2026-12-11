@@ -3,6 +3,7 @@ import { googleConnectionOptions } from "@/client/features/integrations/googlePr
 import { createFileRoute } from "@tanstack/react-router";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
+import { PrivacyAnalyticsCard } from "@/client/features/integrations/PrivacyAnalyticsCard";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
 
@@ -37,6 +38,8 @@ function ProjectIntegrationsRoute() {
           <GoogleConnectionCard provider="ga4" projectId={projectId} />
         </section>
       </div>
+
+      <PrivacyAnalyticsCard projectId={projectId} />
 
       <EmbedSettings projectId={projectId} />
 
