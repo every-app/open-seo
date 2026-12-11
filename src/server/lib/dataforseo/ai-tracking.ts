@@ -50,8 +50,9 @@ interface AiTrackingMarket {
   languageCode: string;
 }
 
-// Live answers can take up to 120 seconds.
-const LIVE_REQUEST_TIMEOUT_MS = 150_000;
+// Live answers can take up to 120 seconds, and resolving an AI Overview's
+// goto links up to 40 more.
+const LIVE_REQUEST_TIMEOUT_MS = 190_000;
 
 export interface PostedAiTrackingTask {
   tag: string;
@@ -84,9 +85,11 @@ function aiTrackingTaskBody(
     location_code: market.locationCode,
     language_code: providerLanguageCode(engine, market.languageCode),
     // Loads an overview that Google renders after the page. DataForSEO
-    // refunds the extra charge when no overview loads.
+    // refunds the extra charge when no overview loads. A live search wraps
+    // each cited page in a google.com/goto link unless asked to resolve it,
+    // for free (the standard queue resolves them by default).
     ...(engine === "google_ai_overview"
-      ? { depth: 10, load_async_ai_overview: true }
+      ? { depth: 10, load_async_ai_overview: true, resolve_goto_urls: true }
       : {}),
     tag: task.tag,
   };
