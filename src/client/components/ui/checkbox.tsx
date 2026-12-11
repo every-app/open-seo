@@ -1,6 +1,6 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { cn } from "cn";
-import { CheckIcon, MinusIcon } from "lucide-react";
+import { CheckIcon, MinusIcon } from "@phosphor-icons/react";
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (

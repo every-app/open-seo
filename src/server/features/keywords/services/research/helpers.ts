@@ -2,10 +2,6 @@ import type { KeywordIntent, KeywordResearchRow } from "@/types/keywords";
 
 export type EnrichedKeyword = KeywordResearchRow;
 
-export function normalizeKeyword(input: string): string {
-  return input.trim().toLowerCase();
-}
-
 /**
  * Alternates rows from two sources into one list, deduping by keyword, so a
  * volume-sorted source can't crowd out the other before the limit is reached.

@@ -21,6 +21,10 @@ const MAX_ERROR_BODY_LENGTH = 8_000;
 // runReport answers in ~0.5 s (p99 2.5 s); past this Google is stuck, and the
 // call would hold one of the Worker's 6 outbound connections.
 const GA4_TIMEOUT_MS = 45_000;
+// Google refuses some reports with a 429 in the first minutes after :00 and
+// :30, when scheduled agent runs start, and the same property usually accepts
+// another report within 3 s. Retrying twice clears most of those refusals.
+const MAX_RATE_LIMIT_RETRIES = 2;
 const propertyIdSchema = z.string().regex(/^properties\/\d+$/);
 const dataStreamNameSchema = z
   .string()
@@ -393,6 +397,7 @@ const runReportResponseSchema = z.object({
 
 const googleErrorSchema = z.object({
   error: z.object({
+    message: z.string().optional(),
     details: z
       .array(
         z.object({
@@ -437,6 +442,42 @@ function dataMessageForStatus(status: number): string {
   return "Google Analytics reporting is temporarily unavailable.";
 }
 
+async function readDataApiError(response: Response): Promise<Ga4DataApiError> {
+  const body = await response
+    .text()
+    .then((responseBody) => responseBody.slice(0, MAX_ERROR_BODY_LENGTH))
+    .catch(() => "");
+  let googleError: z.infer<typeof googleErrorSchema>["error"] | null = null;
+  try {
+    const parsed = googleErrorSchema.safeParse(JSON.parse(body));
+    if (parsed.success) googleError = parsed.data.error;
+  } catch {
+    // Non-JSON error pages intentionally collapse to status-only errors.
+  }
+  const details = googleError?.details ?? [];
+  const upstreamReason =
+    details.find(
+      (detail) => detail.metadata?.service === "analyticsdata.googleapis.com",
+    )?.reason ??
+    details.find((detail) => detail.reason)?.reason ??
+    null;
+  if (response.status === 429) {
+    // A 429's message names the limit Google applied. Messages for other
+    // statuses can describe the account, so they never reach the logs.
+    console.warn("ga4.report-rate-limited", {
+      event: "ga4.report-rate-limited",
+      message: googleError?.message?.slice(0, 500),
+      reason: upstreamReason,
+    });
+  }
+  return new Ga4DataApiError(
+    response.status,
+    dataMessageForStatus(response.status),
+    safeRetryAfter(response),
+    upstreamReason,
+  );
+}
+
 export function createGa4DataClient(opts: {
   userId: string;
   ga4AccountId: string;
@@ -450,56 +491,43 @@ export function createGa4DataClient(opts: {
       request: Ga4RunReportRequest,
     ): Promise<Ga4RunReportResponse> {
       const { fetch: send, headers } = await access();
-      let response: Response;
-      try {
-        response = await send(`${GA4_DATA_API_BASE}/${propertyId}:runReport`, {
-          method: "POST",
-          headers: {
-            ...headers,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(request),
-          signal: AbortSignal.timeout(GA4_TIMEOUT_MS),
-        });
-      } catch {
-        throw new Ga4DataApiError(
-          0,
-          "Google Analytics reporting is temporarily unavailable.",
-        );
-      }
-      if (!response.ok) {
-        const body = await response
-          .text()
-          .then((responseBody) => responseBody.slice(0, MAX_ERROR_BODY_LENGTH))
-          .catch(() => "");
-        let upstreamReason: string | null = null;
+      for (let attempt = 0; ; attempt += 1) {
+        let response: Response;
         try {
-          const parsed = googleErrorSchema.safeParse(JSON.parse(body));
-          if (parsed.success) {
-            upstreamReason =
-              parsed.data.error.details?.find(
-                (detail) =>
-                  detail.metadata?.service === "analyticsdata.googleapis.com",
-              )?.reason ??
-              parsed.data.error.details?.find((detail) => detail.reason)
-                ?.reason ??
-              null;
-          }
+          response = await send(
+            `${GA4_DATA_API_BASE}/${propertyId}:runReport`,
+            {
+              method: "POST",
+              headers: {
+                ...headers,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(request),
+              signal: AbortSignal.timeout(GA4_TIMEOUT_MS),
+            },
+          );
         } catch {
-          // Non-JSON error pages intentionally collapse to status-only errors.
+          throw new Ga4DataApiError(
+            0,
+            "Google Analytics reporting is temporarily unavailable.",
+          );
         }
-        throw new Ga4DataApiError(
-          response.status,
-          dataMessageForStatus(response.status),
-          safeRetryAfter(response),
-          upstreamReason,
-        );
-      }
+        if (response.ok) {
+          try {
+            return runReportResponseSchema.parse(await response.json());
+          } catch {
+            throw new Ga4MalformedResponseError();
+          }
+        }
 
-      try {
-        return runReportResponseSchema.parse(await response.json());
-      } catch {
-        throw new Ga4MalformedResponseError();
+        const error = await readDataApiError(response);
+        if (error.status !== 429 || attempt === MAX_RATE_LIMIT_RETRIES) {
+          throw error;
+        }
+        // 1–2 s, then 2–4 s. The jitter spreads out the retries of reports
+        // that were refused together.
+        const delayMs = 1000 * 2 ** attempt * (1 + Math.random());
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
     },
   };

@@ -54,7 +54,8 @@ beforeAll(async () => {
       created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
       analytics_opted_out INTEGER, terms_accepted_version TEXT,
       terms_accepted_at INTEGER, product_updates_opt_in INTEGER,
-      product_updates_changed_at INTEGER, last_active_organization_id TEXT
+      product_updates_changed_at INTEGER, last_active_organization_id TEXT,
+      distance_unit TEXT, currency TEXT, last_project_id TEXT
     );
     CREATE TABLE organization (id TEXT PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE member (
@@ -75,7 +76,8 @@ beforeAll(async () => {
       user_id TEXT PRIMARY KEY, organization_id TEXT,
       interested_features TEXT, work_for TEXT, client_website_count TEXT,
       found_via TEXT, mcp_setup_intent TEXT, completed_at TEXT,
-      gsc_nudge_dismissed_at TEXT, created_at TEXT, updated_at TEXT
+      gsc_nudge_dismissed_at TEXT, seo_wrapped_seen_at TEXT, created_at TEXT,
+      updated_at TEXT
     );
   `);
 

@@ -12,7 +12,8 @@ import {
   uniqueIndex,
   primaryKey,
 } from "drizzle-orm/pg-core";
-import { organization, user } from "./better-auth-schema";
+import { WeeklyReportSendStatus } from "@/shared/weekly-report";
+import { invitation, member, organization, user } from "./better-auth-schema";
 
 // Timestamps are stored as *text* (same column shape as the SQLite schema).
 // Postgres `timestamptz` would be parsed back into a JS Date by postgres-js
@@ -48,6 +49,9 @@ export const userOnboardingAnswers = pgTable(
     // Console" nudge shown to people who finished onboarding before the GSC
     // step existed. Null = never shown/dismissed.
     gscNudgeDismissedAt: timestampColumn("gsc_nudge_dismissed_at"),
+    // Set the first time SEO Wrapped opens for this user, from the one-time
+    // popup or its page, so the popup never shows again on any project.
+    seoWrappedSeenAt: timestampColumn("seo_wrapped_seen_at"),
     createdAt: timestampColumn("created_at").notNull().default(isoNow),
     updatedAt: timestampColumn("updated_at").notNull().default(isoNow),
   },
@@ -130,6 +134,31 @@ export const accountDeletionRequests = pgTable(
   ],
 );
 
+// One row per user per week the weekly report cron handled them, claimed
+// before any work so overlapping ticks never send twice. week_start is the
+// Monday (UTC) of the send, YYYY-MM-DD.
+export const weeklyReportSends = pgTable(
+  "weekly_report_sends",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    weekStart: text("week_start").notNull(),
+    // The project the report was about; null until one is chosen.
+    projectId: text("project_id"),
+    status: text("status", {
+      enum: [
+        WeeklyReportSendStatus.Sending,
+        WeeklyReportSendStatus.Sent,
+        WeeklyReportSendStatus.Skipped,
+        WeeklyReportSendStatus.Failed,
+      ],
+    }).notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.weekStart] })],
+);
+
 // Projects for keyword research
 export const projects = pgTable(
   "projects",
@@ -172,6 +201,42 @@ export const projects = pgTable(
     // list queries seq-scan. Per-org row counts are small, so the archived/
     // created_at ordering sorts cheaply on top of this single-column lookup.
     index("projects_organization_id_idx").on(table.organizationId),
+  ],
+);
+
+// The projects a "member" teammate can open. Owners and admins open every
+// project in the organization and have no rows here.
+export const memberProjects = pgTable(
+  "member_projects",
+  {
+    memberId: text("member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.memberId, table.projectId] }),
+    index("member_projects_project_idx").on(table.projectId),
+  ],
+);
+
+// The projects a pending "member" invitation grants, copied into
+// member_projects when it is accepted.
+export const invitationProjects = pgTable(
+  "invitation_projects",
+  {
+    invitationId: text("invitation_id")
+      .notNull()
+      .references(() => invitation.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.invitationId, table.projectId] }),
+    index("invitation_projects_project_idx").on(table.projectId),
   ],
 );
 

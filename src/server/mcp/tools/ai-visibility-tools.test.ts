@@ -30,7 +30,7 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
-  ProjectService: { getProjectForOrganization: mocks.authorize },
+  ProjectService: { getAccessibleProject: mocks.authorize },
 }));
 vi.mock("@/server/features/ai-visibility/services/AiVisibilityService", () => ({
   AiVisibilityService: mocks.service,
@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 
 describe("AI visibility assistant tools", () => {
-  it("registers the same tools in MCP and SAM and hides SAM's project argument", () => {
+  it("registers the same tools in MCP and Sam and hides Sam's project argument", () => {
     const register = vi.spyOn(McpServer.prototype, "registerTool");
     createOpenSeoMcpServer({ openSeoAuth: context.auth });
     const sam = buildSamMcpTools(context.auth, {
@@ -91,7 +91,7 @@ describe("AI visibility assistant tools", () => {
     register.mockRestore();
   });
   it.each(["get_ai_visibility_results", "get_ai_visibility_sources"])(
-    "lets SAM express one run-wide %s call with null filters",
+    "lets Sam express one run-wide %s call with null filters",
     async (name) => {
       const sam = buildSamMcpTools(context.auth, {
         id: projectId,
@@ -99,7 +99,7 @@ describe("AI visibility assistant tools", () => {
       });
       const schema = sam[name]?.inputSchema;
       if (!(schema instanceof z.ZodObject))
-        throw new Error("Missing SAM object schema");
+        throw new Error("Missing Sam object schema");
       const filters = {
         runId: null,
         topic: null,
@@ -165,7 +165,7 @@ describe("AI visibility assistant tools", () => {
     mocks.authorize.mockResolvedValue(null);
     await expect(
       definitions.getAiVisibilityTrackerTool.handler({ projectId }, context),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.service.getTracker).not.toHaveBeenCalled();
   });
   it("reads existing progress once without starting another check", async () => {
@@ -226,7 +226,7 @@ describe("AI visibility assistant tools", () => {
     mocks.service.saveTracker.mockRejectedValue(
       new AiVisibilityError(
         "PROMPT_LIMIT",
-        "Tracking supports up to 100 unarchived prompts per project. Archive unused prompts first.",
+        "Tracking supports up to 300 unarchived prompts per project. Archive unused prompts first.",
       ),
     );
     const result = await definitions.saveAiVisibilityTrackerTool.handler(

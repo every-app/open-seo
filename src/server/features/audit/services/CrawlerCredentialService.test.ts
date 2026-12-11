@@ -122,6 +122,20 @@ describe("saveCrawlerCredential", () => {
 
     expect(result).toMatchObject({ credential: { host: "store.example.com" } });
   });
+
+  it("saves unchecked when the runtime can't verify Ed25519", async () => {
+    // The Docker image's runtime (celld 0.5.1) imports Ed25519 keys but throws on verify.
+    vi.spyOn(crypto.subtle, "verify").mockRejectedValue(
+      new DOMException(
+        "unsupported verify algorithm: ED25519",
+        "NotSupportedError",
+      ),
+    );
+
+    const result = await save(await shopifySignature("store.example.com"));
+
+    expect(result).toMatchObject({ credential: { host: "store.example.com" } });
+  });
 });
 
 describe("hasEncryptionKey", () => {

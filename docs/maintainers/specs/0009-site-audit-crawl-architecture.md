@@ -90,6 +90,47 @@ the same coverage, but a sitemap page that is only linked from unlisted pages
 (an older post behind `/page/2/`) would be crawled before the link that gives
 it a depth, on every audit, including the ones that fit the limit.
 
+### Subfolder scope
+
+An audit can scope its crawl to a subfolder (`pathPrefix` in the audit's
+config) instead of the whole origin. Starting from a URL with a path defaults
+to subfolder scope (matching Domain Overview and Backlinks), and callers can
+switch between `domain` and `subfolder` explicitly on the launch bar or in
+`run_site_audit`.
+
+Subfolder scope applies at the same gate as `robots.txt` and `excludePaths`,
+using segment-bounded matching so `/lincoln` matches `/lincoln/about` and not
+`/lincoln-newark`. Discovery still reads `/robots.txt` at the origin root,
+probes `${pathPrefix}/sitemap.xml` alongside declared sitemaps, prioritizes
+sitemaps inside or above the subfolder over sibling-directory sitemaps (such
+as other microsites on a WordPress multisite), and filters discovered URLs to
+the subfolder before applying the discovery cap. Orphan detection is skipped
+because inbound links from outside the subfolder are unread.
+
+### Excluded paths
+
+An audit can carry a short list of path patterns to skip, set on the launch
+form or the `run_site_audit` tool and stored in the audit's config. A pattern
+is matched against a URL's path and query string from the start, with `*` as a
+wildcard and a trailing `$` as an end anchor: the semantics of a robots.txt
+`Disallow` rule, which is the syntax people who run crawlers already know.
+
+The patterns are applied at the same gate as robots.txt, when a URL would
+enter the frontier (the start page, sitemap seeds, links, redirect targets).
+An excluded URL is therefore never fetched, never counted against the page
+limit, and never becomes a page row. The broken-link check only reports
+targets the crawl fetched, so links to excluded URLs are not reported. Orphan
+detection is skipped for an audit with excluded paths, the same way it is for
+a truncated crawl: links from the skipped pages are unknown, so "no inbound
+link" would not be evidence.
+
+Rejected alternatives: regular expressions (easy to get wrong, and user
+patterns run against every discovered URL, so backtracking is a cost risk);
+crawling excluded pages for their links but hiding them from results (keeps
+orphan detection, but the pages would still be fetched and would have to
+bypass the page limit); a separate patterns table (the list is a setting of
+one audit, read and written whole, like the rest of its config).
+
 ### Streaming HTML parsing
 
 Pages are parsed with htmlparser2's streaming tokenizer — no DOM is built, so

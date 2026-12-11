@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import {
   researchScopeSchema,
@@ -242,13 +243,6 @@ export function appendTabWithEviction(
   return [...kept, next];
 }
 
-function generateTabId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
 export function useSearchTabs(key: string) {
   const state = useSyncExternalStore(
     subscribe,
@@ -267,7 +261,7 @@ export function useSearchTabs(key: string) {
           return { ...current, activeTabId: existing.id };
         }
         const next: SearchTab = {
-          id: generateTabId(),
+          id: uuidv4(),
           label,
           input,
           createdAt: Date.now(),

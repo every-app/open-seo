@@ -1,11 +1,11 @@
 import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Papa from "papaparse";
-import { Plus, Loader2, Sparkles } from "lucide-react";
+import { PlusIcon, SparkleIcon } from "@phosphor-icons/react";
 import { generateAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { AiQueryError } from "./shared";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import type { AiTrackerState } from "@/shared/ai-visibility";
@@ -81,7 +81,7 @@ export function TrackerPromptFields({
       />
       {topicPrompts.length > 0 &&
         topicPrompts.every((prompt) => prompt.paused) && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-(--o-ink-2)">
             Every prompt in this topic is paused. Prompts you add here will
             still run.
           </p>
@@ -89,24 +89,19 @@ export function TrackerPromptFields({
       <Field aria-label="Prompts to track">
         <div className="flex items-center justify-between gap-3">
           <FieldLabel htmlFor={`${promptsId}-0`}>Prompts to track</FieldLabel>
-          <Button
-            type="button"
-            variant="outline"
+          <Btn
+            variant="secondary"
             size="sm"
             disabled={
-              generate.isPending ||
               group.prompts.filter((text) => text.trim()).length >=
-                MAX_PROMPTS_PER_ADDITION
+              MAX_PROMPTS_PER_ADDITION
             }
+            pending={generate.isPending}
+            icon={<SparkleIcon aria-hidden />}
             onClick={() => generate.mutate()}
           >
-            {generate.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Sparkles className="size-4" />
-            )}
             {generate.isPending ? "Generating…" : "Generate"}
-          </Button>
+          </Btn>
         </div>
         <div className="space-y-2">
           {group.prompts.map((text, index) => (
@@ -142,16 +137,16 @@ export function TrackerPromptFields({
             />
           ))}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
+        <Btn
+          variant="quiet"
           size="sm"
           className="self-end w-auto!"
           disabled={group.prompts.length >= MAX_PROMPTS_PER_ADDITION}
+          icon={<PlusIcon aria-hidden />}
           onClick={() => update({ prompts: [...group.prompts, ""] })}
         >
-          <Plus /> Add prompt
-        </Button>
+          Add prompt
+        </Btn>
       </Field>
       {generate.isError && <AiQueryError error={generate.error} />}
     </section>

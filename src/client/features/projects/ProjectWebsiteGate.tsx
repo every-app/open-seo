@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { ProjectWebsiteSetup } from "@/client/features/projects/ProjectWebsiteSetup";
 import { QueryError } from "@/client/components/QueryState";
-import { SkeletonPageContent } from "@/client/components/SkeletonPresets";
+import { GateFrame } from "./GateFrame";
 
 export function ProjectWebsiteGate({
   projectId,
@@ -13,7 +13,8 @@ export function ProjectWebsiteGate({
   children: ReactNode;
 }) {
   const query = useQuery(projectsQueryOptions());
-  if (query.isPending) return <SkeletonPageContent />;
+  // Nothing while it loads: the page or the setup screen follows in a moment.
+  if (query.isPending) return null;
   if (query.isError)
     return (
       <QueryError
@@ -27,8 +28,8 @@ export function ProjectWebsiteGate({
   if (!project) return null;
   if (project.domain) return children;
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+    <GateFrame>
       <ProjectWebsiteSetup projectId={projectId} />
-    </div>
+    </GateFrame>
   );
 }

@@ -7,7 +7,7 @@
  * init, and SamChatAgent is re-exported from src/server.ts, so the whole chain
  * lands in the main worker's startup module graph — raising every isolate's
  * baseline heap toward the 128 MB limit (production OOM bursts on unrelated
- * routes after each deploy). SAM only uses its own MCP toolset and disables
+ * routes after each deploy). Sam only uses its own MCP toolset and disables
  * Think's workspace bash tool (`workspaceBash = false`), so the real library
  * is unreachable; this stub keeps it out of the bundle entirely.
  *
@@ -21,7 +21,7 @@ const STUBBED_MESSAGE =
 
 // Covers every named import in the dependency graph: `Bash` (Think's
 // workspace bash tool) and `defineCommand` (agents/skills bash scripts).
-// Both are only reached when a model invokes bash, which SAM never exposes.
+// Both are only reached when a model invokes bash, which Sam never exposes.
 // Must stay a class: call sites construct it with `new Bash({...})`.
 // oxlint-disable-next-line typescript-eslint/no-extraneous-class
 export class Bash {

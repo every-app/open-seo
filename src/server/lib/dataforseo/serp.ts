@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- one file per DataForSEO section (see index.ts); SERP spans live, rank-check, merged-read and Maps queue calls */
+/* eslint-disable max-lines -- one file per DataForSEO section (see index.ts); SERP spans live, rank-check, single-SERP and Maps queue calls */
 import { z } from "zod";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
@@ -20,11 +20,9 @@ import { AppError } from "@/server/lib/errors";
 
 // Default depth for a single SERP. DataForSEO crawls (and bills) one Google
 // page of 10 results at a time, so depth is a lever on both latency and cost.
-// Page 1 keeps three merged reads at about the price of one two-page read, and
-// the merge returns about as many sites. Callers that need to see deeper ranks
-// pass an explicit depth. There is no offset/cursor: a deeper request re-crawls
-// pages 1..N/10 from the top, so it replaces the shallow snapshot rather than
-// extending it.
+// Callers that need to see deeper ranks pass an explicit depth. There is no
+// offset/cursor: a deeper request re-crawls pages 1..N/10 from the top, so it
+// replaces the shallow snapshot rather than extending it.
 export const SERP_ANALYSIS_DEPTH = 10;
 
 /** High priority finishes in ~10-40 s; the normal queue takes minutes. */
@@ -222,6 +220,10 @@ export async function postRankCheckTasks(input: {
       device: task.device,
       os: task.device === "desktop" ? "windows" : "android",
       depth,
+      // DataForSEO checks the page against Google's plain web results and
+      // swaps in those results when Google served a poisoned page. Costs one
+      // more standard-queue page per task, poisoned or not.
+      resolve_poisoned_results: true,
       // Echoed back on the response entry and task_get; used to map a
       // DataForSEO task id back to our keyword without relying on order.
       tag: `${task.keywordId}:${task.device}`,
@@ -288,18 +290,21 @@ export async function fetchRankCheckTaskResult(input: {
   };
 }
 
-type SerpTaskOutcome =
+export type QueuedSerpOutcome<T> =
   | { status: "pending" }
   | { status: "failed"; message: string }
-  | { status: "completed"; items: SerpLiveItem[] };
+  | { status: "completed"; items: T[] };
 
-/** Collects one queued organic SERP task. Free, so not metered (see above). */
-export async function fetchSerpTaskResult(
-  taskId: string,
+/**
+ * Collects one queued SERP task of any Google SERP type. Free, so not
+ * metered (see fetchRankCheckTaskResult).
+ */
+async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
+  input: { seType: string; taskId: string; itemSchema: T },
   signal?: AbortSignal,
-): Promise<SerpTaskOutcome> {
+): Promise<QueuedSerpOutcome<z.infer<T>>> {
   const response = await dataforseoGet(
-    `/v3/serp/google/organic/task_get/advanced/${encodeURIComponent(taskId)}`,
+    `/v3/serp/google/${input.seType}/task_get/advanced/${encodeURIComponent(input.taskId)}`,
     { signal },
   );
   const task = response?.tasks?.[0];
@@ -327,82 +332,154 @@ export async function fetchSerpTaskResult(
   return {
     status: "completed",
     items: parseTaskItems(
-      "google-organic-task-get-advanced",
+      `google-${input.seType}-task-get-advanced`,
       task,
-      serpSnapshotItemSchema,
+      input.itemSchema,
     ),
   };
 }
 
+/** Collects one queued organic SERP task. Free, so not metered (see above). */
+export function fetchSerpTaskResult(
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<QueuedSerpOutcome<SerpLiveItem>> {
+  return fetchQueuedSerpTask(
+    { seType: "organic", taskId, itemSchema: serpSnapshotItemSchema },
+    signal,
+  );
+}
+
 // ---------------------------------------------------------------------------
-// Merged single SERPs. Google serves scrapers poisoned pages, and nothing in a
-// response marks one, so a single SERP request reads the page several times
-// and merges the reads. All reads go out in one high-priority task_post, so
-// DataForSEO runs them in parallel; collection through task_get is free.
+// Single SERPs. Google serves scrapers poisoned pages that leave out sites that
+// really rank, so each search sets resolve_poisoned_results: DataForSEO checks
+// the page against Google's plain web results and swaps those in when it was
+// poisoned. Collection through task_get is free.
 // ---------------------------------------------------------------------------
 
-export const SERP_READS_PER_QUERY = 3;
-
-export interface SerpReadsQuery extends SerpQuery {
+export interface SerpTaskQuery extends SerpQuery {
   /**
-   * Post the reads on the standard queue. High-priority reads are back in
-   * seconds with their URLs wrapped in google.com/goto; standard-queue reads
-   * take minutes and carry each page's own URL, at half the price.
+   * Post the search on the standard queue. A high-priority search is back in
+   * seconds with its URLs wrapped in google.com/goto; a standard-queue search
+   * takes minutes and carries each page's own URL, at half the price.
    */
   finalUrls?: boolean;
 }
 
 /**
- * Posts one query's reads and returns the accepted task ids. Not retried on a
- * 5xx, which does not prove the post went unbilled.
+ * Posts one task to a SERP task_post endpoint and returns its task id. Not
+ * retried on a 5xx, which does not prove the post went unbilled.
  */
-export async function postSerpReadTasks(
-  input: SerpReadsQuery,
-): Promise<DataforseoApiResponse<string[]>> {
-  const response = await dataforseoPost<
-    DataforseoTaskLike & { id?: string; data?: Record<string, unknown> }
-  >(
-    "/v3/serp/google/organic/task_post",
-    Array.from({ length: SERP_READS_PER_QUERY }, () => ({
-      ...serpQueryParams(input),
-      ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
-    })),
+async function postOneSerpTask(
+  path: string,
+  task: Record<string, unknown>,
+): Promise<DataforseoApiResponse<string>> {
+  const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
+    path,
+    [task],
     { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
   }
 
-  // Cost is summed over every entry, accepted or not, so anything DataForSEO
-  // charged is metered.
-  const taskIds: string[] = [];
-  let costUsd = 0;
-  for (const entry of response.tasks ?? []) {
-    costUsd += entry.cost ?? 0;
-    if (entry.status_code === 20100 && entry.id) {
-      taskIds.push(entry.id);
-    } else {
-      console.warn(
-        `dataforseo.task_post.rejected-entry (${entry.status_code}): ${entry.status_message}`,
-      );
-    }
-  }
+  const entry = response.tasks?.[0];
   const billing = {
-    path: ["v3", "serp", "google", "organic", "task_post"],
-    costUsd,
+    path: path.split("/").filter(Boolean),
+    costUsd: entry?.cost ?? 0,
   };
-  if (taskIds.length === 0) {
+  if (entry?.status_code !== 20100 || !entry.id) {
     // Charged-task error, so the meter still bills whatever DataForSEO
     // charged, and an uncharged invalid request reads as a validation error.
-    const message =
-      response.tasks?.[0]?.status_message || "DataForSEO created no tasks";
+    const message = entry?.status_message || "DataForSEO created no task";
     throw new DataforseoChargedTaskError(
       message,
       billing,
       invalidFieldName(message) !== null,
     );
   }
-  return { data: taskIds, billing };
+  return { data: entry.id, billing };
+}
+
+/** Posts one query's search and returns its task id. */
+export function postSerpTask(
+  input: SerpTaskQuery,
+): Promise<DataforseoApiResponse<string>> {
+  return postOneSerpTask("/v3/serp/google/organic/task_post", {
+    ...serpQueryParams(input),
+    resolve_poisoned_results: true,
+    ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Google Jobs SERPs. DataForSEO has no live endpoint for them, only the task
+// queue; high priority usually finishes in under a minute. Collection through
+// task_get is free.
+// ---------------------------------------------------------------------------
+
+/** Google Jobs bills per 10 jobs and reads at most 200. */
+export const GOOGLE_JOBS_MAX_DEPTH = 200;
+
+// Only the fields the tool shows; the rest (xpath, logo and rectangle) would
+// only bloat the saved receipt.
+export const googleJobsItemSchema = z.object({
+  type: z.string(),
+  rank_group: z.number().nullish(),
+  title: z.string().nullish(),
+  employer_name: z.string().nullish(),
+  employer_url: z.string().nullish(),
+  location: z.string().nullish(),
+  source_name: z.string().nullish(),
+  source_url: z.string().nullish(),
+  salary: z.string().nullish(),
+  contract_type: z.string().nullish(),
+  time_ago: z.string().nullish(),
+  timestamp: z.string().nullish(),
+});
+
+export type GoogleJobsItem = z.infer<typeof googleJobsItemSchema>;
+
+export interface GoogleJobsQuery {
+  keyword: string;
+  locationCode: number;
+  languageCode: string;
+  /** Canonical DataForSEO name of a city, county, or region. */
+  locationName?: string;
+  /** Search radius around the location, in kilometres (up to 300). */
+  radiusKm?: number;
+  /** A multiple of 10 up to GOOGLE_JOBS_MAX_DEPTH. */
+  depth: number;
+}
+
+/** Posts one Google Jobs search at high priority and returns its task id. */
+export function postGoogleJobsTask(
+  input: GoogleJobsQuery,
+): Promise<DataforseoApiResponse<string>> {
+  return postOneSerpTask("/v3/serp/google/jobs/task_post", {
+    keyword: input.keyword,
+    ...(input.locationName
+      ? { location_name: input.locationName }
+      : { location_code: input.locationCode }),
+    language_code: input.languageCode,
+    depth: input.depth,
+    // DataForSEO documents this as a string of kilometres.
+    ...(input.radiusKm !== undefined && {
+      location_radius: String(input.radiusKm),
+    }),
+    priority: TASK_PRIORITY_HIGH,
+  });
+}
+
+/** Collects one queued Google Jobs search. Free, so not metered. */
+export function fetchGoogleJobsTaskResult(
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<QueuedSerpOutcome<GoogleJobsItem>> {
+  return fetchQueuedSerpTask(
+    { seType: "jobs", taskId, itemSchema: googleJobsItemSchema },
+    signal,
+  );
 }
 
 export async function fetchLocalSerp(input: {

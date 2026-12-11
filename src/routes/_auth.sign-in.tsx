@@ -2,13 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
   TermsAgreementNotice,
-  authInputClassName,
-  authSubmitClassName,
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
@@ -155,34 +153,44 @@ function SignInPage() {
       title="Sign in"
       footer={
         emailOnly ? (
-          <p className="text-sm text-foreground/50">
+          <p>
             Need an account? Ask an administrator for an invitation. Forgot your
             password? Ask your server administrator to reset it.
           </p>
         ) : isHostedMode ? (
           <div
-            className={
-              showEmailForm
-                ? "flex w-full justify-between text-sm text-foreground/50"
-                : "w-full text-sm text-foreground/50"
-            }
+            className={showEmailForm ? "flex w-full justify-between" : "w-full"}
           >
             {showEmailForm ? (
               <Link
                 to="/forgot-password"
                 search={getSignInSearch(redirectTo)}
-                className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+                className="o-auth-link"
               >
                 Forgot password?
               </Link>
             ) : null}
-            <Link
-              to="/sign-up"
-              search={getSignInSearch(redirectTo)}
-              className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
-            >
-              Create account
-            </Link>
+            {showEmailForm ? (
+              <Link
+                to="/sign-up"
+                search={getSignInSearch(redirectTo)}
+                className="o-auth-link"
+              >
+                Create account
+              </Link>
+            ) : (
+              // Mirrors sign-up's "Already have an account? Sign in".
+              <span>
+                New to OpenSEO?{" "}
+                <Link
+                  to="/sign-up"
+                  search={getSignInSearch(redirectTo)}
+                  className="o-auth-link"
+                >
+                  Create an account
+                </Link>
+              </span>
+            )}
           </div>
         ) : null
       }
@@ -210,9 +218,7 @@ function SignInPage() {
             />
           ) : null}
           {(google.error ?? chatGpt.error) ? (
-            <p className="text-sm text-destructive">
-              {google.error ?? chatGpt.error}
-            </p>
+            <p className="o-auth-error">{google.error ?? chatGpt.error}</p>
           ) : null}
         </>
       ) : (
@@ -223,7 +229,6 @@ function SignInPage() {
                 <field.TextField
                   label="Email address"
                   hideLabel
-                  className={authInputClassName}
                   type="email"
                   placeholder="Email address..."
                   autoComplete="email"
@@ -236,7 +241,6 @@ function SignInPage() {
                 <field.TextField
                   label="Password"
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder="Password..."
                   autoComplete="current-password"
@@ -256,16 +260,16 @@ function SignInPage() {
                 return (
                   <>
                     {errorMessage ? (
-                      <p className="text-sm text-destructive">{errorMessage}</p>
+                      <p className="o-auth-error">{errorMessage}</p>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
-                      className={authSubmitClassName}
+                      size="lg"
+                      className="w-full"
                       pending={isSubmitting}
                     >
                       {isSubmitting ? "Signing in..." : "Sign in"}
-                    </Button>
+                    </Btn>
                   </>
                 );
               }}

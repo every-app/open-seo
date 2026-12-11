@@ -18,6 +18,10 @@ export enum FeatureFlag {
   // OpenAI approves the OpenSEO app: before that, OpenAI turns away everyone
   // but the app's developers. Delete the flag once the button is on for good.
   ChatGptSignIn = "chatgpt-sign-in",
+  // Shows SEO Wrapped: its pages, the one-time invitation, and the Search
+  // Console queries behind them. Off, the pages are not found and nothing
+  // is queried.
+  SeoWrapped = "seo-wrapped",
 }
 
 /**

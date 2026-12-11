@@ -1,0 +1,862 @@
+/* Optic styles for SEO Wrapped: the page, the popup and the slides. Every rule
+   uses a .wr- class that only this area renders.
+
+   The slides read as sheets from one survey: flat paper colours, a hill's
+   contour lines, hairline rules, and the period's data drawn as terrain and
+   charts. A slide is drawn on a 540 × 675 grid (4:5) and scales with its
+   width: --u is one grid unit, so the deck reads the same on a phone, in the
+   popup and in the 1080 × 1350 PNG. Slides keep their colours in light and
+   dark mode, so a saved image looks the same whoever saves it. Everything is
+   flat fills and strokes, which the PNG export draws exactly. */
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Wrapped is set in Geist throughout: the page, the popup, its menus and the
+   slides. Optic controls read --o-font, so they follow. */
+.o-area-wrapped,
+.wr-dialog,
+.wr-menu,
+.wr-rule {
+  --o-font:
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial,
+    sans-serif;
+  font-family: var(--o-font);
+}
+.o-area-wrapped {
+  display: contents;
+}
+
+.wr-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 4px 24px;
+}
+/* On the page the deck grows with the window's height: the slide is 4:5,
+   and the page head above it, the controls below and some room take 260px. */
+.wr-page .wr-deck {
+  width: min(100%, max(460px, calc((100dvh - 260px) * 0.8)));
+}
+
+/* ═══════════════ Deck ═══════════════ */
+.wr-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 460px);
+  margin-inline: auto;
+  outline: none;
+}
+.wr-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wr-progress {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+.wr-progress button {
+  flex: 1;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.wr-progress button::before {
+  content: "";
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--o-ink-4);
+  transition: background 160ms ease;
+}
+.wr-progress button[data-done]::before,
+.wr-progress button[aria-current]::before {
+  background: var(--o-ink);
+}
+.wr-progress button:focus-visible {
+  outline: 2px solid var(--o-accent);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.wr-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.45);
+}
+.wr-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.wr-hit:disabled {
+  cursor: default;
+}
+.wr-hit:focus-visible {
+  outline: 2px solid var(--o-accent);
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.wr-hit-prev {
+  left: 0;
+}
+.wr-hit-next {
+  right: 0;
+}
+
+.wr-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wr-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wr-steps svg {
+  width: 20px;
+  height: 20px;
+}
+.wr-count {
+  min-width: 52px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--o-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.wr-rule p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Popup ═══════════════ */
+.wr-dialog {
+  gap: 0;
+}
+.wr-dialog .wr-deck {
+  /* Leave room for the progress bars and the controls on a short screen. */
+  width: min(100%, calc((100dvh - 150px) * 0.8));
+}
+.wr-invite {
+  overflow: hidden;
+}
+/* The close button sits on the pine cover, so it takes the cover's ink in
+   both themes; the page's ink is dark in the light theme. */
+.wr-invite [data-slot="dialog-close"] {
+  color: #eef2e8;
+}
+.wr-invite [data-slot="dialog-close"]:hover {
+  color: #fff;
+  background: rgb(238 242 232 / 0.12);
+}
+.wr-invite-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px 20px;
+}
+.wr-invite-body .o-dialog-actions {
+  margin-top: 12px;
+}
+.wr-dialog-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.wr-dialog-desc {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Sheet tones ═══════════════ */
+.wr-slide[data-tone="pine"] {
+  --wr-bg: #0f2219;
+  --wr-ink: #eef2e8;
+  --wr-muted: rgb(238 242 232 / 0.64);
+  --wr-accent: #c6ef6a;
+  --wr-line: rgb(198 239 106 / 0.12);
+  --wr-line-strong: rgb(198 239 106 / 0.22);
+  --wr-rule: rgb(238 242 232 / 0.16);
+  --wr-faint: rgb(238 242 232 / 0.14);
+  --wr-tile: rgb(255 255 255 / 0.04);
+  --wr-ridge-far: #132a1f;
+  --wr-ridge-back: #173224;
+  --wr-ridge-front: #1d3f2d;
+  --wr-ridge-before: #262a28;
+}
+.wr-slide[data-tone="paper"] {
+  --wr-bg: #f2ede3;
+  --wr-ink: #14181c;
+  --wr-muted: #5f5a50;
+  --wr-accent: #1a5fd8;
+  --wr-line: rgb(20 24 28 / 0.09);
+  --wr-line-strong: rgb(20 24 28 / 0.17);
+  --wr-rule: rgb(20 24 28 / 0.14);
+  --wr-faint: rgb(20 24 28 / 0.12);
+  --wr-tile: rgb(255 255 255 / 0.5);
+}
+.wr-slide[data-tone="signal"] {
+  --wr-bg: #1a5fd8;
+  --wr-ink: #ffffff;
+  --wr-muted: rgb(255 255 255 / 0.76);
+  --wr-accent: #d4f56f;
+  --wr-line: rgb(255 255 255 / 0.12);
+  --wr-line-strong: rgb(255 255 255 / 0.22);
+  --wr-rule: rgb(255 255 255 / 0.22);
+  --wr-faint: rgb(255 255 255 / 0.2);
+  --wr-tile: rgb(255 255 255 / 0.06);
+}
+.wr-slide[data-tone="glacier"] {
+  --wr-bg: #dce7ec;
+  --wr-ink: #0e1d28;
+  --wr-muted: #4a5c68;
+  --wr-accent: #0d6e4b;
+  --wr-line: rgb(14 29 40 / 0.09);
+  --wr-line-strong: rgb(14 29 40 / 0.16);
+  --wr-rule: rgb(14 29 40 / 0.15);
+  --wr-faint: rgb(14 29 40 / 0.12);
+  --wr-tile: rgb(255 255 255 / 0.45);
+}
+.wr-slide[data-tone="sand"] {
+  --wr-bg: #e7dac2;
+  --wr-ink: #221d15;
+  --wr-muted: #6b604c;
+  --wr-accent: #b4461b;
+  --wr-line: rgb(34 29 21 / 0.1);
+  --wr-line-strong: rgb(34 29 21 / 0.17);
+  --wr-rule: rgb(34 29 21 / 0.16);
+  --wr-faint: rgb(34 29 21 / 0.13);
+  --wr-tile: rgb(255 255 255 / 0.35);
+}
+.wr-slide[data-tone="graphite"] {
+  --wr-bg: #131517;
+  --wr-ink: #f0f1ee;
+  --wr-muted: rgb(240 241 238 / 0.6);
+  --wr-accent: #c6ef6a;
+  --wr-line: rgb(255 255 255 / 0.07);
+  --wr-line-strong: rgb(255 255 255 / 0.13);
+  --wr-rule: rgb(255 255 255 / 0.14);
+  --wr-faint: rgb(255 255 255 / 0.14);
+  --wr-tile: rgb(255 255 255 / 0.04);
+}
+
+/* ═══════════════ Slide ═══════════════ */
+.wr-slide {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  background: var(--wr-bg);
+  color: var(--wr-ink);
+}
+.wr-teaser {
+  aspect-ratio: 16 / 10;
+}
+/* The cover is cropped wide, so drop the terrain to clear the headline. */
+.wr-teaser .wr-ridge {
+  transform: translateY(36%);
+}
+.wr-slide-loading {
+  background: var(--o-slab);
+  border-radius: 16px;
+  animation: wr-pulse 1.4s ease-in-out infinite;
+}
+@keyframes wr-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.wr-bg,
+.wr-ridge {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The contour map sits well behind the type and the charts. */
+.wr-bg {
+  opacity: 0.45;
+}
+.wr-contour {
+  fill: none;
+  stroke: var(--wr-line);
+  stroke-width: 1;
+}
+.wr-contour.wr-index {
+  stroke: var(--wr-line-strong);
+  stroke-width: 1.4;
+}
+.wr-ridge-far {
+  fill: var(--wr-ridge-far);
+}
+.wr-ridge-back {
+  fill: var(--wr-ridge-back);
+}
+.wr-ridge-front {
+  fill: var(--wr-ridge-front);
+}
+.wr-ridge-before {
+  fill: var(--wr-ridge-before);
+}
+.wr-ridge-line {
+  fill: none;
+  stroke: var(--wr-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+/* Before the period starts, charts are grey so the period's colour stands
+   out. */
+.wr-ridge-line-before,
+.wr-line.wr-line-before {
+  stroke: var(--wr-ink);
+  stroke-opacity: 0.4;
+}
+.wr-ridge-split {
+  stroke: var(--wr-ink);
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.wr-slide-in {
+  --u: calc(100cqw / 540);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: calc(34 * var(--u)) calc(40 * var(--u)) calc(30 * var(--u));
+  /* The app's 20px lines, in slide units: a phone's smaller slide scales its
+     lines with its type, so the summary and climbers still clear the footer
+     (and the shared image matches). */
+  line-height: calc(21 * var(--u));
+}
+.wr-slide-in svg {
+  flex: none;
+}
+.wr-slide-in p > svg,
+.wr-slide-in span > svg {
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline: 0.25em;
+}
+
+.wr-top,
+.wr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(16 * var(--u));
+}
+.wr-top {
+  padding-bottom: calc(14 * var(--u));
+  border-bottom: 1px solid var(--wr-rule);
+}
+.wr-wordmark {
+  display: block;
+  width: auto;
+  height: calc(21 * var(--u));
+}
+.wr-folio {
+  font-size: calc(14 * var(--u));
+  color: var(--wr-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wr-folio b {
+  font-weight: 600;
+  color: var(--wr-ink);
+}
+.wr-foot {
+  padding-top: calc(12 * var(--u));
+  border-top: 1px solid var(--wr-rule);
+  font-size: calc(13 * var(--u));
+  color: var(--wr-muted);
+}
+.wr-site {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wr-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: calc(14 * var(--u));
+  min-height: 0;
+  padding-block: calc(40 * var(--u)) calc(18 * var(--u));
+}
+/* A slide's opening lines, the same height on every slide and set against
+   its bottom, so flipping through, the numbers, their labels, the change
+   lines and the charts under them stay put. Sized for a big number, a label
+   and a change line; a search or a page wraps to fit the same box. */
+.wr-lead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: calc(14 * var(--u));
+  height: calc(178 * var(--u));
+}
+.wr-lead > * {
+  margin: 0;
+}
+.wr-main > * {
+  margin: 0;
+}
+.wr-main[data-kind="intro"] {
+  padding-top: calc(64 * var(--u));
+}
+.wr-teaser .wr-main {
+  justify-content: flex-start;
+  padding-top: calc(28 * var(--u));
+}
+.wr-title {
+  font-size: calc(76 * var(--u));
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.wr-lede {
+  text-wrap: pretty;
+  font-size: calc(20 * var(--u));
+  line-height: 1.4;
+  color: var(--wr-muted);
+}
+.wr-big {
+  display: flex;
+  align-items: center;
+  font-size: calc(104 * var(--u));
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.wr-big .wr-big-arrow {
+  width: 0.42em;
+  height: 0.42em;
+  margin-inline: 0.16em;
+  color: var(--wr-accent);
+}
+/* What the number or name above it is, read as the end of its sentence:
+   "8,353 / clicks from Google". */
+.wr-label {
+  margin-top: calc(-6 * var(--u)) !important;
+  font-size: calc(26 * var(--u));
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.wr-heading {
+  font-size: calc(34 * var(--u));
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.wr-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: calc(20 * var(--u));
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--wr-muted);
+}
+.wr-change[data-direction="up"] {
+  color: var(--wr-accent);
+}
+.wr-quote {
+  font-size: calc(46 * var(--u));
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.wr-path {
+  font-size: calc(30 * var(--u));
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* ═══════════════ Charts ═══════════════ */
+.wr-figure {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  margin-top: calc(10 * var(--u)) !important;
+}
+.wr-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.wr-bar {
+  fill: var(--wr-accent);
+}
+.wr-bar-before {
+  fill: var(--wr-faint);
+}
+.wr-bar-peak {
+  fill: var(--wr-ink);
+}
+.wr-split {
+  stroke: var(--wr-ink);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.wr-area {
+  fill: var(--wr-accent);
+  fill-opacity: 0.2;
+}
+.wr-area-before {
+  fill: var(--wr-ink);
+  fill-opacity: 0.07;
+}
+.wr-line {
+  fill: none;
+  stroke: var(--wr-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wr-dot {
+  fill: var(--wr-accent);
+  stroke: var(--wr-bg);
+  stroke-width: 3;
+}
+.wr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--u)) calc(18 * var(--u));
+  font-size: calc(13 * var(--u));
+  color: var(--wr-muted);
+}
+.wr-legend span {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+}
+.wr-legend i {
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: var(--wr-accent);
+}
+.wr-legend i[data-key="before"] {
+  background: var(--wr-faint);
+}
+.wr-legend i[data-key="peak"] {
+  background: var(--wr-ink);
+}
+
+.wr-track {
+  display: block;
+  height: auto;
+}
+.wr-track-rail {
+  stroke: var(--wr-faint);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.wr-track-tick {
+  stroke: var(--wr-muted);
+  stroke-width: 1;
+}
+.wr-track-move {
+  stroke: var(--wr-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.wr-track-from {
+  fill: var(--wr-bg);
+  stroke: var(--wr-muted);
+  stroke-width: 2;
+}
+.wr-track-to {
+  fill: var(--wr-accent);
+}
+.wr-position {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  margin-top: calc(6 * var(--u)) !important;
+  padding-top: calc(14 * var(--u));
+  border-top: 1px solid var(--wr-rule);
+}
+.wr-position .wr-track {
+  width: 100%;
+}
+.wr-position-label {
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  color: var(--wr-muted);
+}
+.wr-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(13 * var(--u));
+  color: var(--wr-muted);
+}
+.wr-axis > span:nth-child(2) {
+  display: flex;
+  align-items: center;
+  font-size: calc(19 * var(--u));
+}
+.wr-axis b {
+  font-weight: 600;
+  color: var(--wr-ink);
+}
+
+.wr-compare {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(14 * var(--u));
+  font-size: calc(30 * var(--u));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.wr-compare > span {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  color: var(--wr-muted);
+}
+.wr-compare b {
+  font-weight: 600;
+  color: var(--wr-accent);
+}
+.wr-compare small {
+  font-size: calc(14 * var(--u));
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--wr-muted);
+}
+.wr-compare > svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  margin-bottom: calc(6 * var(--u));
+  color: var(--wr-accent);
+}
+
+.wr-climbs {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+  margin-top: calc(6 * var(--u)) !important;
+}
+.wr-climbs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto calc(96 * var(--u));
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding-block: calc(11 * var(--u));
+  border-top: 1px solid var(--wr-rule);
+  font-size: calc(17 * var(--u));
+}
+.wr-climbs .wr-track {
+  width: calc(150 * var(--u));
+}
+.wr-climb-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wr-climb-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--wr-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wr-climb-value b {
+  font-weight: 600;
+  color: var(--wr-ink);
+}
+.wr-climb-value svg {
+  color: var(--wr-accent);
+}
+
+.wr-cell-0 {
+  fill: var(--wr-faint);
+}
+.wr-cell-1,
+.wr-cell-2,
+.wr-cell-3,
+.wr-cell-4 {
+  fill: var(--wr-accent);
+}
+.wr-cell-1 {
+  fill-opacity: 0.35;
+}
+.wr-cell-2 {
+  fill-opacity: 0.55;
+}
+.wr-cell-3 {
+  fill-opacity: 0.78;
+}
+.wr-tally {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 calc(24 * var(--u));
+  margin-top: calc(4 * var(--u)) !important;
+}
+.wr-tally > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+  padding-block: calc(14 * var(--u));
+  border-top: 1px solid var(--wr-rule);
+}
+.wr-tally dt {
+  font-size: calc(16 * var(--u));
+  color: var(--wr-muted);
+}
+.wr-tally dd {
+  margin: 0;
+  font-size: calc(22 * var(--u));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wr-tally small {
+  margin-left: calc(6 * var(--u));
+  font-size: calc(12 * var(--u));
+  font-weight: 500;
+  color: var(--wr-muted);
+}
+
+.wr-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(12 * var(--u));
+  margin-top: calc(4 * var(--u)) !important;
+}
+.wr-tile {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--u));
+  min-width: 0;
+  padding: calc(12 * var(--u)) calc(16 * var(--u));
+  border: 1px solid var(--wr-rule);
+  border-radius: calc(12 * var(--u));
+  background: var(--wr-tile);
+}
+.wr-tile:first-child,
+.wr-tile:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+.wr-tile-label {
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  color: var(--wr-muted);
+}
+.wr-tile-value {
+  display: flex;
+  align-items: baseline;
+  gap: calc(10 * var(--u));
+  font-size: calc(44 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.wr-tile:first-child .wr-tile-value {
+  font-size: calc(52 * var(--u));
+}
+.wr-tile-change {
+  font-size: calc(15 * var(--u));
+  letter-spacing: 0;
+  color: var(--wr-muted);
+}
+.wr-tile-change[data-direction="up"] {
+  color: var(--wr-accent);
+}
+.wr-tile small {
+  font-size: calc(13 * var(--u));
+  color: var(--wr-muted);
+}
+.wr-spark {
+  display: block;
+  width: 100%;
+  height: calc(38 * var(--u));
+  margin-top: auto;
+}
+.wr-ratio {
+  display: flex;
+  gap: calc(3 * var(--u));
+  height: calc(8 * var(--u));
+  margin-top: auto;
+}
+.wr-ratio span {
+  border-radius: calc(4 * var(--u));
+  background: var(--wr-accent);
+}
+.wr-ratio .wr-ratio-rest {
+  background: var(--wr-faint);
+}
+.wr-main[data-kind="summary"] {
+  gap: calc(12 * var(--u));
+  padding-block: calc(14 * var(--u));
+}
+.wr-main[data-kind="summary"] .wr-heading {
+  font-size: calc(30 * var(--u));
+}

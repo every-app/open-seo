@@ -1,31 +1,26 @@
 import type { ReactNode } from "react";
-import { CopyButton } from "@/client/components/CopyButton";
-import { PageHeader } from "@/client/components/PageHeader";
+import { CopyButton } from "@/client/components/optic";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
-import { Separator } from "@/client/components/ui/separator";
+  Section,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 
-export const helpLinkClassName =
-  "font-medium text-primary underline underline-offset-4";
+export const helpLinkClassName = "o-ws-link";
 
-/** A terminal command with a copy button. */
+/** A terminal command with a copy button on its centre line. */
 export function CommandBlock({ command }: { command: string }) {
   return (
-    <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-muted p-3">
-      <pre className="min-w-0 flex-1 overflow-x-auto text-xs">
+    <div className="o-ws-cmd">
+      <pre>
         <code>{command}</code>
       </pre>
       <CopyButton
         value={command}
         successMessage="Command copied"
         label="Copy command"
-        variant="ghost"
-        size="icon-xs"
+        variant="quiet"
+        iconOnly
       />
     </div>
   );
@@ -59,66 +54,41 @@ export function SecretHelpPage({
 }) {
   const everyApp = isEveryAppClientAuthMode();
   return (
-    <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <PageHeader
-          title={title}
-          description={everyApp ? everyAppIntro : intro}
-        />
+    <WorkspacePage title={title} description={everyApp ? everyAppIntro : intro}>
+      <Section
+        title="Get the key"
+        description={
+          everyApp ? "Not an owner or admin? Send this page to one." : undefined
+        }
+      >
+        <ol className="o-ws-steps o-ws-help-steps">
+          {everyApp ? everyAppSteps : steps}
+        </ol>
+      </Section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Steps</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ol className="list-decimal space-y-3 pl-5">
-              {everyApp ? everyAppSteps : steps}
-            </ol>
-          </CardContent>
-        </Card>
-
-        {everyApp ? (
-          <p className="text-sm text-muted-foreground">
-            Not an owner or admin? Send this page to one.
-          </p>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Cloudflare Workers (Dashboard UI)</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <ol className="list-decimal space-y-2 pl-5">
-                <li>
-                  In Cloudflare, go to <code>Compute</code> -&gt;{" "}
-                  <code>Workers &amp; Pages</code> and open your OpenSEO Worker.
-                </li>
-                <li>
-                  Open <code>Settings</code>.
-                </li>
-                <li>
-                  Go to <code>Variables &amp; Secrets</code> and add a new
-                  secret named <code>{secretName}</code>.
-                </li>
-                <li>{dashboardPasteStep}</li>
-              </ol>
-
-              <Separator />
-
-              <div>
-                <p>Or set the same secret from your terminal with:</p>
-                <CommandBlock
-                  command={`npx wrangler secret put ${secretName}`}
-                />
-              </div>
-              <p className="text-muted-foreground">{terminalPromptHint}</p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </div>
+      {everyApp ? null : (
+        <Section title="Add it to Cloudflare Workers">
+          <ol className="o-ws-steps o-ws-help-steps">
+            <li>
+              In Cloudflare, go to <code>Compute</code> →{" "}
+              <code>Workers &amp; Pages</code> and open your OpenSEO Worker.
+            </li>
+            <li>
+              Open <code>Settings</code>.
+            </li>
+            <li>
+              Go to <code>Variables &amp; Secrets</code> and add a new secret
+              named <code>{secretName}</code>.
+            </li>
+            <li>{dashboardPasteStep}</li>
+          </ol>
+          <div className="o-ws-help-alt">
+            <p>Or set the same secret from your terminal:</p>
+            <CommandBlock command={`npx wrangler secret put ${secretName}`} />
+            <p className="o-ws-faint">{terminalPromptHint}</p>
+          </div>
+        </Section>
+      )}
+    </WorkspacePage>
   );
 }

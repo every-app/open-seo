@@ -75,7 +75,10 @@ beforeAll(async () => {
         .join("\n"),
     );
   }
-  await client.execute("ALTER TABLE gsc_connections ADD gsc_account_id text");
+  await client.executeMultiple(`
+    ALTER TABLE gsc_connections ADD gsc_account_id text;
+    ${readFileSync("drizzle/sqlite/0080_lucky_scarlet_witch.sql", "utf8").replaceAll("--> statement-breakpoint", "")}
+  `);
   ({ GoogleAccountService: service } = await import("./GoogleAccountService"));
 });
 

@@ -4,12 +4,14 @@ import {
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { useSession } from "@/lib/auth-client";
 import { PageLoading } from "@/client/components/Spinner";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getCurrentAuthRedirect, isDocumentRoute } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/_auth")({
+  head: () => ({ links: wordmarkPreloadLinks }),
   validateSearch: authRedirectSearchSchema,
   component: AuthPageLayout,
 });

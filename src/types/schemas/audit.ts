@@ -5,6 +5,8 @@ import {
   MIN_AUDIT_PAGES,
   PAID_MAX_AUDIT_PAGES,
 } from "@/shared/audit-limits";
+import { excludePathsSchema } from "@/shared/audit-exclude-paths";
+import { auditCrawlScopeSchema } from "@/shared/audit-scope";
 
 // ─── Server function input schemas ──────────────────────────────────────────
 
@@ -12,6 +14,7 @@ export const startAuditSchema = z.object({
   projectId: z.string().min(1),
   renderJavaScript: z.boolean().optional().default(false),
   startUrl: z.string().min(1, "URL is required").max(2048),
+  scope: auditCrawlScopeSchema.optional(),
   maxPages: z
     .number()
     .int()
@@ -20,6 +23,7 @@ export const startAuditSchema = z.object({
     .optional()
     .default(DEFAULT_AUDIT_PAGES),
   lighthouseStrategy: z.enum(["auto", "none"]).optional().default("auto"),
+  excludePaths: excludePathsSchema.optional(),
 });
 
 export const getAuditStatusSchema = z.object({

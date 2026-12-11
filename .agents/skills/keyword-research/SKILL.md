@@ -15,16 +15,16 @@ Turn seed topics into a prioritized keyword opportunity set using OpenSEO MCP da
 - One or more seed topics, products, pages, competitors, or audience problems
 - Optional market/location/language
 
-If `projectId` is missing, use `list_projects` first. If the target market/location/language is unclear and would materially affect keyword metrics, ask the user; otherwise use the MCP tool defaults.
+If `projectId` is missing, use `list_projects` with the site's `domain` first. If the target market/location/language is unclear and would materially affect keyword metrics, ask the user; otherwise use the MCP tool defaults.
 
 ## Project context
 
 The project-context tools are free and shared with the app and other agents.
 
-1. Call `get_project_context` first and ground the research in it — the business, the goal, the markets, and the competitors and key pages already saved.
+1. Call `get_project_context` first and ground the research in it — the business, the goal, the markets, and the competitors and key pages already saved. It also says whether Search Console is connected, and the recent reports, so skip `list_reports` and `list_search_console_sites`.
 2. This skill needs `business_overview` and `current_goal`. If either is empty, run a minimal inline setup: ask the user, or infer from the site and confirm, just enough to fill them, write them back with `update_project_context`, then continue the research. Never front-load the full interview; suggest `seo-project-setup` at the end for the rest.
 3. Before spending credits, check the research log. If the same research ran within the last 30 days, reuse that result and say so instead of re-buying it.
-4. On finish, write back what is durable — a sharpened `business_overview` or `current_goal`, competitors that kept appearing in the SERPs via `addCompetitors`, pages the keywords should land on via `addKeyPages` — and append a research log entry: `{ appendResearchLog: { summary: "Keyword research: <seeds/market>. Verdict: <conclusion>" } }`.
+4. On finish, write back what is durable — a sharpened `business_overview` or `current_goal`, competitors that kept appearing in the SERPs via `addCompetitors`, pages the keywords should land on via `addKeyPages` — and append a research log entry: `{ updates: [{ appendResearchLog: { summary: "Keyword research: <seeds/market>. Verdict: <conclusion>" } }] }`.
 
 ## Deliver as a report
 
@@ -35,7 +35,7 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-research"`.
 - `research_keywords`: primary discovery tool. Use 1-5 seeds per call and prefer 150 results unless the user asks for exhaustive research. For demand in one city, county, or region, call `search_serp_locations` and pass the returned `locationName` on the seed: volume, CPC, and competition become local; keyword ideas, KD, and intent stay national.
 - `get_keyword_metrics`: hydrate up to 700 known keywords with volume, keyword difficulty (KD), search intent, CPC, and monthly trends in one call. Use it to score candidate or known terms — including the Search Console striking-distance queries from step 1.
 - `get_ranked_keywords`: pull exact ranking keyword rows when a target domain or page is part of the research brief.
-- `get_search_console_performance`: when Search Console is connected, start from the project's real first-party demand — queries already earning impressions and near-ranking ("striking distance") terms. Pass `minPosition: 5, maxPosition: 20, minImpressions: 50` so the server filters the striking-distance rows for you (Google sorts by clicks and can't filter by position itself). Then hydrate those striking-distance queries with `get_keyword_metrics` to attach difficulty and intent.
+- `get_search_console_performance`: when `get_project_context` says Search Console is connected, start from the project's real first-party demand — queries already earning impressions and near-ranking ("striking distance") terms. Pass `minPosition: 5, maxPosition: 20, minImpressions: 50` so the server filters the striking-distance rows for you (Google sorts by clicks and can't filter by position itself). Then hydrate those striking-distance queries with `get_keyword_metrics` to attach difficulty and intent.
 - `get_serp_results`: inspect SERPs for the top candidate terms, especially when intent is ambiguous. Pass the same `locationName` for the SERP in one city, county, or region.
 - `search_local_businesses`, `get_local_serp_results`, and `get_google_business_questions`: use for local SEO topics when a business/location radius matters.
 - `list_saved_keywords`: avoid duplicating already-saved work or use existing tags as context.
@@ -56,25 +56,29 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-research"`.
    - Useful volume/CPC signal
    - SERP where the user can plausibly compete
    - For local SEO, local-pack/Maps visibility and proximity fit
-8. Use `get_serp_results` for high-potential or ambiguous keywords when SERP intent would change the recommendation; keep the default check small.
+8. Use `get_serp_results` for high-potential or ambiguous keywords when SERP intent would change the recommendation; keep the default check small. Call `get_report_format` in the same turn.
 9. Present a shortlist and a longer opportunity table.
 10. Ask before saving keywords. When saving, suggest concise tags such as `topic:<topic>`, `intent:<intent>`, or `page:<slug>`.
 
 ## Output format
 
-`h1`: the site or topic.
+Title: "Keyword research" and the topic researched, such as "Keyword research: self-hosted apps". Research across the whole site with no narrower topic is just "Keyword research".
 
-If a report template applies (see `seo-report`), its sections and tone replace this list.
+If a report template applies (see the report format), its sections and tone replace this list.
 
-Sections in this order:
+Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For keyword research:
 
-1. **The opportunity** — one or two opening sentences naming the best theme and why the site can win it now.
-2. **Target these now** — a table of keyword, intent, volume, KD, CPC, and the page to make. Add a bar chart comparing the volumes of the shortlist.
-3. **Why these** — one finding per keyword that needs justifying: the SERP or metric evidence, then the page to build.
-4. **The longer opportunity list** — a second table, same columns.
-5. **Risks and caveats** — notes: SERP intent that would change the recommendation, missing metrics written as `unknown`, close-variant volumes that are one bucket rather than several.
-6. **What to do next** — an ordered list, including whether to run keyword clustering, write a content brief, or save the chosen keywords.
-7. **How this report was made** — opens with the skill link line from `seo-report`, pointing at `https://openseo.so/docs/skills/keyword-research` ("OpenSEO Keyword Research skill"), then which tools returned what.
+1. **Verdict**: the best theme and why the site can win it now, with its demand.
+2. **The moves**: one per page to create or rework, three at most, ordered by fit and winnability, not volume. A move covers every keyword one page should target, never one keyword.
+   - **Facts**: the page's estimated monthly demand with close variants counted once, the lead keyword's KD (keyword difficulty, 0 to 100), and where the site ranks today if it does.
+   - **Do this**: the page to create or rework (its URL or a proposed slug), a draft title built on the lead keyword, and the secondary keywords nested as the sections to cover.
+   - **Why**: the SERP or metric evidence. Who holds page one, with what kind of page, and why this site can compete.
+   - No table. The page's other keywords are rows in the keyword list.
+3. **The keyword list**: one table of every keyword worth keeping, grouped by the page each belongs to: Keyword | Est. searches a month | KD | Page. The lead keywords are the `pick` rows. Leave CPC out unless it decided something. Open with one line saying how to use it: the marked rows are the plan, the rest are for the same pages or for later. Add a bar chart only when it compares demand between the pages.
+4. **Left out**: only when the reader would expect a term that is missing. One line, then a closed `<details>` holding one table: Keyword | Why not.
+5. **How this report was made**: opens with the skill link line from the report format, pointing at `https://openseo.so/docs/skills/keyword-research` ("OpenSEO Keyword Research skill"), then which tools returned what. Metrics OpenSEO did not return and close-variant volumes that are one bucket go under Not established.
+
+Ask whether to save the chosen keywords, or to run keyword clustering on the list, in chat after the link. The report does not carry questions.
 
 ## Guardrails
 

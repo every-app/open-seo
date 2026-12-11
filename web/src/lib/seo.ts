@@ -33,6 +33,7 @@ const TITLE_CARD_PATHS = [
   "/semrush-pricing",
   "/ahrefs-alternative",
   "/ahrefs-pricing",
+  "/ahrefs-free-trial",
   ...Object.values(FREE_TOOL_PATHS),
 ];
 
@@ -65,8 +66,16 @@ type BuildSeoParams = {
   description?: string;
   titleSuffix?: string;
   ogType?: "website" | "article";
+  imagePath?: string;
   imageAlt?: string;
 };
+
+function imageMimeType(path: string): string {
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".webp")) return "image/webp";
+  return "image/jpeg";
+}
 
 export function buildPageSeo({
   title,
@@ -74,19 +83,22 @@ export function buildPageSeo({
   description,
   titleSuffix,
   ogType = "website",
+  imagePath,
   imageAlt,
 }: BuildSeoParams) {
   const fullTitle = titleSuffix ? `${title} - ${titleSuffix}` : title;
   const canonicalPath = toCanonicalPath(path);
   const canonicalUrl = toCanonicalUrl(canonicalPath);
-  const titleCard = hasTitleCard(canonicalPath);
-  const socialImageUrl = toCanonicalUrl(
-    titleCard ? `/og${canonicalPath}.png` : DEFAULT_SOCIAL_IMAGE_PATH,
-  );
+  const customImage = Boolean(imagePath);
+  const titleCard = !customImage && hasTitleCard(canonicalPath);
+  const resolvedImagePath =
+    imagePath ??
+    (titleCard ? `/og${canonicalPath}.png` : DEFAULT_SOCIAL_IMAGE_PATH);
+  const socialImageUrl = toCanonicalUrl(resolvedImagePath);
   // The card generator reads the card's title from this alt text.
   const socialImageAlt = titleCard
     ? title
-    : (imageAlt ?? DEFAULT_SOCIAL_IMAGE_ALT);
+    : (imageAlt ?? (customImage ? title : DEFAULT_SOCIAL_IMAGE_ALT));
 
   return {
     meta: [
@@ -103,10 +115,14 @@ export function buildPageSeo({
       { property: "og:image:alt", content: socialImageAlt },
       {
         property: "og:image:type",
-        content: titleCard ? "image/png" : "image/jpeg",
+        content: imageMimeType(resolvedImagePath),
       },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
+      ...(!customImage
+        ? [
+            { property: "og:image:width", content: "1200" },
+            { property: "og:image:height", content: "630" },
+          ]
+        : []),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: fullTitle },
       ...(description

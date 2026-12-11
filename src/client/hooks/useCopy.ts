@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { copyText } from "@/client/lib/clipboard";
 
 /**
  * Copies text to the clipboard with a toast. `copied` stays true for two
@@ -11,7 +12,7 @@ export function useCopy() {
 
   const copy = async (value: string, successMessage: string) => {
     try {
-      await navigator.clipboard.writeText(value);
+      await copyText(value);
     } catch {
       toast.error("Could not copy to clipboard");
       return false;

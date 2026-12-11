@@ -6,7 +6,6 @@ import {
 } from "@/client/lib/error-messages";
 import { ErrorState } from "@/client/components/ErrorState";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
-import { SkeletonCard } from "./SkeletonPresets";
 
 /**
  * A load failure with a retry button. The message goes through
@@ -57,12 +56,12 @@ export function QueryError({
 export function QueryState<TData>({
   query,
   errorFallback,
-  loading = <SkeletonCard />,
+  loading,
   children,
 }: {
   query: UseQueryResult<TData>;
   errorFallback: string;
-  loading?: ReactNode;
+  loading: ReactNode;
   children: (data: TData) => ReactNode;
 }) {
   if (query.isPending) return loading;

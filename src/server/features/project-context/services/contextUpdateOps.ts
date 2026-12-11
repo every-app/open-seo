@@ -3,6 +3,7 @@ import { AppError } from "@/server/lib/errors";
 import {
   CUSTOM_SECTION_KEY_PREFIX,
   PROSE_MAX_CHARS,
+  RESEARCH_LOG_SUMMARY_MAX_CHARS,
   type KeyPageRole,
   type ProjectContextUpdate,
 } from "@/types/schemas/projectContext";
@@ -37,7 +38,7 @@ function normalizeKeyPageUrl(raw: string): string {
 
 // Turning a batch of patch ops into the writes it implies. Kept apart from the
 // service because none of it touches storage: it trims, normalizes and checks
-// the caps that keep a project's context small enough to inject into every SAM
+// the caps that keep a project's context small enough to inject into every Sam
 // turn and return cheaply from MCP.
 const MAX_CUSTOM_SECTIONS = 20;
 const MAX_COMPETITORS = 100;
@@ -236,9 +237,17 @@ export function resolveContextUpdates(
       return;
     }
 
+    const { summary } = update.appendResearchLog;
     resolved.push({
       kind: "appendResearchLog",
-      summary: update.appendResearchLog.summary,
+      summary:
+        summary.length > RESEARCH_LOG_SUMMARY_MAX_CHARS
+          ? // Drops a high surrogate the cut left without its pair (an emoji).
+            `${summary
+              .slice(0, RESEARCH_LOG_SUMMARY_MAX_CHARS - 1)
+              .replace(/[\uD800-\uDBFF]$/, "")
+              .trimEnd()}…`
+          : summary,
     });
   };
 

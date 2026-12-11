@@ -70,8 +70,9 @@ export async function runSelfhostScheduler(options) {
     log = console.warn,
   } = options;
   const health = new URL("/api/health", scheduledUrl(port));
+  // Wait as long as preview runs: a slow start must not stop the app.
   let ready = false;
-  for (let attempt = 0; attempt < 30 && !signal.aborted; attempt++) {
+  while (!ready && !signal.aborted) {
     try {
       const response = await fetchImpl(health, {
         redirect: "manual",
@@ -82,12 +83,8 @@ export async function runSelfhostScheduler(options) {
     } catch {
       /* Preview may still be starting. */
     }
-    if (ready) break;
-    await sleepImpl(2000, signal);
+    if (!ready) await sleepImpl(2000, signal);
   }
-  if (signal.aborted) return;
-  if (!ready)
-    throw new Error("Local preview did not become ready for scheduled work.");
   while (!signal.aborted) {
     const nextTick = Date.now() + INTERVAL_MS;
     const ok = await triggerScheduled(port, { signal, fetchImpl });

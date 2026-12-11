@@ -1,27 +1,19 @@
 import { useState } from "react";
+import { v4 as uuidv4 } from "uuid";
 import { Link } from "@tanstack/react-router";
-import { LoaderCircle, Plus } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { PlusIcon } from "@phosphor-icons/react";
+import { Btn, Panel } from "@/client/components/optic";
 import {
   WebsiteCompetitorRow,
   type WebsiteCompetitor,
 } from "./WebsiteCompetitorRow";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Card, CardContent } from "@/client/components/ui/card";
 import {
   Field,
   FieldDescription,
   FieldLabel,
 } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/client/components/ui/table";
+import { Note } from "@/client/features/settings/optic/layout";
 import type {
   SaveProjectWebsiteSetup,
   WebsiteResearch,
@@ -46,7 +38,7 @@ export function WebsiteSetupReview({
   const [brandName, setBrandName] = useState(research.name);
   const [competitors, setCompetitors] = useState<WebsiteCompetitor[]>(
     research.competitors.map(({ name, domain, notes }) => ({
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       name,
       domain,
       notes,
@@ -54,158 +46,143 @@ export function WebsiteSetupReview({
   );
   const [editing, setEditing] = useState<string | null>(null);
   return (
-    <Card className="w-full max-w-3xl py-6 md:py-8">
-      <CardContent className="px-6 md:px-8">
-        <form
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSave({
-              name: brandName.trim(),
-              domain: research.domain,
-              overview: research.overview,
-              suggestedTopics: research.suggestedTopics,
-              suggestedKeywords: research.suggestedKeywords,
-              competitors: competitors.map(({ name, domain, notes }) => ({
-                name,
-                domain,
-                notes,
-              })),
-            });
-          }}
-        >
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {research.preserveCompetitors
-                ? "Complete project setup"
-                : "Edit your brand and competitors"}
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              You can edit your{" "}
-              <Link
-                to="/p/$projectId/context"
-                params={{ projectId }}
-                className="text-foreground underline underline-offset-4"
-              >
-                project context
-              </Link>{" "}
-              at any time.
+    <Panel as="div" className="o-setup o-setup-wide">
+      <form
+        className="space-y-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave({
+            name: brandName.trim(),
+            domain: research.domain,
+            overview: research.overview,
+            suggestedTopics: research.suggestedTopics,
+            suggestedKeywords: research.suggestedKeywords,
+            competitors: competitors.map(({ name, domain, notes }) => ({
+              name,
+              domain,
+              notes,
+            })),
+          });
+        }}
+      >
+        <div>
+          <h1 className="o-setup-title">
+            {research.preserveCompetitors
+              ? "Complete project setup"
+              : "Edit your brand and competitors"}
+          </h1>
+          <p className="o-setup-lede">
+            You can edit your{" "}
+            <Link to="/p/$projectId/context" params={{ projectId }}>
+              project context
+            </Link>{" "}
+            at any time.
+          </p>
+        </div>
+        <fieldset disabled={saving} className="min-w-0 space-y-5">
+          <Field>
+            <FieldLabel htmlFor="setup-brand-name">Brand name</FieldLabel>
+            <Input
+              id="setup-brand-name"
+              value={brandName}
+              onChange={(event) => setBrandName(event.target.value)}
+              maxLength={120}
+              required
+            />
+            <FieldDescription>
+              We look for this name in AI answers.
+            </FieldDescription>
+          </Field>
+          {research.preserveCompetitors ? (
+            <p className="o-setup-lede">
+              We’ll use the competitors already saved in your project context.
             </p>
-          </div>
-          <fieldset disabled={saving} className="min-w-0 space-y-5">
-            <Field>
-              <FieldLabel htmlFor="setup-brand-name">Brand name</FieldLabel>
-              <Input
-                id="setup-brand-name"
-                value={brandName}
-                onChange={(event) => setBrandName(event.target.value)}
-                maxLength={120}
-                required
-              />
-              <FieldDescription>
-                We look for this name in AI answers.
-              </FieldDescription>
-            </Field>
-            {research.preserveCompetitors ? (
-              <p className="text-sm text-muted-foreground">
-                We’ll use the competitors already saved in your project context.
-              </p>
-            ) : (
-              <div className="overflow-hidden rounded-lg border border-border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Website</TableHead>
-                      <TableHead>
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {competitors.map((competitor, index) => (
-                      <WebsiteCompetitorRow
-                        key={competitor.id}
-                        competitor={competitor}
-                        index={index}
-                        editing={editing === competitor.id}
-                        onChange={(changed) =>
-                          setCompetitors(
-                            competitors.map((row) =>
-                              row.id === changed.id ? changed : row,
-                            ),
-                          )
-                        }
-                        onEdit={() =>
-                          setEditing(
-                            editing === competitor.id ? null : competitor.id,
-                          )
-                        }
-                        onRemove={() =>
-                          setCompetitors(
-                            competitors.filter(
-                              (row) => row.id !== competitor.id,
-                            ),
-                          )
-                        }
-                      />
-                    ))}
-                    <TableRow>
-                      <TableCell colSpan={3} className="text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={competitors.length >= 100}
-                          onClick={() => {
-                            const id = crypto.randomUUID();
-                            setCompetitors([
-                              ...competitors,
-                              { id, name: "", domain: "", notes: "" },
-                            ]);
-                            setEditing(id);
-                          }}
-                        >
-                          <Plus className="size-4" /> Add competitor
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  We couldn’t save your project. Check the competitor names and
-                  websites, then try again.
-                </AlertDescription>
-              </Alert>
-            )}
-            <div className="flex items-center justify-between gap-3">
-              {onBack ? (
-                <Button type="button" variant="outline" onClick={onBack}>
-                  Back
-                </Button>
-              ) : (
-                <span />
-              )}
-              <Button
-                type="submit"
-                disabled={
-                  !brandName.trim() ||
-                  competitors.some(
-                    (row) => !row.name.trim() || !row.domain.trim(),
-                  )
-                }
-              >
-                {saving && <LoaderCircle className="size-4 animate-spin" />}{" "}
-                Continue
-              </Button>
+          ) : (
+            <div className="o-setup-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Website</th>
+                    <th>
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {competitors.map((competitor, index) => (
+                    <WebsiteCompetitorRow
+                      key={competitor.id}
+                      competitor={competitor}
+                      index={index}
+                      editing={editing === competitor.id}
+                      onChange={(changed) =>
+                        setCompetitors(
+                          competitors.map((row) =>
+                            row.id === changed.id ? changed : row,
+                          ),
+                        )
+                      }
+                      onEdit={() =>
+                        setEditing(
+                          editing === competitor.id ? null : competitor.id,
+                        )
+                      }
+                      onRemove={() =>
+                        setCompetitors(
+                          competitors.filter((row) => row.id !== competitor.id),
+                        )
+                      }
+                    />
+                  ))}
+                  <tr>
+                    <td colSpan={3} className="text-right">
+                      <Btn
+                        variant="quiet"
+                        size="sm"
+                        icon={<PlusIcon aria-hidden />}
+                        disabled={competitors.length >= 100}
+                        onClick={() => {
+                          const id = uuidv4();
+                          setCompetitors([
+                            ...competitors,
+                            { id, name: "", domain: "", notes: "" },
+                          ]);
+                          setEditing(id);
+                        }}
+                      >
+                        Add competitor
+                      </Btn>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </fieldset>
-        </form>
-      </CardContent>
-    </Card>
+          )}
+          {error && (
+            <Note tone="bad">
+              We couldn’t save your project. Check the competitor names and
+              websites, then try again.
+            </Note>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            {onBack ? <Btn onClick={onBack}>Back</Btn> : <span />}
+            <Btn
+              type="submit"
+              variant="primary"
+              pending={saving}
+              disabled={
+                !brandName.trim() ||
+                competitors.some(
+                  (row) => !row.name.trim() || !row.domain.trim(),
+                )
+              }
+            >
+              Continue
+            </Btn>
+          </div>
+        </fieldset>
+      </form>
+    </Panel>
   );
 }

@@ -63,7 +63,7 @@ Everyone shares the `shared-workspace` organization; the command makes the user 
 
 ## AI visibility tracking
 
-AI Visibility uses your `DATAFORSEO_API_KEY`; tracked questions are sent to DataForSEO and billed directly by the provider. Set `OPENROUTER_API_KEY` for setup research, Prompt Research, and generated prompt suggestions. Deployment configures background collection and a five-minute cron that dispatches due daily, weekly, or monthly checks. The app shows the collection cost before a check or schedule starts. See the [AI Visibility guide](https://openseo.so/docs/ai-visibility).
+AI Visibility uses your `DATAFORSEO_API_KEY` (or `TREG_API_TOKEN`); tracked questions are sent to DataForSEO and billed directly by the provider. Set `OPENROUTER_API_KEY` for setup research, Prompt Research, and generated prompt suggestions. Deployment configures background collection and a five-minute cron that dispatches due daily, weekly, or monthly checks. The app shows the collection cost before a check or schedule starts. See the [AI Visibility guide](https://openseo.so/docs/ai-visibility).
 
 ## Render JavaScript in site audits
 
@@ -74,6 +74,8 @@ Rendering uses [Cloudflare Browser Run](https://developers.cloudflare.com/browse
 Some sites block Cloudflare's browser. To render those pages through [Context.dev](https://www.context.dev) instead, create a Context account, set `CONTEXT_API_KEY` in `.env.selfhost`, and redeploy. OpenSEO calls Context only for pages that Browser Run could not render, and for Shopify store pages that Shopify rate limits while project setup or AI Visibility setup reads your site. Each of those pages uses one Context credit on your Context account.
 
 Docker deployments have no browser. On Docker, set `CONTEXT_API_KEY` in `deploy/standalone/.env` and apply it as described in [Enable features](./SELF_HOSTING_DOCKER.md#enable-features) to render every page through Context. On the [older Docker image](./SELF_HOSTING_DOCKER_LEGACY.md), set it in `.env` and run `docker compose up -d --force-recreate open-seo`. Until the key is set, the **Render JavaScript** toggle stays disabled with a setup note.
+
+The same key turns on the web research MCP tools: `search_web`, `scrape_page`, `map_website`, `crawl_website`, `search_news` and `get_brand_profile`. Each call uses credits on your Context account. Without the key, those tools answer with a note to set it.
 
 ## Telemetry
 

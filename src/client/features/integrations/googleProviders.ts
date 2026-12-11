@@ -1,5 +1,9 @@
 import { queryOptions, type QueryKey } from "@tanstack/react-query";
-import { ChartLine, Search, type LucideIcon } from "lucide-react";
+import {
+  ChartLineIcon,
+  MagnifyingGlassIcon,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import type {
   GooglePickerAccount,
   GooglePickerSelection,
@@ -21,7 +25,10 @@ import {
   setGscSite,
 } from "@/serverFunctions/gsc";
 import { GA4_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/ga4";
-import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
+import {
+  formatGscPlatformLabel,
+  GSC_SELF_HOSTED_SETUP_DOCS_URL,
+} from "@/shared/gsc";
 
 export type GoogleProvider = "gsc" | "ga4";
 
@@ -45,7 +52,7 @@ type ProviderConfig = {
   title: string;
   name: string;
   /** What the dashboard's connect state promises. */
-  pitch: { icon: LucideIcon; title: string };
+  pitch: { icon: PhosphorIcon; title: string };
   Logo: typeof GoogleSearchConsoleLogo;
   docsUrl: string;
   getConnection: (projectId: string) => Promise<GoogleConnection>;
@@ -76,17 +83,39 @@ function pickerOptions(accounts: GooglePickerAccount[]): PickerOptions {
   return { accounts, selected: null };
 }
 
+function gscPropertyDisplay(
+  siteUrl: string | null,
+  platformProperty?: {
+    platform?: string | null;
+    handle?: string | null;
+  } | null,
+) {
+  if (!siteUrl) return { property: null, propertyDetail: null };
+  const label = formatGscPlatformLabel(platformProperty);
+  return label
+    ? { property: label, propertyDetail: siteUrl }
+    : { property: siteUrl, propertyDetail: null };
+}
+
+function ga4PropertyDetail(propertyId: string | null) {
+  return propertyId ? `ID ${propertyId.replace(/^properties\//, "")}` : null;
+}
+
 function gscPickerOptions(accounts: GscAccounts): PickerOptions {
   return pickerOptions(
     accounts.map((account) => ({
       ...account,
       unavailable: account.propertiesUnavailable,
-      properties: account.sites.map((site) => ({
-        id: site.siteUrl,
-        name: site.siteUrl,
-        selectable: site.selectable,
-        isSelected: site.isSelected,
-      })),
+      properties: account.sites.map((site) => {
+        const label = formatGscPlatformLabel(site.platformProperty);
+        return {
+          id: site.siteUrl,
+          name: label ?? site.siteUrl,
+          detail: label ? site.siteUrl : undefined,
+          selectable: site.selectable,
+          isSelected: site.isSelected,
+        };
+      }),
     })),
   );
 }
@@ -111,15 +140,20 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
   gsc: {
     title: "Google Search Console",
     name: "Search Console",
-    pitch: { icon: Search, title: "See how people find you on Google" },
+    pitch: {
+      icon: MagnifyingGlassIcon,
+      title: "See how people find you on Google",
+    },
     Logo: GoogleSearchConsoleLogo,
     docsUrl: GSC_SELF_HOSTED_SETUP_DOCS_URL,
     getConnection: async (projectId) => {
       const connection = await getGscConnection({ data: { projectId } });
       return {
         ...connection,
-        property: connection.siteUrl,
-        propertyDetail: null,
+        ...gscPropertyDisplay(connection.siteUrl, {
+          platform: connection.platform,
+          handle: connection.platformHandle,
+        }),
       };
     },
     accountsKey: "gscSites",
@@ -136,7 +170,10 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       return {
         connected: true,
         connectedByEmail: saved.connectedByEmail,
-        property: saved.siteUrl,
+        ...gscPropertyDisplay(saved.siteUrl, {
+          platform: saved.platform,
+          handle: saved.platformHandle,
+        }),
       };
     },
     disconnect: (projectId) => disconnectGsc({ data: { projectId } }),
@@ -146,13 +183,14 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       ["searchPerformanceTable", projectId],
       ["dashboardActivation", projectId],
       ["dashboardGscReport", projectId],
+      ["seoWrapped", projectId],
     ],
   },
   ga4: {
     title: "Google Analytics",
     name: "Google Analytics",
     pitch: {
-      icon: ChartLine,
+      icon: ChartLineIcon,
       title: "See your organic traffic and conversions",
     },
     Logo: GoogleAnalyticsLogo,
@@ -162,7 +200,7 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       return {
         ...connection,
         property: connection.propertyDisplayName,
-        propertyDetail: connection.propertyId,
+        propertyDetail: ga4PropertyDetail(connection.propertyId),
       };
     },
     accountsKey: "ga4Properties",
@@ -176,7 +214,7 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
         connected: true,
         connectedByEmail: saved.connectedByEmail,
         property: saved.propertyDisplayName,
-        propertyDetail: saved.propertyId,
+        propertyDetail: ga4PropertyDetail(saved.propertyId),
       };
     },
     disconnect: (projectId) => disconnectGa4({ data: { projectId } }),

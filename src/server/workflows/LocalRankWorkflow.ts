@@ -18,9 +18,11 @@ type LocalRankPayload = {
   checkId: string;
   customer: BillingCustomerContext;
 };
+// Room for a credit hold and settle that each wait out an Autumn outage
+// (untilAutumnAnswers) around the searches.
 const ONCE = {
   retries: { limit: 0, delay: "1 second" as const },
-  timeout: "2 minutes" as const,
+  timeout: "5 minutes" as const,
 };
 // A Worker keeps six outbound connections open at once, so one step's live
 // searches run in a single wave (~3-5 s each).

@@ -12,6 +12,11 @@ type McpResponseMeta = {
   creditsRemaining?: number;
 };
 
+type McpImageBlock = {
+  data: string;
+  mimeType: string;
+};
+
 // The generic overload preserves each tool's concrete structuredContent shape
 // so tests (and callers) can access fields without casting. The type parameter
 // appears in exactly one position — a required `structuredContent: T` — which
@@ -19,6 +24,7 @@ type McpResponseMeta = {
 // intersection member collapses to `{}`.
 export function mcpResponse<T extends Record<string, unknown>>(opts: {
   text: string;
+  images?: McpImageBlock[];
   meta?: McpResponseMeta;
   structuredContent: T;
 }): CallToolResult & {
@@ -26,10 +32,12 @@ export function mcpResponse<T extends Record<string, unknown>>(opts: {
 };
 export function mcpResponse(opts: {
   text: string;
+  images?: McpImageBlock[];
   meta?: McpResponseMeta;
 }): CallToolResult;
 export function mcpResponse(opts: {
   text: string;
+  images?: McpImageBlock[];
   meta?: McpResponseMeta;
   structuredContent?: Record<string, unknown>;
 }): CallToolResult {
@@ -44,9 +52,15 @@ export function mcpResponse(opts: {
       ? opts.text.slice(0, MCP_TEXT_CHAR_BUDGET - truncationNotice.length) +
         truncationNotice
       : opts.text;
-  const result: CallToolResult = {
-    content: [{ type: "text", text }],
-  };
+  const content: CallToolResult["content"] = [{ type: "text", text }];
+  for (const image of opts.images ?? []) {
+    content.push({
+      type: "image",
+      data: image.data,
+      mimeType: image.mimeType,
+    });
+  }
+  const result: CallToolResult = { content };
   let meta: Record<string, unknown> | undefined;
   if (opts.meta) {
     meta = {};

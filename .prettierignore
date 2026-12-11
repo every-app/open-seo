@@ -4,6 +4,9 @@ pnpm-lock.yaml
 # no parser for dotenv files; explicit `prettier <file>` aborts without this
 .env*
 routeTree.gen.ts
+# served verbatim by get_report_format; reformatting it pushes the text past
+# the MCP text budget (MCP_TEXT_CHAR_BUDGET)
+src/server/mcp/report-format.md
 
 # vendored skills are hash-pinned by the skills CLI; don't reformat them
 .agents/skills/

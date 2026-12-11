@@ -1,0 +1,1018 @@
+/* Optic styles for the dashboard pages. Every rule is scoped under
+   .o-area-dashboard, or uses an .o-dash- class that only this area renders
+   (portalled tooltips and notes live outside the root). */
+
+/* ═══════════════ Frame ═══════════════ */
+.o-area-dashboard {
+  /* Not a box: the page frame keeps its full height. */
+  display: contents;
+  /* The app's chart colours: blue, then orange for a second series. */
+  --o-dash-c1: var(--chart-1);
+  --o-dash-c2: var(--chart-2);
+}
+/* The view tabs' labels start on the title's text edge: the band steps in by
+   the pad, less the well's 3px and a button's 12px. */
+.o-area-dashboard .o-band:has(> .o-dash-tabs) {
+  padding-left: calc(var(--o-pad) - 15px);
+}
+.o-area-dashboard .o-dash-tabs button[aria-selected="true"] {
+  color: var(--o-ink);
+}
+.o-area-dashboard .o-dash-tabs button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.o-area-dashboard .o-dash-strip {
+  margin: 0;
+}
+
+/* ═══════════════ Overview grid ═══════════════ */
+.o-area-dashboard .o-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--o-gap);
+  align-items: stretch;
+}
+.o-area-dashboard .o-dash-grid > .o-wide,
+.o-area-dashboard .o-dash-grid > :last-child:nth-child(odd of :not(.o-wide)) {
+  grid-column: 1 / -1;
+}
+/* The shared connection card (Search Console, GA4) fills its grid cell. */
+.o-area-dashboard .o-dash-connect {
+  display: flex;
+  min-width: 0;
+}
+.o-area-dashboard .o-dash-connect > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ═══════════════ Panels ═══════════════ */
+.o-area-dashboard .o-dash-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-dashboard .o-dash-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 56px;
+  padding: 12px var(--o-pad);
+}
+.o-area-dashboard .o-dash-head .o-panel-title {
+  white-space: nowrap;
+}
+.o-area-dashboard .o-dash-src {
+  display: grid;
+  place-items: center;
+  width: var(--o-lead-ic);
+  height: 16px;
+  flex: none;
+  /* The head's gap is 8; the lead gap makes the title start where the
+     message titles below it do. */
+  margin-right: calc(var(--o-lead-gap) - 8px);
+}
+.o-area-dashboard .o-dash-src svg {
+  width: 16px;
+  height: 16px;
+}
+.o-area-dashboard .o-dash-src .o-dash-src-ic {
+  color: var(--o-ink-3);
+  stroke-width: 1.7;
+}
+.o-area-dashboard .o-dash-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: 4px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-dash-meta-strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-head .o-grow {
+  flex: 1;
+}
+/* The panel's action sits on the head's right edge: its text lines up with
+   the panel padding, not the button's. */
+.o-area-dashboard .o-dash-head > .o-dash-link:last-child {
+  margin-right: -6px;
+}
+.o-area-dashboard .o-dash-link {
+  gap: 2px;
+  padding-right: 6px;
+}
+.o-area-dashboard .o-dash-link svg {
+  width: 14px;
+  height: 14px;
+}
+.o-area-dashboard .o-dash-info {
+  width: 24px;
+  height: 24px;
+  margin: -4px 0;
+}
+.o-area-dashboard .o-dash-info svg {
+  width: 14px;
+  height: 14px;
+}
+.o-area-dashboard .o-dash-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--o-pad) var(--o-pad);
+}
+.o-area-dashboard .o-dash-fill {
+  flex: 1;
+  align-content: start;
+}
+/* A message that takes a whole panel starts where the panel's content would:
+   under the head, on the body's left edge. */
+.o-area-dashboard .o-dash-panel > .o-msg.o-dash-fill {
+  padding: 4px var(--o-pad) var(--o-pad);
+}
+.o-area-dashboard .o-dash-refetch {
+  opacity: 0.5;
+  transition: opacity 160ms;
+}
+.o-area-dashboard .o-dash-quiet {
+  margin-top: 8px;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-error {
+  margin-top: 8px !important;
+  color: var(--o-bad) !important;
+}
+.o-area-dashboard .o-dash-inline-strip {
+  margin: 0 0 16px;
+}
+.o-dash-inline-link {
+  margin-left: 6px;
+  color: var(--o-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.o-area-dashboard p > .o-dash-inline-link:first-child {
+  margin-left: 0;
+}
+
+/* ═══════════════ Headline numbers ═══════════════ */
+.o-area-dashboard .o-dash-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 0;
+}
+.o-area-dashboard .o-stat {
+  min-width: 0;
+}
+.o-area-dashboard .o-stat dt {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-stat dd {
+  margin: 0;
+}
+.o-area-dashboard .o-stat .o-v {
+  margin-top: 4px;
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-dashboard .o-stat .o-v.o-nil {
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-stat .o-d {
+  margin-top: 2px;
+  line-height: 16px;
+}
+.o-area-dashboard .o-dash-ghost-v {
+  margin-top: 13px;
+}
+.o-area-dashboard .o-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-delta svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+.o-area-dashboard .o-delta.o-up {
+  color: var(--o-good);
+}
+.o-area-dashboard .o-delta.o-down {
+  color: var(--o-bad);
+}
+.o-area-dashboard .o-delta.o-flat {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+
+/* ═══════════════ Charts ═══════════════ */
+.o-area-dashboard .o-dash-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--o-h-md);
+  margin-top: 20px;
+}
+.o-area-dashboard .o-dash-legend {
+  display: flex;
+  gap: 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-dashboard .o-dash-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-dashboard .o-dash-chart {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  margin-top: 8px;
+  border-radius: var(--o-r-xs);
+  outline: none;
+}
+.o-area-dashboard .o-dash-chart:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+}
+.o-area-dashboard .o-dash-plot {
+  position: absolute;
+  inset: 4px 0 24px;
+  border-bottom: 1px solid var(--o-line-2);
+  cursor: crosshair;
+}
+.o-area-dashboard .o-dash-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.o-area-dashboard .o-dash-xaxis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  height: 24px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-dashboard .o-dash-hair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--o-line-2);
+  transform: translateX(-0.5px);
+  pointer-events: none;
+}
+.o-area-dashboard .o-dash-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--o-slab-solid);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.o-dash-tip {
+  width: 172px;
+}
+.o-dash-tip .o-dash-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 20px;
+}
+.o-dash-tip .o-dash-tip-row b {
+  margin-left: auto;
+  color: var(--o-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-dashboard .o-dash-chart-empty {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  text-align: center;
+}
+.o-area-dashboard .o-dash-ghost-chart {
+  flex: 1;
+  min-height: 160px;
+  margin-top: 28px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-ghost);
+  opacity: 0.5;
+  animation: o-pulse 1.4s ease-in-out infinite;
+}
+.o-area-dashboard .o-dash-ghost-chart.o-short {
+  min-height: 120px;
+}
+/* Page skeleton cards, at the heights of the cards they stand for. */
+.o-area-dashboard .o-dash-skel[data-card="steps"] {
+  min-height: 314px;
+}
+.o-area-dashboard .o-dash-skel[data-card="connect"] {
+  min-height: 162px;
+}
+.o-area-dashboard .o-dash-skel[data-card="stats"] {
+  min-height: 182px;
+}
+.o-area-dashboard .o-dash-ghost-lines {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+/* ═══════════════ Search: main + new keywords column ═══════════════ */
+.o-area-dashboard .o-dash-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 32%, 400px);
+  flex: 1;
+}
+.o-area-dashboard .o-dash-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-dashboard .o-dash-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--o-pad) var(--o-pad);
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-side > .o-sub-head {
+  margin-top: -6px;
+}
+.o-area-dashboard .o-dash-side-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.o-area-dashboard .o-dash-side-title .o-count {
+  color: var(--o-ink-3);
+  font-weight: 500;
+}
+.o-area-dashboard .o-dash-side-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px -6px 0 0;
+}
+
+/* ═══════════════ Short lists ═══════════════ */
+.o-area-dashboard .o-dash-list-head,
+.o-area-dashboard .o-dash-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 48px;
+  align-items: center;
+  gap: 12px;
+}
+.o-area-dashboard .o-dash-list-head {
+  height: 28px;
+  margin-top: 4px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-list-head > span:not(:first-child) {
+  text-align: right;
+}
+.o-area-dashboard .o-dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-dashboard .o-dash-list > li {
+  height: 36px;
+}
+.o-area-dashboard .o-dash-list > li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-kw {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.o-area-dashboard .o-dash-n {
+  justify-self: end;
+  color: var(--o-ink-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-dash-n.o-nil {
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-dash-list .o-ghost:first-child {
+  justify-self: start;
+}
+/* Two columns: a name and one number. */
+.o-area-dashboard #links .o-dash-list-head,
+.o-area-dashboard #links .o-dash-list > li {
+  grid-template-columns: minmax(0, 1fr) 72px;
+}
+.o-area-dashboard #links .o-dash-pairs > li,
+.o-area-dashboard #links .o-dash-pairs ~ .o-dash-list-head {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+}
+.o-area-dashboard .o-dash-anchor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-moves > li {
+  grid-template-columns: minmax(0, 1fr) 40px 52px;
+}
+.o-area-dashboard .o-dash-move {
+  justify-self: end;
+}
+.o-area-dashboard .o-dash-issues > li {
+  grid-template-columns: 8px minmax(0, 1fr) 56px;
+}
+.o-area-dashboard .o-dash-sev {
+  display: grid;
+  place-items: center;
+}
+.o-area-dashboard .o-dash-healthy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-healthy svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-good);
+}
+.o-dash-ext {
+  color: inherit;
+  text-decoration: none;
+}
+.o-dash-ext:hover {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-area-dashboard .o-dash-fresh {
+  margin-top: 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* ═══════════════ Site health progress ═══════════════ */
+.o-area-dashboard .o-dash-progress {
+  justify-content: center;
+  gap: 12px;
+}
+.o-area-dashboard .o-dash-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.o-area-dashboard .o-dash-progress-head b {
+  font-weight: 600;
+}
+.o-area-dashboard .o-dash-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--o-track);
+  overflow: hidden;
+}
+.o-area-dashboard .o-dash-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--o-accent-line);
+  transition: width 320ms ease;
+}
+.o-area-dashboard .o-dash-progress .o-dash-quiet {
+  margin-top: 0;
+}
+
+/* ═══════════════ Get started ═══════════════ */
+.o-area-dashboard .o-dash-steps-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: var(--o-pad) var(--o-pad) 16px;
+}
+.o-area-dashboard .o-dash-steps-head p {
+  margin-top: 2px;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-progress-sum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+  padding-top: 2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-dashboard .o-dash-pips {
+  display: flex;
+  gap: 4px;
+}
+.o-area-dashboard .o-dash-pips > i {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--o-track);
+}
+.o-area-dashboard .o-dash-pips > i[data-state="done"] {
+  background: var(--o-accent-line);
+}
+.o-area-dashboard .o-dash-step-list {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-step + .o-dash-step {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-step-h {
+  margin: 0;
+}
+.o-area-dashboard .o-dash-step-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  width: 100%;
+  min-height: 60px;
+  padding: 10px var(--o-pad);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+/* The open step is already tinted as a whole, so a fill on its header would
+   cut the header off from its body; its chevron answers the hover instead. */
+.o-area-dashboard .o-dash-step:not([data-open]) .o-dash-step-trigger:hover {
+  background: var(--o-hover);
+}
+.o-area-dashboard .o-dash-step-trigger:hover .o-chev {
+  color: var(--o-ink);
+}
+.o-area-dashboard .o-dash-step-trigger:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+/* The open step is a flush strip with a leading edge, like a selected row. */
+.o-area-dashboard .o-dash-step {
+  position: relative;
+}
+.o-area-dashboard .o-dash-step[data-open] {
+  background: var(--o-checked);
+}
+.o-area-dashboard .o-dash-step[data-open]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--o-accent-line);
+}
+/* A leading icon like every other row's, so the step's text starts on the
+   same column as the cards' titles below. */
+.o-area-dashboard .o-dash-step-ic {
+  display: grid;
+  place-items: center;
+  width: var(--o-lead-ic);
+  height: 20px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-dash-step-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.o-area-dashboard .o-dash-step-text {
+  min-width: 0;
+}
+.o-area-dashboard .o-dash-step-text b {
+  display: block;
+  font-weight: 500;
+}
+.o-area-dashboard .o-dash-step-text small {
+  display: block;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-wrap: pretty;
+}
+.o-area-dashboard .o-dash-step-trigger .o-chev {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  flex: none;
+  color: var(--o-ink-3);
+  transition:
+    transform 160ms,
+    color 100ms;
+}
+.o-area-dashboard .o-dash-step-trigger[data-panel-open] .o-chev {
+  transform: rotate(180deg);
+}
+.o-area-dashboard .o-dash-step-body {
+  /* Under the step's text, past its lead. */
+  padding: 0 var(--o-pad) 16px
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
+}
+.o-area-dashboard .o-dash-step-foot {
+  margin-top: 16px;
+  padding-top: 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-step-foot .o-btn {
+  margin-left: -10px;
+}
+.o-area-dashboard .o-dash-step-more {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-disclose + .o-dash-disclose {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-disclose-t {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--o-pad);
+  border: 0;
+  background: none;
+  color: var(--o-ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o-area-dashboard .o-dash-disclose-t:hover {
+  color: var(--o-ink);
+}
+.o-area-dashboard .o-dash-disclose-t:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-dashboard .o-dash-disclose-t .o-chev {
+  width: 16px;
+  height: 16px;
+  margin: 0 calc((var(--o-lead-ic) - 16px) / 2);
+  color: var(--o-ink-3);
+  transition: transform 160ms;
+}
+.o-area-dashboard .o-dash-disclose-t[data-panel-open] .o-chev {
+  transform: rotate(90deg);
+}
+.o-area-dashboard .o-dash-later,
+.o-area-dashboard .o-dash-done {
+  margin: 0;
+  padding: 0 var(--o-pad) 12px
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
+  list-style: none;
+}
+.o-area-dashboard .o-dash-later > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 36px;
+}
+.o-area-dashboard .o-dash-later > li + li,
+.o-area-dashboard .o-dash-done > li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-dash-done > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-done svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-good);
+}
+
+/* Step actions: a sentence, then the field or buttons that do the step. */
+.o-area-dashboard .o-dash-action {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+}
+.o-area-dashboard .o-dash-action.o-wide {
+  max-width: 720px;
+}
+.o-area-dashboard .o-dash-action > p {
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-dashboard .o-dash-form {
+  display: flex;
+  flex-direction: column;
+}
+.o-area-dashboard .o-dash-label {
+  margin-bottom: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+}
+.o-area-dashboard .o-dash-form-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.o-area-dashboard .o-dash-form-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  max-width: 400px;
+  min-width: 0;
+}
+.o-area-dashboard .o-dash-input[data-invalid] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+/* 10px under the field, lined up with the field's text (its 10px inset). */
+.o-area-dashboard .o-dash-field-error {
+  margin-top: 10px;
+  padding-left: 10px;
+  color: var(--o-bad);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-dashboard .o-dash-prompt {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.o-area-dashboard .o-dash-boxed {
+  border-radius: var(--o-r-ctl);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+}
+.o-area-dashboard .o-dash-boxed .o-dash-disclose-t {
+  height: 40px;
+  padding: 0 12px;
+}
+.o-area-dashboard .o-dash-disclose-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 12px 36px;
+  color: var(--o-ink-2);
+}
+
+/* A glass note under an "i" button. */
+.o-dash-note {
+  max-width: 300px;
+  padding: 12px 14px;
+  border-radius: var(--o-r-ctl);
+}
+.o-dash-note p + p {
+  margin-top: 8px;
+}
+
+/* ═══════════════ Narrow ═══════════════ */
+@media (max-width: 1100px) {
+  .o-area-dashboard .o-dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-dashboard .o-dash-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-dashboard .o-dash-side {
+    padding-top: 16px;
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+  .o-area-dashboard .o-dash-side > .o-sub-head {
+    margin-top: 0;
+  }
+}
+@media (max-width: 767px) {
+  .o-area-dashboard .o-dash-stats {
+    gap: 16px 28px;
+  }
+  .o-area-dashboard .o-dash-steps-head {
+    flex-direction: column;
+  }
+  .o-area-dashboard .o-dash-progress-sum {
+    align-items: flex-start;
+    flex-direction: row-reverse;
+    gap: 12px;
+  }
+  .o-area-dashboard .o-dash-step-body {
+    padding-left: var(--o-pad);
+  }
+  .o-area-dashboard .o-dash-form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .o-area-dashboard .o-dash-form-field {
+    max-width: none;
+  }
+  /* Stats sit two to a row, so none is left alone on a line. */
+  .o-area-dashboard .o-dash-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The range switch takes its own row under the title and action. */
+  .o-area-dashboard .o-dash-head > .o-seg {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .o-area-dashboard .o-dash-meta {
+    flex-basis: 100%;
+    order: 3;
+    margin-left: 24px;
+  }
+}
+
+/* ═══════════════ Agent card, migration notice ═══════════════ */
+.o-area-dashboard .o-dash-agent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 16px 52px 16px var(--o-pad);
+}
+.o-area-dashboard .o-dash-agent-icons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.o-area-dashboard .o-dash-agent-icons > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-raised);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line-2);
+}
+.o-area-dashboard .o-dash-agent-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.o-area-dashboard .o-dash-agent-text h2 {
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+}
+.o-area-dashboard .o-dash-agent-text p {
+  color: var(--o-ink-2);
+  text-wrap: pretty;
+}
+.o-area-dashboard .o-dash-agent-x {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+}
+.o-area-dashboard .o-dash-merge {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px var(--o-pad);
+}
+.o-area-dashboard .o-dash-merge-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-warn-tint);
+  color: var(--o-warn);
+}
+.o-area-dashboard .o-dash-merge-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.o-area-dashboard .o-dash-merge p {
+  max-width: 720px;
+  margin-bottom: 12px;
+  padding-top: 6px;
+}
+
+/* ═══════════════ Full lists (Keywords, Backlinks) ═══════════════ */
+.o-area-dashboard .o-dash-desc {
+  max-width: 820px;
+  margin-top: -4px;
+  padding: 0 var(--o-pad) 14px;
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-desc .o-dash-fresh {
+  margin-top: 4px;
+}
+.o-area-dashboard .o-dash-table .o-res-head > .o-count {
+  margin-right: 4px;
+  color: var(--o-ink-3);
+  font-weight: 500;
+}
+.o-area-dashboard .o-dash-table .o-res-head > .o-dash-link:last-child {
+  margin-right: -6px;
+}
+.o-area-dashboard .o-dash-chip-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+}
+.o-area-dashboard .o-dash-quiet-cell {
+  color: var(--o-ink-2);
+}
+.o-area-dashboard .o-dash-table .o-tbl .o-dash-ghost-num {
+  margin-left: auto;
+}
+.o-area-dashboard .o-dash-table .o-tbl .o-cell .o-dash-ext {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-dashboard .o-dash-table .o-kw > .o-favi {
+  flex: none;
+  color: var(--o-ink-2);
+  font-weight: 600;
+}
+.o-area-dashboard .o-dash-body > .o-dash-chart-head:first-child {
+  margin-top: -4px;
+}
+
+/* Filter sheet: text fields wrap to a second row with room for their labels. */
+.o-dash-filter-pop .o-terms {
+  row-gap: 14px;
+}
+@media (max-width: 767px) {
+  .o-area-dashboard .o-dash-agent-x {
+    top: 12px;
+    transform: none;
+  }
+}
+.o-area-dashboard .o-dash-dotsep {
+  color: var(--o-ink-3);
+}

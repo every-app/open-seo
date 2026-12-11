@@ -7,7 +7,7 @@ description: Find link prospects, discover contact paths, and draft outreach fro
 
 ## Goal
 
-Find realistic pages, sites, and authors that might reference the user's page, product, study, guide, or tool. Use OpenSEO for prospect discovery, then use available web/search/browser tools for contact discovery.
+Find realistic pages, sites, and authors that might reference the user's page, product, study, guide, or tool. Use OpenSEO for prospect discovery, then its web research tools (`search_web`, `scrape_page`, `map_website`) for contact discovery.
 
 ## Required inputs
 
@@ -21,10 +21,10 @@ Find realistic pages, sites, and authors that might reference the user's page, p
 
 The project-context tools are free and shared with the app and other agents.
 
-1. Call `get_project_context` first and ground the outreach in it — positioning supplies the claim that makes a link worth giving, and the saved competitors are the backlink profiles to mine.
+1. Call `get_project_context` first and ground the outreach in it — positioning supplies the claim that makes a link worth giving, and the saved competitors are the backlink profiles to mine. It also lists the recent reports, so skip `list_reports`.
 2. This skill needs `positioning` and competitors. If either is empty, run a minimal inline setup: ask the user why someone would cite them and who they compete with, or infer from the site and `find_serp_competitors` and confirm, write it back with `update_project_context`, then continue the prospecting. Never front-load the full interview; suggest `seo-project-setup` at the end for the rest.
 3. Before spending credits, check the research log. If the same research ran within the last 30 days, reuse that result and say so instead of re-buying it.
-4. On finish, write back what is durable — the linkable asset via `addKeyPages`, any competitor whose backlink profile proved useful via `addCompetitors` — and append a research log entry: `{ appendResearchLog: { summary: "Link prospecting: <asset/target page>. Verdict: <conclusion>" } }`.
+4. On finish, write back what is durable — the linkable asset via `addKeyPages`, any competitor whose backlink profile proved useful via `addCompetitors` — and append a research log entry: `{ updates: [{ appendResearchLog: { summary: "Link prospecting: <asset/target page>. Verdict: <conclusion>" } }] }`.
 
 ## Deliver as a report
 
@@ -41,7 +41,13 @@ Deliver through the `seo-report` skill, saving with `skill: "link-prospecting"`.
 
 ## Contact discovery tools
 
-After OpenSEO identifies good prospects, use available non-OpenSEO browsing or search tools for public contact discovery. Depending on the client, this may be web search, page fetches, browser automation, or a search API.
+After OpenSEO identifies good prospects, find public contact paths with OpenSEO's web research tools:
+
+- `map_website` with `search` set to "contact, about, team, write for us" lists the prospect site's likely contact pages in one call.
+- `scrape_page` reads one of those pages, or the prospect page's author byline, as Markdown with its schema types. Pass `query` ("author, contact email, editor") to get only the relevant excerpts.
+- `search_web` finds an author's public profile and contact pages.
+
+Each page read costs about 2 credits, so read only the pages likely to hold a contact.
 
 Look for:
 
@@ -94,24 +100,25 @@ Use `get_serp_results` in batches for the most relevant patterns. Send at most 1
 
 ## Output format
 
-`h1`: the linkable asset.
+Title: "Link prospecting" and the linkable asset, such as "Link prospecting: invoice template library".
 
-If a report template applies (see `seo-report`), its sections and tone replace this list.
+If a report template applies (see the report format), its sections and tone replace this list.
 
-Sections in this order:
+Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For link prospecting:
 
-1. **The angle** — one or two opening sentences naming the best outreach angle and the prospect type to work first.
-2. **Prospects** — a table of prospect URL, site, source, suggested angle, contact path, and priority. Keep it under about eight columns; drop the ones that add nothing for this run.
-3. **Why these** — one finding per prospect worth explaining: the evidence that they link to things like this, then the exact ask.
-4. **Outreach drafts** — the message text for each of two or three reusable angles: resource or list inclusion, an article update, and a comparison mention.
-5. **Limitations** — notes: contact paths not found, prospects that are direct competitors or likely paid placements, and which source found each contact detail.
-6. **What to do next** — an ordered list: who to send to first, and in what order.
-7. **How this report was made** — opens with the skill link line from `seo-report`, pointing at `https://openseo.so/docs/skills/link-prospecting` ("OpenSEO Link Prospecting skill"), then which tools returned prospects and which came from the web or the browser.
+1. **Verdict**: the best outreach angle and the prospect type to work first, with how many prospects it covers.
+2. **The moves**: one per outreach angle, in sending order, three at most: resource or list inclusion, an article update, a comparison mention.
+   - **Facts**: how many prospects fit the angle, and how many have a contact path.
+   - **Do this**: who to write to first, each prospect nested with its page and contact path, then the exact ask.
+   - **Why**: the evidence that these pages link to things like this.
+3. **Outreach drafts**: the message text for each angle, under an `h3` naming it. One line above them: personalize the first sentence for each page before sending.
+4. **Prospects**: one table: Prospect page | Site | Angle | Contact path | Priority. The first batch to send are the `pick` rows. A direct competitor or a likely paid placement says so in its Priority cell.
+5. **How this report was made**: opens with the skill link line from the report format, pointing at `https://openseo.so/docs/skills/link-prospecting` ("OpenSEO Link Prospecting skill"), then which tools returned prospects, which came from `search_web` or `scrape_page`, and which page found each contact detail. Contact paths not found go under Not established.
 
 ## Guardrails
 
 - Do not invent email addresses, social handles, or contact names.
-- Do not say OpenSEO found contact details unless an OpenSEO tool returned them. Attribute contact discovery to the web/search/browser source used.
+- Do not invent where a contact detail came from. Cite the page `scrape_page` read or the result `search_web` returned for each one.
 - If contact details are not available after a reasonable search, recommend specific discovery steps such as checking the author page, contact page, LinkedIn, X, or a reputable contact-enrichment tool.
 - Avoid spammy mass outreach. Personalize by page and reason.
 - Flag prospects that are direct competitors or likely paid placements.

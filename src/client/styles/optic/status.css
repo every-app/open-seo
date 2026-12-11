@@ -1,0 +1,68 @@
+/* Optic styles for the cards that stand in for a whole page: not found, a
+   crash and an auth failure (StatusCard). They render inside the app shell or
+   on their own, so nothing here sits under an area class. */
+
+.o-status {
+  width: 100%;
+  max-width: 448px;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-status.o-status-wide {
+  max-width: 672px;
+}
+.o-status-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 20px 0;
+  font-size: var(--o-t-md);
+  line-height: 22px;
+  font-weight: 600;
+}
+.o-status-title svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--o-bad);
+}
+.o-status-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  color: var(--o-ink-2);
+}
+.o-status-title + .o-status-body {
+  padding-top: 12px;
+}
+.o-status-body code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.o-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-status-actions.o-status-end {
+  justify-content: flex-end;
+}
+.o-status-center {
+  text-align: center;
+}
+.o-status-center .o-status-actions {
+  justify-content: center;
+}
+.o-status-error {
+  color: var(--o-bad);
+}

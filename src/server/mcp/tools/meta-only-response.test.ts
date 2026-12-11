@@ -12,6 +12,7 @@ vi.mock("cloudflare:workers", () => ({
 }));
 
 import * as addRankTrackingKeywords from "./add-rank-tracking-keywords";
+import * as archiveRankTracker from "./archive-rank-tracker";
 import * as createProject from "./create-project";
 import * as createRankTracker from "./create-rank-tracker";
 import * as dataforseoResearchTools from "./dataforseo-research-tools";
@@ -34,12 +35,14 @@ import * as reportTools from "./report-tools";
 import * as researchKeywords from "./research-keywords";
 import * as runRankTracker from "./run-rank-tracker";
 import * as saveKeywords from "./save-keywords";
+import * as setRankTrackerSchedule from "./set-rank-tracker-schedule";
 import * as searchConsoleTools from "./search-console-tools";
 import * as siteAuditTools from "./site-audit-tools";
 import * as whoami from "./whoami";
 
 const toolExports: Record<string, unknown> = {
   ...addRankTrackingKeywords,
+  ...archiveRankTracker,
   ...createProject,
   ...createRankTracker,
   ...dataforseoResearchTools,
@@ -62,6 +65,7 @@ const toolExports: Record<string, unknown> = {
   ...researchKeywords,
   ...runRankTracker,
   ...saveKeywords,
+  ...setRankTrackerSchedule,
   ...searchConsoleTools,
   ...siteAuditTools,
   ...whoami,

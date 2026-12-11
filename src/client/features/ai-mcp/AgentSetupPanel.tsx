@@ -1,37 +1,39 @@
-import type { ComponentProps, ReactNode } from "react";
-import { Package } from "lucide-react";
-import { CopyButton } from "@/client/components/CopyButton";
+import type { ReactNode } from "react";
+import { PackageIcon } from "@phosphor-icons/react";
+import { CopyButton } from "@/client/components/optic";
+import type { BtnVariant } from "@/client/components/optic/Button";
+
+export const AGENT_SETUP_DOCS_URL = "https://openseo.so/docs/agent-setup";
 
 export const AGENT_SETUP_DESCRIPTION =
-  "Paste this prompt into your agent to automatically configure OpenSEO for you.";
+  "Copy the setup prompt and paste it into your agent. It configures OpenSEO for you.";
 
 export function AgentSetupPanel({
   prompt,
   onCopy,
-  copyVariant = "default",
+  copyVariant = "primary",
   actions,
   children,
 }: {
   prompt: string;
   onCopy?: () => void;
-  copyVariant?: ComponentProps<typeof CopyButton>["variant"];
+  copyVariant?: BtnVariant;
   /** Buttons shown side by side under the copy button, e.g. one-click installs. */
   actions?: ReactNode;
   /** Shown under the copy button, e.g. what to do after copying. */
   children?: ReactNode;
 }) {
+  // Sits straight on the onboarding card: one surface, no box inside it.
   return (
     <>
-      <div className="rounded-xl border border-border bg-background/25 p-5">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card">
-            <Package className="size-5 text-muted-foreground" />
+      <div className="o-ob-plugin">
+        <div className="o-ob-plugin-head">
+          <span className="o-ob-plugin-ic">
+            <PackageIcon aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-medium">OpenSEO plugin</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              MCP connection + SEO skills
-            </p>
+            <p className="o-ob-plugin-name">OpenSEO plugin</p>
+            <p className="o-ob-plugin-meta">MCP connection + SEO skills</p>
           </div>
         </div>
         <div className="flex flex-col gap-2">
@@ -45,20 +47,10 @@ export function AgentSetupPanel({
             onCopy={onCopy}
           />
           {actions ? (
-            <div className="grid grid-cols-2 gap-2">{actions}</div>
+            <div className="o-ob-plugin-actions">{actions}</div>
           ) : null}
         </div>
         {children}
-      </div>
-      <div className="mt-4 text-center">
-        <a
-          href="https://openseo.so/docs/agent-setup"
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs text-muted-foreground underline decoration-muted-foreground/25 underline-offset-4 hover:text-foreground"
-        >
-          Manual setup
-        </a>
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- central MCP tool registry kept in one place so every tool reaches both the MCP server and Every App catalog */
 import {
   getAiVisibilityTrackerTool,
   generateAiVisibilityPromptsTool,
@@ -39,6 +40,7 @@ import { getBacklinksProfileTool } from "@/server/mcp/tools/get-backlinks-profil
 import { getDomainKeywordSuggestionsTool } from "@/server/mcp/tools/get-domain-keyword-suggestions";
 import { getDomainOverviewTool } from "@/server/mcp/tools/get-domain-overview";
 import { addRankTrackingKeywordsTool } from "@/server/mcp/tools/add-rank-tracking-keywords";
+import { archiveRankTrackerTool } from "@/server/mcp/tools/archive-rank-tracker";
 import { createRankTrackerTool } from "@/server/mcp/tools/create-rank-tracker";
 import { estimateRankTrackerCostTool } from "@/server/mcp/tools/estimate-rank-tracker-cost";
 import { getRankHistoryTool } from "@/server/mcp/tools/get-rank-history";
@@ -46,8 +48,29 @@ import { getRankTrackerTool } from "@/server/mcp/tools/get-rank-tracker";
 import { removeRankTrackingKeywordsTool } from "@/server/mcp/tools/remove-rank-tracking-keywords";
 import { pinRankTrackingKeywordsTool } from "@/server/mcp/tools/pin-rank-tracking-keywords";
 import { runRankTrackerTool } from "@/server/mcp/tools/run-rank-tracker";
+import { setRankTrackerScheduleTool } from "@/server/mcp/tools/set-rank-tracker-schedule";
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
+import { searchGoogleJobsTool } from "@/server/mcp/tools/search-google-jobs";
+import {
+  crawlWebsiteTool,
+  mapWebsiteTool,
+  searchWebTool,
+} from "@/server/mcp/tools/web-research-tools";
+import { scrapePageTool } from "@/server/mcp/tools/scrape-page-tool";
+import {
+  getBrandProfileTool,
+  searchNewsTool,
+} from "@/server/mcp/tools/company-research-tools";
+import {
+  enrichPersonTool,
+  searchPeopleTool,
+} from "@/server/mcp/tools/people-research-tools";
+import {
+  getWebsiteStyleguideTool,
+  researchWebTool,
+  searchCompaniesTool,
+} from "@/server/mcp/tools/web-insights-tools";
 import {
   getGoogleAnalyticsAudienceBreakdownTool,
   getGoogleAnalyticsEcommercePerformanceTool,
@@ -60,6 +83,7 @@ import {
   getGoogleAnalyticsTrafficAcquisitionTool,
   getSearchOpportunitiesTool,
 } from "@/server/mcp/tools/google-analytics-tools";
+import { archiveProjectTool } from "@/server/mcp/tools/archive-project";
 import { createProjectTool } from "@/server/mcp/tools/create-project";
 import {
   listGoogleAnalyticsPropertiesTool,
@@ -78,6 +102,7 @@ import {
 } from "@/server/mcp/tools/project-context";
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
 import { removeSavedKeywordsTool } from "@/server/mcp/tools/remove-saved-keywords";
+import { updateAiResearchKeywordsTool } from "@/server/mcp/tools/update-ai-research-keywords";
 import {
   findSerpCompetitorsTool,
   getGoogleBusinessQuestionsTool,
@@ -93,12 +118,14 @@ import {
   getLocalRankGridTool,
   listBusinessCategoriesTool,
 } from "@/server/mcp/tools/local-seo-tools";
+import { getLocalRankTrackerTool } from "@/server/mcp/tools/get-local-rank-tracker";
 import {
   deleteReportTool,
   getReportTool,
   listReportsTool,
   saveReportTool,
 } from "@/server/mcp/tools/report-tools";
+import { getReportFormatTool } from "@/server/mcp/tools/get-report-format";
 import { setReportSharingTool } from "@/server/mcp/tools/report-sharing-tools";
 import {
   deleteReportTemplateTool,
@@ -127,7 +154,7 @@ import { whoamiTool } from "@/server/mcp/tools/whoami";
 import { explorePromptTool } from "@/server/mcp/tools/explore-prompt";
 import { registerWidgetResource } from "@/server/mcp/widget-resource";
 import { rememberWidgetResult } from "@/server/mcp/widget-results";
-import { WidgetTool } from "@/shared/mcp-contracts";
+import { MCP_WIDGET_TOOLS } from "@/shared/mcp-contracts";
 import {
   showSearchConsolePerformanceTool,
   showSerpResultsTool,
@@ -160,7 +187,7 @@ export type OpenSeoToolDefinition<Input extends ToolSchema> = {
   ) => CallToolResult | Promise<CallToolResult>;
 };
 
-const widgetToolName = z.enum(WidgetTool);
+const widgetToolName = z.enum(MCP_WIDGET_TOOLS);
 
 type ToolSchemas = {
   // Handed to the SDK, which converts them to JSON Schema for tools/list.
@@ -261,6 +288,7 @@ export function registerOpenSeoTools(
   register(whoamiTool);
   register(listProjectsTool);
   register(createProjectTool);
+  register(archiveProjectTool);
   register(researchProjectWebsiteTool);
   register(saveProjectWebsiteSetupTool);
   register(getProjectContextTool);
@@ -276,11 +304,24 @@ export function registerOpenSeoTools(
   register(getBacklinksProfileTool);
   register(getSerpResultsTool);
   register(searchSerpLocationsTool);
+  register(searchGoogleJobsTool);
+  register(searchWebTool);
+  register(scrapePageTool);
+  register(mapWebsiteTool);
+  register(crawlWebsiteTool);
+  register(researchWebTool);
+  register(searchNewsTool);
+  register(getBrandProfileTool);
+  register(getWebsiteStyleguideTool);
+  register(searchCompaniesTool);
+  register(searchPeopleTool);
+  register(enrichPersonTool);
   register(getAiVisibilityTrackerTool);
   register(explorePromptTool);
   register(generateAiVisibilityPromptsTool);
   register(researchAiVisibilityPromptsTool);
   register(completeAiResearchSetupTool);
+  register(updateAiResearchKeywordsTool);
   register(saveAiVisibilityTrackerTool);
   register(estimateAiVisibilityCostTool);
   register(setAiVisibilityScheduleTool);
@@ -299,6 +340,8 @@ export function registerOpenSeoTools(
   register(pinRankTrackingKeywordsTool);
   register(estimateRankTrackerCostTool);
   register(runRankTrackerTool);
+  register(setRankTrackerScheduleTool);
+  register(archiveRankTrackerTool);
   register(getRankedKeywordsTool);
   register(findSerpCompetitorsTool);
   register(searchLocalBusinessesTool);
@@ -309,6 +352,7 @@ export function registerOpenSeoTools(
   register(getBusinessUpdatesTool);
   register(listBusinessCategoriesTool);
   register(getLocalRankGridTool);
+  register(getLocalRankTrackerTool);
   register(getKeywordMetricsTool);
   register(listSearchConsoleSitesTool);
   register(setSearchConsoleSiteTool);
@@ -334,6 +378,7 @@ export function registerOpenSeoTools(
   register(getAuditIssuesTool);
   register(getAuditPagesTool);
   register(getAuditLighthouseTool);
+  register(getReportFormatTool);
   register(saveReportTool);
   register(listReportsTool);
   register(getReportTool);

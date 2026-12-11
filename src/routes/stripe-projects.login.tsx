@@ -1,10 +1,12 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { clearLastProjectId } from "@/client/lib/active-project";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
@@ -18,7 +20,10 @@ const loginResultSchema = z.object({ path: z.string() });
  * the visitor in to that person's account.
  */
 export const Route = createFileRoute("/stripe-projects/login")({
-  head: () => pageHead("Sign in"),
+  head: () => ({
+    ...pageHead("Sign in"),
+    links: wordmarkPreloadLinks,
+  }),
   beforeLoad: () => {
     if (!isHostedClientAuthMode()) throw notFound();
   },
@@ -62,19 +67,15 @@ function StripeProjectsLoginPage() {
           title="This link has expired"
           helperText="Sign-in links work once and last ten minutes."
         >
-          <Alert>
-            <AlertDescription>
-              Run <code>stripe projects open openseo</code> again for a new one.
-            </AlertDescription>
-          </Alert>
-          <Button
-            nativeButton={false}
-            render={<Link to="/sign-in" />}
-            variant="secondary"
-            className="w-full"
+          <Note>
+            Run <code>stripe projects open openseo</code> again for a new one.
+          </Note>
+          <Link
+            to="/sign-in"
+            className={cn(btnClass("secondary", "lg"), "w-full")}
           >
             Sign in another way
-          </Button>
+          </Link>
         </AuthPageCard>
       </AuthPageShell>
     );
@@ -86,12 +87,16 @@ function StripeProjectsLoginPage() {
         title="Sign in to OpenSEO"
         helperText={`You opened this from Stripe Projects. You'll be signed in as ${account.email}.`}
       >
-        <Button className="w-full" disabled={pending} onClick={signIn}>
+        <Btn
+          variant="primary"
+          size="lg"
+          className="w-full"
+          disabled={pending}
+          onClick={signIn}
+        >
           Continue as {account.email}
-        </Button>
-        <p className="text-center text-sm text-muted-foreground">
-          Not your account? Close this page.
-        </p>
+        </Btn>
+        <p className="o-auth-foot">Not your account? Close this page.</p>
       </AuthPageCard>
     </AuthPageShell>
   );

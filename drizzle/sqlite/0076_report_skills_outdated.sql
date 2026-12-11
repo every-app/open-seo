@@ -1,0 +1,1 @@
+ALTER TABLE `reports` ADD `skills_outdated` integer;

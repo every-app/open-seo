@@ -10,6 +10,8 @@ import {
 } from "@/shared/billing";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { errorBodyIncludes } from "@/server/billing/autumnErrors";
+import { untilAutumnAnswers } from "@/server/billing/autumnOutage";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { runAfterResponse } from "@/server/lib/background";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
@@ -44,10 +46,12 @@ export async function getOrCreateOrganizationCustomer(
     console.warn("billing.customer-cache-read failed:", error);
   }
 
-  const customer = await autumn.customers.getOrCreate({
-    customerId: context.organizationId,
-    email: context.userEmail,
-  });
+  const customer = await untilAutumnAnswers(() =>
+    autumn.customers.getOrCreate({
+      customerId: context.organizationId,
+      email: context.userEmail,
+    }),
+  );
 
   if (!customer.id) {
     throw new AppError("INTERNAL_ERROR", "Failed to resolve billing customer");
@@ -99,6 +103,31 @@ export async function customerHasPaidPlan(
   return retry.allowed;
 }
 
+/**
+ * The plan that grants the organization's paid entitlement. Null on the free
+ * plan, for paid access granted by hand, and for an organization with no
+ * Autumn customer yet (see customerHasPaidPlan).
+ */
+export async function getPaidPlanId(customerId: string) {
+  let customer;
+  try {
+    customer = await autumn.customers.get({ customerId });
+  } catch (error) {
+    if (errorBodyIncludes(error, "customer_not_found")) return null;
+    throw error;
+  }
+  // The SDK fails open on Autumn 5xx and network errors with an empty
+  // customer that has no id. Reading it as "no plan" would tell a paying
+  // customer they are on a smaller plan, so surface the outage instead.
+  if (!customer.id) {
+    throw new AppError(
+      "UPSTREAM_UNAVAILABLE",
+      "Autumn returned no billing customer",
+    );
+  }
+  return customer.flags[AUTUMN_PAID_PLAN_FEATURE_ID]?.planId ?? null;
+}
+
 // Remaining shared usage credits — the monthly `usage_credits` balance plus the
 // rolled-over `topup_credits` balance. Both DataForSEO and LLM spend draw from
 // these (the `seo_data_usage` and `llm_usage` features both map into them).
@@ -110,26 +139,28 @@ export async function getUsageCreditsRemaining(customerId: string): Promise<{
   topupRemaining: number;
   topupBudgetReached: boolean;
 }> {
+  // Autumn also sometimes returns a successful response with no monthly
+  // balance for a customer that holds the feature, so that is retried too.
   const [monthlyCheck, topupCheck] = await Promise.all([
-    autumn.check({ customerId, featureId: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID }),
-    autumn.check({
-      customerId,
-      featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
-    }),
+    untilAutumnAnswers(
+      () =>
+        autumn.check({
+          customerId,
+          featureId: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+        }),
+      (check) => !check.balance,
+    ),
+    untilAutumnAnswers(
+      () =>
+        autumn.check({
+          customerId,
+          featureId: AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+        }),
+      (check) => check.allowed && !check.balance,
+    ),
   ]);
 
-  // Autumn sometimes returns a successful response with no monthly balance
-  // for a customer that holds the feature. Retry that read once because the
-  // SDK's retry policy only covers failed HTTP requests.
-  let monthlyBalance = monthlyCheck.balance;
-  if (!monthlyBalance) {
-    await sleep(300);
-    const retry = await autumn.check({
-      customerId,
-      featureId: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
-    });
-    monthlyBalance = retry.balance;
-  }
+  const monthlyBalance = monthlyCheck.balance;
 
   // Every hosted org holds the monthly feature (the free plan is the Autumn
   // default, attached at customer creation), so a check with no balance data
@@ -287,14 +318,12 @@ export type UsageCreditHold = {
  *
  * The SDK fails open on a failed request (timeout, 5xx) with `allowed: true,
  * balance: null`, including one Autumn actually processed; that is a broken
- * read, not a wallet, so retry it once and then fail closed. The retry reuses
- * the lockId: a 409 `lock_already_exists` means the first hold landed (a
- * refusal creates no lock), so the call proceeds on it instead of stranding a
- * second hold for HOLD_TTL_MS. The SDK's own 5xx retry is off
- * (AUTUMN_TRACK_RETRY_OPTIONS): it would replay a lock Autumn already took
- * and throw that 409 from the first attempt, where nothing catches it. An
- * absent feature reads `allowed: false, balance: null` and is a genuine
- * refusal.
+ * read, not a wallet, so retry it (untilAutumnAnswers) and then fail closed.
+ * Every retry reuses the lockId: a 409 `lock_already_exists` means an earlier
+ * attempt's hold landed (a refusal creates no lock, and the lockId is new), so
+ * the call proceeds on it instead of stranding a second hold for HOLD_TTL_MS.
+ * The SDK's own 5xx retry is off (AUTUMN_TRACK_RETRY_OPTIONS). An absent
+ * feature reads `allowed: false, balance: null` and is a genuine refusal.
  */
 export async function holdCredits(args: {
   customerId: string;
@@ -322,29 +351,29 @@ export async function holdCredits(args: {
     estimatedCredits,
     callIndexes,
   };
-  const attempt = () =>
-    autumn.check(
-      {
-        customerId,
-        featureId,
-        requiredBalance: estimatedCredits,
-        sendEvent: true,
-        properties,
-        lock: { lockId, enabled: true, expiresAt: Date.now() + ttlMs },
-      },
-      AUTUMN_TRACK_RETRY_OPTIONS,
-    );
-
-  let result = await attempt();
-  if (result.allowed && !result.balance) {
-    await sleep(300);
-    try {
-      result = await attempt();
-    } catch (error) {
-      if (!errorBodyIncludes(error, "lock_already_exists")) throw error;
-      return { hold, allowed: true, balance: null };
-    }
-  }
+  // Null when an earlier attempt's hold landed.
+  const result = await untilAutumnAnswers(
+    async () => {
+      try {
+        return await autumn.check(
+          {
+            customerId,
+            featureId,
+            requiredBalance: estimatedCredits,
+            sendEvent: true,
+            properties,
+            lock: { lockId, enabled: true, expiresAt: Date.now() + ttlMs },
+          },
+          AUTUMN_TRACK_RETRY_OPTIONS,
+        );
+      } catch (error) {
+        if (errorBodyIncludes(error, "lock_already_exists")) return null;
+        throw error;
+      }
+    },
+    (check) => check !== null && check.allowed && !check.balance,
+  );
+  if (!result) return { hold, allowed: true, balance: null };
   if (result.allowed && !result.balance) {
     // INTERNAL_ERROR, not UPSTREAM_UNAVAILABLE: this must stay reportable.
     throw new AppError(
@@ -355,15 +384,15 @@ export async function holdCredits(args: {
   return { hold, allowed: result.allowed, balance: result.balance };
 }
 
-// A research task or SAM turn holds up to this many credits while it runs, and
-// releases them, unspent, once its work is billed. About a typical SAM turn;
+// A research task or Sam turn holds up to this many credits while it runs, and
+// releases them, unspent, once its work is billed. About a typical Sam turn;
 // research model charges are smaller. Kept small because the task's own
 // DataForSEO calls hold their credits separately, and a larger hold would
 // leave them nothing on a nearly spent balance.
 const TASK_HOLD_CREDITS = 25;
 
 /**
- * Holds credits for one research task or SAM turn that
+ * Holds credits for one research task or Sam turn that
  * `checkUsageCreditsDepleted` admitted, so a burst of them can't all start on
  * the same balance: the reading that admitted each one is the same until
  * their spend is billed. The hold is at most the pool's balance, so any
@@ -565,60 +594,43 @@ export async function reserveUsageCredits(args: {
   return { holds, refusedCalls };
 }
 
-// The SDK throws 4xx responses with the raw response body attached. Autumn
-// answers an unknown customer with 404 `customer_not_found`, a reused lockId
-// with 409 `lock_already_exists`, and a finalize for a lock it no longer
-// holds with a 400 whose message starts "Lock not found" (the code is the
-// generic invalid_request).
-function errorBodyIncludes(error: unknown, text: string) {
-  return (
-    error instanceof Error &&
-    "body" in error &&
-    typeof error.body === "string" &&
-    error.body.includes(text)
-  );
-}
-
 /**
  * Confirms `credits` against a hold (Autumn deducts that amount, above or
  * below the hold, and returns the rest), or releases the hold when `credits`
- * is 0. Retries once. `landed: false` means the deduction may be lost; the
- * hold then expires at its TTL.
+ * is 0. Retries while Autumn gives no answer. `landed: false` means the
+ * deduction may be lost; the hold then expires at its TTL.
  */
 export async function finalizeHold(
   hold: UsageCreditHold,
   credits: number,
   properties: Record<string, unknown>,
 ): Promise<{ landed: boolean; error?: unknown }> {
-  // No SDK-level 5xx retry (AUTUMN_TRACK_RETRY_OPTIONS): this loop owns
-  // the retry so a "Lock not found" can only be seen on our second attempt.
-  const finalize = () =>
-    autumn.balances.finalize(
-      {
-        lockId: hold.lockId,
-        ...(credits > 0
-          ? { action: "confirm", overrideValue: credits }
-          : { action: "release" }),
-        properties,
-      },
-      AUTUMN_TRACK_RETRY_OPTIONS,
-    );
-
-  let lastError: unknown;
-  for (const attempt of [1, 2]) {
-    if (attempt === 2) await sleep(250);
-    try {
-      if ((await finalize()).success) return { landed: true };
-    } catch (error) {
-      lastError = error;
-      if (errorBodyIncludes(error, "Lock not found")) {
-        // On the retry this means the first attempt landed; on the first
-        // attempt the hold has already expired and the deduction is lost.
-        return attempt === 2 ? { landed: true } : { landed: false, error };
-      }
+  // No SDK-level 5xx retry (AUTUMN_TRACK_RETRY_OPTIONS): untilAutumnAnswers
+  // owns the retry, so a "Lock not found" can only be seen on a call of ours.
+  let calls = 0;
+  try {
+    const { success } = await untilAutumnAnswers(() => {
+      calls++;
+      return autumn.balances.finalize(
+        {
+          lockId: hold.lockId,
+          ...(credits > 0
+            ? { action: "confirm", overrideValue: credits }
+            : { action: "release" }),
+          properties,
+        },
+        AUTUMN_TRACK_RETRY_OPTIONS,
+      );
+    });
+    return { landed: success };
+  } catch (error) {
+    // After a retry this means an earlier call landed; on the first call the
+    // hold has already expired and the deduction is lost.
+    if (calls > 1 && errorBodyIncludes(error, "Lock not found")) {
+      return { landed: true };
     }
+    return { landed: false, error };
   }
-  return { landed: false, error: lastError };
 }
 
 /**
@@ -628,7 +640,7 @@ export async function finalizeHold(
  * cover several provider calls; each is credited separately, so a batch is
  * charged exactly what the same calls would cost one by one. Never
  * throws: the customer already has the data, so a finalize that still fails
- * after one retry is logged with everything needed to reconcile it and the
+ * after its retries is logged with everything needed to reconcile it and the
  * hold expires at its TTL.
  */
 export async function settleUsageCredits(args: {

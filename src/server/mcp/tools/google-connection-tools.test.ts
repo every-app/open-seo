@@ -6,7 +6,7 @@ import {
 import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   GscService: {
     listSitesForUserWithGrantStatus: vi.fn(),
     getConnection: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("@/server/email/onboarding-drip", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
@@ -53,7 +53,7 @@ const setSiteArgs = {
 
 describe("Google connection MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
     mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
       accounts: [gscAccount("acct_a"), gscAccount("acct_b")],
     });
@@ -79,6 +79,34 @@ describe("Google connection MCP tools", () => {
         (account) => account.sites[0]?.isSelected,
       ),
     ).toEqual([false, true]);
+  });
+
+  it("includes platformProperty metadata for social and video platform properties", async () => {
+    mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
+      accounts: [
+        {
+          ...gscAccount("acct_a"),
+          sites: [
+            {
+              siteUrl: "sc-creator-profile:youtube.com/channel/UC123",
+              permissionLevel: "siteOwner",
+              platformProperty: { platform: "youtube", handle: "@openseo" },
+            },
+          ],
+        },
+      ],
+    });
+    mocks.GscService.getConnection.mockResolvedValue(null);
+
+    const result = await listSearchConsoleSitesTool.handler(
+      { projectId: "project_1" },
+      toolContext,
+    );
+
+    expect(
+      result.structuredContent.accounts[0]?.sites[0]?.platformProperty,
+    ).toEqual({ platform: "youtube", handle: "@openseo" });
+    expect(textContent(result)).toContain("(YouTube · @openseo)");
   });
 
   it("gives the agent a connect link when no Google account is connected", async () => {

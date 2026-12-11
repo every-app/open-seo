@@ -1,10 +1,8 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { createFormHook } from "@tanstack/react-form";
 import { Button } from "@/client/components/ui/button";
-import { Checkbox } from "@/client/components/ui/checkbox";
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldLabel,
@@ -17,8 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import { Switch } from "@/client/components/ui/switch";
-import { Textarea } from "@/client/components/ui/textarea";
 import {
   fieldContext,
   formContext,
@@ -104,29 +100,6 @@ function TextField({
   );
 }
 
-function TextareaField({
-  label,
-  description,
-  ...textareaProps
-}: FieldText & Omit<ComponentProps<typeof Textarea>, BoundProps>) {
-  const field = useFieldContext<string>();
-  const control = useFieldControl(description);
-
-  return (
-    <Field data-invalid={control.invalid}>
-      <FieldLabel htmlFor={control.controlProps.id}>{label}</FieldLabel>
-      <Textarea
-        {...textareaProps}
-        {...control.controlProps}
-        name={field.name}
-        value={field.state.value}
-        onChange={(event) => field.handleChange(event.target.value)}
-      />
-      {control.messages}
-    </Field>
-  );
-}
-
 type SelectOption<TValue> = { value: TValue; label: string };
 
 function SelectField<TValue>({
@@ -165,64 +138,6 @@ function SelectField<TValue>({
         </SelectContent>
       </Select>
       {control.messages}
-    </Field>
-  );
-}
-
-function CheckboxField({
-  label,
-  description,
-  disabled,
-}: FieldText & { disabled?: boolean }) {
-  const field = useFieldContext<boolean>();
-  const control = useFieldControl(description);
-
-  return (
-    <Field
-      orientation="horizontal"
-      data-invalid={control.invalid}
-      data-disabled={disabled}
-    >
-      <Checkbox
-        {...control.controlProps}
-        name={field.name}
-        checked={field.state.value}
-        onCheckedChange={(checked) => field.handleChange(checked)}
-        disabled={disabled}
-      />
-      <FieldContent>
-        <FieldLabel htmlFor={control.controlProps.id}>{label}</FieldLabel>
-        {control.messages}
-      </FieldContent>
-    </Field>
-  );
-}
-
-function SwitchField({
-  label,
-  description,
-  disabled,
-}: FieldText & { disabled?: boolean }) {
-  const field = useFieldContext<boolean>();
-  const control = useFieldControl(description);
-
-  return (
-    <Field
-      orientation="horizontal"
-      data-invalid={control.invalid}
-      data-disabled={disabled}
-    >
-      <FieldContent>
-        <FieldLabel htmlFor={control.controlProps.id}>{label}</FieldLabel>
-        {control.messages}
-      </FieldContent>
-      <Switch
-        {...control.controlProps}
-        name={field.name}
-        checked={field.state.value}
-        onCheckedChange={(checked) => field.handleChange(checked)}
-        disabled={disabled}
-      />
     </Field>
   );
 }
@@ -285,12 +200,6 @@ function Form({
 export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: {
-    TextField,
-    TextareaField,
-    SelectField,
-    CheckboxField,
-    SwitchField,
-  },
+  fieldComponents: { TextField, SelectField },
   formComponents: { Form, SubmitButton },
 });

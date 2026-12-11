@@ -1,5 +1,9 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { hasOrgPermission } from "@/lib/org-permissions";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
+import {
+  hasOrgPermission,
+  type OrgPermissionRequest,
+} from "@/lib/org-permissions";
 import { getOrganizationContext } from "@/serverFunctions/organization";
 
 export const organizationContextQueryOptions = () =>
@@ -10,10 +14,21 @@ export const organizationContextQueryOptions = () =>
   });
 
 // True while loading: the sole-owner workspace is the overwhelmingly common
-// case, and every billing surface is enforced server-side anyway — favor not
-// flashing "ask your owner" at actual owners. This is a deliberate cosmetic
-// choice, not an authorization gate; the server always re-checks billing:manage.
-export function useCanManageBilling() {
+// case, and every surface is enforced server-side anyway — favor not flashing
+// "ask your owner" at actual owners. This is a deliberate cosmetic choice, not
+// an authorization gate; the server always re-checks the permission.
+export function useOrgPermission(permissions: OrgPermissionRequest) {
   const { data } = useQuery(organizationContextQueryOptions());
-  return data ? hasOrgPermission(data.role, { billing: ["manage"] }) : true;
+  return data ? hasOrgPermission(data.role, permissions) : true;
+}
+
+/** The member opens only the projects picked for them. Behind an Every App
+ *  gateway there are no picks, so every member there opens every project. */
+export function useIsLimitedToPickedProjects() {
+  const canOpenAllProjects = useOrgPermission({ project: ["accessAll"] });
+  return !canOpenAllProjects && usesBetterAuthClient();
+}
+
+export function useCanManageBilling() {
+  return useOrgPermission({ billing: ["manage"] });
 }

@@ -1,10 +1,7 @@
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
-import {
-  autumn,
-  AUTUMN_TRACK_RETRY_OPTIONS,
-  isNoAnswerError,
-} from "@/server/billing/autumn";
+import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { isNoAnswerError } from "@/server/billing/autumnOutage";
 import { AppError } from "@/server/lib/errors";
 import { captureServerError } from "@/server/lib/posthog";
 import {

@@ -17,7 +17,7 @@ Be friendly, practical, and structured. Ask questions in small batches. Explain 
 
 Two project-context MCP tools do all the writing. Both are free — they spend no credits.
 
-- `get_project_context(projectId)`: everything already known about the project, plus a `missingSections` list.
+- `get_project_context(projectId)`: everything already known about the project, plus a `missingSections` list and whether Search Console and Google Analytics are connected.
 - `update_project_context(projectId, updates)`: a list of patch ops. The ones this skill uses:
   - `{ section: "business_overview" | "current_goal" | "positioning" | "writing_preferences", content }`
   - `{ addCompetitors: [{ domain, name?, notes? }] }`
@@ -34,11 +34,10 @@ Write in batches as the interview progresses — do not hold every answer until 
 Writes need a `projectId`, so do this first:
 
 1. Use `whoami` if available.
-2. Use `list_projects` to confirm the user can access projects.
-3. Match the project to the website/domain they want to rank for.
-4. If the project list is ambiguous, ask the user which project should be used.
-5. If no project matches, offer to create one with `create_project`.
-6. If the MCP is unavailable, tell the user to connect OpenSEO MCP; without it, nothing can be saved.
+2. Call `list_projects` with the website's `domain` to find the project for the site they want to rank for. Without a domain yet, call it bare and match by name.
+3. If the project list is ambiguous, ask the user which project should be used.
+4. If no project matches, offer to create one with `create_project`.
+5. If the MCP is unavailable, tell the user to connect OpenSEO MCP; without it, nothing can be saved.
 
 Do not run research tools just to test connectivity; `whoami` and `list_projects` are enough.
 
@@ -90,7 +89,7 @@ Probe for:
 - Existing content that already converts
 - Topics they do not want to target
 
-If the user has not done this yet, offer to help research positioning using the company website, competitor pages, reviews, forums, and web search.
+If the user has not done this yet, offer to help research positioning: read the company website and competitor pages with `scrape_page`, and find reviews and forum threads with `search_web`. Each costs a few credits, so log the spend.
 
 Write to `positioning`: audience, the problem, the differentiator, and any claims the user wants defended. Ask about voice, banned words or phrases, and topics to avoid, and write those to `writing_preferences` — content-drafting workflows read that section.
 
@@ -118,7 +117,7 @@ Save the pages that actually matter with `addKeyPages` — money pages, topic hu
 
 GSC is the richest first-party signal: existing impressions, near-ranking terms, cannibalization, and pages that already have search demand.
 
-**Preferred (hosted): connect it natively.** On the project's Integrations page, connect Google Search Console and pull live data with `get_search_console_performance`. If the user has already connected a Google account there, you can pick the property yourself: `list_search_console_sites` shows what each connected account can see, and `set_search_console_site` binds one to the project (`list_google_analytics_properties` / `set_google_analytics_property` do the same for GA4). Once connected, the agent reads it directly in `keyword-research` and `keyword-clustering` — no manual files to maintain.
+**Preferred (hosted): connect it natively.** On the project's Integrations page, connect Google Search Console and pull live data with `get_search_console_performance`. `get_project_context` says whether each is already connected. If not, and the user has already connected a Google account there, you can pick the property yourself: `list_search_console_sites` shows what each connected account can see, and `set_search_console_site` binds one to the project (`list_google_analytics_properties` / `set_google_analytics_property` do the same for GA4). Once connected, the agent reads it directly in `keyword-research` and `keyword-clustering` — no manual files to maintain.
 
 **Fallback (self-hosted, or if the user prefers files):** ask the user to export CSVs from Search Console into a local working folder (see step 9).
 
@@ -191,5 +190,5 @@ Tell the user they can read and edit everything saved here on the project's Cont
 - Confirm facts with the user before writing them. Inferences from the site are fine to propose, but they get saved as agreed answers, not guesses.
 - Do not pretend a GSC CSV has been uploaded unless you can see it, and do not claim Search Console is connected unless `get_search_console_performance` confirms it (it returns a "not connected" message otherwise).
 - Keep project setup focused on setup and context unless the user asks for live research. If a step does spend credits, append a research log entry so other skills do not re-buy it.
-- If web search or scraping is used for positioning research, distinguish source evidence from inference.
+- If `search_web` or `scrape_page` is used for positioning research, distinguish source evidence from inference.
 - Overwriting a section replaces it. When context already exists, merge the new answers into the existing prose instead of discarding it.

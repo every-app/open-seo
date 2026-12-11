@@ -14,6 +14,7 @@ export const getBlogPost = createServerFn({ method: "GET" })
       description: page.data.description,
       author: page.data.author,
       date: page.data.date,
+      ogImage: page.data.ogImage,
       url: page.url,
     };
   });

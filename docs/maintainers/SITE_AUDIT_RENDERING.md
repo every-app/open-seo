@@ -86,10 +86,11 @@ MCP tool description, the reservation and the settlement:
   $0.09 per browser hour ($0.0005), not its measured time. A flat price per
   attempt needs no millisecond accounting and makes the low estimate exact.
 - **Context:** the credits Context reports, including on error responses, at
-  $0.0025 each. A failure that reports no usage is not charged.
+  $0.0009 each, the Pro plan's included rate. A failure that reports no
+  usage is not charged.
 
 Both convert through the standard markup: about 0.64 usage credits per
-Cloudflare page and 3.84 per page that falls back to Context.
+Cloudflare page and 1.79 per page that falls back to Context.
 
 Hosted rendering uses Autumn balance locks: one reservation when the audit
 starts, one settlement when it ends. It takes and settles them with the same

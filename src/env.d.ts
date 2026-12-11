@@ -13,7 +13,7 @@ declare namespace Cloudflare {
     CONTEXT_API_KEY?: string;
     OAUTH_KV: KVNamespace;
 
-    // Durable Object backing the SAM in-app agent (see wrangler.jsonc).
+    // Durable Object backing the Sam in-app agent (see wrangler.jsonc).
     SAM_CHAT: DurableObjectNamespace;
 
     // Durable Object holding per-audit crawl scratch state (frontier, link
@@ -68,9 +68,14 @@ declare namespace Cloudflare {
     // Private Ed25519 JWK that signs site audit requests (Web Bot Auth). Hosted
     // only; unset sends unsigned requests.
     WEB_BOT_AUTH_JWK?: string;
-    // Stripe App signing secret that authenticates Stripe Projects
-    // provisioning requests (hosted only). Unset turns the provider off.
+    // Stripe Projects provider (hosted only). The signing secret checks the
+    // legacy HMAC signature; the Stripe API key fetches the public keys that
+    // check the current one. With neither set the provider is off.
     STRIPE_PROJECTS_SIGNING_SECRET?: string;
+    STRIPE_PROJECTS_API_KEY?: string;
+    // Where the public keys come from. Only set in local testing; defaults to
+    // https://api.stripe.com.
+    STRIPE_PROJECTS_API_BASE_URL?: string;
     DATABASE_PROVIDER?: "d1" | "postgres";
     HYPERDRIVE?: {
       connectionString: string;
@@ -103,6 +108,11 @@ declare namespace Cloudflare {
     // confirms the request, and a PostHog personal API key (person read and
     // write) with its project ID to delete the person's analytics.
     LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
+    // The weekly Search Console report (hosted only). Unset sends nothing.
+    LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
+    // Loops webhook signing secret (`whsec_...`, hosted only). Unset rejects
+    // webhook calls.
+    LOOPS_WEBHOOK_SECRET?: string;
     POSTHOG_PROJECT_ID?: string;
     POSTHOG_ACCOUNT_DELETION_API_KEY?: string;
 
@@ -113,10 +123,18 @@ declare namespace Cloudflare {
 
     // DataForSEO API Basic auth value (base64 of login:password)
     DATAFORSEO_API_KEY: string;
+    // Alternative to DATAFORSEO_API_KEY: buy DataForSEO calls through treg.to.
+    TREG_API_TOKEN?: string;
     LOCAL_RANK_WORKFLOW: Workflow<
       Parameters<
         // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
         import("./server").LocalRankWorkflow["run"]
+      >[0]["payload"]
+    >;
+    WEEKLY_REPORT_WORKFLOW?: Workflow<
+      Parameters<
+        // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
+        import("./server").WeeklyReportWorkflow["run"]
       >[0]["payload"]
     >;
     AI_VISIBILITY_WORKFLOW: Workflow<
@@ -133,7 +151,7 @@ declare namespace Cloudflare {
       }
     >;
 
-    // OpenRouter API key for the SAM in-app chat agent.
+    // OpenRouter API key for the Sam in-app chat agent.
     OPENROUTER_API_KEY?: string;
     // Optional base URL to use another OpenRouter-compatible provider.
     OPENROUTER_BASE_URL?: string;

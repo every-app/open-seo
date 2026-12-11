@@ -505,6 +505,69 @@
       "when": 1794544101554,
       "tag": "0071_stripe_projects_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1795027967479,
+      "tag": "0072_project_embeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1795118529545,
+      "tag": "0073_every_app_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1795459053258,
+      "tag": "0074_user_distance_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1795840230237,
+      "tag": "0075_member_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1796420096657,
+      "tag": "0076_report_skills_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796659215632,
+      "tag": "0077_user_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1796674454397,
+      "tag": "0078_seo_wrapped_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1796768975052,
+      "tag": "0079_weekly_report",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1796842050047,
+      "tag": "0080_lucky_scarlet_witch",
+      "breakpoints": true
     }
   ]
 }

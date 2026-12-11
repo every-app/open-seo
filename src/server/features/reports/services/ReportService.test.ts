@@ -80,6 +80,8 @@ describe("saveReport", () => {
       title: "New title",
       created: false,
       htmlBytes: html.length,
+      currentFormat: false,
+      skillsOutdated: true,
     });
     expect(mocks.insertReport).not.toHaveBeenCalled();
     // Exact payload: the attribution columns are absent, so an overwrite keeps
@@ -93,6 +95,7 @@ describe("saveReport", () => {
       html,
       skill: "seo-audit",
       sizeBytes: html.length,
+      skillsOutdated: true,
     });
   });
 

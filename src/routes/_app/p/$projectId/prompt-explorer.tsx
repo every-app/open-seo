@@ -12,6 +12,8 @@ import {
   type PromptExplorerModel,
 } from "@/types/schemas/ai-search";
 import { pageHead } from "@/client/lib/pageHead";
+import { PageHead } from "@/client/components/optic";
+import { GateHeadProvider } from "@/client/features/projects/GateFrame";
 
 export const Route = createFileRoute("/_app/p/$projectId/prompt-explorer")({
   head: () => pageHead("Prompt Explorer"),
@@ -49,13 +51,28 @@ function PromptExplorerRoute() {
   }, [search, market]);
 
   return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-5" key={projectId}>
+    // The page owns its scroll; the gates' own screens get the page gutter.
+    <div className="o-area-prompt-explorer pe-route" key={projectId}>
+      <GateHeadProvider
+        value={
+          <PageHead
+            title="Prompt Explorer"
+            description="Ask a prompt the way your customers would, and see what each AI model answers and cites."
+          />
+        }
+      >
         <ProjectWebsiteGate projectId={projectId}>
-          <AiResearchSetupGate projectId={projectId}>
+          <AiResearchSetupGate
+            projectId={projectId}
+            intro={{
+              title: "Ask AI about your market",
+              body: "First we research your brand and the questions your customers ask, so every answer can be checked for mentions of you.",
+            }}
+          >
             <PromptExplorerPage
               projectId={projectId}
               urlState={urlState}
+              projectLocationCode={market?.locationCode}
               onSubmit={(values) => {
                 void navigate({
                   search: {
@@ -74,7 +91,7 @@ function PromptExplorerRoute() {
             />
           </AiResearchSetupGate>
         </ProjectWebsiteGate>
-      </div>
+      </GateHeadProvider>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { usePreferredKeywordGrouping } from "@/client/features/keywords/hooks/us
 import { useLocalKeywordFilters } from "@/client/features/keywords/hooks/useLocalKeywordFilters";
 import { useKeywordResearchData } from "@/client/features/keywords/hooks/useKeywordResearchData";
 import { useKeywordSerpAnalysis } from "@/client/features/keywords/hooks/useKeywordSerpAnalysis";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { useSearchHistory } from "@/client/hooks/useSearchHistory";
 import {
@@ -80,6 +81,7 @@ export function useKeywordResearchController(
     values: filterValues,
     resetFilters,
   } = useLocalKeywordFilters(input.projectId);
+  const money = useMoney();
   const uiState = useKeywordUiState(
     Object.values(filterValues).some((v) => v.trim() !== ""),
   );
@@ -206,6 +208,7 @@ export function useKeywordResearchController(
   const { filteredRows, activeFilterCount } = useKeywordFiltering({
     groupKeywords,
     rows,
+    money,
     searchedKeyword,
     filters: filterValues,
     sortField: input.sortField,

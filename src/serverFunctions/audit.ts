@@ -34,10 +34,12 @@ export const startAudit = createServerFn({ method: "POST" })
       billingCustomer: context,
       projectId: context.projectId,
       startUrl: data.startUrl,
+      scope: data.scope,
       maxPages: data.maxPages,
       lighthouseStrategy: data.lighthouseStrategy,
       limitTier,
       renderJavaScript,
+      excludePaths: data.excludePaths,
     });
 
     waitUntil(

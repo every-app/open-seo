@@ -1,13 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/client/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/client/components/ui/input-group";
+import { Btn } from "@/client/components/optic";
 import {
   AutoReloadNotice,
   UpdateCardButton,
@@ -171,16 +165,16 @@ export function AutoReloadSettings() {
       }
       action={
         editing ? null : (
-          <Button variant="outline" size="sm" onClick={openForm}>
+          <Btn size="sm" onClick={openForm}>
             {!on ? "Turn on" : chargesNow ? "Retry" : "Edit"}
-          </Button>
+          </Btn>
         )
       }
     >
       {notice}
       {editing ? (
-        <div className="max-w-xl space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="o-ws-reload-form">
+          <div className="o-ws-two">
             <AmountField
               id="auto-reload-amount"
               label="Add each time"
@@ -208,15 +202,16 @@ export function AutoReloadSettings() {
               }
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="o-ws-faint">
             The budget caps what you spend on top-up credits each month,
             including ones you buy yourself.
           </p>
 
-          {hint ? <p className="text-xs text-amber-600">{hint}</p> : null}
+          {hint ? <p className="o-ws-warn-line">{hint}</p> : null}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+          <div className="o-ws-reload-actions">
+            <Btn
+              variant="primary"
               size="sm"
               pending={saving}
               disabled={mutation.isPending || !canSubmit}
@@ -226,39 +221,41 @@ export function AutoReloadSettings() {
               }
             >
               {saveLabel}
-            </Button>
-            <Button
-              variant="ghost"
+            </Btn>
+            <Btn
+              variant="quiet"
               size="sm"
               disabled={mutation.isPending}
               onClick={() => setEditing(false)}
             >
               Cancel
-            </Button>
+            </Btn>
             {on ? (
-              <Button
-                variant="ghost"
+              <Btn
+                variant="quiet"
                 size="sm"
-                className="ml-auto text-muted-foreground"
+                className="o-ws-push"
                 pending={turningOff}
                 disabled={mutation.isPending}
                 onClick={() => mutation.mutate({ enabled: false })}
               >
                 Turn off auto-reload
-              </Button>
+              </Btn>
             ) : null}
           </div>
 
           {mutation.isError ? (
-            <div className="space-y-2">
-              <p role="alert" className="text-sm text-destructive">
+            <div className="o-ws-note o-ws-note-bad" role="alert">
+              <div className="o-ws-note-text">
                 {getStandardErrorMessage(
                   mutation.error,
                   "We couldn't save auto-reload. Please try again.",
                 )}
-              </p>
+              </div>
               {getErrorCode(mutation.error) === "PAYMENT_METHOD_REQUIRED" ? (
-                <UpdateCardButton />
+                <div className="o-ws-note-action">
+                  <UpdateCardButton />
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -328,23 +325,31 @@ function AmountField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field data-invalid={error !== undefined}>
-      <FieldLabel htmlFor={id} className="text-xs">
+    <div className="o-ws-stack">
+      <label htmlFor={id} className="o-ws-faint">
         {label}
-      </FieldLabel>
-      <InputGroup>
-        <InputGroupAddon>$</InputGroupAddon>
-        <InputGroupInput
+      </label>
+      <span
+        className="o-ws-money"
+        data-invalid={error !== undefined ? "" : undefined}
+      >
+        <span aria-hidden>$</span>
+        <input
           id={id}
           type="number"
           step={1}
           inputMode="numeric"
           aria-invalid={error !== undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
-      </InputGroup>
-      {error ? <FieldError>{error}</FieldError> : null}
-    </Field>
+      </span>
+      {error ? (
+        <p id={`${id}-error`} className="o-ws-hint o-ws-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

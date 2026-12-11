@@ -4,13 +4,16 @@ import {
   createFileRoute,
   useMatch,
 } from "@tanstack/react-router";
+import { cn } from "cn";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { PageLoading } from "@/client/components/Spinner";
-import { Button } from "@/client/components/ui/button";
+import { btnClass } from "@/client/components/optic";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 
 export const Route = createFileRoute("/_authenticated")({
+  head: () => ({ links: wordmarkPreloadLinks }),
   component: AuthenticatedShellLayout,
 });
 
@@ -32,14 +35,9 @@ function AuthenticatedShellLayout() {
           title="Not available"
           helperText="This page isn't available right now."
         >
-          <Button
-            nativeButton={false}
-            render={<Link to="/" />}
-            variant="secondary"
-            className="w-full"
-          >
+          <Link to="/" className={cn(btnClass("secondary", "lg"), "w-full")}>
             Back to OpenSEO
-          </Button>
+          </Link>
         </AuthPageCard>
       </AuthPageShell>
     );

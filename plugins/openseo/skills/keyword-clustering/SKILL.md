@@ -21,10 +21,10 @@ If keywords are not provided, use `list_saved_keywords` for saved sets, `researc
 
 The project-context tools are free and shared with the app and other agents.
 
-1. Call `get_project_context` first and ground the mapping in it — the saved key pages are the existing pages clusters should map to, and the business and goal decide which clusters are worth targeting.
+1. Call `get_project_context` first and ground the mapping in it — the saved key pages are the existing pages clusters should map to, and the business and goal decide which clusters are worth targeting. It also says whether Search Console is connected, and the recent reports, so skip `list_reports` and `list_search_console_sites`.
 2. This skill needs key pages. If none are saved, run a minimal inline setup: ask the user for the pages that matter, or propose a shortlist from the site, an audit, or Search Console and confirm it, write it back with `update_project_context` (`addKeyPages`), then continue the clustering. Never front-load the full interview; suggest `seo-project-setup` at the end for the rest.
 3. Before spending credits, check the research log. If the same research ran within the last 30 days, reuse that result and say so instead of re-buying it.
-4. On finish, write back what is durable with `update_project_context` — new or corrected `addKeyPages` entries with the topic each page now targets — and append a research log entry: `{ appendResearchLog: { summary: "Keyword clustering: <keyword set>. Verdict: <conclusion>" } }`.
+4. On finish, write back what is durable with `update_project_context` — new or corrected `addKeyPages` entries with the topic each page now targets — and append a research log entry: `{ updates: [{ appendResearchLog: { summary: "Keyword clustering: <keyword set>. Verdict: <conclusion>" } }] }`.
 
 ## Deliver as a report
 
@@ -35,7 +35,7 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-clustering"
 - `list_saved_keywords`: fetch an existing keyword set, optionally filtered by tags.
 - `research_keywords`: expand a seed when the user starts from a topic.
 - `get_ranked_keywords`: gather exact ranking keywords and URLs when the user starts from a domain or page.
-- `get_search_console_performance`: when Search Console is connected, pull real queries with `dimensions: ["query","page"]` to map terms to the pages already earning impressions and to surface cannibalization (one query splitting clicks across multiple URLs).
+- `get_search_console_performance`: when `get_project_context` says Search Console is connected, pull real queries with `dimensions: ["query","page"]` to map terms to the pages already earning impressions and to surface cannibalization (one query splitting clicks across multiple URLs).
 - `get_serp_results`: validate whether keywords belong on the same page by checking SERP overlap and intent.
 - `get_local_serp_results`: use for local SEO clusters when Maps/local-pack intent should affect page mapping.
 - `save_keywords`: optionally tag final clusters after user confirmation.
@@ -61,18 +61,23 @@ Deliver through the `seo-report` skill, saving with `skill: "keyword-clustering"
 
 ## Output format
 
-`h1`: the site or keyword set.
+Title: "Keyword clustering" and the keyword set, such as "Keyword clustering: invoicing keywords". A map of the whole site's keywords is just "Keyword clustering".
 
-If a report template applies (see `seo-report`), its sections and tone replace this list.
+If a report template applies (see the report format), its sections and tone replace this list.
 
-Sections in this order:
+Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For a cluster map:
 
-1. **The map** — one or two opening sentences: how many clusters, how many pages to create, how many to update, and any cannibalization found.
-2. **Clusters** — a table of cluster, primary keyword, intent, target page, and priority. Keep secondary keywords in the per-cluster briefs, not in this table.
-3. **Page briefs** — one finding per cluster: the page type and the searcher's problem, then the page to create or update. List required sections and internal links underneath.
-4. **Cannibalization** — a table of the query, the competing URLs, and which one to keep, only when there is real evidence for it.
-5. **What to do next** — an ordered list, including the tag suggestions and the explicit ask before applying them.
-6. **How this report was made** — opens with the skill link line from `seo-report`, pointing at `https://openseo.so/docs/skills/keyword-clustering` ("OpenSEO Keyword Clustering skill"), then where the keywords came from, and a note labelling target pages as proposed when no URL data was supplied.
+1. **Verdict**: how many clusters, how many pages to create and how many to update, which comes first, and any cannibalization found.
+2. **The moves**: the three highest-priority pages, each a page brief.
+   - **Facts**: the cluster's estimated monthly demand, how many keywords it holds, and "New page" or the existing URL to update.
+   - **Do this**: the page to create or update, a draft title on the primary keyword, the required sections nested under one step, and the pages to link from nested under another.
+   - **Why**: the searcher's problem, and the SERP evidence that these keywords belong on one page.
+3. **The cluster map**: one table of every cluster: Cluster | Primary keyword | Intent | Target page | Priority. The moves are the `pick` rows. Keep secondary keywords out of this table.
+4. **The other pages**: one `h3` per remaining cluster in priority order, each a short list: the page to create or update, its sections, its secondary keywords.
+5. **Cannibalization**: a table of the query, the competing URLs, and which one to keep, only when there is real evidence for it.
+6. **How this report was made**: opens with the skill link line from the report format, pointing at `https://openseo.so/docs/skills/keyword-clustering` ("OpenSEO Keyword Clustering skill"), then where the keywords came from, and a note labelling target pages as proposed when no URL data was supplied.
+
+Suggest the tags and ask before applying them in chat after the link. The report does not carry questions.
 
 ## Guardrails
 

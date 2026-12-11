@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-table";
 import {
   Fragment,
-  useRef,
   type ComponentProps,
   type MouseEvent,
   type MutableRefObject,
@@ -69,10 +68,6 @@ export function useDataTable<TData>(options: UseDataTableOptions<TData>) {
       ? { getPaginationRowModel: getPaginationRowModel() }
       : {}),
   });
-}
-
-export function useSelectionAnchor(): MutableRefObject<SelectionAnchor | null> {
-  return useRef<SelectionAnchor | null>(null);
 }
 
 export function makeSelectionColumn<TData>(

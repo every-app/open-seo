@@ -2,7 +2,8 @@
   "$schema": "https://stripe.com/stripe-app.schema.json",
   "id": "so.openseo.provider",
   "name": "OpenSEO",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "icon": "./icon.png",
   "extensions": null,
   "permissions": [
     {
@@ -15,7 +16,7 @@
     }
   ],
   "allowed_redirect_uris": [
-    "https://openseo.so/docs/stripe-projects"
+    "https://dashboard.stripe.com/projects/oauth/callback"
   ],
   "distribution_type": "public",
   "stripe_api_access_type": "oauth",
@@ -28,6 +29,9 @@
     "oauth_token_endpoint": "https://app.openseo.so/api/stripe-projects/oauth/token",
     "oauth_client_id": "openseo-stripe-projects",
     "oauth_client_secret_secret_store_key": "oauth_client_secret",
+    "capabilities": [
+      "resources:deprovision"
+    ],
     "deep_link_purposes": [
       "dashboard"
     ],

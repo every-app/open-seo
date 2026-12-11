@@ -351,6 +351,69 @@
       "when": 1794544102556,
       "tag": "0049_stripe_projects_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795027971256,
+      "tag": "0050_project_embeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795118530276,
+      "tag": "0051_every_app_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795459053945,
+      "tag": "0052_user_distance_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795840230864,
+      "tag": "0053_member_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796420097315,
+      "tag": "0054_report_skills_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796659216184,
+      "tag": "0055_user_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796674455079,
+      "tag": "0056_seo_wrapped_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796768975943,
+      "tag": "0057_weekly_report",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796842050657,
+      "tag": "0058_rare_bloodscream",
+      "breakpoints": true
     }
   ]
 }

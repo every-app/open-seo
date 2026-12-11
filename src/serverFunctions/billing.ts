@@ -22,6 +22,8 @@ import {
   listOrganizationInvoices,
   setOrganizationInvoiceEmails,
 } from "@/server/billing/invoices";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { AppError } from "@/server/lib/errors";
 import { getOrganizationBillingUsage } from "@/server/billing/usage";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import {
@@ -63,8 +65,12 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
 export const reportCheckoutStart = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) }))
-  .handler(({ data }) => {
-    captureMetaCheckoutStart(getRequest(), data.planId);
+  .handler(async ({ data, context }) => {
+    await captureMetaCheckoutStart(
+      context.organizationId,
+      getRequest(),
+      data.planId,
+    );
   });
 
 const upgradePlanInput = z.object({ planId: z.enum(CHECKOUT_PLAN_IDS) });
@@ -140,6 +146,10 @@ export const setInvoiceEmails = createServerFn({ method: "POST" })
 export const getBillingUsage = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(z.object({ timezone: timeZoneSchema }))
-  .handler(({ data, context }) =>
-    getOrganizationBillingUsage(context.organizationId, data.timezone),
-  );
+  .handler(async ({ data, context }) => {
+    // Usage is broken down by project name across the organization.
+    if (await ProjectService.isLimitedToPickedProjects(context.role)) {
+      throw new AppError("FORBIDDEN");
+    }
+    return getOrganizationBillingUsage(context.organizationId, data.timezone);
+  });

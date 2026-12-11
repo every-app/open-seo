@@ -1,0 +1,600 @@
+/* Optic styles for the backlinks pages. Every rule is scoped under
+   .o-area-backlinks: the page root, and the popovers and chart tooltip it
+   portals out (they carry the class themselves). */
+
+/* The root only scopes; PageFrame lays out the page. */
+.o-area-backlinks:not([data-slot], .o-tip) {
+  display: contents;
+}
+
+/* Chart colours, one per series: links and domains blue and orange, won and
+   lost blue and vermilion. Bars at rest show the colour at half strength. */
+.o-area-backlinks {
+  --bl-backlinks: #2563eb;
+  --bl-domains: #e69f00;
+  --bl-won: #2563eb;
+  --bl-lost: #d55e00;
+}
+.o-area-backlinks .o-chart[data-metric="backlinks"] {
+  --o-bar: color-mix(in oklab, var(--bl-backlinks) 50%, transparent);
+  --o-bar-on: var(--bl-backlinks);
+}
+.o-area-backlinks .o-chart[data-metric="referringDomains"] {
+  --o-bar: color-mix(in oklab, var(--bl-domains) 50%, transparent);
+  --o-bar-on: var(--bl-domains);
+}
+
+/* ═══ Lookup bar: a one-line input with the search bar's type ═══ */
+.o-area-backlinks .bl-q-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--o-h-lg);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-md);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-backlinks .bl-q-input::placeholder {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-backlinks .o-search:has(.bl-q-input:focus-visible) {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-backlinks .bl-scope-btn > svg:last-child {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+}
+.o-area-backlinks.bl-scope-pop {
+  width: 320px;
+}
+/* Each scope leads with the same icon as Domain Overview's scope menu. */
+.o-area-backlinks .bl-scope-opt {
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  align-items: start;
+  gap: 10px;
+}
+.o-area-backlinks .bl-scope-opt > .bl-scope-ic {
+  margin-top: 2px;
+  color: var(--o-ink-3);
+  visibility: visible;
+}
+.o-area-backlinks .bl-scope-opt > svg:last-child {
+  align-self: center;
+}
+.o-area-backlinks .bl-example {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--o-ink-3);
+}
+
+/* ═══ Start ═══ */
+.o-area-backlinks .bl-title-ic {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+}
+.o-area-backlinks .bl-title-ic svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-3);
+}
+.o-area-backlinks .bl-tile-btn {
+  width: calc(100% + 16px);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o-area-backlinks .bl-tile-static {
+  cursor: default;
+}
+.o-area-backlinks .bl-tile-static:hover {
+  background: none;
+}
+
+/* ═══ Overview ═══ */
+.o-area-backlinks .bl-overview[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-area-backlinks .bl-overview .o-ov-head .o-favi {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--o-r-sm);
+  flex: none;
+}
+.o-area-backlinks .bl-updated {
+  white-space: nowrap;
+}
+.o-area-backlinks .o-metric dt {
+  cursor: help;
+}
+.o-area-backlinks .bl-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 20px 0 0;
+  padding-top: 14px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-backlinks .bl-facts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.o-area-backlinks .bl-facts dt {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-backlinks .bl-facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+.o-area-backlinks .bl-of {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-backlinks .bl-fact-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--o-accent-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.o-area-backlinks .bl-fact-link:hover {
+  text-decoration-color: currentColor;
+}
+.o-area-backlinks .bl-fact-link:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.o-area-backlinks .bl-scope-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-info-tint);
+  color: var(--o-ink);
+}
+.o-area-backlinks .bl-scope-note > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-info);
+}
+.o-area-backlinks .bl-scope-note > span {
+  flex: 1;
+  min-width: 0;
+}
+.o-area-backlinks .bl-scope-note .o-btn {
+  flex: none;
+}
+
+/* Won and lost: the side column, its chart filling the height */
+.o-area-backlinks .bl-changes {
+  padding-bottom: var(--o-pad);
+}
+.o-area-backlinks .bl-changes .o-chart,
+.o-area-backlinks .bl-changes .bl-chart-empty {
+  flex: 1;
+  height: auto;
+  min-height: 160px;
+}
+.o-area-backlinks .bl-latest {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-backlinks .bl-latest .o-hint {
+  margin-right: auto;
+}
+.o-area-backlinks .bl-won-text,
+.o-area-backlinks .bl-lost-text {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.o-area-backlinks .bl-key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+.o-area-backlinks .bl-key.bl-won {
+  background: var(--bl-won);
+}
+.o-area-backlinks .bl-key.bl-lost {
+  background: var(--bl-lost);
+}
+.o-area-backlinks .bl-nl-plot {
+  border-bottom: 0;
+}
+.o-area-backlinks .bl-nl-col {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--won) minmax(0, 1fr);
+}
+.o-area-backlinks .bl-nl-up,
+.o-area-backlinks .bl-nl-down {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+.o-area-backlinks .bl-nl-up {
+  align-items: flex-end;
+  box-shadow: inset 0 -1px 0 var(--o-line-2);
+}
+.o-area-backlinks .bl-nl-down {
+  align-items: flex-start;
+}
+.o-area-backlinks .bl-nl-col i {
+  width: min(56%, 28px);
+  transition:
+    height 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 120ms;
+}
+.o-area-backlinks .bl-nl-col .bl-won {
+  border-radius: var(--o-r-xs) var(--o-r-xs) 0 0;
+  background: color-mix(in oklab, var(--bl-won) 50%, transparent);
+}
+.o-area-backlinks .bl-nl-col .bl-lost {
+  border-radius: 0 0 var(--o-r-xs) var(--o-r-xs);
+  background: color-mix(in oklab, var(--bl-lost) 50%, transparent);
+}
+.o-area-backlinks .bl-nl-col.o-on .bl-won {
+  background: var(--bl-won);
+}
+.o-area-backlinks .bl-nl-col.o-on .bl-lost {
+  background: var(--bl-lost);
+}
+.o-area-backlinks.bl-tip .bl-t-won,
+.o-area-backlinks.bl-tip .bl-t-lost {
+  display: block;
+}
+.o-area-backlinks.bl-tip .bl-t-lost {
+  margin-top: 0;
+  color: var(--o-bad);
+}
+.o-area-backlinks .bl-ghost-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3%;
+  padding: 0 2% 24px;
+}
+.o-area-backlinks .bl-ghost-chart .o-ghost {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+}
+
+/* ═══ Results ═══ */
+/* The head: views and the Filter button on the left, tools on the right, one
+   row. Applied filters get their own row under it, so adding or removing a
+   chip never moves the button or the tools. */
+.o-area-backlinks .bl-res-head {
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+.o-area-backlinks .bl-head-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-backlinks .bl-head-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-backlinks .bl-chips {
+  margin-top: -4px;
+  padding: 0 var(--o-pad) 12px;
+}
+.o-area-backlinks .bl-head-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--o-line-2);
+}
+.o-area-backlinks .bl-grid[data-busy] .o-tbody {
+  opacity: 0.55;
+  transition: opacity 160ms 120ms;
+}
+.o-area-backlinks .bl-foot-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-backlinks .bl-strip {
+  margin-top: 0;
+}
+
+/* Table cells */
+.o-area-backlinks .bl-src {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-backlinks .bl-src-text {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.o-area-backlinks .bl-src-text b {
+  flex: 0 1 auto;
+  max-width: 75%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--o-ink);
+}
+.o-area-backlinks .bl-src-text b:only-child {
+  max-width: none;
+}
+.o-area-backlinks .bl-path {
+  flex: 1 1 0;
+  display: flex;
+  min-width: 24px;
+  color: var(--o-ink-2);
+}
+/* Paths give way in the middle: the head shrinks first, the end stays. */
+.o-area-backlinks .bl-split {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.o-area-backlinks .bl-split-head {
+  flex: 0 1000 auto;
+  min-width: 1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-backlinks .bl-split-tail {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-backlinks .bl-q {
+  color: var(--o-ink-3);
+}
+.o-area-backlinks .bl-chev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+}
+.o-area-backlinks .bl-chev:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-backlinks .bl-chev svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  transition: transform 160ms;
+}
+.o-area-backlinks .bl-chev[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+/* A domain's other links sit under it, indented to its path. */
+.o-area-backlinks .o-tbody .o-row[data-child] {
+  background: var(--o-hover);
+}
+.o-area-backlinks .bl-child,
+.o-area-backlinks .bl-status {
+  position: relative;
+  padding-left: 44px;
+}
+.o-area-backlinks .bl-child::before,
+.o-area-backlinks .bl-status::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: -12px;
+  width: 10px;
+  height: 22px;
+  border-left: 1px solid var(--o-line-2);
+  border-bottom: 1px solid var(--o-line-2);
+  border-bottom-left-radius: 4px;
+}
+.o-area-backlinks .bl-child .bl-path {
+  flex: 1;
+}
+.o-area-backlinks .bl-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+.o-area-backlinks .bl-bad {
+  color: var(--o-bad);
+}
+.o-area-backlinks .bl-flag {
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-warn-tint);
+  color: var(--o-warn);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-backlinks .bl-flag-bad {
+  background: var(--o-bad-tint);
+  color: var(--o-bad);
+}
+.o-area-backlinks .bl-anchor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.o-area-backlinks .bl-anchor-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-backlinks .bl-type {
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 20px;
+}
+.o-area-backlinks .bl-times {
+  flex: none;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-backlinks .bl-target,
+.o-area-backlinks .bl-page {
+  display: flex;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+.o-area-backlinks .bl-page {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-backlinks .bl-page .bl-q {
+  font-weight: 400;
+}
+.o-area-backlinks .bl-nofollow {
+  color: var(--o-ink-3);
+}
+.o-area-backlinks .bl-spam {
+  color: var(--o-warn);
+  font-weight: 500;
+}
+/* Authority meters: one quiet hue, so a column of them doesn't shout. */
+.o-area-backlinks .o-kd .o-mini i {
+  background: var(--o-accent-line);
+  opacity: 0.7;
+}
+.o-area-backlinks .o-kd .o-n {
+  width: 22px;
+}
+.o-area-backlinks .o-cell.o-act {
+  align-items: center;
+}
+
+/* ═══ Filter sheet ═══ */
+.o-area-backlinks.bl-filter-pop .o-toggle-row {
+  padding: 6px 0;
+}
+.o-area-backlinks .bl-toggles {
+  margin-top: 10px;
+}
+.o-area-backlinks .bl-range {
+  margin-top: 4px;
+}
+.o-area-backlinks .bl-budget {
+  flex: 1;
+  min-width: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-align: right;
+}
+.o-area-backlinks .bl-budget.bl-bad {
+  color: var(--o-bad);
+}
+
+/* ═══ Narrow ═══ */
+@container (max-width: 560px) {
+  /* On a phone the linking site is the row; its path is one tap away. */
+  .o-area-backlinks .bl-src-text .bl-path {
+    display: none;
+  }
+}
+@container (max-width: 640px) {
+  .o-area-backlinks .bl-res-head {
+    flex-wrap: wrap;
+  }
+  .o-area-backlinks .bl-head-sep {
+    display: none;
+  }
+  .o-area-backlinks .bl-head-tools {
+    width: 100%;
+  }
+}
+@media (max-width: 860px) {
+  .o-area-backlinks .bl-q-input {
+    height: 46px;
+  }
+}
+@media (max-width: 767px) {
+  .o-area-backlinks .o-trend-wrap .o-sub-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .o-area-backlinks .o-trend-wrap .o-sub-title .o-hint {
+    display: inline;
+    margin-left: 8px;
+  }
+  .o-area-backlinks .bl-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .o-area-backlinks .bl-updated {
+    display: none;
+  }
+  .o-area-backlinks .bl-scope-note {
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  .o-area-backlinks .bl-q-input {
+    font-size: 16px;
+  }
+}
+.o-area-backlinks .bl-scope-note:not(:has(.o-btn)) {
+  padding: 8px 12px;
+}

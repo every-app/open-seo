@@ -1,0 +1,1776 @@
+/* Optic styles for the workspace pages: Projects, Settings, Project settings,
+   Context, Billing, Agent setup, Help. Page rules sit under .o-area-workspace;
+   dialogs portal out of the page, so their rules sit under .o-dialog, and a
+   few components other pages render carry their own .o-ws-* root. */
+
+/* ═══════════════ Page ═══════════════ */
+.o-area-workspace {
+  --ws-col: 1040px;
+  --ws-field: 400px;
+  height: 100%;
+  min-height: 0;
+}
+.o-area-workspace .o-ws-top,
+.o-area-workspace .o-content {
+  max-width: var(--ws-col);
+}
+.o-area-workspace.o-ws-wide .o-ws-top,
+.o-area-workspace.o-ws-wide .o-content {
+  max-width: 1440px;
+}
+.o-area-workspace .o-content {
+  padding-bottom: 24px;
+}
+.o-area-workspace .o-ws-top {
+  padding-bottom: 20px;
+}
+/* The top's own bottom padding spaces the head from the panels. */
+.o-area-workspace .o-ws-top > .o-page-head {
+  padding-bottom: 0;
+}
+/* The section tabs' labels start on the title's text edge: the pad, less the
+   well's 3px and a link's 14px. */
+.o-area-workspace .o-ws-top > .o-ws-nav {
+  margin-top: 20px;
+  margin-left: calc(var(--o-pad) - 17px);
+}
+.o-area-workspace .o-ws-top > .o-trail-head + .o-ws-nav {
+  margin-top: 4px;
+}
+
+/* Section tabs that are routes: the segmented well, with links. */
+.o-ws-nav a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 14px;
+  border-radius: var(--o-r-sm);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 140ms;
+}
+.o-ws-nav a:hover,
+.o-ws-nav a[aria-current="page"] {
+  color: var(--o-ink);
+}
+.o-ws-nav a:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+
+/* ═══════════════ Sections and rows ═══════════════ */
+.o-area-workspace .o-ws-sec {
+  container-type: inline-size;
+  /* A selected strip in the last row follows the panel's corners. clip, not
+     hidden, so the table header can still stick to the page's scroll. */
+  overflow: clip;
+}
+.o-area-workspace .o-ws-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 16px var(--o-pad);
+}
+.o-area-workspace .o-ws-sec-title {
+  min-width: 0;
+}
+.o-area-workspace .o-ws-sec-title h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.o-area-workspace .o-ws-sec-title .o-count {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-workspace .o-ws-sec-title p {
+  max-width: 640px;
+  margin-top: 2px;
+  color: var(--o-ink-2);
+}
+.o-area-workspace .o-ws-sec-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.o-area-workspace .o-ws-sec-body {
+  /* Keeps a first or last child's margin (a note) inside the divider line. */
+  display: flow-root;
+  padding: 0 var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-workspace .o-ws-sec-body.o-ws-flush {
+  padding: 0;
+}
+/* A message brings its own padding, so it sits on the panel edge. */
+.o-area-workspace .o-ws-sec-body:not(.o-ws-flush) > .o-msg {
+  margin: 0 calc(-1 * var(--o-pad));
+}
+.o-area-workspace .o-ws-sec-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 56px;
+  padding: 12px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-workspace .o-ws-sec-foot .o-ws-foot-note {
+  flex: 1;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+
+/* A setting: name and what it does on the left, the control on the right. */
+.o-area-workspace .o-ws-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 32px;
+  min-height: 64px;
+  padding: 14px 0;
+}
+.o-area-workspace .o-ws-row + .o-ws-row,
+.o-area-workspace .o-ws-sec-body > * + .o-ws-row,
+.o-area-workspace .o-ws-row + * {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-workspace .o-ws-row-field {
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--ws-field));
+  align-items: start;
+}
+.o-area-workspace .o-ws-row-field .o-ws-row-text {
+  padding-top: 6px;
+}
+/* When the control brings its own labels (Country, Language), the row's name
+   lines up with them instead of with a field. */
+.o-area-workspace .o-ws-row-field.o-ws-row-labeled .o-ws-row-text {
+  padding-top: 0;
+}
+.o-area-workspace .o-ws-row-label {
+  display: block;
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-workspace .o-ws-row-label .o-ws-opt {
+  margin-left: 6px;
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-workspace .o-ws-row-desc {
+  max-width: 560px;
+  margin-top: 2px;
+  color: var(--o-ink-2);
+}
+.o-area-workspace .o-ws-row-ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+.o-area-workspace .o-ws-row-field .o-ws-row-ctl {
+  align-items: stretch;
+}
+/* A hint or error under a control: 10px below, in line with the field's text. */
+.o-ws-hint {
+  margin: 10px 0 0;
+  padding: 0 10px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-ws-hint.o-ws-error {
+  color: var(--o-bad);
+}
+.o-area-workspace .o-ws-row:not(.o-ws-row-field) .o-ws-hint {
+  padding: 0;
+  text-align: right;
+}
+
+@container (max-width: 600px) {
+  .o-area-workspace .o-ws-row,
+  .o-area-workspace .o-ws-row-field {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .o-area-workspace .o-ws-row-field .o-ws-row-text {
+    padding-top: 0;
+  }
+  .o-area-workspace .o-ws-row-ctl {
+    align-items: flex-start;
+  }
+  .o-area-workspace .o-ws-row-field .o-ws-row-ctl {
+    align-items: stretch;
+  }
+  .o-area-workspace .o-ws-row:not(.o-ws-row-field) .o-ws-hint {
+    text-align: left;
+  }
+  .o-area-workspace .o-ws-sec-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* Panels stack with the frame's gap; a pair sits side by side when there's room. */
+.o-area-workspace .o-ws-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--o-gap);
+  align-items: stretch;
+}
+.o-area-workspace .o-ws-pair > .o-ws-sec-wrap {
+  display: flex;
+}
+.o-area-workspace .o-ws-pair > .o-ws-sec-wrap > .o-ws-sec {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.o-area-workspace .o-ws-pair .o-ws-sec-body {
+  flex: 1;
+}
+@media (max-width: 1100px) {
+  .o-area-workspace .o-ws-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Stacked, a summary no longer matches a neighbour's height. */
+  .o-area-workspace .o-ws-sum {
+    min-height: 0;
+  }
+}
+
+/* ═══════════════ Notes, errors, ghosts ═══════════════ */
+.o-ws-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px 9px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-info-tint);
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-ws-note > svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  color: var(--o-info);
+}
+.o-ws-note-text {
+  flex: 1;
+  min-width: 0;
+}
+.o-ws-note-text > * + * {
+  margin-top: 6px;
+}
+.o-ws-note-text a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-ws-note-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin: -4px 0;
+}
+/* On a phone a button beside the text leaves the text too narrow: it goes
+   under the text, lined up with it. */
+@media (max-width: 599px) {
+  .o-ws-note {
+    flex-wrap: wrap;
+  }
+  .o-ws-note-action {
+    flex-basis: 100%;
+    margin: 0;
+    padding-left: 26px;
+  }
+}
+.o-ws-note-warn {
+  background: var(--o-warn-tint);
+}
+.o-ws-note-warn > svg {
+  color: var(--o-warn);
+}
+.o-ws-note-bad {
+  background: var(--o-bad-tint);
+}
+.o-ws-note-bad > svg {
+  color: var(--o-bad);
+}
+.o-ws-note-ok {
+  background: light-dark(rgba(46, 154, 94, 0.09), rgba(76, 196, 137, 0.11));
+}
+.o-ws-note-ok > svg {
+  color: var(--o-good);
+}
+.o-area-workspace .o-ws-sec-body > .o-ws-note {
+  margin: 16px 0;
+}
+.o-area-workspace .o-ws-sec-body.o-ws-flush > .o-ws-note {
+  margin: 12px var(--o-pad);
+}
+.o-area-workspace .o-content > .o-ws-note {
+  margin: 0;
+}
+
+.o-area-workspace .o-ws-ghost-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 56px;
+}
+.o-area-workspace .o-ws-ghost-row + .o-ws-ghost-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+/* A ghost in a line of text: one line box tall, so a ghost description is as
+   tall as the text it stands for. */
+.o-area-workspace .o-ws-ghost-line {
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+.o-area-workspace .o-ws-sec-body.o-ws-flush .o-ws-ghost-row {
+  padding: 0 var(--o-pad);
+}
+
+/* Muted text and links inside the area */
+.o-area-workspace .o-ws-muted {
+  color: var(--o-ink-2);
+}
+.o-area-workspace .o-ws-faint {
+  color: var(--o-ink-3);
+}
+/* The inline text link, anywhere under the Optic finish (a link or a button). */
+:root[data-finish="optic"] .o-ws-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+  color: var(--o-accent-text);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: var(--o-r-xs);
+  cursor: pointer;
+}
+:root[data-finish="optic"] .o-ws-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-finish="optic"] .o-ws-link:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-ws-link svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  vertical-align: -1px;
+}
+.o-area-workspace code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* ═══════════════ Buttons ═══════════════ */
+a.o-btn {
+  text-decoration: none;
+}
+
+/* ═══════════════ Dialogs ═══════════════ */
+/* The frame is the shared GlassDialog; these lay out workspace forms in it. */
+.o-dialog .o-ws-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.o-dialog .o-ws-fields > .o-ws-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .o-dialog .o-ws-fields > .o-ws-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Numbered steps (help pages, IndexNow, the Every App move) */
+.o-ws-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ws-step;
+}
+/* The number is a lead icon: step text starts where every panel's text does. */
+.o-ws-steps > li {
+  position: relative;
+  min-height: 20px;
+  padding-left: calc(var(--o-lead-ic) + var(--o-lead-gap));
+  counter-increment: ws-step;
+}
+.o-ws-steps > li::before {
+  content: counter(ws-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-ws-steps > li[data-done]::before {
+  content: "";
+  background: var(--o-accent-tint)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.1 7.3 8 2.9' fill='none' stroke='%2386b4ff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+.o-ws-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.o-ws-step > .o-ws-step-title {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-ws-step > p {
+  color: var(--o-ink-2);
+}
+
+/* A command to copy: a mono well with a copy button on its centre line. */
+.o-ws-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow:
+    inset 0 0 0 1px var(--o-line),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+}
+.o-ws-cmd pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  color: var(--o-ink);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre;
+}
+.o-ws-cmd pre code {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* A small label: role, status, page type. */
+.o-ws-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.o-ws-tag.o-ws-tag-accent {
+  background: var(--o-accent-tint);
+  box-shadow: none;
+  color: var(--o-accent-text);
+}
+.o-ws-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.o-ws-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--o-ink-4);
+}
+.o-ws-status[data-tone="ok"]::before {
+  background: var(--o-kd-1);
+  box-shadow: 0 0 0 3px
+    light-dark(rgba(46, 154, 94, 0.14), rgba(76, 196, 137, 0.16));
+}
+.o-ws-status[data-tone="warn"]::before {
+  background: var(--o-warn);
+}
+.o-ws-status[data-tone="bad"]::before {
+  background: var(--o-bad);
+}
+
+/* Help pages: steps are free text, so their commands and lists get room. */
+.o-area-workspace .o-ws-help-steps {
+  gap: 16px;
+  padding: 20px 0;
+}
+.o-area-workspace .o-ws-help-steps .o-ws-cmd {
+  margin-top: 8px;
+}
+.o-area-workspace .o-ws-help-steps ul {
+  margin-top: 8px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.o-area-workspace .o-ws-help-steps ul li + li {
+  margin-top: 4px;
+}
+.o-area-workspace .o-ws-help-alt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* Bits used across the pages */
+.o-ws-seg-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-ws-seg-opt svg {
+  width: 14px;
+  height: 14px;
+}
+.o-ws-fit {
+  align-self: flex-start;
+}
+.o-ws-inline-form {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.o-ws-inline-form > .o-input {
+  flex: 1;
+}
+.o-ws-bullets {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--o-ink-2);
+  list-style: disc;
+}
+.o-ws-bullets li + li {
+  margin-top: 4px;
+}
+.o-ws-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.o-ws-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 500;
+}
+/* A thin recessed meter with an accent fill. */
+.o-ws-meter {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--o-track);
+}
+.o-ws-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--o-bar-on);
+  transition: width 240ms;
+}
+.o-ws-meter[data-indeterminate] > i {
+  width: 30%;
+  animation: o-ws-slide 1.2s ease-in-out infinite;
+}
+@keyframes o-ws-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* ═══════════════ Help & Community ═══════════════ */
+.o-area-workspace .o-ws-channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--o-gap);
+}
+.o-area-workspace .o-ws-channel {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--o-lead-gap);
+  padding: var(--o-pad);
+}
+/* The icon leads the title like every panel head; text and action share the
+   title's edge. */
+.o-area-workspace .o-ws-channel > :not(.o-ws-channel-ic) {
+  grid-column: 2;
+}
+.o-area-workspace .o-ws-channel-ic {
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  height: 20px;
+  color: var(--o-ink-3);
+}
+.o-area-workspace .o-ws-channel-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.o-area-workspace .o-ws-channel > p {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-area-workspace .o-ws-channel-act {
+  display: flex;
+  align-self: end;
+  padding-top: 16px;
+}
+@media (max-width: 1100px) {
+  .o-area-workspace .o-ws-channels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ Projects ═══════════════ */
+/* A filter field in a section head: the clear button sits on its centre line. */
+.o-area-workspace .o-ws-filter {
+  width: 280px;
+  padding-right: 4px;
+}
+.o-area-workspace .o-ws-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+.o-ws-clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+}
+.o-ws-clear:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-ws-clear:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 0;
+}
+.o-ws-clear svg {
+  width: 14px;
+  height: 14px;
+}
+.o-area-workspace .o-ws-projects .o-thead,
+.o-area-workspace .o-ws-archived .o-thead {
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-area-workspace .o-ws-proj,
+.o-area-workspace .o-ws-domain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-workspace .o-ws-proj-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.o-area-workspace .o-ws-domain > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink-2);
+}
+.o-btn.o-ws-quiet-danger {
+  color: var(--o-bad);
+}
+.o-btn.o-ws-quiet-danger:hover:not(:disabled) {
+  background: var(--o-bad-tint);
+  color: var(--o-bad);
+}
+@container (max-width: 600px) {
+  .o-area-workspace .o-ws-filter {
+    width: 100%;
+  }
+}
+
+/* ═══════════════ Google connection card ═══════════════ */
+/* Rendered on the dashboard and GSC pages too, so it carries its own root. */
+.o-ws-gcard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-family: var(--o-font);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  color: var(--o-ink);
+}
+/* The standard Optic panel head (56px row, 12px 20px), so the card's title
+   lines up with the panels beside it on the dashboard and GSC pages. */
+.o-ws-gcard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  min-height: 56px;
+  padding: 12px var(--o-pad);
+}
+.o-ws-gcard-head h2 {
+  flex: 1;
+  min-width: 0;
+}
+.o-ws-gcard-logo {
+  width: 18px;
+  height: 18px;
+  /* Centred in the lead box, like every other leading icon. */
+  margin: 0 calc((var(--o-lead-ic) - 18px) / 2);
+  flex: none;
+}
+.o-ws-gcard-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 var(--o-pad) var(--o-pad);
+}
+.o-ws-gcard-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 6px;
+}
+.o-ws-gcard-desc {
+  color: var(--o-ink-2);
+}
+.o-ws-gcard-prop {
+  min-width: 0;
+}
+.o-ws-gcard-prop-name {
+  font-size: var(--o-t-md);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.o-ws-gcard-prop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  color: var(--o-ink-2);
+  overflow-wrap: anywhere;
+}
+.o-ws-gcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.o-ws-gcard-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.o-ws-gcard-hint {
+  color: var(--o-ink-2);
+}
+.o-ws-gcard-prominent .o-ws-gcard-hint {
+  text-align: center;
+}
+/* Fills the card with its lines centred as one block, placed like the
+   dashboard's other empty panels: with the body's bottom padding, the space
+   below is half the 56px head taller than the space above. */
+.o-ws-gcard-pitch {
+  flex: 1;
+  align-content: start;
+  padding: 4px 0 0;
+}
+/* A page's start (GSC Insights before Search Console is connected): the
+   logo and a larger title on the left, the button under them, the same
+   shape as Rank Tracking's first visit. */
+.o-ws-gcard-start .o-ws-gcard-head {
+  padding: 24px var(--o-pad) 8px;
+}
+.o-ws-gcard-start .o-ws-gcard-head h2 {
+  flex: none;
+  font-size: var(--o-t-md);
+  line-height: 22px;
+}
+.o-ws-gcard-start .o-ws-gcard-logo {
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+  margin: 0;
+}
+.o-ws-gcard-start .o-ws-gcard-body {
+  width: min(100%, 560px);
+  padding: 0 var(--o-pad) 24px
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
+}
+.o-ws-gcard-start .o-ws-gcard-actions {
+  justify-content: flex-start;
+  margin: 4px 0 0;
+}
+.o-ws-glyph {
+  width: 16px;
+  height: 16px;
+}
+.o-ws-glyph-chip {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #fff;
+}
+.o-ws-glyph-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.o-ws-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+
+/* ═══════════════ Integrations ═══════════════ */
+.o-area-workspace .o-ws-anchor {
+  display: flex;
+  scroll-margin-top: 24px;
+}
+.o-area-workspace .o-ws-anchor > .o-ws-gcard {
+  flex: 1;
+}
+.o-area-workspace .o-ws-embed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.o-ws-copy-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.o-ws-copy-field > input {
+  flex: 1;
+}
+.o-area-workspace .o-ws-indexnow {
+  padding: 20px 0;
+}
+.o-ws-indexnow-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 560px;
+}
+.o-ws-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.o-ws-stack > .o-ws-hint {
+  margin-top: 4px;
+}
+.o-ws-agent-tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 4px;
+  padding: 10px 6px 10px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-ws-agent-tip > div {
+  flex: 1;
+  min-width: 0;
+}
+.o-ws-agent-tip .o-ws-quote {
+  color: var(--o-ink);
+}
+.o-ws-keyfiles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-ws-keyfiles li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-width: 0;
+}
+/* The link wraps like text, so its icon stays right after the URL. */
+.o-ws-keyfiles .o-ws-ext {
+  display: inline;
+  word-break: break-all;
+}
+.o-ws-keyfiles .o-ws-ext svg {
+  display: inline;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+.o-ws-keystatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-ws-keystatus svg {
+  width: 14px;
+  height: 14px;
+}
+.o-ws-keystatus[data-tone="ok"] {
+  color: var(--o-good);
+}
+.o-ws-keystatus[data-tone="bad"] {
+  color: var(--o-bad);
+}
+.o-ws-tight {
+  margin-left: -10px;
+}
+.o-ws-disclose {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--o-ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+.o-ws-disclose:hover {
+  color: var(--o-ink);
+}
+.o-ws-disclose svg {
+  width: 14px;
+  height: 14px;
+  /* The chevron's drawing starts 4px into its box: line it up with the text. */
+  margin-left: -4px;
+  transition: transform 140ms;
+}
+.o-ws-disclose[data-panel-open] svg {
+  transform: rotate(90deg);
+}
+.o-ws-disclosed {
+  margin-top: 8px;
+}
+.o-area-workspace .o-ws-shopify-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  padding: 16px var(--o-pad) 20px;
+}
+.o-area-workspace .o-ws-shopify-form + .o-tbl {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-workspace .o-ws-sec .o-tbl .o-thead {
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+
+.o-area-workspace .o-ws-filter input:not([data-slot]) {
+  font-size: var(--o-t-sm);
+}
+@media (pointer: coarse) {
+  .o-area-workspace .o-ws-filter input:not([data-slot]) {
+    font-size: 16px;
+  }
+}
+
+/* Two fields side by side, one column on a narrow panel. */
+.o-area-workspace .o-ws-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@container (max-width: 600px) {
+  .o-area-workspace .o-ws-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ Agent setup ═══════════════ */
+.o-area-workspace .o-ws-agent-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 0;
+}
+.o-area-workspace .o-ws-agent-setup > ul {
+  margin: 0;
+  gap: 8px 20px;
+}
+.o-area-workspace .o-ws-agent-setup > ul li {
+  gap: 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+}
+.o-area-workspace .o-ws-agent-setup > ul li svg {
+  width: 16px;
+  height: 16px;
+}
+.o-area-workspace .o-ws-agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.o-area-workspace .o-ws-agent-update {
+  padding: 16px 0 20px;
+}
+.o-area-workspace .o-ws-url {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.o-area-workspace .o-ws-url code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.o-area-workspace .o-ws-row-note {
+  padding: 0 0 16px;
+}
+.o-area-workspace .o-ws-skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-workspace .o-ws-skills li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-workspace .o-ws-skills a {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px var(--o-pad);
+  color: var(--o-ink-2);
+  text-decoration: none;
+  transition: background-color 100ms;
+}
+.o-area-workspace .o-ws-skills a:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-workspace .o-ws-skills a:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-workspace .o-ws-skills code {
+  justify-self: start;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+}
+.o-area-workspace .o-ws-skills a > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-4);
+  transition: color 100ms;
+}
+.o-area-workspace .o-ws-skills a:hover > svg {
+  color: var(--o-ink-2);
+}
+@container (max-width: 600px) {
+  .o-area-workspace .o-ws-skills a {
+    grid-template-columns: minmax(0, 1fr) 16px;
+    gap: 4px 12px;
+  }
+  .o-area-workspace .o-ws-skills a > span {
+    grid-column: 1;
+  }
+  .o-area-workspace .o-ws-skills a > svg {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* ═══════════════ Billing ═══════════════ */
+/* A summary panel: a small label, one big value, a line or two under it. */
+.o-area-workspace .o-ws-sum {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 180px;
+  padding: var(--o-pad);
+}
+.o-area-workspace .o-ws-sum-label {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 16px;
+}
+.o-area-workspace .o-ws-sum-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--o-t-xl);
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.o-area-workspace .o-ws-sum-value small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.o-area-workspace .o-ws-sum-line {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-area-workspace .o-ws-sum-alert {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.o-area-workspace .o-ws-sum-alert svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+}
+.o-area-workspace .o-ws-sum-alert[data-tone="bad"] svg {
+  color: var(--o-bad);
+}
+.o-area-workspace .o-ws-sum-alert[data-tone="warn"] svg {
+  color: var(--o-warn);
+}
+.o-area-workspace .o-ws-sum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+.o-area-workspace .o-ws-sum > .o-ws-note {
+  margin-top: 12px;
+}
+.o-area-workspace .o-ws-balances {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 20px;
+}
+.o-area-workspace .o-ws-balances > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.o-area-workspace .o-ws-balances dt {
+  color: var(--o-ink-2);
+}
+.o-area-workspace .o-ws-balances dd {
+  margin: 0;
+  font-weight: 500;
+}
+.o-area-workspace .o-ws-balances dd span {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-workspace .o-ws-balances > .o-ws-meter {
+  display: block;
+}
+.o-area-workspace .o-ws-sum-note {
+  margin-top: -2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* A billing row can open a form under it, across the whole row. */
+.o-area-workspace .o-ws-billrow .o-ws-billrow-more {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-workspace .o-ws-billrow .o-ws-billrow-more:empty {
+  display: none;
+}
+.o-area-workspace .o-ws-billrow .o-ws-billrow-more > .o-ws-hint {
+  margin-top: 0;
+}
+.o-area-workspace .o-ws-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* A dollar amount field: the sign sits inside the well, before the number. */
+.o-ws-money {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: 128px;
+  height: var(--o-h-md);
+  padding: 0 10px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  color: var(--o-ink-3);
+  transition: box-shadow 120ms;
+}
+.o-ws-money:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.o-ws-money[data-invalid] {
+  box-shadow:
+    inset 0 0 0 1px var(--o-bad),
+    0 0 0 3px var(--o-bad-tint);
+}
+.o-ws-money input:not([data-slot]) {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-workspace .o-ws-reload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+}
+.o-area-workspace .o-ws-reload-form .o-ws-money {
+  width: 100%;
+}
+.o-area-workspace .o-ws-reload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.o-ws-push {
+  margin-left: auto;
+}
+.o-ws-warn-line {
+  color: var(--o-warn);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+/* The shared alert (auto-reload notices), finished as a note. */
+.o-area-workspace [data-slot="alert"] {
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-info-tint);
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+}
+.o-area-workspace [data-slot="alert"][class*="destructive"] {
+  background: var(--o-bad-tint);
+}
+
+/* Usage */
+.o-area-workspace .o-ws-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 0;
+}
+.o-area-workspace .o-ws-usage-alert {
+  padding-top: 16px;
+}
+.o-area-workspace .o-ws-usage-top {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  align-items: end;
+}
+.o-area-workspace .o-ws-usage-total {
+  margin-top: 6px;
+  font-size: var(--o-t-xl);
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.o-area-workspace .o-ws-usage-read {
+  margin-bottom: 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-align: right;
+}
+.o-area-workspace .o-ws-usage-read b {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-area-workspace .o-ws-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 96px;
+  box-shadow: inset 0 -1px 0 var(--o-line-2);
+}
+.o-area-workspace .o-ws-bar {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+}
+.o-area-workspace .o-ws-bar i {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--o-bar);
+  transition: background-color 100ms;
+}
+.o-area-workspace .o-ws-bar[data-on] i {
+  background: var(--o-bar-on);
+}
+.o-area-workspace .o-ws-bars-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-workspace .o-ws-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.o-area-workspace .o-ws-breakdown h3 {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.o-area-workspace .o-ws-breakdown ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-workspace .o-ws-breakdown li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+}
+.o-area-workspace .o-ws-breakdown-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.o-area-workspace .o-ws-breakdown-line span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-workspace .o-ws-breakdown-line span:last-child {
+  color: var(--o-ink-2);
+}
+@container (max-width: 600px) {
+  .o-area-workspace .o-ws-usage-top,
+  .o-area-workspace .o-ws-breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Invoices */
+.o-area-workspace .o-ws-invoice-emails {
+  padding: 0 var(--o-pad);
+}
+.o-area-workspace .o-ws-table-foot {
+  padding: 12px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-ws-cap {
+  text-transform: capitalize;
+}
+.o-area-workspace .o-ws-page-foot {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-workspace .o-ws-checking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Team ═══════════════ */
+/* Member rows hold a name, an email and picked projects: rows grow to fit. */
+.o-area-workspace .o-ws-team .o-tbody .o-row {
+  height: auto;
+  min-height: 56px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.o-area-workspace .o-ws-team .o-cell.o-act .o-btn:not([data-popup-open]) {
+  color: var(--o-ink-3);
+}
+.o-area-workspace .o-ws-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.o-ws-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--o-raised);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+}
+.o-ws-avatar[data-pending] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-3);
+  outline: 1px dashed var(--o-line-2);
+  outline-offset: -1px;
+}
+.o-area-workspace .o-ws-person-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-workspace .o-ws-person-name,
+.o-area-workspace .o-ws-person-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-workspace .o-ws-person-name {
+  font-weight: 500;
+}
+.o-area-workspace .o-ws-person-detail {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-workspace .o-ws-team .o-ws-sec-body > .o-ws-note {
+  margin: 12px var(--o-pad);
+}
+
+/* Project access: a role, then (for Members) the projects they open. */
+.o-ws-access {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.o-ws-access > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 500;
+}
+.o-ws-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.o-ws-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+.o-ws-choice:hover {
+  background: var(--o-hover);
+}
+.o-ws-choice[aria-checked="true"] {
+  background: var(--o-sel);
+  box-shadow:
+    inset 0 0 0 1px var(--o-accent-line),
+    inset 0 1px 0 var(--o-sel-rim-top);
+}
+.o-ws-choice:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-ws-choice b {
+  display: block;
+  font-weight: 500;
+}
+.o-ws-choice small {
+  display: block;
+  margin-top: 2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-ws-choice-mark {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--o-box-edge);
+}
+.o-ws-choice[aria-checked="true"] .o-ws-choice-mark {
+  background: var(--o-accent-line);
+  box-shadow: none;
+  color: #fff;
+}
+.o-ws-choice-mark svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 3;
+}
+.o-ws-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+}
+.o-ws-picks > .o-field input:not([data-slot]) {
+  font-size: var(--o-t-sm);
+}
+.o-ws-picklist {
+  max-height: 216px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow:
+    inset 0 0 0 1px var(--o-line),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  scrollbar-width: thin;
+}
+.o-ws-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--o-r-sm);
+  cursor: pointer;
+}
+.o-ws-pick:hover {
+  background: var(--o-hover);
+}
+.o-ws-pick:first-child {
+  margin-bottom: 2px;
+  box-shadow: 0 1px 0 var(--o-line);
+  border-radius: var(--o-r-sm) var(--o-r-sm) 0 0;
+}
+.o-ws-pick-all {
+  color: var(--o-ink-2);
+  font-weight: 500;
+}
+/* The name keeps its room; the domain gives way first. */
+.o-ws-pick-name {
+  flex: none;
+  max-width: 70%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-ws-pick-domain {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-3);
+}
+.o-ws-pick-empty {
+  padding: 6px 8px;
+}
+.o-ws-picks > .o-ws-hint {
+  margin-top: 2px;
+}
+
+/* Dialog odds and ends */
+.o-dialog .o-ws-opt {
+  margin-left: 6px;
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-dialog .o-ws-market-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-dialog .o-ws-market-field > .o-ws-hint {
+  margin-top: 10px;
+}
+.o-ws-strong {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-ws-break {
+  overflow-wrap: anywhere;
+}
+:is(.o-area-workspace, .o-dialog) .o-ws-mono {
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.o-dialog .o-ws-cmd {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .o-ws-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A form opened under a billing row reads left to right like a field form. */
+.o-area-workspace .o-ws-billrow .o-ws-billrow-more .o-ws-hint {
+  padding: 0 10px;
+  text-align: left;
+}
+.o-ws-money input::-webkit-outer-spin-button,
+.o-ws-money input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.o-ws-money input {
+  -moz-appearance: textfield;
+}
+.o-area-workspace [data-slot="alert"] [data-slot="alert-description"] {
+  color: var(--o-ink);
+}
+.o-area-workspace [data-slot="alert"] [data-slot="alert-description"] > * + * {
+  margin-top: 10px;
+}
+.o-area-workspace .o-ws-invoice-emails + .o-tbl {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}

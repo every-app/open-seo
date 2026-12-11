@@ -8,13 +8,15 @@ vi.mock("@/server/lib/runtime-env", () => ({
 
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 
-it("maps each goto URL to its page and leaves out one it couldn't resolve", async () => {
+it("maps each goto URL to its page, leaves out one it couldn't resolve, and reports the charge", async () => {
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
       status_code: 20000,
       tasks: [
         {
           status_code: 20000,
+          path: ["v3", "appendix", "goto_url_converter"],
+          cost: 0.001,
           result: [
             {
               goto: "https://google.com/goto?url=a",
@@ -32,11 +34,15 @@ it("maps each goto URL to its page and leaves out one it couldn't resolve", asyn
     "https://google.com/goto?url=a",
     "https://google.com/goto?url=b",
   ];
-  const resolved = await resolveGotoUrls(urls);
+  const resolved = await resolveGotoUrls({ gotoUrls: urls });
 
-  expect([...resolved]).toEqual([
+  expect([...resolved.data]).toEqual([
     ["https://google.com/goto?url=a", "https://example.com/page"],
   ]);
+  expect(resolved.billing).toEqual({
+    path: ["v3", "appendix", "goto_url_converter"],
+    costUsd: 0.001,
+  });
   expect(fetchMock).toHaveBeenCalledWith(
     expect.stringContaining("/v3/appendix/goto_url_converter"),
     expect.objectContaining({

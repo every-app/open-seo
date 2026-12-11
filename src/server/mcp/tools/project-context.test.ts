@@ -9,7 +9,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 // MCP write reaches storage attributed to MCP and reads back as the same digest
 // the read tool returns, and only the real service proves both.
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   getBrandName: vi.fn(),
   listSections: vi.fn(),
   upsertSection: vi.fn(),
@@ -19,12 +19,30 @@ const mocks = vi.hoisted(() => ({
   listTemplates: vi.fn(),
   deleteSection: vi.fn(),
   deleteResearchLogEntries: vi.fn(),
+  appendResearchLogEntry: vi.fn(),
+  pruneResearchLogBefore: vi.fn(),
+  getGscConnection: vi.fn(),
+  getGa4Connection: vi.fn(),
+  listReports: vi.fn(),
+  countReports: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
+vi.mock("@/server/features/gsc/repositories/GscConnectionRepository", () => ({
+  GscConnectionRepository: { getByProjectId: mocks.getGscConnection },
+}));
+vi.mock("@/server/features/ga4/repositories/Ga4ConnectionRepository", () => ({
+  Ga4ConnectionRepository: { getByProjectId: mocks.getGa4Connection },
+}));
+vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
+  ReportRepository: {
+    listReports: mocks.listReports,
+    countReports: mocks.countReports,
+  },
+}));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/db/runBatch", () => ({
@@ -45,13 +63,17 @@ vi.mock(
 );
 
 beforeEach(() => {
-  mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getBrandName.mockResolvedValue(null);
   mocks.listSections.mockResolvedValue([]);
   mocks.listCompetitors.mockResolvedValue([]);
   mocks.listKeyPages.mockResolvedValue([]);
   mocks.listResearchLog.mockResolvedValue([]);
   mocks.listTemplates.mockResolvedValue([]);
+  mocks.getGscConnection.mockResolvedValue(null);
+  mocks.getGa4Connection.mockResolvedValue(null);
+  mocks.listReports.mockResolvedValue([]);
+  mocks.countReports.mockResolvedValue(0);
 });
 
 describe("update_project_context", () => {
@@ -118,7 +140,66 @@ describe("update_project_context", () => {
   });
 });
 
+describe("update_project_context research log", () => {
+  // Over-long summaries were the most rejected context write; they are saved
+  // shortened, and the caller is told.
+  it("saves a long summary shortened and says so", async () => {
+    const result = await updateProjectContextTool.handler(
+      {
+        projectId: "project_1",
+        updates: [{ appendResearchLog: { summary: "a".repeat(1200) } }],
+      },
+      makeToolContext(),
+    );
+
+    expect(mocks.appendResearchLogEntry).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ summary: `${"a".repeat(999)}…` }),
+    );
+    expect(textContent(result)).toContain(
+      "Research-log summary shortened from 1,200 characters to fit the 1,000-character limit",
+    );
+  });
+});
+
 describe("get_project_context", () => {
+  // Skills skip list_reports and list_search_console_sites because
+  // this answer carries what they would have said.
+  it("says what is connected and which reports exist", async () => {
+    mocks.getGscConnection.mockResolvedValue({ siteUrl: "sc-domain:acme.com" });
+    mocks.listReports.mockResolvedValue([
+      {
+        id: "report_1",
+        title: "SEO audit",
+        skill: "seo-audit",
+        updatedAt: "2026-11-20T10:00:00.000Z",
+      },
+    ]);
+    mocks.countReports.mockResolvedValue(1);
+
+    const result = await getProjectContextTool.handler(
+      { projectId: "project_1" },
+      makeToolContext(),
+    );
+
+    const text = textContent(result);
+    expect(text).toContain(
+      "Google Search Console: connected (sc-domain:acme.com).",
+    );
+    expect(text).toContain(
+      "Google Analytics: not connected, so skip its tools.",
+    );
+    expect(text).toContain("- report_1  SEO audit · seo-audit · 2026-11-20");
+    expect(text).toContain("call get_report_format");
+    expect(result.structuredContent).toMatchObject({
+      connections: {
+        searchConsole: { connected: true },
+        googleAnalytics: { connected: false },
+      },
+      reports: { totalCount: 1 },
+    });
+  });
+
   // An agent reads this before it sets the brand name, or reports what AI
   // visibility looks for.
   it("shows a saved brand name", async () => {

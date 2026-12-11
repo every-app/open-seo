@@ -12,7 +12,7 @@ import { mapKeywordItem } from "@/server/features/domain/services/domainKeywordM
 import { getKeywordsPage } from "@/server/features/domain/services/domainKeywordsPage";
 import { getPagesPage } from "@/server/features/domain/services/domainPagesPage";
 
-// Lets a caller attribute spend to its own feature (e.g. the SAM agent). Applied
+// Lets a caller attribute spend to its own feature (e.g. the Sam agent). Applied
 // to the DataForSEO call, not the cache key, so cached results are shared
 // across callers.
 type MeteringOverrides = {
@@ -173,6 +173,7 @@ async function getSuggestedKeywords(
     locationCode: input.locationCode,
     languageCode: input.languageCode,
     limit: 100,
+    itemTypes: ["organic"],
     orderBy: ["ranked_serp_element.serp_item.etv,desc"],
     filters:
       scopeFilter.clauses.length > 0

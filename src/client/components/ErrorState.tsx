@@ -1,18 +1,13 @@
 import type { ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
-import { EmptyState } from "@/client/components/EmptyState";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { WarningCircleIcon } from "@phosphor-icons/react";
+import { Btn, SectionMessage } from "@/client/components/optic";
+import { Note } from "@/client/features/settings/optic/layout";
 
 /**
  * A failure message with an optional retry.
  *
  * - `inline`: red text and a small button, inside a card or a table.
- * - `card`: a destructive Alert, above or in place of a section.
+ * - `card`: a red note, above or in place of a section.
  * - `page`: a centered block that replaces the whole page content.
  */
 export function ErrorState({
@@ -35,26 +30,26 @@ export function ErrorState({
   const button =
     action ??
     (onRetry ? (
-      <Button
-        variant="outline"
-        size={variant === "page" ? "default" : "sm"}
+      <Btn
+        variant="secondary"
+        size={variant === "page" ? undefined : "sm"}
         pending={isRetrying}
         onClick={onRetry}
       >
         Try again
-      </Button>
+      </Btn>
     ) : null);
 
   if (variant === "page") {
     return (
-      <EmptyState
-        kind="error"
-        variant="plain"
-        size="lg"
+      <SectionMessage
+        icon={WarningCircleIcon}
+        tone="bad"
         title={title ?? "Something went wrong"}
-        description={message}
-        action={button}
-      />
+        actions={button}
+      >
+        {message}
+      </SectionMessage>
     );
   }
 
@@ -71,11 +66,15 @@ export function ErrorState({
   }
 
   return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden />
-      <AlertTitle>{title ?? message}</AlertTitle>
-      {title ? <AlertDescription>{message}</AlertDescription> : null}
-      {button ? <div className="col-start-2 mt-2">{button}</div> : null}
-    </Alert>
+    <Note tone="bad" action={button}>
+      {title ? (
+        <>
+          <p className="font-medium">{title}</p>
+          <p>{message}</p>
+        </>
+      ) : (
+        message
+      )}
+    </Note>
   );
 }

@@ -2,11 +2,8 @@ import { z } from "zod";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
-import {
-  autumn,
-  AUTUMN_TRACK_RETRY_OPTIONS,
-  isNoAnswerError,
-} from "@/server/billing/autumn";
+import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { isNoAnswerError } from "@/server/billing/autumnOutage";
 import {
   AUTO_RELOAD_FAILURE_METADATA_KEY,
   primesAutoReloadOnEnable,

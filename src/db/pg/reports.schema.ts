@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   index,
   integer,
   pgTable,
@@ -29,6 +30,7 @@ export const reports = pgTable(
     createdBy: text("created_by").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    skillsOutdated: boolean("skills_outdated"),
     shareToken: text("share_token"),
     sharedAt: text("shared_at"),
     createdAt: text("created_at").notNull().default(isoNow),

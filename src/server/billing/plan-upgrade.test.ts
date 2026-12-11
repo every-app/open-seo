@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
   AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_PAID_PLAN_ID,
   AUTUMN_PRO_PLAN_ID,
@@ -48,12 +48,12 @@ const customerOn = (planId: string, { pastDue = false } = {}) => ({
 // Autumn's customer right after the upgrade: the new plan's grant, and the
 // old plan's leftover credits ending at the old refill date.
 const upgradedCustomer = {
-  ...customerOn(AUTUMN_AGENCY_PLAN_ID),
+  ...customerOn(AUTUMN_MAX_PLAN_ID),
   balances: {
     [AUTUMN_SEO_DATA_BALANCE_FEATURE_ID]: {
       nextResetAt: newRefill,
       breakdown: [
-        { id: "plan_grant", planId: AUTUMN_AGENCY_PLAN_ID, expiresAt: null },
+        { id: "plan_grant", planId: AUTUMN_MAX_PLAN_ID, expiresAt: null },
         { id: "carried", planId: null, expiresAt: oldRefill },
       ],
     },
@@ -64,7 +64,7 @@ const upgradedCustomer = {
 // full price, no refund for unused days, monthly credits carried over.
 const upgradeTerms = {
   customerId: "org_1",
-  planId: AUTUMN_AGENCY_PLAN_ID,
+  planId: AUTUMN_MAX_PLAN_ID,
   billingCycleAnchor: "now",
   prorationBehavior: "none",
   carryOverBalances: {
@@ -91,7 +91,7 @@ beforeEach(() => {
 describe("plan upgrades", () => {
   it("previews and charges a new cycle at the full price, keeping unused credits until it renews", async () => {
     await expect(
-      previewOrganizationPlanUpgrade(owner, { planId: AUTUMN_AGENCY_PLAN_ID }),
+      previewOrganizationPlanUpgrade(owner, { planId: AUTUMN_MAX_PLAN_ID }),
     ).resolves.toEqual({
       chargeUsd: 100,
       carriedUsd: 7.5,
@@ -102,7 +102,7 @@ describe("plan upgrades", () => {
 
     await expect(
       upgradeOrganizationPlan(owner, {
-        planId: AUTUMN_AGENCY_PLAN_ID,
+        planId: AUTUMN_MAX_PLAN_ID,
         origin,
       }),
     ).resolves.toEqual({ paymentUrl: null });
@@ -136,7 +136,7 @@ describe("plan upgrades", () => {
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
-    getMock.mockResolvedValue(customerOn(AUTUMN_AGENCY_PLAN_ID));
+    getMock.mockResolvedValue(customerOn(AUTUMN_MAX_PLAN_ID));
     await expect(upgrade()).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
@@ -157,7 +157,7 @@ describe("plan upgrades", () => {
 
     await expect(
       upgradeOrganizationPlan(owner, {
-        planId: AUTUMN_AGENCY_PLAN_ID,
+        planId: AUTUMN_MAX_PLAN_ID,
         origin,
       }),
     ).resolves.toEqual({ paymentUrl: null });

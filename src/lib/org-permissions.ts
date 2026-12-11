@@ -16,7 +16,9 @@ const statement = {
   // Subscribe, top-ups, Stripe portal, cancel. Owner-only.
   billing: ["manage"],
   // Create + archive/restore projects. Renames/settings stay open to all.
-  project: ["create", "delete"],
+  // accessAll: open every project in the organization. Without it, a member
+  // opens only the projects picked for them (member_projects).
+  project: ["create", "delete", "accessAll"],
   // GSC/GA4 connect, re-point, disconnect.
   integration: ["manage"],
 } as const;
@@ -27,17 +29,16 @@ export const orgRoles = {
   owner: orgAccessControl.newRole({
     ...ownerAc.statements,
     billing: ["manage"],
-    project: ["create", "delete"],
+    project: ["create", "delete", "accessAll"],
     integration: ["manage"],
   }),
   admin: orgAccessControl.newRole({
     ...adminAc.statements,
-    project: ["create", "delete"],
+    project: ["create", "delete", "accessAll"],
     integration: ["manage"],
   }),
-  // Defined from day one so exposing it later is UI-only; not offered in the
-  // invite picker yet. Members can view everything and run research, but not
-  // manage the org, billing, projects, or integrations.
+  // A teammate picked for specific projects: full research access inside
+  // them, but no managing the org, billing, projects, or integrations.
   member: orgAccessControl.newRole({
     ...memberAc.statements,
   }),

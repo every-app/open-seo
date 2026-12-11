@@ -10,8 +10,9 @@ export const CLOUDFLARE_RENDER_TIMEOUT_MS = 20_000;
 const CLOUDFLARE_USD_PER_BROWSER_HOUR = 0.09;
 const CLOUDFLARE_USD_PER_ATTEMPT =
   (CLOUDFLARE_RENDER_TIMEOUT_MS / 3_600_000) * CLOUDFLARE_USD_PER_BROWSER_HOUR;
-// Context.dev list price on the Developer plan. One scrape is one credit.
-export const CONTEXT_USD_PER_CREDIT = 0.0025;
+// What one Context.dev credit costs OpenSEO (the Pro plan's included rate).
+// One scrape is one credit.
+export const CONTEXT_USD_PER_CREDIT = 0.0009;
 
 /**
  * Why a rendered audit can't start behind an Every App gateway: the Context

@@ -1,306 +1,395 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
-import { sort } from "remeda";
+import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 import {
-  getIssueDescriptor,
-  ISSUE_SEVERITY_ORDER,
-  type IssueSeverity,
-} from "@/shared/audit-issues";
-import type { AuditResultsData } from "@/client/features/audit/results/types";
-import { SeverityBadge } from "@/client/features/audit/shared";
-import { EmptyState } from "@/client/components/EmptyState";
-import { QueryState } from "@/client/components/QueryState";
-import { Skeleton } from "@/client/components/ui/skeleton";
-import { getAuditIssues } from "@/serverFunctions/audit";
+  WarningIcon,
+  CaretDownIcon,
+  CheckCircleIcon,
+  TreeStructureIcon,
+  ArrowClockwiseIcon,
+} from "@phosphor-icons/react";
+import { fmtInt, SectionMessage, Spinner } from "@/client/components/optic";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/client/components/ui/dropdown-menu";
+import {
+  displayPath,
+  usePagesWithIssues,
+  type AuditRef,
+  type IssueGroup,
+} from "@/client/features/audit/results/issueData";
+import { IssueDetail } from "@/client/features/audit/results/IssueDetail";
+import { PageDetailSlot } from "@/client/features/audit/results/PageDetail";
+import {
+  SEVERITIES,
+  SEVERITY_META,
+  SeverityLabel,
+  SeverityTally,
+  errorText,
+} from "@/client/features/audit/display";
 
-type IssueGroupSummary = AuditResultsData["issueGroups"][number];
-type AuditRef = { projectId: string; auditId: string };
+export const PAGE_PREFIX = "page:";
+const LIST_STEP = 100;
 
-const MAX_RENDERED_URLS = 100;
-
-const SEVERITY_RULE: Record<IssueSeverity, string> = {
-  critical: "border-l-destructive/60",
-  warning: "border-l-warning/60",
-  info: "border-l-info/60",
-};
-
-const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  critical: "Critical",
-  warning: "Warning",
-  info: "Info",
-};
-
-interface IssueGroup {
-  issueType: string;
-  severity: IssueSeverity;
-  title: string;
-  explanation: string;
-  howToFix: string;
-  count: number;
-}
-
-export function resolveIssueSeverity(issue: {
-  issueType: string;
-  severity: string;
-}): IssueSeverity {
-  const descriptor = getIssueDescriptor(issue.issueType);
-  if (descriptor) return descriptor.severity;
-  return issue.severity === "critical" || issue.severity === "warning"
-    ? issue.severity
-    : "info";
-}
-
-function toIssueGroups(summaries: IssueGroupSummary[]): IssueGroup[] {
-  const groups = summaries.map((summary) => {
-    const descriptor = getIssueDescriptor(summary.issueType);
-    return {
-      issueType: summary.issueType,
-      severity: resolveIssueSeverity(summary),
-      title: descriptor?.title ?? summary.issueType,
-      explanation: descriptor?.explanation ?? "",
-      howToFix: descriptor?.howToFix ?? "",
-      count: summary.count,
-    };
-  });
-
-  return sort(
-    groups,
-    (a, b) =>
-      ISSUE_SEVERITY_ORDER[a.severity] - ISSUE_SEVERITY_ORDER[b.severity] ||
-      b.count - a.count,
-  );
-}
-
+/**
+ * Issues, two ways. By issue: every problem type, worst first, and what one
+ * means, how to fix it, and where it is. By page: the pages with the most
+ * serious problems first, and everything wrong with one page.
+ */
 export function IssuesView({
   auditRef,
-  issueGroups,
-  tabs,
+  groups,
+  issueCount,
+  pageCount,
+  canonicalHost,
+  current,
+  onCurrentChange,
 }: {
   auditRef: AuditRef;
-  issueGroups: IssueGroupSummary[];
-  tabs: ReactNode;
+  groups: IssueGroup[];
+  issueCount: number;
+  pageCount: number;
+  canonicalHost: string;
+  /** An issue type, or `page:<url>`. */
+  current: string | undefined;
+  onCurrentChange: (next: string | undefined) => void;
 }) {
-  const groups = useMemo(() => toIssueGroups(issueGroups), [issueGroups]);
+  const byPage = current?.startsWith(PAGE_PREFIX) ?? false;
 
-  const sections = useMemo(
-    () =>
-      (["critical", "warning", "info"] as const)
-        .map((severity) => ({
-          severity,
-          groups: groups.filter((group) => group.severity === severity),
-        }))
-        .filter((section) => section.groups.length > 0),
-    [groups],
-  );
+  if (groups.length === 0) {
+    return (
+      <SectionMessage icon={CheckCircleIcon} title="No issues found" divider />
+    );
+  }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      {tabs}
-      {groups.length === 0 ? (
-        <EmptyState
-          variant="plain"
-          title="No issues found."
-          description="Every crawled page passed the issue checks."
-        />
-      ) : (
-        <div>
-          {sections.map((section) => (
-            <IssueSection
-              key={section.severity}
-              auditRef={auditRef}
-              section={section}
-            />
-          ))}
+    <div className="o-split">
+      <div className="o-split-list">
+        <div className="o-list-head">
+          {byPage ? (
+            <PageCount auditRef={auditRef} issueCount={issueCount} />
+          ) : (
+            <span className="o-list-count o-tnum">
+              {fmtInt(groups.length)}{" "}
+              {groups.length === 1 ? "issue type" : "issue types"}
+            </span>
+          )}
+          <GroupByMenu
+            value={byPage ? "page" : "issue"}
+            onChange={(mode) =>
+              onCurrentChange(mode === "page" ? PAGE_PREFIX : undefined)
+            }
+          />
         </div>
-      )}
+        {byPage ? (
+          <PageList
+            auditRef={auditRef}
+            issueCount={issueCount}
+            canonicalHost={canonicalHost}
+            currentUrl={current?.slice(PAGE_PREFIX.length) || null}
+            onSelect={(url) => onCurrentChange(PAGE_PREFIX + url)}
+          />
+        ) : (
+          <IssueTypeList
+            groups={groups}
+            currentType={current ?? groups[0].issueType}
+            pageCount={pageCount}
+            onSelect={(issueType) => onCurrentChange(issueType)}
+          />
+        )}
+      </div>
+      <div className="o-split-detail" id="issue-detail">
+        {byPage ? (
+          <PageDetailSlot
+            auditRef={auditRef}
+            groups={groups}
+            issueCount={issueCount}
+            pageCount={pageCount}
+            canonicalHost={canonicalHost}
+            currentUrl={current?.slice(PAGE_PREFIX.length) || null}
+            onShowIssue={(issueType) => onCurrentChange(issueType)}
+          />
+        ) : (
+          <IssueDetail
+            key={current ?? groups[0].issueType}
+            auditRef={auditRef}
+            group={
+              groups.find((group) => group.issueType === current) ?? groups[0]
+            }
+            pageCount={pageCount}
+            canonicalHost={canonicalHost}
+            onShowPage={(url) => onCurrentChange(PAGE_PREFIX + url)}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-function IssueSection({
-  auditRef,
-  section,
-}: {
-  auditRef: AuditRef;
-  section: { severity: IssueSeverity; groups: IssueGroup[] };
-}) {
-  const issueCount = section.groups.reduce(
-    (sum, group) => sum + group.count,
-    0,
-  );
+type Grouping = "issue" | "page";
+const GROUPINGS: { value: Grouping; label: string }[] = [
+  { value: "issue", label: "Issue" },
+  { value: "page", label: "Page" },
+];
 
+/**
+ * How the list is grouped: a view option, so a quiet menu in the list's
+ * header rather than a second row of tabs under the results tabs.
+ */
+function GroupByMenu({
+  value,
+  onChange,
+}: {
+  value: Grouping;
+  onChange: (value: Grouping) => void;
+}) {
   return (
-    <div className="border-t border-border first:border-t-0">
-      <div className="flex items-center gap-2 bg-muted/50 px-4 py-1.5 border-b border-border">
-        <SeverityBadge severity={section.severity}>
-          {SEVERITY_LABEL[section.severity]}
-          <span className="tabular-nums">{issueCount}</span>
-        </SeverityBadge>
-      </div>
-      <div className="divide-y divide-border">
-        {section.groups.map((group) => (
-          <IssueRow key={group.issueType} auditRef={auditRef} group={group} />
-        ))}
-      </div>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button type="button" className="o-btn o-btn-quiet o-sm o-groupby" />
+        }
+      >
+        <span className="o-groupby-k">Group by</span>
+        {GROUPINGS.find((option) => option.value === value)?.label}
+        <CaretDownIcon aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        className="o-area-audit-pop o-groupby-menu"
+      >
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(next: Grouping) => onChange(next)}
+        >
+          {GROUPINGS.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-function IssueRow({
+/** "6 pages with issues", once the issues are grouped by page. */
+function PageCount({
   auditRef,
-  group,
+  issueCount,
 }: {
   auditRef: AuditRef;
-  group: IssueGroup;
+  issueCount: number;
 }) {
-  const [open, setOpen] = useState(false);
+  const { pages } = usePagesWithIssues(auditRef, issueCount);
+  if (!pages) return <span className="o-list-count">Pages</span>;
+  return (
+    <span className="o-list-count o-tnum">
+      {fmtInt(pages.length)} {pages.length === 1 ? "page" : "pages"} with issues
+    </span>
+  );
+}
+
+/** Up and down move through a list of row buttons, and open the row. */
+function useRowKeys() {
+  const ref = useRef<HTMLDivElement>(null);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1, j: 1, k: -1 }[event.key];
+    if (!step || !ref.current) return;
+    const rows = [
+      ...ref.current.querySelectorAll<HTMLButtonElement>("button.o-irow"),
+    ];
+    const index = rows.findIndex((row) => row === document.activeElement);
+    const next = rows[Math.max(0, Math.min(rows.length - 1, index + step))];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    next.click();
+  };
+  return { ref, onKeyDown };
+}
+
+/** On one column, the detail sits under the list: bring it into view. */
+function revealDetail() {
+  const detail = document.getElementById("issue-detail");
+  if (!detail) return;
+  if (detail.offsetTop > (detail.parentElement?.offsetTop ?? 0) + 4) {
+    detail.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+}
+
+function IssueTypeList({
+  groups,
+  currentType,
+  pageCount,
+  onSelect,
+}: {
+  groups: IssueGroup[];
+  currentType: string;
+  pageCount: number;
+  onSelect: (issueType: string) => void;
+}) {
+  const keys = useRowKeys();
+  const sections = SEVERITIES.map((severity) => ({
+    severity,
+    groups: groups.filter((group) => group.severity === severity),
+  })).filter((section) => section.groups.length > 0);
 
   return (
     <div
-      className={
-        open
-          ? `border-l-2 ${SEVERITY_RULE[group.severity]} bg-muted/30`
-          : "border-l-2 border-l-transparent"
-      }
+      ref={keys.ref}
+      className="o-ilist"
+      role="list"
+      aria-label="Issue types"
+      onKeyDown={keys.onKeyDown}
     >
-      <button
-        type="button"
-        className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50 transition-colors"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-      >
-        <span className="text-sm font-medium flex-1 min-w-0 truncate">
-          {group.title}
-        </span>
-        <span className="text-xs tabular-nums text-muted-foreground shrink-0">
-          {group.count} {group.count === 1 ? "page" : "pages"}
-        </span>
-        <ChevronRight
-          className={`size-4 shrink-0 text-muted-foreground transition-transform ${
-            open ? "rotate-90" : ""
-          }`}
-        />
-      </button>
-
-      {open && (
-        <div className="pl-4 pr-4 pb-4 pt-0.5 space-y-3">
-          {group.explanation && (
-            <p className="text-sm text-muted-foreground max-w-prose">
-              {group.explanation}
-            </p>
-          )}
-          {group.howToFix && (
-            <p className="text-sm max-w-prose">
-              <span className="font-medium">How to fix: </span>
-              <span className="text-foreground/80">{group.howToFix}</span>
-            </p>
-          )}
-          <AffectedUrlList auditRef={auditRef} group={group} />
-        </div>
-      )}
+      {sections.map((section) => (
+        <Fragment key={section.severity}>
+          <h3 className="o-isec">
+            <SeverityLabel severity={section.severity}>
+              {SEVERITY_META[section.severity].plural}
+            </SeverityLabel>
+            <span className="o-isec-n o-tnum">
+              {fmtInt(section.groups.length)}{" "}
+              {section.groups.length === 1 ? "type" : "types"}
+            </span>
+          </h3>
+          {section.groups.map((group) => {
+            const on = group.issueType === currentType;
+            return (
+              <button
+                key={group.issueType}
+                type="button"
+                role="listitem"
+                className="o-irow"
+                aria-current={on ? "true" : undefined}
+                onClick={() => {
+                  onSelect(group.issueType);
+                  revealDetail();
+                }}
+              >
+                <i className="o-row-lens" aria-hidden />
+                <span className="o-irow-t">{group.title}</span>
+                <span
+                  className="o-irow-n o-tnum"
+                  title={`${fmtInt(group.count)} of ${fmtInt(pageCount)} pages`}
+                >
+                  {fmtInt(group.count)}
+                  <span className="o-sr"> pages</span>
+                </span>
+              </button>
+            );
+          })}
+        </Fragment>
+      ))}
     </div>
   );
 }
 
-/** Loads the group's first URLs only when it is opened. */
-function AffectedUrlList({
+function PageList({
   auditRef,
-  group,
+  issueCount,
+  canonicalHost,
+  currentUrl,
+  onSelect,
 }: {
   auditRef: AuditRef;
-  group: IssueGroup;
+  issueCount: number;
+  canonicalHost: string;
+  currentUrl: string | null;
+  onSelect: (url: string) => void;
 }) {
-  const query = useQuery({
-    queryKey: ["audit-issues", auditRef, group.issueType],
-    queryFn: () =>
-      getAuditIssues({
-        data: {
-          ...auditRef,
-          issueType: group.issueType,
-          pageSize: MAX_RENDERED_URLS,
-        },
-      }),
-  });
-  const remaining = group.count - MAX_RENDERED_URLS;
+  const keys = useRowKeys();
+  const { query, pages, tooMany } = usePagesWithIssues(auditRef, issueCount);
+  const [shown, setShown] = useState(LIST_STEP);
 
-  return (
-    <div className="max-h-[320px] overflow-y-auto rounded border border-border bg-card">
-      <QueryState
-        query={query}
-        loading={
-          <div className="space-y-2 p-3">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-        }
-        errorFallback="Could not load the affected URLs"
+  if (tooMany) {
+    return (
+      <SectionMessage
+        icon={TreeStructureIcon}
+        title="Too many issues to group here"
+        compact
       >
-        {(issues) => (
-          <>
-            {issues.map((issue) => (
-              <div
-                key={issue.id}
-                className="px-3 py-1.5 text-sm flex flex-col gap-0.5 border-b border-border last:border-b-0"
-              >
-                <a
-                  className="text-foreground/80 truncate hover:underline"
-                  href={issue.pageUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={issue.pageUrl}
-                >
-                  {issue.pageUrl}
-                </a>
-                <IssueDetails detailsJson={issue.detailsJson} />
-              </div>
-            ))}
-            {remaining > 0 && (
-              <div className="px-3 py-2 text-xs text-muted-foreground">
-                …and {remaining} more — export the issues CSV for the full list.
-              </div>
-            )}
-          </>
-        )}
-      </QueryState>
-    </div>
-  );
-}
-
-// AuditRepository is the only writer and always stores JSON.stringify of a
-// details object, so the parse cannot throw.
-function parseDetails(detailsJson: string): Array<[string, unknown]> | null {
-  const parsed: unknown = JSON.parse(detailsJson);
-  if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-    return Object.entries(parsed);
+        This audit found {fmtInt(issueCount)} issues. Export them to group by
+        page in a spreadsheet, or open a page's issues from the Pages tab.
+      </SectionMessage>
+    );
   }
-  return null;
-}
+  if (query.isError) {
+    return (
+      <SectionMessage
+        icon={WarningIcon}
+        tone="bad"
+        title="Couldn't group the issues"
+        compact
+        actions={
+          <button
+            type="button"
+            className="o-btn o-btn-secondary o-sm"
+            onClick={() => void query.refetch()}
+          >
+            <ArrowClockwiseIcon aria-hidden />
+            Try again
+          </button>
+        }
+      >
+        {errorText(query.error, "Something went wrong.")}
+      </SectionMessage>
+    );
+  }
+  if (!pages) {
+    return (
+      <div className="o-load-line" role="status">
+        <Spinner />
+        <span>Grouping {fmtInt(issueCount)} issues by page</span>
+      </div>
+    );
+  }
 
-function IssueDetails({ detailsJson }: { detailsJson: string | null }) {
-  const details = useMemo(
-    () => (detailsJson ? parseDetails(detailsJson) : null),
-    [detailsJson],
-  );
-
-  if (!details) return null;
-
-  const entries = details.filter(
-    ([, value]) => value !== null && value !== undefined,
-  );
-  if (entries.length === 0) return null;
-
+  const active = currentUrl ?? pages[0]?.url;
   return (
-    <span className="text-xs text-muted-foreground truncate">
-      {entries
-        .map(([key, value]) => {
-          const rendered = Array.isArray(value)
-            ? value.join(" → ")
-            : String(value);
-          return `${key}: ${rendered}`;
-        })
-        .join(" · ")}
-    </span>
+    <div
+      ref={keys.ref}
+      className="o-ilist"
+      role="list"
+      aria-label="Pages with issues"
+      onKeyDown={keys.onKeyDown}
+    >
+      {pages.slice(0, shown).map((page) => (
+        <button
+          key={page.url}
+          type="button"
+          role="listitem"
+          className="o-irow"
+          aria-current={page.url === active ? "true" : undefined}
+          title={page.url}
+          onClick={() => {
+            onSelect(page.url);
+            revealDetail();
+          }}
+        >
+          <i className="o-row-lens" aria-hidden />
+          <span className="o-irow-t o-irow-path">
+            {displayPath(page.url, canonicalHost)}
+          </span>
+          <SeverityTally counts={page.counts} />
+        </button>
+      ))}
+      {pages.length > shown ? (
+        <div className="o-list-more">
+          <button
+            type="button"
+            className="o-btn o-btn-quiet o-sm"
+            onClick={() => setShown((count) => count + LIST_STEP)}
+          >
+            Show {fmtInt(Math.min(LIST_STEP, pages.length - shown))} more of{" "}
+            {fmtInt(pages.length - shown)}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }

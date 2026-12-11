@@ -30,7 +30,7 @@ function toolCallFailed(ctx: ToolCallResultContext): boolean {
 }
 
 /**
- * Everything one SAM turn does, accumulated from Think's hooks and flattened
+ * Everything one Sam turn does, accumulated from Think's hooks and flattened
  * into the `sam:turn` event at the end. One instance per turn; `turnId` is the
  * PostHog LLM-analytics trace id, the `turn_id` on every tool call the turn
  * makes, and the join key between the two.
@@ -165,7 +165,7 @@ function skillName(input: unknown): string | undefined {
 }
 
 /**
- * The SAM Durable Object's telemetry seam: owns the turn in flight and turns
+ * The Sam Durable Object's telemetry seam: owns the turn in flight and turns
  * Think's hooks into PostHog events (`sam:turn`, `$ai_generation`/`$ai_trace`
  * for the LLM-analytics UI, `sam:skill_activated`) and error captures. Every
  * event carries `source: "in_app_agent"` plus session/project ids so it
@@ -215,7 +215,7 @@ export class SamTelemetry {
   }
 
   // Skill activations are Think-internal tools (activate_skill), so they never
-  // pass through the MCP instrumentation that reports every other SAM tool
+  // pass through the MCP instrumentation that reports every other Sam tool
   // call; mirror its event shape so both land in the same dashboards.
   toolCall(ctx: ToolCallResultContext): void {
     this.current?.recordToolCall(ctx);

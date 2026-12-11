@@ -1,9 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import * as React from "react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import { Switch } from "@/client/components/ui/switch";
+import { Btn, Switch } from "@/client/components/optic";
 import {
   updatePrivacyChoices,
   usePrivacyChoices,
@@ -63,26 +62,19 @@ export function AnalyticsOnboardingStep({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Help make OpenSEO better
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <h1 className="o-ob-title">Help make OpenSEO better</h1>
+        <p className="o-ob-lede">
           You can change these anytime in Settings. See our{" "}
-          <a
-            href={PRIVACY_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground underline underline-offset-2"
-          >
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
             Privacy Policy
           </a>
           .
         </p>
       </div>
-      <div className="flex items-start justify-between gap-6">
+      <div className="o-ob-setting">
         <div>
-          <p className="text-sm">Usage analytics</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="o-ob-setting-label">Usage analytics</p>
+          <p className="o-ob-setting-desc">
             Share usage analytics and session replays to help improve OpenSEO.
           </p>
         </div>
@@ -92,10 +84,10 @@ export function AnalyticsOnboardingStep({
           aria-label="Share usage analytics"
         />
       </div>
-      <div className="flex items-start justify-between gap-6">
+      <div className="o-ob-setting">
         <div>
-          <p className="text-sm">Product updates</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="o-ob-setting-label">Product updates</p>
+          <p className="o-ob-setting-desc">
             Occasional emails about new features and tips. Unsubscribe anytime.
           </p>
         </div>
@@ -108,9 +100,8 @@ export function AnalyticsOnboardingStep({
       <WizardFooter
         onBack={onBack}
         continueAction={
-          <Button
-            type="button"
-            className="font-semibold"
+          <Btn
+            variant="primary"
             pending={save.isPending}
             onClick={() =>
               save.mutate({
@@ -120,8 +111,8 @@ export function AnalyticsOnboardingStep({
             }
           >
             Continue
-            <ArrowRight className="size-4" />
-          </Button>
+            <ArrowRightIcon aria-hidden />
+          </Btn>
         }
       />
     </div>

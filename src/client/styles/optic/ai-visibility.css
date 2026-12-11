@@ -1,0 +1,1682 @@
+/* Optic styles for the AI Visibility pages (Prompt Tracking, a prompt's
+   answers, Prompt Research). Every rule is scoped under .o-area-ai-visibility,
+   except the few for content that portals to <body> (tooltips, menu items,
+   dialogs), which use the av- prefix. */
+
+.o-area-ai-visibility {
+  --av-mention: #2563eb;
+  --av-citation: #e69f00;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.o-area-ai-visibility > .o-page {
+  flex: 1;
+}
+/* The website and setup gates render their own screens, outside a PageFrame. */
+.o-area-ai-visibility > :not(.o-page) {
+  padding: var(--o-gutter);
+  overflow-y: auto;
+}
+
+/* ═══════════════ Small pieces ═══════════════ */
+.o-area-ai-visibility .av-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.o-area-ai-visibility .av-engine > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.av-engine-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+}
+.o-area-ai-visibility .av-pill-you {
+  background: var(--o-accent-tint);
+  box-shadow: none;
+  color: var(--o-accent-text);
+}
+.o-area-ai-visibility .av-delta {
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--o-ink-3);
+}
+.o-area-ai-visibility .av-delta small {
+  font-size: inherit;
+  font-weight: 400;
+}
+.o-area-ai-visibility .av-delta[data-dir="up"] {
+  color: var(--o-good);
+}
+.o-area-ai-visibility .av-delta[data-dir="down"] {
+  color: var(--o-kd-4-text);
+}
+.o-area-ai-visibility .av-gap-top {
+  margin-top: 16px;
+}
+.o-area-ai-visibility .av-notice {
+  margin-top: 16px;
+  align-items: center;
+}
+.o-area-ai-visibility .av-notice svg {
+  margin-top: 0;
+}
+.o-area-ai-visibility .av-notice > span {
+  flex: 1;
+  min-width: 0;
+}
+.o-area-ai-visibility .av-notice[data-tone="info"] {
+  background: var(--o-info-tint);
+}
+.o-area-ai-visibility .av-notice[data-tone="info"] svg {
+  color: var(--o-info);
+}
+.o-error-strip.av-error {
+  margin: 0;
+}
+.o-area-ai-visibility .av-strip {
+  padding: 0 var(--o-pad) 12px;
+}
+.o-area-ai-visibility .av-strip-only {
+  padding: var(--o-pad);
+}
+
+/* Result marks: filled when named, ringed when also cited, empty when not named. */
+.av-mark {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.av-mark[data-r="mentioned"] {
+  background: var(--av-mention, var(--o-accent-line));
+}
+.av-mark[data-r="mentioned-cited"] {
+  background: var(--av-mention, var(--o-accent-line));
+  outline: 1.5px solid var(--av-mention, var(--o-accent-line));
+  outline-offset: 2px;
+}
+.av-mark[data-r="cited"] {
+  box-shadow: inset 0 0 0 1.5px var(--av-mention, var(--o-accent-line));
+}
+.av-mark[data-r="absent"] {
+  box-shadow: inset 0 0 0 1.5px var(--o-box-edge);
+}
+.av-mark[data-r="no-answer"] {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--o-ink-3);
+}
+.av-mark[data-r="pending"] {
+  width: 6px;
+  height: 6px;
+  margin: 2px;
+  background: var(--o-ink-3);
+  opacity: 0.6;
+}
+.av-mark[data-r="none"] {
+  width: 4px;
+  height: 4px;
+  background: var(--o-ink-4);
+}
+.av-mark[data-r="failed"] {
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  color: var(--o-bad);
+}
+.av-mark[data-r="failed"] svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+.o-area-ai-visibility .av-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+.o-area-ai-visibility .av-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-ai-visibility .av-legend .av-mark[data-r="mentioned-cited"] {
+  margin: 0 2px;
+}
+
+/* ═══════════════ Head ═══════════════ */
+/* Wrapped items start on the text, not under the dot, and each separator
+   travels with the item after it, so no line ends on a "·". */
+.o-area-ai-visibility .av-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  color: var(--o-ink);
+}
+.o-area-ai-visibility .av-status:has(> .av-sched) {
+  padding-left: 16px;
+}
+.o-area-ai-visibility .av-status > .av-sched {
+  margin-left: -16px;
+}
+.o-area-ai-visibility .av-then::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--o-ink-3);
+}
+.o-area-ai-visibility .av-status-dim {
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-sched {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--o-ink-3);
+}
+.o-area-ai-visibility .av-sched[data-on] {
+  background: var(--o-kd-1);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--o-kd-1) 22%, transparent);
+}
+
+/* ═══════════════ Overview ═══════════════ */
+.o-area-ai-visibility .av-overview {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 380px);
+}
+.o-area-ai-visibility .av-overview[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-area-ai-visibility .av-overview .o-metrics {
+  gap: 16px 40px;
+}
+.o-area-ai-visibility .av-overview .o-metric dd {
+  min-height: 32px;
+}
+.o-area-ai-visibility .av-ghost-v {
+  width: 64px;
+  height: 14px;
+  margin-top: 9px;
+}
+.o-area-ai-visibility .av-models {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--o-pad);
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-ai-visibility .av-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-ai-visibility .av-key i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--av-mention);
+}
+.o-area-ai-visibility .av-key .av-s-citation i {
+  background: var(--av-citation);
+}
+/* On a phone the legend goes under the chart title, so neither wraps. */
+@media (max-width: 479px) {
+  .o-area-ai-visibility .o-trend-wrap .o-sub-head {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 4px;
+  }
+  .o-area-ai-visibility .o-trend-wrap .av-key {
+    flex-basis: 100%;
+  }
+  .o-area-ai-visibility .av-key > span {
+    white-space: nowrap;
+  }
+}
+
+/* Chart */
+.o-area-ai-visibility .av-chart {
+  position: relative;
+  height: 196px;
+  margin-top: 12px;
+  outline: none;
+  border-radius: var(--o-r-xs);
+  font-family: var(--o-font);
+}
+.o-area-ai-visibility .av-chart:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+}
+.o-area-ai-visibility .av-chart svg {
+  display: block;
+  overflow: visible;
+}
+.o-area-ai-visibility .av-chart-wait .o-ghost {
+  height: 100%;
+  border-radius: var(--o-r-ctl);
+  opacity: 0.5;
+}
+.o-area-ai-visibility .av-chart-empty {
+  height: 196px;
+}
+/* Below the plot when a period has a single run, so it never collides with
+   the plotted dots at any score or viewport width. */
+.o-area-ai-visibility .av-chart-one {
+  margin: 8px 0 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-ai-visibility .av-grid {
+  stroke: var(--o-line);
+}
+.o-area-ai-visibility .av-axis {
+  stroke: var(--o-line-2);
+}
+.o-area-ai-visibility .av-tick {
+  fill: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-tick.av-on {
+  fill: var(--o-ink);
+}
+.o-area-ai-visibility .av-guide {
+  stroke: var(--o-line-2);
+  stroke-dasharray: 3 3;
+}
+.o-area-ai-visibility .av-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.o-area-ai-visibility .av-s-mention {
+  stroke: var(--av-mention);
+}
+.o-area-ai-visibility .av-s-citation {
+  stroke: var(--av-citation);
+}
+.o-area-ai-visibility .av-dot {
+  fill: var(--o-slab-solid);
+  stroke-width: 2;
+  transition: r 120ms;
+}
+.o-area-ai-visibility .av-area {
+  fill: url(#av-mention-fill);
+}
+.o-area-ai-visibility .av-fill-top {
+  stop-color: var(--av-mention);
+  stop-opacity: 0.2;
+}
+.o-area-ai-visibility .av-fill-bottom {
+  stop-color: var(--av-mention);
+  stop-opacity: 0;
+}
+.o-tip.av-tip {
+  width: 188px;
+}
+.av-tip .av-t-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-2);
+}
+.av-tip .av-t-row i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--o-accent-line);
+}
+.av-tip .av-t-row.av-s-citation i {
+  background: var(--o-intent-commercial);
+}
+.av-tip .av-t-row b {
+  margin-left: auto;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.av-tip .o-t-d {
+  margin-top: 6px;
+}
+
+/* ═══════════════ Views panel ═══════════════ */
+.o-area-ai-visibility .av-seg-count {
+  margin-left: 6px;
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 var(--o-pad) 12px;
+}
+.o-area-ai-visibility .av-toolbar-note {
+  margin-left: 4px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-search {
+  width: 280px;
+  padding-right: 6px;
+}
+.o-area-ai-visibility .av-field-clear {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: pointer;
+}
+.o-area-ai-visibility .av-field-clear:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-ai-visibility .av-field-clear svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.9;
+}
+.o-area-ai-visibility .av-engine-filter .av-engine-stack {
+  display: inline-flex;
+  gap: 2px;
+}
+.o-area-ai-visibility .av-engine-filter .av-engine-ic {
+  width: 14px;
+  height: 14px;
+}
+.av-check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--o-r-sm);
+  outline: none;
+  cursor: default;
+  font-size: var(--o-t-sm);
+}
+.av-check-item[data-highlighted] {
+  background: var(--o-hover);
+}
+.av-check-item .av-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.av-box {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: var(--o-r-xs);
+  box-shadow: inset 0 0 0 1.5px var(--o-box-edge);
+  background: center / 10px 10px no-repeat;
+}
+.av-box[data-on] {
+  background-color: var(--o-accent-line);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.1 7.3 8 2.9' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Prompt table: topics as group rows, one narrow column per AI model. */
+.o-area-ai-visibility .av-ptbl .o-row {
+  height: auto;
+  min-height: 44px;
+}
+.o-area-ai-visibility .av-group + .av-group {
+  box-shadow: inset 0 1px 0 var(--o-line-2);
+}
+/* The header starts where the prompts do, past the topic chevron. */
+.o-area-ai-visibility .av-prompt-th {
+  padding-left: calc(var(--o-cell) + 22px);
+}
+.o-area-ai-visibility .av-eng-th .o-th {
+  justify-content: center;
+  padding: 0;
+}
+.o-area-ai-visibility .av-eng-th .av-engine-ic,
+.o-area-ai-visibility .av-ctbl .o-th .av-engine-ic,
+.o-area-ai-visibility .av-stbl .o-th .av-engine-ic {
+  width: 15px;
+  height: 15px;
+}
+.o-area-ai-visibility .av-topic {
+  min-height: 40px;
+  background: var(--o-fill);
+}
+.o-area-ai-visibility .o-tbody .av-topic:hover {
+  background: var(--o-fill);
+}
+.o-area-ai-visibility .av-topic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 6px 0 0;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.o-area-ai-visibility .av-topic-btn:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-ai-visibility .av-topic-btn > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+  transition: transform 160ms;
+}
+.o-area-ai-visibility .av-topic-btn > svg[data-open] {
+  transform: rotate(90deg);
+}
+.o-area-ai-visibility .av-topic-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-ai-visibility .av-topic-count {
+  color: var(--o-ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-pcell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  padding-left: calc(var(--o-cell) + 22px);
+  white-space: normal;
+}
+.o-area-ai-visibility .av-ptext {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.o-area-ai-visibility a.av-ptext:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-area-ai-visibility a.av-ptext:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.o-area-ai-visibility .av-prow[data-dim] .av-ptext {
+  color: var(--o-ink-2);
+  font-weight: 400;
+}
+.o-area-ai-visibility .av-ptags {
+  display: inline-flex;
+  gap: 6px;
+}
+/* The cell is only as tall as its mark, so clipping would cut the cited ring. */
+.o-area-ai-visibility .av-mcell {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: visible;
+}
+.o-area-ai-visibility .av-ghost-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.o-area-ai-visibility .av-ghost-num {
+  width: 28px;
+  margin-left: auto;
+}
+.o-area-ai-visibility .av-ghost-stack {
+  width: 56px;
+}
+.o-area-ai-visibility .av-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+.o-area-ai-visibility .av-more {
+  margin-left: 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.av-tiplist {
+  display: grid;
+  gap: 6px;
+  min-width: 200px;
+  padding: 2px 0;
+}
+.av-tiplist > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.av-tiplist b {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.av-tiplist-more {
+  padding-left: 24px;
+  opacity: 0.8;
+}
+
+/* Competitors */
+.o-area-ai-visibility .av-brow[data-own] .o-row-lens {
+  opacity: 1;
+}
+.o-area-ai-visibility .o-tbody .av-brow[data-own] + .o-row {
+  box-shadow: none;
+}
+.o-area-ai-visibility .av-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-ai-visibility .av-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-share {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.o-area-ai-visibility .av-share-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--o-track);
+  overflow: hidden;
+}
+.o-area-ai-visibility .av-share-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  border-radius: inherit;
+  background: var(--o-bar);
+}
+.o-area-ai-visibility .av-brow[data-own] .av-share-track i {
+  background: var(--o-bar-on);
+}
+.o-area-ai-visibility .av-share b {
+  width: 36px;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-heat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 4px;
+  border-radius: var(--o-r-xs);
+  background: color-mix(
+    in oklab,
+    var(--o-accent-line) calc(var(--v) * 0.4%),
+    transparent
+  );
+}
+.o-area-ai-visibility .av-suggest {
+  padding: 16px var(--o-pad) 8px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-suggest-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.o-area-ai-visibility .av-suggest-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-ai-visibility .av-suggest-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  height: var(--o-row);
+}
+.o-area-ai-visibility .av-suggest-list li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-suggest-domain {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-suggest-count {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Citations */
+.o-area-ai-visibility .av-stbl .o-row,
+.o-area-ai-visibility .av-srow {
+  height: 52px;
+}
+.o-area-ai-visibility .av-chev {
+  display: grid;
+  place-items: center;
+  padding: 0 0 0 8px;
+}
+.o-area-ai-visibility .av-chev svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+  transition: transform 160ms;
+}
+.o-area-ai-visibility .av-chev svg[data-open] {
+  transform: rotate(90deg);
+}
+.o-area-ai-visibility .av-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-ai-visibility .av-source-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.o-area-ai-visibility .av-source-title,
+.o-area-ai-visibility .av-source-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-ai-visibility .av-source-title {
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-source-url {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-ai-visibility .av-ext {
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.o-area-ai-visibility .o-row:hover .av-ext,
+.o-area-ai-visibility .av-ext:focus-visible {
+  opacity: 1;
+}
+.o-area-ai-visibility .av-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-owner::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--o-ink-3);
+}
+.o-area-ai-visibility .av-owner[data-owner="own"] {
+  color: var(--o-accent-text);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-owner[data-owner="own"]::before {
+  background: var(--o-accent-line);
+}
+.o-area-ai-visibility .av-owner[data-owner="competitor"]::before {
+  background: var(--o-warn);
+}
+.o-area-ai-visibility .av-srow[data-open] {
+  background: var(--o-hover);
+}
+.o-area-ai-visibility .av-cited-in {
+  padding: 4px var(--o-pad) 14px 48px;
+  background: var(--o-hover);
+}
+.o-area-ai-visibility .av-cited-h {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-cited-in ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-ai-visibility .av-cited-in a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--o-r-sm);
+  color: var(--o-ink);
+  text-decoration: none;
+}
+.o-area-ai-visibility .av-cited-in a:hover {
+  background: var(--o-hover);
+}
+.o-area-ai-visibility .av-cited-in a svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-area-ai-visibility .av-cited-in a:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+
+/* ═══════════════ Round 1 fixes ═══════════════ */
+/* The shared header hides its sort arrows until hover; model icons stay. */
+.o-area-ai-visibility .o-th svg.av-engine-ic {
+  opacity: 1;
+  transform: none;
+}
+.o-area-ai-visibility .av-status-warn {
+  color: var(--o-warn);
+}
+.o-area-ai-visibility .av-key-sm {
+  gap: 12px;
+}
+.o-area-ai-visibility .av-models-list {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-ai-visibility .av-models-list li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+}
+.o-area-ai-visibility .av-models-list li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-models-list li:last-child {
+  padding-bottom: 0;
+}
+.o-area-ai-visibility .av-models-list .av-engine {
+  margin-bottom: 2px;
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-model-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 48px;
+  align-items: center;
+  gap: 10px;
+  height: 16px;
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-model-track {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--o-track);
+  overflow: hidden;
+}
+.o-area-ai-visibility .av-model-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  border-radius: inherit;
+  background: var(--av-mention);
+}
+.o-area-ai-visibility .av-model-bar.av-s-citation .av-model-track i {
+  background: var(--av-citation);
+}
+.o-area-ai-visibility .av-model-bar b {
+  text-align: right;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-model-delta {
+  text-align: right;
+}
+
+/* ═══════════════ A prompt's answers ═══════════════ */
+.o-area-ai-visibility .av-pmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-area-ai-visibility .av-pmeta .av-status {
+  margin-left: 8px;
+}
+.o-area-ai-visibility .av-ghost-title {
+  display: block;
+  width: 320px;
+  height: 12px;
+  margin: 4px 0;
+}
+.o-area-ai-visibility .av-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-ai-visibility .av-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-area-ai-visibility .av-date {
+  width: 144px;
+  height: var(--o-h-sm);
+}
+.o-area-ai-visibility .av-date:has(input[aria-invalid]) {
+  box-shadow: inset 0 0 0 1px var(--o-bad);
+}
+.o-area-ai-visibility .av-dates-to {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-grid-wrap {
+  margin: 12px -4px 0;
+  padding: 0 4px 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--o-line-2) transparent;
+}
+.o-area-ai-visibility .av-agrid {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+.o-area-ai-visibility .av-agrid-row {
+  display: grid;
+  grid-template-columns: 184px repeat(var(--runs), minmax(48px, 64px));
+  align-items: center;
+  height: 36px;
+}
+.o-area-ai-visibility .av-agrid-row + .av-agrid-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-agrid-head {
+  height: 28px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-agrid-head > span {
+  text-align: center;
+  white-space: nowrap;
+}
+.o-area-ai-visibility .av-agrid-row > [role="rowheader"] {
+  min-width: 0;
+  padding-right: 12px;
+}
+/* The picked answer's run and model stand out from the rest. */
+.o-area-ai-visibility .av-agrid-head > [data-on] {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-agrid-row > [role="rowheader"]:not([data-on]) {
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-agrid-row > [role="rowheader"][data-on] {
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-agrid-cell {
+  display: grid;
+  place-items: center;
+}
+.o-area-ai-visibility .av-agrid-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+.o-area-ai-visibility .av-agrid-btn:hover {
+  background: var(--o-hover);
+}
+/* The picked answer is a solid accent cell with its mark in white. */
+.o-area-ai-visibility .av-agrid-btn[aria-pressed="true"] {
+  --av-mention: #fff;
+  background: var(--o-accent);
+  box-shadow: 0 1px 2px rgba(26, 95, 216, 0.3);
+}
+.o-area-ai-visibility
+  .av-agrid-btn[aria-pressed="true"]
+  .av-mark[data-r="absent"] {
+  box-shadow: inset 0 0 0 1.5px #fff;
+}
+.o-area-ai-visibility
+  .av-agrid-btn[aria-pressed="true"]
+  .av-mark[data-r="no-answer"] {
+  background: #fff;
+}
+.o-area-ai-visibility .av-agrid-btn:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+/* This period: the date range and your rates beside every brand mentioned. */
+.o-area-ai-visibility .av-psum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.o-area-ai-visibility .av-psum[data-empty] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-area-ai-visibility .av-psum-top {
+  min-width: 0;
+  padding: var(--o-pad);
+}
+.o-area-ai-visibility .av-psum .o-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 24px;
+}
+.o-area-ai-visibility .av-brands {
+  min-width: 0;
+  padding: var(--o-pad) var(--o-pad) 12px;
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-ai-visibility .av-brands .o-sub-title {
+  margin-bottom: 8px;
+}
+.o-area-ai-visibility .av-brands-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 72px;
+  align-items: center;
+  min-height: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-brands-row + .av-brands-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-brands-row > :not(:first-child) {
+  text-align: right;
+}
+.o-area-ai-visibility .av-brands-th {
+  min-height: 24px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-brands-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-brands-name > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-ai-visibility .av-brands-more {
+  margin: 4px 0 0 -10px;
+}
+@media (max-width: 1100px) {
+  .o-area-ai-visibility .av-psum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-ai-visibility .av-brands {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+
+/* Answers: a grid to pick one when there are several, then the answer. */
+.o-area-ai-visibility .av-answers-top {
+  padding: var(--o-pad) var(--o-pad) 16px;
+}
+.o-area-ai-visibility .av-answer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: var(--o-pad) var(--o-pad) 0;
+}
+.o-area-ai-visibility .av-answers-top + .av-answer-head {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-answer-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-answer-date {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-ai-visibility .av-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-verdict[data-r="mentioned"],
+.o-area-ai-visibility .av-verdict[data-r="mentioned-cited"] {
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+}
+.o-area-ai-visibility .av-verdict .av-mark[data-r="mentioned-cited"] {
+  width: 8px;
+  height: 8px;
+  outline-offset: 1.5px;
+  margin: 0 2px;
+}
+.o-area-ai-visibility .av-collected {
+  padding: 8px var(--o-pad) 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-answer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 380px);
+}
+.o-area-ai-visibility .av-answer {
+  min-width: 0;
+  padding: var(--o-pad) 28px 28px var(--o-pad);
+}
+.o-area-ai-visibility .av-answer-error {
+  padding: var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-notice-flat {
+  margin: 0 0 16px;
+}
+.o-area-ai-visibility .av-notice[data-tone="bad"] {
+  background: var(--o-bad-tint);
+}
+.o-area-ai-visibility .av-notice[data-tone="bad"] svg {
+  color: var(--o-bad);
+}
+.o-area-ai-visibility .av-md {
+  max-width: 76ch;
+  font-size: var(--o-t-sm);
+  line-height: 22px;
+  color: var(--o-ink);
+  /* Answers quote bare URLs; on a phone one can be wider than the panel. */
+  overflow-wrap: anywhere;
+}
+.o-area-ai-visibility .av-md :is(h1, h2) {
+  margin: 20px 0 8px;
+  font-size: var(--o-t-md);
+  line-height: 22px;
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-md :is(h3, h4) {
+  margin: 18px 0 6px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-md > :first-child {
+  margin-top: 0;
+}
+.o-area-ai-visibility .av-md p {
+  margin: 10px 0;
+}
+.o-area-ai-visibility .av-md :is(ul, ol) {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+.o-area-ai-visibility .av-md li + li {
+  margin-top: 6px;
+}
+.o-area-ai-visibility .av-md li::marker {
+  color: var(--o-ink-3);
+}
+.o-area-ai-visibility .av-md strong {
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-md table {
+  width: auto;
+  margin: 14px 0;
+  border-collapse: collapse;
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-md :is(th, td) {
+  padding: 6px 16px 6px 0;
+  border: 0;
+  box-shadow: inset 0 -1px 0 var(--o-line);
+  text-align: left;
+}
+.o-area-ai-visibility .av-md th {
+  color: var(--o-ink-2);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-md a {
+  color: var(--o-accent-text);
+}
+.o-area-ai-visibility .av-plain {
+  white-space: pre-wrap;
+}
+.o-area-ai-visibility .av-none,
+.o-area-ai-visibility .av-img {
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility mark.av-hl {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 -1.5px 0
+    color-mix(in oklab, var(--o-warn) 70%, transparent);
+}
+.o-area-ai-visibility mark.av-hl-own {
+  padding: 0 3px;
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+  box-shadow: none;
+}
+.o-area-ai-visibility .av-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: var(--o-pad);
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-ai-visibility .av-ev-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-ev-brands,
+.o-area-ai-visibility .av-ev-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-ai-visibility .av-ev-brands li {
+  padding: 8px 0;
+}
+.o-area-ai-visibility .av-ev-brands li + li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-ev-brand {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.o-area-ai-visibility .av-ev-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-ev-brands li:not([data-on]) .av-ev-name {
+  color: var(--o-ink-2);
+  font-weight: 400;
+}
+.o-area-ai-visibility .av-ev-status {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-ai-visibility .av-ev-status b {
+  margin-right: 6px;
+  color: var(--o-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-ev-brands li[data-own][data-on] .av-ev-status {
+  color: var(--o-accent-text);
+}
+.o-area-ai-visibility .av-ev-sources a,
+.o-area-ai-visibility .av-ev-row {
+  display: grid;
+  grid-template-columns: 16px 16px minmax(0, 1fr) 14px;
+  align-items: start;
+  gap: 10px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: var(--o-r-sm);
+  color: inherit;
+  text-decoration: none;
+}
+.o-area-ai-visibility .av-ev-sources a:hover {
+  background: var(--o-hover);
+}
+.o-area-ai-visibility .av-ev-sources a:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-ai-visibility .av-ev-sources .o-favi {
+  margin-top: 2px;
+}
+.o-area-ai-visibility .av-ev-n {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-ev-src {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-area-ai-visibility .av-ev-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-ev-domain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-ai-visibility .av-ev-owner {
+  color: var(--o-warn);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-ev-owner[data-own] {
+  color: var(--o-accent-text);
+}
+.o-area-ai-visibility .av-ev-ext {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: var(--o-ink-3);
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.o-area-ai-visibility .av-ev-sources a:hover .av-ev-ext,
+.o-area-ai-visibility .av-ev-sources a:focus-visible .av-ev-ext {
+  opacity: 1;
+}
+.o-area-ai-visibility .av-ev-empty {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-ai-visibility .av-ghost-line {
+  margin: 12px 0;
+}
+.o-area-ai-visibility .av-ghost-gap {
+  display: block;
+  height: 12px;
+}
+.o-area-ai-visibility .av-foot-note {
+  padding: 0 4px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+
+/* ═══════════════ Narrow screens ═══════════════ */
+@media (max-width: 1100px) {
+  .o-area-ai-visibility .av-overview,
+  .o-area-ai-visibility .av-answer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-ai-visibility .av-models,
+  .o-area-ai-visibility .av-evidence {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+
+/* ═══════════════ Prompt Research ═══════════════ */
+.o-area-ai-visibility .av-kw-chip {
+  max-width: min(420px, 50vw);
+}
+.o-area-ai-visibility .av-kw-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 4px;
+}
+.o-area-ai-visibility .av-search-bar .o-q input {
+  flex: 1;
+  min-width: 0;
+  height: var(--o-h-lg);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-md);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-search-bar .o-q input::placeholder {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-ai-visibility .av-search-bar:has(input:focus-visible) {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-ai-visibility .av-kw-panel {
+  padding: var(--o-pad);
+}
+.o-area-ai-visibility .av-kw-panel .o-sub-head .o-btn:last-child {
+  margin-right: -6px;
+}
+.o-area-ai-visibility .av-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 40px;
+}
+.o-area-ai-visibility .av-tiles li {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-tiles li:first-child {
+  box-shadow: none;
+}
+@media (min-width: 1000px) {
+  .o-area-ai-visibility .av-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-area-ai-visibility .av-tiles li:nth-child(2) {
+    box-shadow: none;
+  }
+}
+.o-area-ai-visibility .av-tiles .o-tile > svg:first-child {
+  width: 14px;
+  height: 14px;
+}
+.o-area-ai-visibility .av-tiles-empty {
+  margin-top: 16px;
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-research-sum {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-research-sum b {
+  color: var(--o-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-divider {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-rtbl .o-row {
+  height: auto;
+  min-height: 44px;
+}
+.o-area-ai-visibility .av-pcell.av-rcell {
+  padding-left: var(--o-cell);
+}
+.o-area-ai-visibility .av-rrow[data-open] {
+  background: var(--o-hover);
+}
+.o-area-ai-visibility .av-tracked-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.1 7.3 8 2.9' fill='none' stroke='%23949ea9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 10px 10px no-repeat;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+}
+.o-area-ai-visibility .av-yes {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-yes[data-on] {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-area-ai-visibility .av-rsources a {
+  justify-content: space-between;
+}
+.o-area-ai-visibility .av-rsrc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.o-area-ai-visibility .av-rsrc-domain {
+  flex: none;
+  width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-2);
+}
+.o-area-ai-visibility .av-rsrc-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Line the cited pages up with the prompt text above them. */
+.o-area-ai-visibility .av-cited-in.av-rsources {
+  padding-left: calc(8px + 36px + var(--o-cell));
+}
+/* Heat tiles fill the row's height, less a small inset. */
+.o-area-ai-visibility .o-cell.av-heat {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+@media (max-width: 767px) {
+  .o-area-ai-visibility .av-search {
+    flex: 1 1 200px;
+    width: auto;
+  }
+  .o-area-ai-visibility :is(.av-pcell, .av-prompt-th) {
+    padding-left: calc(var(--o-cell) + 14px);
+  }
+  .o-area-ai-visibility .av-ptbl .o-cell.o-num {
+    padding-right: 8px;
+  }
+}
+.o-area-ai-visibility .o-sub-head .av-legend {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.o-area-ai-visibility .av-md div:has(> table) {
+  margin: 14px 0;
+}
+.o-area-ai-visibility .av-md table,
+.o-area-ai-visibility .av-md tr {
+  border: 0;
+}
+.o-area-ai-visibility .av-models-ghost {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0;
+}
+.o-area-ai-visibility .av-models-ghost + .av-models-ghost {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-ai-visibility .av-models-ghost .o-ghost:not([style]) {
+  height: 4px;
+}
+.o-area-ai-visibility .av-md .av-cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  vertical-align: 2px;
+}
+.o-area-ai-visibility .av-md a.av-cite:hover {
+  background: var(--o-accent-tint);
+  color: var(--o-accent-text);
+}
+.o-area-ai-visibility .av-md a.av-cite:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.o-area-ai-visibility .o-cell.av-heat {
+  justify-content: center;
+  padding: 0 4px;
+}
+.o-area-ai-visibility .av-ctbl [role="columnheader"]:has(.av-engine-ic) .o-th {
+  justify-content: center;
+  padding: 0;
+}
+.o-area-ai-visibility .av-psum .o-ov-head,
+.o-area-ai-visibility .av-answers-top .o-sub-head {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 32px;
+  row-gap: 8px;
+}
+@media (max-width: 767px) {
+  .o-area-ai-visibility .av-agrid-row {
+    grid-template-columns: 132px repeat(var(--runs), minmax(44px, 56px));
+  }
+  .o-area-ai-visibility .av-answer {
+    padding-right: var(--o-pad);
+  }
+}
+.o-area-ai-visibility .av-answer-grid[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-area-ai-visibility .av-answer-grid[data-single] .av-notice-flat:last-child {
+  margin-bottom: 0;
+}
+
+/* Tracker setup and review dialogs: boxed details and the engine picker. */
+.av-review-box {
+  padding: 10px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.av-engine-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--o-r-ctl);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  cursor: pointer;
+}
+.av-engine-opt:hover {
+  background: var(--o-hover);
+}
+/* An engine the country doesn't support, or the whole form while it saves. */
+.av-engine-opt:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.av-engine-opt:has(input:disabled):hover {
+  background: none;
+}

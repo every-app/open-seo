@@ -1,13 +1,12 @@
-import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
-import { TableCard } from "@/client/components/ui/table";
-import { TabsTrigger } from "@/client/components/ui/tabs";
+import { Seg } from "@/client/components/optic";
 import { BillingInvoices } from "@/client/features/billing/BillingInvoices";
 import { BillingUsage } from "@/client/features/billing/BillingUsage";
+import { Section } from "@/client/features/settings/optic/layout";
 import { BILLING_TABS, type BillingTab } from "@/shared/billing";
 
 /**
- * Usage and, for owners, invoices in one card with a tab row. Members see
- * usage alone: invoices follow the billing permission.
+ * Usage and, for owners, invoices in one section with a segmented switch.
+ * Members see usage alone: invoices follow the billing permission.
  */
 export function BillingTabs({
   tab,
@@ -22,29 +21,29 @@ export function BillingTabs({
   const showInvoices = invoiceEmailsEnabled !== null && tab === "invoices";
 
   return (
-    <TableCard>
-      {invoiceEmailsEnabled !== null ? (
-        <DataTableTabs
-          value={tab}
-          onValueChange={(value) => {
-            const next = BILLING_TABS.find((item) => item.value === value);
-            if (next) onTabChange(next.value);
-          }}
-        >
-          {BILLING_TABS.map((item) => (
-            <TabsTrigger key={item.value} value={item.value}>
-              {item.label}
-            </TabsTrigger>
-          ))}
-        </DataTableTabs>
-      ) : null}
-      <div className="p-4">
-        {showInvoices ? (
-          <BillingInvoices invoiceEmailsEnabled={invoiceEmailsEnabled} />
-        ) : (
-          <BillingUsage />
-        )}
-      </div>
-    </TableCard>
+    <Section
+      title={showInvoices ? "Invoices" : "Usage"}
+      actions={
+        invoiceEmailsEnabled !== null ? (
+          <Seg
+            label="Billing history"
+            size="sm"
+            value={tab}
+            onChange={onTabChange}
+            options={BILLING_TABS.map((item) => ({
+              value: item.value,
+              label: item.label,
+            }))}
+          />
+        ) : null
+      }
+      flush={showInvoices}
+    >
+      {showInvoices ? (
+        <BillingInvoices invoiceEmailsEnabled={invoiceEmailsEnabled} />
+      ) : (
+        <BillingUsage />
+      )}
+    </Section>
   );
 }

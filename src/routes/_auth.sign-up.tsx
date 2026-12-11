@@ -3,13 +3,11 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { PageLoading } from "@/client/components/Spinner";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
   TermsAgreementNotice,
-  authInputClassName,
-  authSubmitClassName,
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
@@ -227,11 +225,11 @@ function SignUpPage() {
         title="Registration is closed"
         helperText="Ask an administrator for an invitation."
         footer={
-          <p className="text-sm">
+          <p>
             <Link
               to="/sign-in"
               search={getSignInSearch(redirectTo)}
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="o-auth-link o-auth-link-quiet"
             >
               Back to sign in
             </Link>
@@ -251,17 +249,19 @@ function SignUpPage() {
           ? "This installation has no accounts yet. The first one becomes the administrator."
           : invited
             ? "Use the email address that received the invitation."
-            : undefined
+            : isHostedMode
+              ? "Keyword research, rank tracking, site audits and AI visibility, all in one tool."
+              : undefined
       }
       footer={
         standalone ? (
           firstAccount ? null : (
-            <p className="text-sm text-foreground/50">
+            <p>
               Already have an account?{" "}
               <Link
                 to="/sign-in"
                 search={getSignInSearch(redirectTo)}
-                className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+                className="o-auth-link"
               >
                 Sign in
               </Link>
@@ -271,7 +271,7 @@ function SignUpPage() {
           showEmailForm ? (
             <button
               type="button"
-              className="text-sm text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+              className="o-auth-link"
               onClick={() => {
                 setShowEmailForm(false);
                 google.clearError();
@@ -280,18 +280,16 @@ function SignUpPage() {
               Back to signup
             </button>
           ) : (
-            <div className="space-y-4">
-              <p className="text-sm text-foreground/50">
-                Already have an account?{" "}
-                <Link
-                  to="/sign-in"
-                  search={getSignInSearch(redirectTo)}
-                  className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
-                >
-                  Sign in
-                </Link>
-              </p>
-            </div>
+            <p>
+              Already have an account?{" "}
+              <Link
+                to="/sign-in"
+                search={getSignInSearch(redirectTo)}
+                className="o-auth-link"
+              >
+                Sign in
+              </Link>
+            </p>
           )
         ) : null
       }
@@ -313,9 +311,7 @@ function SignUpPage() {
             <TermsAgreementNotice action="By continuing" />
           ) : null}
           {(google.error ?? chatGpt.error) ? (
-            <p className="text-sm text-destructive">
-              {google.error ?? chatGpt.error}
-            </p>
+            <p className="o-auth-error">{google.error ?? chatGpt.error}</p>
           ) : null}
         </>
       ) : (
@@ -326,7 +322,6 @@ function SignUpPage() {
                 <field.TextField
                   label="Email address"
                   hideLabel
-                  className={authInputClassName}
                   type="email"
                   placeholder="Email address..."
                   autoComplete="email"
@@ -339,7 +334,6 @@ function SignUpPage() {
                 <field.TextField
                   label="Password"
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder="Password..."
                   autoComplete="new-password"
@@ -352,7 +346,6 @@ function SignUpPage() {
                 <field.TextField
                   label="Confirm password"
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder="Confirm password..."
                   autoComplete="new-password"
@@ -379,17 +372,17 @@ function SignUpPage() {
                 return (
                   <>
                     {errorMessage ? (
-                      <p className="text-sm text-destructive">{errorMessage}</p>
+                      <p className="o-auth-error">{errorMessage}</p>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
-                      className={authSubmitClassName}
+                      size="lg"
+                      className="w-full"
                       pending={isSubmitting}
                       disabled={isTurnstileEnabled && !captcha.hasToken}
                     >
                       {isSubmitting ? "Creating account..." : "Create account"}
-                    </Button>
+                    </Btn>
                     {isHostedMode ? (
                       <TermsAgreementNotice action="By creating an account" />
                     ) : null}

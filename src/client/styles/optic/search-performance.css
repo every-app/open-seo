@@ -1,0 +1,1000 @@
+/* Optic styles for GSC Insights (search-performance). Every rule is scoped under
+   .o-area-search-performance: the page root, and each piece the page portals out
+   (chart tooltip, filter sheet, country list, detail drawer) carries the class too. */
+
+/* ═══════════════ Tokens ═══════════════ */
+/* One colour per metric, from the app's chart colours, and the good/bad
+   colours for changes (position is lower-is-better: its "good" is a fall). */
+.o-area-search-performance {
+  --sp-clicks: var(--chart-1);
+  --sp-impressions: var(--chart-2);
+  --sp-ctr: var(--chart-3);
+  --sp-position: var(--chart-4);
+}
+/* The page root wraps PageFrame without adding a box. */
+.o-area-search-performance.sp-root {
+  display: contents;
+}
+.o-area-search-performance .sp-key {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink);
+  font-weight: 500;
+}
+
+/* ═══════════════ Head: the connected property ═══════════════ */
+/* Its text sits on the description's line, not 3px above it. */
+.o-area-search-performance .sp-property {
+  max-width: 360px;
+  gap: 8px;
+  margin-right: -10px;
+  margin-bottom: -3px;
+}
+.o-area-search-performance .sp-property .sp-glyph {
+  width: 14px;
+  height: 14px;
+}
+.o-area-search-performance .sp-property-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--o-ink);
+}
+.o-area-search-performance .sp-property-change {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-area-search-performance .sp-property:hover .sp-property-change {
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Scope bar: range, filters, dates ═══════════════ */
+/* The same thick glass as Keyword Research's search bar: 50px, controls 40px
+   inset 5px, so the inner radius is 9 inside the bar's 14. */
+.o-area-search-performance .sp-scope {
+  --z: 0.7;
+  --fresnel-r: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--o-bar-h);
+  padding: 5px;
+  border-radius: var(--o-r-panel);
+  background: var(--o-bar-face);
+}
+:root[data-refract] .o-area-search-performance .sp-scope[data-glass] {
+  background: var(--o-bar-clear);
+}
+.o-area-search-performance .sp-scope > .o-seg {
+  flex: none;
+  height: var(--o-h-lg);
+  border-radius: var(--o-r-ctl);
+}
+.o-area-search-performance .sp-scope > .o-seg button {
+  padding: 0 14px;
+  font-size: var(--o-t-sm);
+}
+.o-area-search-performance .sp-ai-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.o-area-search-performance .sp-ai-info {
+  display: inline-flex;
+  align-items: center;
+  color: var(--o-ink-3);
+  transition: color 140ms;
+}
+.o-area-search-performance .sp-ai-info:hover {
+  color: var(--o-ink);
+}
+.o-area-search-performance .sp-ai-info svg {
+  width: 14px;
+  height: 14px;
+}
+.o-area-search-performance .sp-scope > .o-vsep {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  flex: none;
+  background: var(--o-line-2);
+  box-shadow: 1px 0 0 var(--o-edge-hi);
+}
+.o-area-search-performance .sp-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.o-area-search-performance .sp-chips [data-filter-trigger] {
+  height: var(--o-h-lg);
+  padding: 0 12px;
+}
+.o-area-search-performance .sp-chip-v {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-search-performance .sp-scope > .o-grow {
+  flex: 1;
+}
+.o-area-search-performance .sp-scope-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 0 11px 0 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .sp-vs {
+  color: var(--o-ink-3);
+}
+
+/* ═══════════════ Summary: metric tiles and the chart ═══════════════ */
+.o-area-search-performance .sp-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+}
+/* A tile is the chart's toggle for its line. Lit tiles are glass lozenges
+   (inset 5px in the panel, radius 9 inside its 14). */
+.o-area-search-performance .sp-tile {
+  --fresnel-r: 8px;
+  --z: 0.5;
+  --sheen-len: 60%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 15px 13px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.o-area-search-performance .sp-tile:hover {
+  background: var(--o-hover);
+}
+.o-area-search-performance .sp-tile[data-on] {
+  background: var(--o-lz-face);
+}
+.o-area-search-performance .sp-tile:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-search-performance .sp-tile-k {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-2);
+  white-space: nowrap;
+}
+.o-area-search-performance .sp-key-box {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--o-box-edge);
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+.o-area-search-performance .sp-tile[data-on] .sp-key-box {
+  background: var(--c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.o-area-search-performance .sp-tile-v {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .sp-tile-d {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-area-search-performance .sp-tile-was {
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .sp-tile-ghost {
+  gap: 10px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  cursor: default;
+}
+.o-area-search-performance .sp-tile-ghost:hover {
+  background: none;
+}
+.o-area-search-performance .sp-compact .sp-tile-v {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+}
+
+/* Changes: an arrow and the amount. Up is always better. */
+.o-area-search-performance .sp-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--o-ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .sp-delta svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+.o-area-search-performance [data-tone="good"] {
+  color: var(--o-good);
+}
+.o-area-search-performance [data-tone="bad"] {
+  color: var(--o-bad);
+}
+.o-area-search-performance [data-tone="flat"] {
+  color: var(--o-ink-3);
+}
+
+.o-area-search-performance .sp-chart-wrap {
+  padding: 16px var(--o-pad) var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-search-performance .sp-chart-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  min-height: 28px;
+  margin-bottom: 12px;
+}
+.o-area-search-performance .sp-chart-head .o-grow {
+  flex: 1;
+}
+.o-area-search-performance .sp-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-search-performance .sp-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-search-performance .sp-swatch {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--o-ink-2);
+}
+.o-area-search-performance .sp-swatch.sp-dashed {
+  border-top: 2px dashed var(--o-ink-3);
+}
+.o-area-search-performance .sp-compare {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-area-search-performance .sp-chart {
+  position: relative;
+  outline: none;
+  border-radius: var(--o-r-xs);
+  touch-action: pan-y;
+}
+.o-area-search-performance .sp-chart:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+}
+.o-area-search-performance .sp-chart svg {
+  display: block;
+  overflow: visible;
+}
+.o-area-search-performance .sp-grid {
+  stroke: var(--o-line);
+}
+.o-area-search-performance .sp-base {
+  stroke: var(--o-line-2);
+}
+.o-area-search-performance .sp-axis {
+  fill: var(--o-ink-3);
+  font-family: var(--o-font);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .sp-axis.sp-on {
+  fill: var(--o-ink);
+}
+.o-area-search-performance .sp-line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.o-area-search-performance .sp-line.sp-prev {
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  opacity: 0.6;
+}
+.o-area-search-performance .sp-cross {
+  stroke: var(--o-line-2);
+}
+.o-area-search-performance .sp-line.sp-faint {
+  opacity: 0.42;
+}
+.o-area-search-performance .sp-dot {
+  fill: var(--o-slab-solid);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.o-area-search-performance .sp-dot.sp-prev {
+  opacity: 0.6;
+}
+.o-area-search-performance .sp-chart-empty {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  padding: 0 24px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  text-align: center;
+}
+.o-area-search-performance .sp-chart-empty b {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-area-search-performance .sp-chart-ghost {
+  height: 220px;
+  margin-top: 12px;
+  border-radius: var(--o-r-ctl);
+}
+.o-area-search-performance .sp-load-inline {
+  height: 28px;
+  padding: 0;
+}
+
+/* The chart's tooltip, portalled to the body */
+.o-area-search-performance.sp-tip {
+  width: 232px;
+}
+.o-area-search-performance.sp-tip .sp-tip-date {
+  margin-bottom: 4px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-2);
+}
+.o-area-search-performance.sp-tip .sp-tip-row {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  font-size: var(--o-t-xs);
+  line-height: 20px;
+}
+.o-area-search-performance.sp-tip .sp-tip-head {
+  line-height: 16px;
+  margin-bottom: 4px;
+  color: var(--o-ink-2);
+}
+.o-area-search-performance.sp-tip .sp-tip-head span:nth-child(n + 3) {
+  min-width: 48px;
+  text-align: right;
+}
+.o-area-search-performance.sp-tip .sp-tip-head span:nth-child(4) {
+  color: var(--o-ink-3);
+}
+.o-area-search-performance.sp-tip .sp-tip-k {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--o-ink-2);
+}
+.o-area-search-performance.sp-tip b {
+  min-width: 48px;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance.sp-tip .sp-tip-prev {
+  min-width: 48px;
+  text-align: right;
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rows from the previous filters stay while the next ones load, dimmed. */
+.o-area-search-performance
+  [data-stale]
+  :is(.sp-tiles, .sp-chart-wrap, .o-tbl, .sp-tab-note, .o-msg) {
+  opacity: 0.5;
+  transition: opacity 160ms;
+}
+
+/* ═══════════════ What moved ═══════════════ */
+.o-area-search-performance .sp-moved-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-search-performance .sp-moved-side {
+  min-width: 0;
+  padding: 8px 0 8px;
+}
+.o-area-search-performance .sp-moved-side + .sp-moved-side {
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-search-performance .sp-moved-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 var(--o-pad);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  font-weight: 600;
+}
+.o-area-search-performance .sp-moved-title svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+.o-area-search-performance [data-kind="gained"] .sp-moved-title svg {
+  color: var(--o-good);
+}
+.o-area-search-performance [data-kind="lost"] .sp-moved-title svg {
+  color: var(--o-bad);
+}
+.o-area-search-performance .sp-moved-empty {
+  padding: 10px var(--o-pad) 14px;
+  color: var(--o-ink-2);
+}
+.o-area-search-performance .sp-moved .o-skeleton {
+  --cols: minmax(0, 1fr) 80px;
+}
+.o-area-search-performance .sp-ghost-row {
+  cursor: default;
+}
+
+/* Position before and after; the arrow says whether that was good. */
+.o-area-search-performance .sp-move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--o-ink);
+}
+.o-area-search-performance .sp-move .sp-was {
+  color: var(--o-ink-3);
+}
+.o-area-search-performance .sp-move svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+  color: var(--o-ink-3);
+}
+.o-area-search-performance .sp-move[data-tone="good"] svg {
+  color: var(--o-good);
+}
+.o-area-search-performance .sp-move[data-tone="bad"] svg {
+  color: var(--o-bad);
+}
+.o-area-search-performance .sp-move[data-tone] {
+  color: var(--o-ink);
+}
+.o-area-search-performance .sp-num-change {
+  font-weight: 500;
+}
+
+/* ═══════════════ Results: Opportunities, Queries, Pages ═══════════════ */
+.o-area-search-performance .sp-results .o-res-head > .o-seg button {
+  padding: 0 14px;
+  font-size: var(--o-t-sm);
+}
+.o-area-search-performance .sp-tab-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.o-area-search-performance .sp-tab-n {
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-search-performance .sp-tab-note {
+  padding: 0 var(--o-pad) 14px;
+  margin-top: -2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-area-search-performance .sp-load-line {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-search-performance .sp-ghost-tbl .o-row {
+  cursor: default;
+}
+.o-area-search-performance .sp-foot-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-search-performance .sp-error-only {
+  padding-top: 4px;
+}
+.o-area-search-performance .sp-strip-panel {
+  padding: 12px 0 0;
+}
+.o-area-search-performance .sp-key-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-search-performance .sp-out {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: var(--o-r-xs);
+  color: var(--o-ink-3);
+  opacity: 0;
+  transition:
+    opacity 100ms,
+    background-color 100ms;
+}
+.o-area-search-performance .sp-out svg {
+  width: 14px;
+  height: 14px;
+}
+.o-area-search-performance .o-row:hover .sp-out,
+.o-area-search-performance .o-row:focus-within .sp-out,
+.o-area-search-performance .o-row[aria-current="true"] .sp-out {
+  opacity: 1;
+}
+.o-area-search-performance .sp-out:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-search-performance .sp-page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--o-ink-2);
+  text-decoration: none;
+}
+.o-area-search-performance .sp-page-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-search-performance .sp-page-link svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.o-area-search-performance .sp-page-link:hover {
+  color: var(--o-accent-text);
+}
+.o-area-search-performance .sp-page-link:hover svg,
+.o-area-search-performance .sp-page-link:focus-visible svg {
+  opacity: 1;
+}
+.o-area-search-performance .sp-page-link:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+
+/* ═══════════════ Filter sheet ═══════════════ */
+.o-area-search-performance.sp-filter-pop {
+  width: 560px;
+}
+.o-area-search-performance .sp-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.o-area-search-performance .sp-sheet .o-pop-h {
+  padding: 16px 16px 8px;
+}
+.o-area-search-performance .sp-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 8px 16px 18px;
+  overflow-y: auto;
+}
+.o-area-search-performance .sp-frow {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.o-area-search-performance .sp-flabel {
+  padding-top: 7px;
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  color: var(--o-ink-2);
+}
+.o-area-search-performance .sp-fhint {
+  margin-top: 10px;
+  padding-left: 10px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-3);
+}
+.o-area-search-performance .sp-fnote {
+  margin-top: 0;
+  padding-left: 104px;
+}
+.o-area-search-performance .sp-sheet-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--o-line-2);
+}
+.o-area-search-performance .sp-text-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-search-performance .sp-text-filter .o-seg {
+  flex: none;
+}
+.o-area-search-performance .sp-text-filter .o-field {
+  flex: 1;
+  min-width: 0;
+}
+.o-area-search-performance .sp-select {
+  width: 100%;
+  height: var(--o-h-md);
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-field);
+  box-shadow:
+    inset 0 0 0 1px var(--o-ctl-edge),
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 2px var(--o-well-shade);
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+}
+.o-area-search-performance .sp-select:hover {
+  background: var(--o-field);
+}
+.o-area-search-performance .sp-select:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--o-focus),
+    0 0 0 3px var(--o-accent-tint);
+}
+.o-area-search-performance .sp-select svg {
+  color: var(--o-ink-3);
+}
+.o-area-search-performance.sp-select-pop {
+  min-width: 260px;
+  max-height: 320px;
+  padding: 6px;
+}
+.o-area-search-performance .sp-opt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+.o-area-search-performance .sp-opt-n {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════ Detail drawer ═══════════════ */
+/* A floating glass slab on the right: the head and actions stay, the body
+   scrolls. */
+:root[data-finish="optic"] .o-area-search-performance.sp-drawer {
+  --fresnel-r: 20px;
+  --z: 2;
+  --sheen-len: 30%;
+  --sp-pad: 24px;
+  inset: 12px 12px 12px auto;
+  width: min(600px, calc(100vw - 24px));
+  max-width: none;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: 18px;
+  background: var(--o-float-face);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow:
+    0 0 0 0.5px var(--o-outline),
+    calc(var(--lx) * -2px) calc(var(--ly) * -3px) 6px -3px var(--o-caustic),
+    calc(var(--lx) * -12px) calc(var(--ly) * -20px) 50px -16px var(--o-shade-1),
+    0 2px 6px var(--o-shade-2);
+}
+:root[data-finish="optic"] [data-slot="sheet-overlay"]:has(+ .sp-drawer) {
+  background: var(--o-scrim);
+  backdrop-filter: blur(4px) saturate(1.1);
+}
+.o-area-search-performance.sp-drawer :where(h2, h3, p) {
+  margin: 0;
+}
+.o-area-search-performance .sp-drawer-focus {
+  position: absolute;
+  outline: none;
+}
+.o-area-search-performance .sp-drawer-head {
+  flex: none;
+  padding: 14px 14px 18px var(--sp-pad);
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-area-search-performance .sp-drawer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.o-area-search-performance .sp-eyebrow {
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-2);
+}
+.o-area-search-performance .sp-drawer-nav + .sp-eyebrow {
+  margin-top: 8px;
+}
+.o-area-search-performance .sp-back {
+  min-width: 0;
+  max-width: calc(100% - 40px);
+  margin-left: -10px;
+}
+.o-area-search-performance .sp-back-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-area-search-performance .sp-drawer-title {
+  margin-top: 4px;
+  padding-right: 10px;
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--o-ink);
+  overflow-wrap: anywhere;
+}
+.o-area-search-performance .sp-drawer-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.o-area-search-performance .sp-drawer-title a svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  vertical-align: -1px;
+  color: var(--o-ink-3);
+}
+.o-area-search-performance .sp-drawer-title a:hover span {
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 4px;
+}
+.o-area-search-performance .sp-drawer-title a:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-xs);
+}
+.o-area-search-performance .sp-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--o-line-2) transparent;
+}
+.o-area-search-performance.sp-drawer .sp-tiles {
+  padding: 9px;
+}
+.o-area-search-performance.sp-drawer .sp-chart-wrap {
+  padding: 16px var(--sp-pad) 20px;
+}
+.o-area-search-performance.sp-drawer .sp-chart-ghost {
+  height: 180px;
+}
+.o-area-search-performance .sp-related {
+  padding: 16px 0 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-search-performance .sp-related-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 var(--sp-pad) 10px;
+}
+.o-area-search-performance .sp-related-empty {
+  padding: 0 var(--sp-pad) 8px;
+  color: var(--o-ink-2);
+}
+/* Rows line up with the drawer's 24px edge. */
+.o-area-search-performance.sp-drawer :is(.o-thead, .o-row) {
+  padding: 0 12px;
+}
+.o-area-search-performance .sp-drawer-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px var(--sp-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* ═══════════════ Not connected ═══════════════ */
+/* Under the connection: what the page shows once connected, in a row. */
+.o-area-search-performance .sp-start-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-search-performance .sp-start-features li {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  gap: 4px var(--o-lead-gap);
+  padding: 20px var(--o-pad) 24px;
+}
+.o-area-search-performance .sp-start-features li + li {
+  box-shadow: inset 1px 0 0 var(--o-line);
+}
+.o-area-search-performance .sp-start-features svg {
+  width: 16px;
+  height: 16px;
+  margin: 2px 2px 0;
+  color: var(--o-ink-3);
+}
+.o-area-search-performance .sp-start-features b {
+  font-weight: 500;
+}
+.o-area-search-performance .sp-start-features span {
+  grid-column: 2;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  text-wrap: pretty;
+}
+@media (max-width: 860px) {
+  .o-area-search-performance .sp-start-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-search-performance .sp-start-features li + li {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+
+/* ═══════════════ Responsive ═══════════════ */
+@media (max-width: 1100px) {
+  .o-area-search-performance .sp-scope-end .sp-vs {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .o-area-search-performance .sp-scope {
+    flex-wrap: wrap;
+  }
+  .o-area-search-performance .sp-scope > .o-seg {
+    flex: 1 1 auto;
+  }
+  .o-area-search-performance .sp-scope > .o-vsep,
+  .o-area-search-performance .sp-scope-end .sp-dates {
+    display: none;
+  }
+  .o-area-search-performance .sp-chips {
+    flex: 1 1 100%;
+    padding-top: 4px;
+  }
+  .o-area-search-performance .sp-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-area-search-performance .sp-moved-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-area-search-performance .sp-moved-side + .sp-moved-side {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+}
+@media (max-width: 767px) {
+  .o-area-search-performance .sp-property-change {
+    display: none;
+  }
+  .o-area-search-performance .sp-legend {
+    display: none;
+  }
+  .o-area-search-performance .sp-frow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .o-area-search-performance .sp-flabel {
+    padding-top: 0;
+  }
+  .o-area-search-performance .sp-fnote {
+    padding-left: 10px;
+  }
+  .o-area-search-performance .sp-text-filter {
+    flex-wrap: wrap;
+  }
+  .o-area-search-performance .sp-text-filter .o-field {
+    flex-basis: 100%;
+  }
+  :root[data-finish="optic"] .o-area-search-performance.sp-drawer {
+    inset: 8px;
+    width: auto;
+    --sp-pad: 16px;
+  }
+}
+
+/* ═══════════════ Search Console nudge (mounted by the app shell) ═══════════════ */
+.o-area-search-performance .sp-nudge-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--o-r-ctl);
+  background: light-dark(#fff, rgba(255, 255, 255, 0.92));
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    0 0 0 0.5px var(--o-outline),
+    0 1px 2px var(--o-shade-2);
+}
+.o-area-search-performance .sp-nudge-chip {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #fff;
+}

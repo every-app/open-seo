@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { Map } from "leaflet";
+import { DomEvent, type Map } from "leaflet";
+import { MapPinIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { TileLayer, useMap, useMapEvents } from "react-leaflet";
-import { QueryError } from "@/client/components/QueryState";
 import { getLocalMapCopyright } from "@/serverFunctions/google-maps";
 import type { GoogleMapsViewport } from "@/types/schemas/google-maps";
 import googleMapsLogo from "./google-maps-logo.svg";
@@ -21,8 +21,13 @@ function readViewport(map: Map): GoogleMapsViewport {
   };
 }
 
+/**
+ * Google's tiles, logo and copyright line. When the tiles can't load, the pins
+ * stay where they are over a plain field, with a note saying why.
+ */
 export function GoogleMapsTiles({ projectId }: { projectId: string }) {
   const map = useMap();
+  const note = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(() => readViewport(map));
   // The map only moves when its container resizes and the grid is refitted.
   useMapEvents({ moveend: () => setViewport(readViewport(map)) });
@@ -36,29 +41,39 @@ export function GoogleMapsTiles({ projectId }: { projectId: string }) {
     retry: false,
   });
 
+  // A click on the note's button must not reach the map, where it would
+  // move the grid's center.
+  useEffect(() => {
+    if (note.current) DomEvent.disableClickPropagation(note.current);
+  }, [copyright.isError]);
+
   if (copyright.isError) {
-    return (
-      <div className="absolute inset-x-4 top-4 z-[1000]">
-        <QueryError
-          error={copyright.error}
-          title="Google Maps unavailable"
-          fallback="Map tiles could not load. Check the map key's access and quota, or view rankings in Points."
-          onRetry={() => void copyright.refetch()}
-          isRetrying={copyright.isFetching}
-        />
-      </div>
-    );
-  }
-  if (copyright.isPending) {
+    // In the room kept for Google's logo, so it never covers a pin.
     return (
       <div
+        ref={note}
+        className="o-ls-map-note"
         role="status"
-        className="absolute inset-x-0 top-4 z-[1000] text-center text-sm"
+        title="Google Maps tiles couldn't load. Check the map key's access and quota."
       >
-        Loading Google Maps…
+        <MapPinIcon aria-hidden />
+        <span>
+          <b>Map unavailable</b> Google Maps tiles couldn't load.
+        </span>
+        <button
+          type="button"
+          className="o-ls-x"
+          aria-label="Try loading the map again"
+          title="Try again"
+          disabled={copyright.isFetching}
+          onClick={() => void copyright.refetch()}
+        >
+          <ArrowClockwiseIcon aria-hidden />
+        </button>
       </div>
     );
   }
+  if (copyright.isPending) return null;
 
   return (
     <>
@@ -67,12 +82,12 @@ export function GoogleMapsTiles({ projectId }: { projectId: string }) {
         maxZoom={22}
       />
       <div className="leaflet-bottom leaflet-left">
-        <div className="leaflet-control local-google-maps-logo">
+        <div className="leaflet-control o-ls-gmaps-logo">
           <img src={googleMapsLogo} alt="Google Maps" />
         </div>
       </div>
-      <div className="leaflet-bottom leaflet-right local-google-maps-attribution">
-        <div className="leaflet-control local-google-maps-copyright">
+      <div className="leaflet-bottom leaflet-right o-ls-gmaps-attribution">
+        <div className="leaflet-control o-ls-gmaps-copyright">
           {copyright.data}
         </div>
       </div>

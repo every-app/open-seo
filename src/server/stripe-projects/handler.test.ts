@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
+import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import {
   afterAll,
   beforeAll,
@@ -22,7 +23,7 @@ import { SECRET, sign, stripeCaller } from "./handler-test-support";
 // store, stood in for by a map.
 
 const mocks = vi.hoisted(() => ({
-  secret: { value: "whsec_test_secret" as string | undefined },
+  env: {} as Record<string, string | undefined>,
   findUserByEmail: vi.fn(),
   createUser: vi.fn(),
   createApiKey: vi.fn(),
@@ -32,7 +33,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  getOptionalEnvValue: async () => mocks.secret.value,
+  getOptionalEnvValue: async (name: string) => mocks.env[name],
 }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerError: vi.fn() }));
 vi.mock("@/lib/auth", () => ({
@@ -124,7 +125,7 @@ const { call, accountRequest, codeFor, exchange, accessToken } = stripeCaller(
 let keyCount = 0;
 
 beforeEach(async () => {
-  mocks.secret.value = SECRET;
+  mocks.env = { STRIPE_PROJECTS_SIGNING_SECRET: SECRET };
   mocks.findUserByEmail.mockResolvedValue(null);
   mocks.createUser.mockResolvedValue({ id: "user-1" });
   mocks.getMembership.mockResolvedValue({ role: "owner" });
@@ -143,12 +144,18 @@ beforeEach(async () => {
 
 describe("handleStripeProjectsRequest", () => {
   it("is off without a signing secret and rejects unsigned or wrongly signed calls", async () => {
-    mocks.secret.value = undefined;
+    mocks.env = {};
     expect((await call("provisioning/health")).status).toBe(404);
 
-    mocks.secret.value = SECRET;
+    mocks.env = { STRIPE_PROJECTS_SIGNING_SECRET: SECRET };
+    const unsigned = await call("provisioning/health", { signature: null });
+    expect(unsigned.status).toBe(401);
+    expect(await unsigned.json()).toMatchObject({
+      error: { code: "signature_verification_failed" },
+    });
     expect(
-      (await call("provisioning/health", { signature: null })).status,
+      (await exchange({ grant_type: "authorization_code", code: "x" }, false))
+        .status,
     ).toBe(401);
     expect(
       (
@@ -160,13 +167,68 @@ describe("handleStripeProjectsRequest", () => {
     expect((await call("provisioning/health")).status).toBe(200);
   });
 
+  it("accepts Stripe's JWT signature once, and only for the request it was signed for", async () => {
+    const { publicKey, privateKey } = await generateKeyPair("EdDSA");
+    const fetchKeys = vi.fn(async () =>
+      Response.json({
+        public_keys: [{ ...(await exportJWK(publicKey)), kid: "key_1" }],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchKeys);
+    mocks.env = { STRIPE_PROJECTS_API_KEY: "sk_test" };
+    const jwt = (path: string, method = "GET", body = "") =>
+      new SignJWT({
+        htu: `https://app.openseo.so/api/stripe-projects/${path}`,
+        htm: method,
+        digest: createHash("sha256").update(body).digest("base64url"),
+        version: 1,
+        jti: crypto.randomUUID(),
+      })
+        .setProtectedHeader({ alg: "EdDSA", typ: "JWT", kid: "key_1" })
+        .setIssuedAt()
+        .setExpirationTime("5m")
+        .sign(privateKey);
+    const health = (token: string) =>
+      call("provisioning/health", {
+        signature: null,
+        headers: { "stripe-signature-v2": token },
+      });
+
+    const token = await jwt("provisioning/health");
+    expect((await health(token)).status).toBe(200);
+    expect((await health(token)).status).toBe(401);
+    expect((await health(await jwt("provisioning/services"))).status).toBe(401);
+    // Bound to the body too; with the right bytes it fails on content.
+    const tokenCall = async (signedBody: string) =>
+      call("oauth/token", {
+        body: "grant_type=none",
+        form: true,
+        signature: null,
+        headers: {
+          "stripe-signature-v2": await jwt("oauth/token", "POST", signedBody),
+        },
+      });
+    expect((await tokenCall("grant_type=other")).status).toBe(401);
+    expect((await tokenCall("grant_type=none")).status).toBe(400);
+
+    // With both credentials set, a valid legacy signature still gets in.
+    mocks.env = {
+      STRIPE_PROJECTS_API_KEY: "sk_test",
+      STRIPE_PROJECTS_SIGNING_SECRET: SECRET,
+    };
+    const fallback = await call("provisioning/health", {
+      headers: { "stripe-signature-v2": await jwt("provisioning/services") },
+    });
+    expect(fallback.status).toBe(200);
+    vi.unstubAllGlobals();
+  });
+
   it("refuses an email Stripe has not verified without creating an account", async () => {
     for (const kyc of [{ verified_fields: ["name"] }, undefined]) {
       const response = await accountRequest({ kyc });
 
       expect(response.status).toBe(403);
       expect(await response.json()).toMatchObject({
-        id: "acctreq_1",
         type: "error",
         error: { code: "requires_kyc" },
       });
@@ -187,7 +249,7 @@ describe("handleStripeProjectsRequest", () => {
     });
   });
 
-  it("redeems a code once, and a PKCE code only with its verifier", async () => {
+  it("redeems a code once", async () => {
     const code = await codeFor();
     // Stripe's "Dev@Example.com" must match a later Google sign-in.
     expect(mocks.createUser).toHaveBeenCalledWith(
@@ -197,35 +259,14 @@ describe("handleStripeProjectsRequest", () => {
     expect(first.status).toBe(200);
     expect(await first.json()).toMatchObject({
       token_type: "bearer",
-      account: { id: "org-1", payment_credentials: "provider" },
+      account: {
+        id: "org-1",
+        link_action: "created",
+        payment_credentials: "provider",
+      },
     });
     const replay = await exchange({ grant_type: "authorization_code", code });
     expect(await replay.json()).toMatchObject({ error: "invalid_grant" });
-
-    const verifier = "v".repeat(64);
-    const challenge = createHash("sha256").update(verifier).digest("base64url");
-    const pkceCode = await codeFor({
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-    });
-    const wrong = await exchange(
-      {
-        grant_type: "authorization_code",
-        code: pkceCode,
-        code_verifier: "w".repeat(64),
-      },
-      false,
-    );
-    expect(await wrong.json()).toMatchObject({ error: "invalid_grant" });
-    const right = await exchange(
-      {
-        grant_type: "authorization_code",
-        code: pkceCode,
-        code_verifier: verifier,
-      },
-      false,
-    );
-    expect(right.status).toBe(200);
   });
 
   it("rotates the refresh token on use", async () => {
@@ -245,11 +286,12 @@ describe("handleStripeProjectsRequest", () => {
 
   it("gives every provision its own key, which rotate replaces and remove revokes", async () => {
     const { access_token: bearer } = await accessToken();
-    const provision = async () => {
+    const provision = async (idempotencyKey: string = crypto.randomUUID()) => {
       // Stripe sends the same project_id for every resource in a project.
       const response = await call("provisioning/resources", {
         bearer,
         body: JSON.stringify({ service_id: "api", project_id: "proj_1" }),
+        headers: { "idempotency-key": idempotencyKey },
       });
       const json: {
         id: string;
@@ -264,7 +306,13 @@ describe("handleStripeProjectsRequest", () => {
         ),
       );
 
-    const first = await provision();
+    // A retry of the same request is the same resource, with a working key.
+    const attempt = await provision("retry-1");
+    const first = await provision("retry-1");
+    expect(first.id).toBe(attempt.id);
+    expect(first.complete.access_configuration.key).not.toBe(
+      attempt.complete.access_configuration.key,
+    );
     const second = await provision();
     expect(second.id).not.toBe(first.id);
     expect(first.complete.access_configuration.mcp_url).toBe(
@@ -279,6 +327,16 @@ describe("handleStripeProjectsRequest", () => {
     });
     const secondKey = `key-${keyCount}`;
     expect(await keyIds()).toEqual(new Set([`key-${keyCount - 1}`, secondKey]));
+
+    // A read never repeats the key; Stripe keeps the one it was given.
+    const unchanged = await call(`provisioning/resources/${first.id}`, {
+      bearer,
+    });
+    expect(await unchanged.json()).toEqual({
+      status: "complete",
+      id: first.id,
+      complete: {},
+    });
 
     const rotated = await call(
       `provisioning/resources/${first.id}/rotate_credentials`,
@@ -297,7 +355,7 @@ describe("handleStripeProjectsRequest", () => {
     expect(read.status).toBe(404);
   });
 
-  it("keeps one member's resource out of reach of another member linked to the same Stripe account", async () => {
+  it("keeps one account's resource out of reach of another account's bearer", async () => {
     const owner = await accessToken();
     const created = await call("provisioning/resources", {
       bearer: owner.access_token,
@@ -308,7 +366,10 @@ describe("handleStripeProjectsRequest", () => {
     mocks.findUserByEmail.mockResolvedValue({
       user: { id: "user-2", emailVerified: true },
     });
-    const other = await accessToken({ email: "teammate@example.com" });
+    const other = await accessToken({
+      email: "teammate@example.com",
+      orchestrator: { type: "stripe", stripe: { account: "acct_2" } },
+    });
 
     for (const path of [
       `provisioning/resources/${id}`,

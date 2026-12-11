@@ -4,26 +4,48 @@
 
 ## Set up
 
-1. Upload the app from this directory with the Stripe CLI, signed in to OpenSEO's Stripe account:
+Commands are checked against Stripe CLI 1.55 (`stripe apps`, `stripe projects` 0.52). Run them signed in to OpenSEO's Stripe account.
+
+1. Publish `https://openseo.so/stripe-projects/llm-context.md` (it ships with the public docs page). The manifest's `llm_context` points at it.
+
+2. Upload the app from this directory. Uploads go to test mode unless `--live` is passed:
 
    ```bash
-   stripe apps upload --non-interactive --accept-tos --wait
+   stripe apps upload --live --non-interactive --accept-tos --wait
    ```
 
-   Stripe refuses a version it already has: raise `version` in `stripe-app.json` first, or pass `--app-version`. The CLI rewrites `stripe-app.json` in its own format on every upload, so the file is committed that way and left out of Prettier. `pnpm-lock.yaml` is here only because the CLI will not package a directory without a lockfile.
+   Stripe refuses a version it already has: raise `version` in `stripe-app.json` first, or pass `--app-version`. The CLI rewrites `stripe-app.json` in its own format on every upload, so the file is committed that way and left out of Prettier. `pnpm-lock.yaml` is here only because the CLI will not package a directory without a lockfile. The Marketplace listing must use the same image as `icon.png`.
 
-2. In the Stripe Dashboard app settings, copy the app's signing secret and set it as `STRIPE_PROJECTS_SIGNING_SECRET` (GitHub production secret, then deploy). Until it is set, every `/api/stripe-projects/` path returns 404.
-3. Store any random value under the Secret Store key `oauth_client_secret`. OpenSEO authenticates the token endpoint with Stripe's signature or PKCE and ignores the client secret.
-4. Fill in the Marketplace listing: icon, subtitle, privacy policy (`https://openseo.so/privacy`), terms (`https://openseo.so/terms-and-conditions`), support channel with a response time, and test instructions.
-5. Ask Stripe to put OpenSEO in the `dev` or `testing` catalog, then run `stripe projects add openseo/api`, `open`, `rotate` and `remove` against production before submitting for review.
+3. Store a value under the Secret Store key the manifest names. Stripe sends it to the token endpoint as the OAuth client secret. OpenSEO authenticates that call by Stripe's signature and the single-use code, and does not check the client id or secret, so any random value works:
 
-`llm_context` in the manifest points at `https://openseo.so/stripe-projects/llm-context.md`. Publish that file (it ships with the public docs page) before uploading the app.
+   ```bash
+   stripe post /v1/apps/secrets --live -d name=oauth_client_secret -d payload=(openssl rand -hex 32) -d "scope[type]"=account
+   ```
 
-Stripe's provider spec is not public. The protocol here follows PostHog's open-source provider (`ee/partners/stripe/api/provisioning` in `PostHog/posthog`). Check these against Stripe's spec and test harness once you have repository access:
+4. Give production the two Stripe credentials as GitHub production secrets, then deploy. Until one of them is set, every `/api/stripe-projects/` path returns 404.
+   - `STRIPE_PROJECTS_API_KEY`: a Stripe API key for the account that owns the app. OpenSEO uses it only to fetch the public keys that verify `Stripe-Signature-V2`, the current signature. Without it, requests are verified by the legacy signature alone.
+   - `STRIPE_PROJECTS_SIGNING_SECRET`: the app's secret from the app's page in the Stripe Dashboard (`absec_...`). It verifies the legacy `Stripe-Signature`, which is accepted whenever the newer one does not pass. While this secret is set either signature is enough; remove it to make `Stripe-Signature-V2` the only one accepted, once production has taken Stripe traffic without logging `stripe-projects signature check failed`.
 
-- The names Stripe writes to `.env` for `access_configuration.key` and `mcp_url`.
-- Whether Stripe always sends `kyc.verified_fields`. A request without it is refused.
-- `payment_credentials: "provider"` in the token response (PostHog answers `"orchestrator"` because Stripe bills for it).
-- Whether Stripe retries `POST provisioning/resources` with the same `project_id` and expects the same resource back. Each call creates a new resource here.
-- Whether Stripe sends the OAuth client id and secret to the token endpoint. They are ignored.
-- What Stripe expects from a read or a second remove of a removed resource. Both answer 404.
+5. Fill in the Marketplace listing: the same icon, subtitle, privacy policy (`https://openseo.so/privacy`), terms (`https://openseo.so/terms-and-conditions`), support channel with a response time, and test instructions.
+
+6. Ask Stripe (`projects-provider-support@stripe.com`) to put OpenSEO in the `dev` or `testing` catalog. Then test against production from an empty directory, with a Stripe account other than the one that owns the app:
+
+   ```bash
+   stripe projects init openseo-test
+   stripe projects catalog openseo
+   stripe projects add openseo/api
+   stripe projects env show
+   stripe projects open openseo
+   stripe projects rotate openseo/api
+   stripe projects remove openseo/api
+   ```
+
+   Check what `add` wrote to `.env`: the public docs page and `llm-context.md` name the variables `OPENSEO_API_KEY` and `OPENSEO_API_MCP_URL`, and Stripe's spec does not say how it names them.
+
+7. Submit the app for review.
+
+## What OpenSEO implements
+
+- Account requests: the agentic OAuth code exchange only. Stripe must list `email` in `kyc.verified_fields`; otherwise the request is refused. There is no browser sign-in flow.
+- One free service, `api`. Paid plans are not sold through Stripe Projects.
+- Remove (`resources:deprovision`), rotate, dashboard deep links and health. Updating a resource to another service, linking existing resources and pushing resource changes to Stripe are not implemented, so the manifest does not ask for `provisioning_resource_write`.

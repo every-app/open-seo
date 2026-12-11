@@ -13,6 +13,7 @@ import {
 import { getRankTrackerTool } from "./get-rank-tracker";
 import { getBusinessUpdatesTool } from "./local-seo-tools";
 import { makeToolContext, textContent } from "./tool-test-support";
+import { rankCheckUnsupportedLocationError } from "@/shared/rank-tracking";
 import { makeGa4ReportResult } from "@/server/features/ga4/services/ga4-test-fixtures";
 import type * as backlinksTargetModule from "@/server/lib/dataforseoBacklinksTarget";
 
@@ -22,7 +23,7 @@ import type * as backlinksTargetModule from "@/server/lib/dataforseoBacklinksTar
 // the wrong field, which would render a table of only "—".
 
 const mocks = vi.hoisted(() => ({
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   createDataforseoClient: vi.fn(),
   fetchBusinessDataTaskResult: vi.fn(),
   profileOverview: vi.fn(),
@@ -49,7 +50,7 @@ vi.mock("@/server/lib/dataforseo", async () => {
 });
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/backlinks/services/BacklinksService", () => ({
@@ -80,7 +81,7 @@ const toolContext = makeToolContext();
 
 describe("MCP tool text output (service-backed tools)", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: "project_1",
       locationCode: 2840,
       languageCode: "en",
@@ -255,6 +256,11 @@ describe("MCP tool text output (service-backed tools)", () => {
       status: "failed",
       errorMessage: "AppError: Insufficient credits for rank check",
       text: "Latest run: failed — INSUFFICIENT_CREDITS",
+    },
+    {
+      status: "failed",
+      errorMessage: rankCheckUnsupportedLocationError(2643),
+      text: `Latest run: failed — ${rankCheckUnsupportedLocationError(2643)}`,
     },
     {
       status: "completed",

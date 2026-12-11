@@ -1,0 +1,1 @@
+ALTER TABLE "reports" ADD COLUMN "skills_outdated" boolean;

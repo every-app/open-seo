@@ -32,6 +32,7 @@ vi.mock("@/server/trustpilot/invitations", () => ({
   inviteToReviewIfDue: vi.fn(),
 }));
 vi.mock("cloudflare:workers", () => ({
+  env: {},
   waitUntil: (promise: Promise<unknown>) => promise,
 }));
 
@@ -40,7 +41,7 @@ vi.mock("@/server/lib/posthog", () => ({
 }));
 
 // makeToolContext's default clientId makes this a hosted (OAuth / API key)
-// caller; clientId null is self-host or SAM.
+// caller; clientId null is self-host or Sam.
 const toolContext = makeToolContext();
 
 describe("create_project MCP tool", () => {
@@ -114,7 +115,7 @@ describe("create_project MCP tool", () => {
     expect(mocks.createProject).not.toHaveBeenCalled();
   });
 
-  it("skips onboarding completion for self-host and SAM callers", async () => {
+  it("skips onboarding completion for self-host and Sam callers", async () => {
     await createProjectTool.handler(
       { name: "Acme" },
       makeToolContext({ clientId: null }),

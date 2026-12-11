@@ -1,10 +1,10 @@
-// Every tool result SAM sees is persisted into the transcript and re-sent to
+// Every tool result Sam sees is persisted into the transcript and re-sent to
 // the model on each later step of the turn, so one oversized payload (a keyword
 // list with hundreds of rows, ten scraped pages) is paid for dozens of times —
-// and it is how long SAM turns outgrew the Durable Object memory limit in
+// and it is how long Sam turns outgrew the Durable Object memory limit in
 // Sep 2026. Trim any result over the budget before it reaches the model and
 // say what was dropped, so the model narrows the request instead of guessing.
-// The MCP server hands external clients the full payload; only SAM is capped.
+// The MCP server hands external clients the full payload; only Sam is capped.
 
 const SAM_MAX_TOOL_OUTPUT_CHARS = 32_000;
 // A single long string (a scraped page) never gets more than this share.

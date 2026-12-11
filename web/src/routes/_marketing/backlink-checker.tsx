@@ -12,9 +12,9 @@ export const Route = createFileRoute("/_marketing/backlink-checker")({
     typeof search.target === "string" ? { target: search.target } : {},
   head: () =>
     buildPageSeo({
-      title: "Free Backlink Checker: Check Backlinks to Any Website",
+      title: "Free Backlink Checker: Find Any Site's Backlinks",
       description:
-        "Check backlinks for any domain: referring domains, top backlinks, anchor text, and follow status. Instant results, no signup, no email.",
+        "Free SEO backlink checker tool. Find the backlinks of any site or competitor: referring domains, anchor text and follow status. No signup, no email.",
       path: TOOL.path,
       titleSuffix: "OpenSEO",
     }),
@@ -42,6 +42,16 @@ const FAQS = [
     answer:
       "Domain rank is a 0-100 score of a domain's link-profile strength, similar to domain authority metrics in other tools. Higher means the domain has more and stronger links pointing at it.",
   },
+  {
+    question: "Can I track new and lost backlinks?",
+    answer:
+      "Not with the free checker, which shows the profile as it is today. The Backlinks feature in OpenSEO charts a domain's backlinks and referring domains for the last 12 months, with new and lost links for each month.",
+  },
+  {
+    question: "How is this different from the links report in Search Console?",
+    answer:
+      "Search Console's Links report only covers sites you have verified. It shows a sample of your links, with each table limited to 1,000 rows, and no rank or spam score. This checker works on any domain, so you can look at a competitor, and it adds domain rank and follow status to each link.",
+  },
 ];
 
 const HIGHLIGHTS = [
@@ -62,6 +72,67 @@ const HIGHLIGHTS = [
   },
 ];
 
+const SECTIONS = [
+  {
+    heading: "How to find the backlinks of a website",
+    body: (
+      <>
+        <ol>
+          <li>
+            Type the site&rsquo;s domain into the box above, such as
+            example.com. It can be your site, a competitor&rsquo;s, or one you
+            are thinking of asking for a link.
+          </li>
+          <li>
+            Read the four numbers first. Referring domains is how many separate
+            websites link to the site. Backlinks counts every link, so one
+            website that links from 500 pages adds 500 to it.
+          </li>
+          <li>
+            Go down the table. Each row is the strongest link from one referring
+            domain, with the page it sits on, its anchor text, and whether it is
+            followed.
+          </li>
+        </ol>
+        <p>
+          The free check stops at the top 15 links. OpenSEO lists the rest, with
+          filters and export.
+        </p>
+      </>
+    ),
+  },
+  {
+    heading: "How to check the quality of a backlink",
+    body: (
+      <>
+        <p>A long list of links says little. Check four things on each one:</p>
+        <ul>
+          <li>
+            <strong>Domain rank.</strong> The 0-100 strength of the site the
+            link comes from. A link from a site at 60 usually counts for more
+            than one from a site at 5.
+          </li>
+          <li>
+            <strong>Relevance.</strong> Open the linking page. If it covers the
+            same subject as the page it links to, a reader has a reason to
+            click, and that is the kind of link worth having.
+          </li>
+          <li>
+            <strong>Follow status.</strong> A followed link can pass ranking
+            credit. A nofollow link asks search engines not to count it.
+          </li>
+          <li>
+            <strong>Spam score.</strong> How much the linking site looks like a
+            link seller or a scraper. Run the domain through the{" "}
+            <a href="/spam-score-checker">free spam score checker</a> to see its
+            score and the worst links pointing at it.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+];
+
 function BacklinkCheckerPage() {
   const { target } = Route.useSearch();
 
@@ -69,8 +140,9 @@ function BacklinkCheckerPage() {
     <ToolFrame
       tool={TOOL}
       heading="Free Backlink Checker"
-      subhead="Check the backlinks of any website. Enter a domain and get its domain rank, referring domains, and top backlinks with anchor text and follow status."
+      subhead="Find the backlinks of any site, yours or a competitor's. Enter a domain into this free SEO tool to see its domain rank, referring domains, and top backlinks with anchor text and follow status."
       highlights={HIGHLIGHTS}
+      sections={SECTIONS}
       faqs={FAQS}
       cta={{
         heading: "Explore more backlinks",

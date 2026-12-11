@@ -76,40 +76,6 @@ export const EMPTY_TOP_PAGES_FILTERS: TopPagesFilterValues = {
   maxRank: "",
 };
 
-export const BACKLINKS_FILTER_FIELDS = [
-  "include",
-  "exclude",
-  "minDomainRank",
-  "maxDomainRank",
-  "minLinkAuthority",
-  "maxLinkAuthority",
-  "minSpamScore",
-  "maxSpamScore",
-  "linkType",
-  "hideLost",
-  "hideBroken",
-] as const satisfies ReadonlyArray<keyof BacklinksTabFilterValues>;
-export const REFERRING_DOMAINS_FILTER_FIELDS = [
-  "include",
-  "exclude",
-  "minBacklinks",
-  "maxBacklinks",
-  "minRank",
-  "maxRank",
-  "minSpamScore",
-  "maxSpamScore",
-] as const satisfies ReadonlyArray<keyof ReferringDomainsFilterValues>;
-export const TOP_PAGES_FILTER_FIELDS = [
-  "include",
-  "exclude",
-  "minBacklinks",
-  "maxBacklinks",
-  "minReferringDomains",
-  "maxReferringDomains",
-  "minRank",
-  "maxRank",
-] as const satisfies ReadonlyArray<keyof TopPagesFilterValues>;
-
 export function countActiveFilters(values: Record<string, string>): number {
   return Object.values(values).filter((v) => v.trim() !== "").length;
 }
@@ -132,7 +98,7 @@ export function backlinksFilterBudgetError(
 ): string | null {
   const limit = backlinksFilterConditionLimit(scope, hideSpam);
   if (countFilterConditions(values) <= limit) return null;
-  return `These filters exceed the ${limit}-condition limit for this view. Remove conditions in Filters${hideSpam ? " or choose All links (spammy included) from Best links" : ""}. Your filters have been kept.`;
+  return `These filters need more than the ${limit} conditions one request allows. Each word and each range counts as one. Remove some in Filters${hideSpam ? ", or turn off Hide likely spam" : ""}.`;
 }
 
 /**

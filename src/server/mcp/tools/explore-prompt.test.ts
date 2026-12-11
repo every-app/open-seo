@@ -23,7 +23,7 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
-  ProjectService: { getProjectForOrganization: mocks.authorize },
+  ProjectService: { getAccessibleProject: mocks.authorize },
 }));
 vi.mock("@/server/lib/runtime-env", async (importOriginal) => ({
   ...(await importOriginal<typeof runtimeEnv>()),
@@ -156,7 +156,7 @@ describe("explore_prompt", () => {
         input.parse({ projectId, prompt: "Which tool?" }),
         context,
       ),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.response).not.toHaveBeenCalled();
   });
 

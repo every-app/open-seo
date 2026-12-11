@@ -1,0 +1,732 @@
+/* Optic styles for the account pages outside the app shell: sign-in and
+   sign-up, password reset, email verification, invitations, MCP consent,
+   onboarding and the plans page. They all render in AuthPageShell, which
+   turns the finish on and carries .o-area-auth. */
+
+/* ═══════════════ Page ═══════════════ */
+.o-area-auth {
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+
+/* ═══════════════ Auth card ═══════════════ */
+/* Logo, title and a line under it, then the form, then a footer line. */
+.o-auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 320px;
+}
+.o-auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* ═══════════════ Frame shared with onboarding ═══════════════ */
+/* The lockup above a glass card, centred on the ground. Sign-in, sign-up and
+   onboarding all use it, so the hand-off from sign-up to step 1 keeps its
+   anchor (the lockup) and its surface (the card). */
+.o-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.o-brand .o-wordmark {
+  height: var(--o-brand-h, 24px);
+}
+/* The sidebar's lockup: left-aligned and smaller. */
+.o-brand.o-brand-sm {
+  --o-brand-h: 16px;
+  justify-content: flex-start;
+}
+.o-auth-shell-in {
+  margin: 0 auto auto;
+  padding-top: clamp(0px, calc(16vh - 56px), 120px);
+}
+.o-auth-stack,
+.o-ob-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  padding: 32px 0;
+}
+.o-auth-panel {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+}
+.o-auth-panel .o-auth-card {
+  max-width: none;
+}
+.o-auth-panel .o-auth-head {
+  align-items: stretch;
+  text-align: left;
+}
+.o-auth-panel .o-auth-title {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.o-auth-panel .o-auth-helper {
+  margin-top: 8px;
+}
+/* Small print inside the card reads as part of the form, not a footer. */
+.o-auth-panel .o-auth-foot {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-align: left;
+  text-wrap: balance;
+}
+.o-auth-panel .o-auth-foot .o-auth-link {
+  color: var(--o-ink-2);
+}
+.o-auth-after {
+  color: var(--o-ink-2);
+  text-align: center;
+}
+@media (max-width: 479px) {
+  .o-auth-panel {
+    padding: 24px 20px;
+  }
+}
+.o-auth-logo {
+  height: 24px;
+  margin-bottom: 16px;
+}
+.o-auth-title {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.o-auth-helper {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-auth-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.o-auth-foot {
+  color: var(--o-ink-2);
+  text-align: center;
+}
+.o-auth-text {
+  color: var(--o-ink-2);
+}
+.o-auth-text b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-auth-error {
+  color: var(--o-bad);
+}
+.o-area-auth code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.o-auth-code {
+  color: var(--o-ink-3);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--o-t-xs);
+}
+
+/* Links: an underlined one in the text's flow, and a quiet one on its own. */
+.o-auth-link {
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color 120ms;
+}
+.o-auth-link:hover {
+  color: var(--o-ink-2);
+}
+.o-auth-link-quiet {
+  color: var(--o-ink-2);
+  text-decoration: none;
+}
+.o-auth-link-quiet:hover {
+  color: var(--o-ink);
+}
+/* A link that acts, set in the accent (MCP consent's "Switch account"). */
+.o-auth-link-accent {
+  color: var(--o-accent-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.o-auth-link-accent:hover:not(:disabled) {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-auth-link:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-auth-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The fields of a sign-in form stand as tall as its buttons. */
+.o-auth-card [data-slot="input"] {
+  height: var(--o-h-lg);
+  padding: 0 12px;
+  font-size: var(--o-t-md);
+}
+/* Hints and errors line up with the field's text. */
+.o-auth-card :is([data-slot="field-description"], [data-slot="field-error"]) {
+  padding: 0 12px;
+}
+@media (pointer: coarse) {
+  .o-auth-card [data-slot="input"] {
+    font-size: 16px;
+  }
+}
+
+/* "or" between the sign-in methods */
+.o-auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-auth-or::before,
+.o-auth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--o-line-2);
+}
+
+/* Provider buttons keep their owners' colours in both themes: Google white,
+   ChatGPT black. */
+.o-btn.o-auth-google {
+  background: #fff;
+  color: #1f1f1f;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 1px 2px var(--o-shade-2);
+}
+.o-btn.o-auth-google:hover:not(:disabled) {
+  background: #f4f5f6;
+}
+/* In light, a raised email button is as white as Google's and weighs the
+   same; a hairline face keeps Google the heaviest in both themes. */
+[data-theme="openseo"] .o-btn.o-auth-email {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+}
+[data-theme="openseo"] .o-btn.o-auth-email:hover:not(:disabled) {
+  background: var(--o-hover);
+}
+.o-btn.o-auth-chatgpt {
+  background: #000;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px light-dark(#000, rgba(255, 255, 255, 0.25)),
+    0 1px 2px var(--o-shade-2);
+}
+.o-btn.o-auth-chatgpt:hover:not(:disabled) {
+  background: #262626;
+}
+.o-btn.o-auth-chatgpt svg {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+}
+
+/* What an MCP consent request asks for: rows on the card between hairlines,
+   not a box inside it (one surface per level). */
+.o-auth-facts {
+  padding-block: 12px;
+  border-block: 1px solid var(--o-line);
+}
+.o-auth-perms svg {
+  color: var(--o-accent-text);
+}
+.o-auth-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+}
+.o-auth-avatar svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Onboarding ═══════════════ */
+.o-ob-card {
+  width: 100%;
+  max-width: 576px;
+  padding: 40px;
+}
+@media (max-width: 767px) {
+  .o-ob-card {
+    padding: 24px;
+  }
+}
+/* Four bars, each named underneath: done and current in the accent, upcoming
+   on the track. The whole column is the hit area. */
+.o-ob-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: -12px 0 28px;
+}
+.o-ob-steps button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 0 4px;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-3);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 120ms;
+}
+.o-ob-steps button:hover:not(:disabled) {
+  color: var(--o-ink);
+}
+.o-ob-steps button[data-done] {
+  color: var(--o-ink-2);
+}
+.o-ob-steps button[aria-current="step"] {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-ob-count {
+  display: none;
+}
+@media (max-width: 479px) {
+  .o-ob-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .o-ob-steps {
+    margin-bottom: 12px;
+  }
+  .o-ob-count {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--o-ink-3);
+    font-size: var(--o-t-xs);
+    line-height: 16px;
+  }
+}
+.o-ob-steps button:disabled {
+  cursor: default;
+}
+.o-ob-steps button:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-ob-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--o-track);
+  transition: background-color 120ms;
+}
+.o-ob-steps button:hover:not(:disabled) .o-ob-bar {
+  background: color-mix(in srgb, var(--o-accent-line) 55%, var(--o-track));
+}
+.o-ob-steps button[data-done] .o-ob-bar,
+.o-ob-steps button[aria-current="step"] .o-ob-bar {
+  background: var(--o-accent-line);
+}
+.o-ob-title {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.o-ob-lede {
+  margin-top: 12px;
+  color: var(--o-ink-2);
+  text-wrap: pretty;
+}
+.o-ob-lede a {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.o-ob-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+}
+
+/* The website step's "Choose default country & language" */
+.o-ob-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-2);
+  font: inherit;
+  cursor: pointer;
+  transition: color 120ms;
+}
+.o-ob-disclosure:hover {
+  color: var(--o-ink);
+}
+.o-ob-disclosure:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-ob-disclosure svg {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+  transition: transform 160ms;
+}
+.o-ob-disclosure[data-panel-open] svg {
+  transform: rotate(180deg);
+}
+
+/* A setting with its switch (the preferences step) */
+.o-ob-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.o-ob-setting .o-switch {
+  margin-top: 1px;
+}
+.o-ob-setting-label {
+  font-weight: 500;
+}
+.o-ob-setting-desc {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+
+/* Back on the left, skip and continue on the right */
+.o-ob-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+}
+/* In a form that already spaces its rows */
+.o-ob-foot.o-ob-foot-tight {
+  margin-top: 16px;
+}
+.o-ob-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-ob-foot .o-ob-back {
+  margin-left: -10px;
+}
+
+/* The agent step's plugin box */
+/* Sits straight on the card: no inner box. */
+.o-ob-plugin-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--o-lead-gap);
+  margin-bottom: 16px;
+}
+/* An inline mark on the name's line, not a tile: the card is the only
+   surface here. */
+.o-ob-plugin-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--o-lead-ic);
+  height: 20px;
+}
+.o-ob-plugin-ic svg {
+  width: 18px;
+  height: 18px;
+  color: var(--o-ink-3);
+}
+.o-ob-plugin-name {
+  font-weight: 500;
+}
+.o-ob-plugin-meta {
+  margin-top: 2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-ob-plugin-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.o-ob-plugin-note {
+  margin-top: 12px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-align: center;
+}
+.o-ob-manual {
+  margin-top: 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-ob-manual a {
+  color: var(--o-ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--o-line-2);
+  text-underline-offset: 3px;
+}
+.o-ob-manual a:hover {
+  color: var(--o-ink);
+}
+.o-ob-plugin-ok {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--o-good);
+  font-weight: 500;
+}
+.o-ob-plugin-ok svg {
+  width: 16px;
+  height: 16px;
+}
+/* The agents OpenSEO works with, set as one wrapping sentence. */
+.o-agent-list {
+  margin-top: 12px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 22px;
+  text-wrap: balance;
+}
+.o-agent-list > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 14px;
+  white-space: nowrap;
+  vertical-align: top;
+}
+.o-ob-agent-foot {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--o-line);
+}
+.o-ob-agent-foot .o-ob-foot {
+  margin-top: 0;
+}
+
+/* ═══════════════ Plans ═══════════════ */
+.o-plan-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 448px;
+  margin: 0 auto;
+  text-align: center;
+}
+.o-plan-head .o-auth-logo {
+  margin-bottom: 24px;
+}
+.o-plan-head h1 {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.o-plan-head p {
+  margin-top: 8px;
+  color: var(--o-ink-2);
+  text-wrap: balance;
+}
+.o-plan-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-plan-card {
+  /* A plan card is a larger panel: its pad is the token, so everything that
+     lines up with the pad (and check.mjs) reads 24px. */
+  --o-pad: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: var(--o-pad);
+}
+.o-plan-card.o-plan-highlighted {
+  outline: 1.5px solid var(--o-accent-line);
+  outline-offset: -1.5px;
+}
+.o-plan-desc,
+.o-plan-credits {
+  margin-top: 4px;
+  color: var(--o-ink-2);
+}
+.o-plan-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 16px;
+}
+.o-plan-price b {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.o-plan-price span {
+  color: var(--o-ink-2);
+}
+.o-plan-features {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+.o-plan-features li {
+  display: flex;
+  gap: 10px;
+}
+.o-plan-features svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  color: var(--o-ink-3);
+}
+.o-plan-foot {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-plan-foot a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 120ms;
+}
+.o-plan-foot a:hover {
+  color: var(--o-ink);
+}
+.o-plan-back {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+}
+
+/* The upgrade dialog's charge and credits (it portals out of the page) */
+.o-plan-charge {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.o-plan-charge > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.o-plan-charge > .o-plan-charge-credits {
+  padding-top: 12px;
+  border-top: 1px solid var(--o-line);
+}
+.o-plan-charge dt {
+  color: var(--o-ink-2);
+}
+.o-plan-charge dt small {
+  display: block;
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-plan-charge dd {
+  font-variant-numeric: tabular-nums;
+}
+.o-plan-charge dd b {
+  font-weight: 500;
+}
+
+/* ═══════════════ Account menu ═══════════════ */
+/* Pinned top right on onboarding and the plans page. */
+.o-auth-account {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+}
+.o-btn.o-auth-account-btn {
+  gap: 6px;
+  padding: 0 8px 0 4px;
+  color: var(--o-ink-2);
+}
+.o-auth-initial {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+.o-btn.o-auth-account-btn:hover {
+  color: var(--o-ink);
+}
+.o-btn.o-auth-account-btn > svg:last-child {
+  width: 12px;
+  height: 12px;
+  color: var(--o-ink-3);
+}

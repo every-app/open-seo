@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { SparkleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Card, CardContent } from "@/client/components/ui/card";
+import { Panel } from "@/client/components/optic";
 import { WebsiteResearchProgress } from "./WebsiteResearchProgress";
-import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Field, FieldLabel } from "@/client/components/ui/field";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { Note } from "@/client/features/settings/optic/layout";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
@@ -84,68 +83,63 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
       />
     );
   return (
-    <Card className="w-full max-w-2xl py-6 md:py-8">
-      <CardContent className="px-6 md:px-8">
-        <form
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            researchMutation.mutate();
-          }}
-        >
-          <div>
-            <div className="mb-4 flex size-10 items-center justify-center rounded-lg border border-border bg-muted">
-              <Sparkles className="size-5" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Set up AI visibility
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              We’ll research your brand and find the most relevant topics to
-              monitor.
-            </p>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="project-website">Website URL</FieldLabel>
-            <Input
-              id="project-website"
-              inputMode="url"
-              autoComplete="url"
-              placeholder="Enter your website URL"
-              value={website}
-              onChange={(event) => setWebsite(event.target.value)}
-              required
-            />
-          </Field>
-          {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
+    <Panel labelledBy="website-setup-title">
+      <form
+        className="o-msg o-msg-page"
+        onSubmit={(event) => {
+          event.preventDefault();
+          researchMutation.mutate();
+        }}
+      >
+        <span className="o-ic">
+          <SparkleIcon aria-hidden />
+        </span>
+        <h3 id="website-setup-title">Set up AI visibility</h3>
+        <p>
+          We’ll research your brand and find the most relevant topics to
+          monitor.
+        </p>
+        <Field className="mt-4 max-w-[400px]">
+          <FieldLabel htmlFor="project-website">Website URL</FieldLabel>
+          <Input
+            id="project-website"
+            inputMode="url"
+            autoComplete="url"
+            placeholder="example.com"
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            required
+            // Spaces alone pass `required`; the browser stops those too.
+            pattern=".*\S.*"
+            title="Enter your website, like example.com"
+          />
+        </Field>
+        {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
+          <div className="mt-4">
             <InsufficientCreditsError title="We couldn’t research this website" />
-          ) : (
-            researchMutation.isError && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  We couldn’t research this website. Check the URL and provider
-                  settings, then try again.
-                </AlertDescription>
-              </Alert>
-            )
-          )}
-          <div className="space-y-3">
-            <Button
-              type="submit"
-              size="lg"
-              disabled={!website.trim()}
-              className="w-full"
-            >
-              Start research
-            </Button>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {isEveryAppClientAuthMode()
-                ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-                : "Research and a first run of your prompts use a small amount of usage credits."}
-            </p>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        ) : (
+          researchMutation.isError && (
+            <div className="mt-4">
+              <Note tone="bad">
+                We couldn’t research this website. Check the URL and provider
+                settings, then try again.
+              </Note>
+            </div>
+          )
+        )}
+        <div className="o-actions">
+          {/* Enabled while empty: the required field says what's missing. */}
+          <button type="submit" className="o-btn o-btn-primary">
+            Start research
+          </button>
+          <span className="o-setup-note">
+            {isEveryAppClientAuthMode()
+              ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
+              : "Research and a first run of your prompts use usage credits."}
+          </span>
+        </div>
+      </form>
+    </Panel>
   );
 }

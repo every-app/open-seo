@@ -10,6 +10,10 @@ import {
   DUB_REFERRED_ORG_KV_PREFIX,
   DUB_REFERRED_USER_KV_PREFIX,
 } from "@/server/referrals/dub";
+import {
+  META_SIGNUP_ORG_KV_PREFIX,
+  META_SIGNUP_USER_KV_PREFIX,
+} from "@/server/referrals/meta";
 import type { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import type { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 
@@ -173,12 +177,14 @@ export async function eraseAccountStorage(
   // TTL, and clearing them would let an in-flight authenticated request
   // re-create the Autumn customer before the Postgres delete lands.
 
-  // Dub referral pins key on user/org ids and store a referral click
-  // identifier. The Dub-side customer record (pseudonymous external id) is
-  // not removed here; see docs/maintainers/account-deletion.md.
+  // Dub referral and Meta signup pins key on user/org ids and store click or
+  // browser identifiers. The Dub-side customer record (pseudonymous external
+  // id) is not removed here; see docs/maintainers/account-deletion.md.
   await env.KV.delete(`${DUB_REFERRED_USER_KV_PREFIX}${payload.userId}`);
+  await env.KV.delete(`${META_SIGNUP_USER_KV_PREFIX}${payload.userId}`);
   for (const organizationId of payload.organizationIds) {
     await env.KV.delete(`${DUB_REFERRED_ORG_KV_PREFIX}${organizationId}`);
+    await env.KV.delete(`${META_SIGNUP_ORG_KV_PREFIX}${organizationId}`);
   }
 
   for (let index = 0; index < payload.r2Keys.length; index += 1_000) {

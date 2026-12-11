@@ -1,0 +1,142 @@
+---
+title: "Keyword Research MCP Server for Claude and Codex"
+description: "Give Claude, Codex or ChatGPT live keyword data over MCP: ideas, search volume, difficulty and Google results. About 5 cents a search, from $10/month."
+---
+
+## What is a keyword research MCP server?
+
+An MCP server gives an AI agent tools it can call. A keyword research MCP server gives it keyword tools: ideas for a topic, search volume, difficulty, and the pages that rank today.
+
+Without one, an assistant asked for search volumes will guess. With OpenSEO connected, Claude or Codex looks the numbers up, shows you where they came from, and can save the keywords worth keeping to your account.
+
+OpenSEO's server is hosted. You add one address to your agent and sign in:
+
+```txt
+https://app.openseo.so/mcp
+```
+
+## The keyword research tools
+
+Your agent picks from these as it works. 1,000 credits is $1.
+
+| Tool                     | What it does                                                                               | Cost                      |
+| ------------------------ | ------------------------------------------------------------------------------------------ | ------------------------- |
+| `research_keywords`      | Keyword ideas for 1 to 5 seed keywords, each with search volume, difficulty and CPC        | About 54 credits a seed   |
+| `get_keyword_metrics`    | Volume, difficulty, intent, CPC and monthly trends for up to 700 keywords you already have | Uses credits              |
+| `get_serp_results`       | The live Google results for 1 to 10 keywords, with People Also Ask questions               | About 4 credits a keyword |
+| `get_ranked_keywords`    | The keywords a site or page ranks for, with position, volume and estimated traffic         | Uses credits              |
+| `get_suggested_keywords` | Up to 10 seeds to research next, from your Search Console data and saved topics            | Free                      |
+| `save_keywords`          | Saves keywords to your project, with tags                                                  | Free                      |
+| `list_saved_keywords`    | Reads your saved keywords back, with their metrics and tags                                | Free                      |
+
+Volumes can be national or for one city or region. Keyword data covers 211 countries, and 94 of them have full metrics. The other 117 have search volume and CPC, without difficulty or intent.
+
+The same connection has OpenSEO's other tools, so the agent can go from keywords to rank tracking, backlinks, or a site audit without another setup. Reading your own Search Console data through the [Google Search Console MCP](/google-search-console-mcp) tools uses no credits.
+
+## One prompt, and the answer it returns
+
+A prompt:
+
+```text
+Use OpenSEO to research keywords for "standing desk" in the US.
+Show me the five most useful ideas for a store that sells standing desks,
+and tell me which ideas to ignore.
+```
+
+The agent calls `research_keywords` once. When we ran it in December 2026 it returned 141 ideas. These five are the kind a good answer leads with:
+
+| Keyword                    | Searches a month | Difficulty | CPC   |
+| -------------------------- | ---------------- | ---------- | ----- |
+| standing desk              | 135,000          | 38         | $5.18 |
+| standing desk converter    | 18,100           | 6          | $2.21 |
+| l-shaped standing desk     | 12,100           | 12         | $5.33 |
+| standing desk with drawers | 8,100            | 0          | $3.02 |
+| small standing desk        | 4,400            | 28         | $2.53 |
+
+The same list included "zoho desk", "pet desk" and "tiny desk", which are two software products and a concert series. Sorted by volume alone, "tiny desk" sits level with "standing desk converter" at 18,100 searches. An agent that knows what you sell leaves those out.
+
+That lookup cost about 5 cents. From there you can ask the agent to check who ranks for "standing desk converter" or to save the five keywords to your project.
+
+## Set up in three steps
+
+1. Sign up for OpenSEO. The trial includes $0.50 of credits and needs no credit card.
+2. Create a project for your site.
+3. Add OpenSEO to your agent (steps below) and approve the sign-in when prompted.
+
+In Claude or ChatGPT, add OpenSEO from their directories:
+
+<AddToAgentButtons />
+
+### Claude
+
+Add the [OpenSEO connector](https://claude.ai/directory/connectors/openseo) from Claude's directory and sign in. It works in Claude on the web, desktop and mobile. To get the keyword research skill as well, install the [OpenSEO plugin for Claude](/docs/claude-code-plugin) instead.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http --scope user openseo https://app.openseo.so/mcp
+```
+
+### Codex
+
+```bash
+codex mcp add openseo --url https://app.openseo.so/mcp
+```
+
+The [OpenSEO plugin for Codex](/docs/codex-plugin) adds the same server and the skills in one install.
+
+### ChatGPT
+
+Follow the [ChatGPT setup steps and plan requirements](/docs/chatgpt).
+
+### Cursor
+
+1. Open Cursor Settings → Tools & Integrations → MCP Tools.
+2. Click **New MCP Server** (this opens `mcp.json`) and add:
+
+```json
+{
+  "mcpServers": {
+    "openseo": {
+      "url": "https://app.openseo.so/mcp"
+    }
+  }
+}
+```
+
+For any other MCP client, add `https://app.openseo.so/mcp` and sign in. Full setup and troubleshooting live in the [MCP docs](/docs/mcp).
+
+## What a lookup costs
+
+You pay for new data, in credits, at the same rate as in the app. There is no separate fee for MCP.
+
+- A keyword search is about 54 credits a seed, or about 5 cents. Asking for 500 ideas instead of 150 costs about 110.
+- A Google results check is about 4 credits a keyword, under half a cent.
+- Saving keywords, listing them, and getting seed suggestions cost nothing.
+- Repeating a keyword search in the same project within 24 hours is free. So is repeating a results check within 12 hours.
+
+The $10 a month plan includes $10 of credits, which is about 185 keyword searches. The $0.50 of trial credits covers about nine.
+
+## Give the agent an order of work
+
+The tools return data. The [keyword research skill](/docs/skills/keyword-research) tells your agent what to do with it: expand a seed, check who ranks, filter out what doesn't fit your business, and ask before saving anything.
+
+If you'd rather click than prompt, the [keyword research tool](/features/keyword-research) in the app uses the same data.
+
+## FAQ
+
+### Which AI agents work with it?
+
+Any MCP client, including Claude, Claude Code, Codex, ChatGPT and Cursor. Add the OpenSEO MCP address and sign in.
+
+### Where does the keyword data come from?
+
+DataForSEO, the same source the OpenSEO app uses. Search volumes are monthly averages, and difficulty is a score from 0 to 100.
+
+### Can the agent save keywords to my account?
+
+Yes. It saves them to the project you name, with tags if you want them, and you can see them in the app afterwards. Saving uses no credits.
+
+### Is it open source?
+
+Yes. OpenSEO is open source under the MIT license, so you can [self-host](/docs/self-hosting) it, MCP server included. Self-hosting needs your own DataForSEO account for the keyword data.

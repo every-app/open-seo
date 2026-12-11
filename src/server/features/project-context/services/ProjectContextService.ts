@@ -11,7 +11,7 @@ import {
   type ProjectContextSectionKey,
   type ProjectContextUpdate,
 } from "@/types/schemas/projectContext";
-// Project memory: the qualitative context SAM, MCP clients and the settings UI
+// Project memory: the qualitative context Sam, MCP clients and the settings UI
 // share. Reading, writing and rendering it all go through here; the per-op
 // caps and normalization live in contextUpdateOps.
 const RESEARCH_LOG_RETENTION_DAYS = 90;
@@ -252,7 +252,7 @@ function pushSection(lines: string[], heading: string, body: string[]) {
 
 /**
  * The one markdown digest of a project's memory, rendered for the MCP tool's
- * `text` payload and for SAM's read-only context block. Typed sections are
+ * `text` payload and for Sam's read-only context block. Typed sections are
  * always listed — an empty one shows up as missing, which is the signal agents
  * use to offer setup.
  *

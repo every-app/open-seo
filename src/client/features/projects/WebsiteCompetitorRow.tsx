@@ -1,8 +1,7 @@
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { CheckIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { DomainFavicon } from "@/client/features/ai-visibility/DomainFavicon";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { Input } from "@/client/components/ui/input";
-import { TableCell, TableRow } from "@/client/components/ui/table";
 
 export type WebsiteCompetitor = {
   id: string;
@@ -27,8 +26,8 @@ export function WebsiteCompetitorRow({
   onRemove: () => void;
 }) {
   return (
-    <TableRow>
-      <TableCell>
+    <tr>
+      <td>
         <span className="flex items-center gap-2">
           <DomainFavicon domain={competitor.domain} />
           {editing ? (
@@ -47,8 +46,8 @@ export function WebsiteCompetitorRow({
             <span className="font-medium">{competitor.name}</span>
           )}
         </span>
-      </TableCell>
-      <TableCell>
+      </td>
+      <td>
         {editing ? (
           <Input
             aria-label={`Competitor ${index + 1} website`}
@@ -61,15 +60,15 @@ export function WebsiteCompetitorRow({
             }
           />
         ) : (
-          <span className="text-muted-foreground">{competitor.domain}</span>
+          <span className="o-setup-muted">{competitor.domain}</span>
         )}
-      </TableCell>
-      <TableCell className="w-20">
+      </td>
+      <td className="w-20">
         <div className="flex items-center justify-end gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
+          <Btn
+            variant="quiet"
+            size="sm"
+            className="o-icon-btn"
             aria-label={
               editing ? "Done editing competitor" : `Edit ${competitor.name}`
             }
@@ -79,22 +78,22 @@ export function WebsiteCompetitorRow({
             onClick={onEdit}
           >
             {editing ? (
-              <Check className="size-4" />
+              <CheckIcon aria-hidden />
             ) : (
-              <Pencil className="size-4" />
+              <PencilSimpleIcon aria-hidden />
             )}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
+          </Btn>
+          <Btn
+            variant="quiet"
+            size="sm"
+            className="o-icon-btn"
             aria-label={`Remove ${competitor.name || `competitor ${index + 1}`}`}
             onClick={onRemove}
           >
-            <Trash2 className="size-4" />
-          </Button>
+            <TrashIcon aria-hidden />
+          </Btn>
         </div>
-      </TableCell>
-    </TableRow>
+      </td>
+    </tr>
   );
 }

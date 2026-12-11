@@ -1,3 +1,4 @@
+import { AuditStatus } from "@/shared/audit-status";
 import {
   getAiVisibilityTrackerTool,
   generateAiVisibilityPromptsTool,
@@ -34,6 +35,7 @@ import { pinRankTrackingKeywordsTool } from "@/server/mcp/tools/pin-rank-trackin
 import { runRankTrackerTool } from "@/server/mcp/tools/run-rank-tracker";
 import { searchSerpLocationsTool } from "@/server/mcp/tools/search-serp-locations";
 import { getSerpResultsTool } from "@/server/mcp/tools/get-serp-results";
+import { searchGoogleJobsTool } from "@/server/mcp/tools/search-google-jobs";
 import {
   getAuditIssuesTool,
   getAuditLighthouseTool,
@@ -43,6 +45,7 @@ import {
 } from "@/server/mcp/tools/site-audit-tools";
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
 import { removeSavedKeywordsTool } from "@/server/mcp/tools/remove-saved-keywords";
+import { updateAiResearchKeywordsTool } from "@/server/mcp/tools/update-ai-research-keywords";
 import { buildUpdateProjectContextTool } from "@/server/mcp/tools/project-context";
 import {
   getGoogleAnalyticsAudienceBreakdownTool,
@@ -71,6 +74,7 @@ import {
   getLocalRankGridTool,
   listBusinessCategoriesTool,
 } from "@/server/mcp/tools/local-seo-tools";
+import { getLocalRankTrackerTool } from "@/server/mcp/tools/get-local-rank-tracker";
 import { getSuggestedKeywordsTool } from "@/server/mcp/tools/get-suggested-keywords";
 import { researchKeywordsTool } from "@/server/mcp/tools/research-keywords";
 import { saveKeywordsTool } from "@/server/mcp/tools/save-keywords";
@@ -80,16 +84,11 @@ import {
 } from "@/server/mcp/tools/search-console-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 import { explorePromptTool } from "@/server/mcp/tools/explore-prompt";
-import { discoverSiteUrls, readPages, readSite } from "@/server/lib/scrape";
+import { scrapeTools } from "@/server/features/sam/samScrapeTools";
 import { capToolOutput } from "@/server/features/sam/samToolOutput";
 import openSeoFactSheet from "@/server/features/sam/openseo-fact-sheet.md?raw";
 
-// Enough pages for SAM to work out what a business does, sells, and positions
-// against on its own.
-const SAM_MAX_SCRAPE_PAGES = 10;
-const SAM_MAX_MAPPED_URLS = 60;
-
-// Shape of the MCP tool objects exported from src/server/mcp/tools/*. SAM reuses
+// Shape of the MCP tool objects exported from src/server/mcp/tools/*. Sam reuses
 // the exact same definitions the MCP server registers, so the in-app agent and
 // the MCP server can never drift in what a tool does or how it bills.
 type McpToolDefinition<Shape extends ZodRawShape> = {
@@ -138,7 +137,7 @@ export function toModelOutput(result: CallToolResult): {
 // mcp:tool_call telemetry (source "in_app_agent", null clientId) all match the
 // external MCP path.
 //
-// SAM always runs inside one project (the session row), so we bind that project
+// Sam always runs inside one project (the session row), so we bind that project
 // server-side: any tool with a `projectId` input has it stripped from the schema
 // the model sees and injected at call time. The model never has to know or pass
 // the id, can't target another project, and can't hallucinate a wrong one.
@@ -181,7 +180,7 @@ function adaptMcpTool<Shape extends ZodRawShape>(
 
 // Audits run for minutes, and a chat model cannot sleep — given an instant
 // status tool it spin-polls, and every call plus its result is persisted into
-// the session history. SAM's get_audit_status therefore waits server-side:
+// the session history. Sam's get_audit_status therefore waits server-side:
 // while the audit is running, it re-reads every few seconds and returns as
 // soon as the status line changes (or when the budget runs out), so one tool
 // call buys ~a minute of quiet waiting. The sleep sits BETWEEN adapted calls,
@@ -214,7 +213,7 @@ const auditIsRunning = (result: unknown): boolean => {
     typeof status === "object" &&
     status !== null &&
     "status" in status &&
-    status.status === "running"
+    status.status === AuditStatus.Running
   );
 };
 
@@ -254,76 +253,12 @@ export function waitingAuditStatusTool(
   };
 }
 
-// Free (credit-less) site-reading tools, split into discovery + reading so the
-// model can pick which pages to read instead of blindly taking the first N
-// sitemap entries.
-function scrapeTools(projectDomain: string | null): ToolSet {
-  return {
-    map_links: tool({
-      description:
-        "List a site's page URLs (homepage plus its sitemap) so you can choose which pages to read with read_pages. Defaults to the project's own site; pass `domain` to map another site (e.g. a competitor). Uses no credits.",
-      inputSchema: z.object({
-        domain: z
-          .string()
-          .optional()
-          .describe("Domain or URL to map. Omit for the project's own site."),
-      }),
-      execute: async ({ domain }) => {
-        const target = domain ?? projectDomain;
-        if (!target) {
-          return {
-            error:
-              "This project has no website set — ask the user for their site first.",
-          };
-        }
-        const result = await discoverSiteUrls(target, SAM_MAX_MAPPED_URLS);
-        return result.blocked
-          ? { blocked: true, urls: [], note: "Could not reach the site." }
-          : { blocked: false, urls: result.urls };
-      },
-    }),
-    read_pages: tool({
-      description: `Read up to ${SAM_MAX_SCRAPE_PAGES} web pages as plain text — the project's own pages or anyone else's (competitors, references). Pass specific \`urls\` (usually picked from map_links); omit to read a representative sample of the project's own site. Uses no credits.`,
-      inputSchema: z.object({
-        urls: z
-          .array(z.string().url())
-          .max(SAM_MAX_SCRAPE_PAGES)
-          .optional()
-          .describe(
-            `Specific page URLs to read (max ${SAM_MAX_SCRAPE_PAGES}). Omit to read the project's own site.`,
-          ),
-      }),
-      execute: async ({ urls }) => {
-        const site =
-          urls && urls.length > 0
-            ? await readPages(urls, SAM_MAX_SCRAPE_PAGES)
-            : projectDomain
-              ? await readSite(projectDomain, SAM_MAX_SCRAPE_PAGES)
-              : null;
-        if (!site) {
-          return {
-            error:
-              "This project has no website set — ask the user for their site, or pass explicit urls.",
-          };
-        }
-        if (site.blocked) {
-          return {
-            blocked: true,
-            pages: [],
-            note: "Could not read the requested page(s). Ask the user to describe the site instead, and say you couldn't read it.",
-          };
-        }
-        return capToolOutput({ blocked: false, pages: site.pages });
-      },
-    }),
-  };
-}
-
 /**
- * Builds SAM's tool surface as an AI SDK ToolSet: the full MCP toolset plus the
+ * Builds Sam's tool surface as an AI SDK ToolSet: the full MCP toolset plus the
  * free site-reading tools. Every tool the OpenSEO MCP server exposes is
  * available except the ones a project-bound chat can't use (list_projects,
- * create_project) and get_project_context (already a context block). Auth and
+ * create_project, archive_project) and get_project_context (already a context
+ * block). Auth and
  * billing context are passed directly to the shared tool handlers. DataForSEO
  * spend is metered inside the shared client, so tool calls draw down the org's
  * credits automatically.
@@ -367,7 +302,7 @@ export function buildSamMcpTools(
     );
   };
 
-  // Note: no `list_projects`. SAM is bound to the session's project, so
+  // Note: no `list_projects`. Sam is bound to the session's project, so
   // discovering other projects isn't part of its job — every project-scoped tool
   // below has `projectId` injected server-side by adaptMcpTool.
   return {
@@ -395,10 +330,12 @@ export function buildSamMcpTools(
     get_backlinks_profile: adaptTool(getBacklinksProfileTool),
     get_serp_results: adaptTool(getSerpResultsTool),
     search_serp_locations: adaptTool(searchSerpLocationsTool),
+    search_google_jobs: adaptTool(searchGoogleJobsTool),
     get_ai_visibility_tracker: adaptTool(getAiVisibilityTrackerTool),
     generate_ai_visibility_prompts: adaptTool(generateAiVisibilityPromptsTool),
     research_ai_visibility_prompts: adaptTool(researchAiVisibilityPromptsTool),
     complete_ai_research_setup: adaptTool(completeAiResearchSetupTool),
+    update_ai_research_keywords: adaptTool(updateAiResearchKeywordsTool),
     explore_prompt: adaptTool(explorePromptTool),
     save_ai_visibility_tracker: adaptTool(saveAiVisibilityTrackerTool),
     estimate_ai_visibility_cost: adaptTool(estimateAiVisibilityCostTool),
@@ -428,6 +365,7 @@ export function buildSamMcpTools(
     get_business_updates: adaptTool(getBusinessUpdatesTool),
     list_business_categories: adaptTool(listBusinessCategoriesTool),
     get_local_rank_grid: adaptTool(getLocalRankGridTool),
+    get_local_rank_tracker: adaptTool(getLocalRankTrackerTool),
     get_keyword_metrics: adaptTool(getKeywordMetricsTool),
     get_search_console_performance: adaptTool(getSearchConsolePerformanceTool),
     inspect_urls: adaptTool(inspectUrlsTool),

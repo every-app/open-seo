@@ -1,100 +1,114 @@
-import { useMemo } from "react";
-import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
-import {
-  DataTable,
-  useDataTable,
-  type DataTableFrameProps,
-} from "@/client/components/table/DataTable";
-import { ExternalUrlCell } from "@/client/components/table/url";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import {
-  formatNumber,
-  formatRounded,
-  toPageSortMode,
-  domainSortColumn,
-} from "@/client/features/domain/utils";
+import type { ReactNode } from "react";
+import { DataGrid, fmtInt, type GridColumn } from "@/client/components/optic";
 import type {
   DomainSortMode,
   PageRow,
   SortOrder,
 } from "@/client/features/domain/types";
+import { toPageSortMode } from "@/client/features/domain/utils";
+import { ResultUrl } from "./ResultUrl";
 
-type Props = DataTableFrameProps & {
+type Props = {
+  /** Hostname, for resolving relative result URLs. */
   domain: string;
   rows: PageRow[];
+  /** The whole site's monthly organic traffic, for each page's share. */
+  siteTraffic?: number | null;
   sortMode: DomainSortMode;
-  currentSortOrder: SortOrder;
-  onSortClick: (sort: DomainSortMode) => void;
+  sortOrder: SortOrder;
+  onSort: (sort: DomainSortMode) => void;
+  rowActions?: (row: PageRow) => ReactNode;
 };
 
-const pageColumnHelper = createColumnHelper<PageRow>();
-
+/** The pages that bring a site its traffic, and how much of it each brings. */
 export function DomainPagesTable({
   domain,
   rows,
+  siteTraffic,
   sortMode,
-  currentSortOrder,
-  onSortClick,
-  ...frame
+  sortOrder,
+  onSort,
+  rowActions,
 }: Props) {
-  const columns = useMemo<ColumnDef<PageRow>[]>(
-    () => [
-      pageColumnHelper.display({
-        id: "page",
-        header: () => "Page",
-        cell: ({ row }) => (
-          <ExternalUrlCell
-            value={row.original.page}
-            label={row.original.relativePath ?? row.original.page}
-            baseDomain={domain}
-          />
+  const columns: GridColumn<PageRow>[] = [
+    {
+      id: "page",
+      header: "Page",
+      // The path stops growing, so wide screens leave no gap before Traffic.
+      width: "minmax(140px, 640px)",
+      cell: (row) => (
+        <ResultUrl
+          value={row.page}
+          label={row.relativePath ?? row.page}
+          domain={domain}
+        />
+      ),
+    },
+    {
+      id: "traffic",
+      header: "Traffic",
+      width: "88px",
+      align: "end",
+      sortable: true,
+      help: "Estimated organic visits a month to this page",
+      cell: (row) =>
+        row.organicTraffic == null ? (
+          <span className="o-nil">–</span>
+        ) : (
+          fmtInt(Math.round(row.organicTraffic))
         ),
-        meta: {
-          cellClassName: "max-w-[420px] truncate",
-        },
-      }),
-      pageColumnHelper.accessor("organicTraffic", {
-        header: () => (
-          <SortableHeader
-            label="Organic Traffic"
-            column={domainSortColumn(
-              toPageSortMode(sortMode) === "traffic",
-              currentSortOrder,
-              () => onSortClick("traffic"),
-            )}
-          />
+    },
+    ...(siteTraffic
+      ? [
+          {
+            id: "share",
+            header: "Share",
+            width: "80px",
+            align: "end" as const,
+            help: "The page's share of the site's estimated organic traffic",
+            hideBelow: 520,
+            cell: (row: PageRow) => (
+              <span className="o-dom-pct">
+                {share(row.organicTraffic, siteTraffic)}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "keywords",
+      header: "Keywords",
+      width: "96px",
+      align: "end",
+      sortable: true,
+      cell: (row) =>
+        row.keywords == null ? (
+          <span className="o-nil">–</span>
+        ) : (
+          fmtInt(row.keywords)
         ),
-        cell: ({ getValue }) => formatRounded(getValue()),
-      }),
-      pageColumnHelper.accessor("keywords", {
-        header: () => (
-          <SortableHeader
-            label="Keywords"
-            column={domainSortColumn(
-              toPageSortMode(sortMode) === "keywords",
-              currentSortOrder,
-              () => onSortClick("volume"),
-            )}
-          />
-        ),
-        cell: ({ getValue }) => formatNumber(getValue()),
-      }),
-    ],
-    [currentSortOrder, domain, onSortClick, sortMode],
-  );
-  // Memoized on purpose: a fresh slice every render defeats TanStack Table's
-  // data-keyed memo, so _autoResetPageIndex fires each render and its setState
-  // schedules another one — an unbounded render loop that freezes the tab.
-  const tableData = useMemo(() => rows.slice(0, 100), [rows]);
-  const table = useDataTable({
-    data: tableData,
-    columns,
-  });
+    },
+  ];
+
   return (
-    <DataTable
-      table={table}
-      empty={{ title: "No pages match this search." }}
-      {...frame}
+    <DataGrid
+      label="Top pages"
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => row.page}
+      sort={{ field: toPageSortMode(sortMode), dir: sortOrder }}
+      // Pages sort by traffic or by keywords, which the URL stores as volume.
+      onSort={(field) => onSort(field === "keywords" ? "volume" : "traffic")}
+      rowActions={rowActions}
+      // The actions take what's left, keeping their button at the far end.
+      actionsWidth="minmax(48px, 1fr)"
     />
   );
+}
+
+function share(traffic: number | null, siteTraffic: number) {
+  if (traffic == null) return "–";
+  const percent = Math.min(100, (traffic / siteTraffic) * 100);
+  if (percent < 0.1) return "<0.1%";
+  return `${percent >= 10 ? Math.round(percent) : percent.toFixed(1)}%`;
 }

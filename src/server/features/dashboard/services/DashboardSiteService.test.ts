@@ -41,6 +41,8 @@ beforeEach(() => {
     projectId: "project",
     organizationId: "org",
     siteUrl: "sc-domain:example.com",
+    platform: null,
+    platformHandle: null,
     connectedByUserId: "user",
     gscAccountId: "account",
     connectedAccountEmail: null,

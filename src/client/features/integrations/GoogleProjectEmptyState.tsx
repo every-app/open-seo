@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import { EmptyState } from "@/client/components/EmptyState";
+import { type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 
 export function GoogleProjectEmptyState({
   name,
   pitch,
+  start,
   hasGrant,
   disabled,
   canManage,
@@ -16,7 +16,9 @@ export function GoogleProjectEmptyState({
 }: {
   name: string;
   /** Sells the connection with the standard empty state, as on the dashboard. */
-  pitch?: { icon: LucideIcon; title: string };
+  pitch?: { icon: PhosphorIcon; title: string };
+  /** Under a centred title that already says to connect: just the button. */
+  start?: boolean;
   hasGrant: boolean;
   disabled: boolean;
   canManage: boolean;
@@ -37,53 +39,81 @@ export function GoogleProjectEmptyState({
   const canAct = canManage || hasGrant;
   const onClick = hasGrant ? onChoose : onLink;
   const showGlyph = !disabled && !hasGrant;
+  // On the dashboard the connection is one offer among several cards, so it
+  // stays secondary; the page's one primary action is the next setup step.
+  const variant = pitch ? "secondary" : "primary";
+  const primaryButton = canAct ? (
+    <Btn
+      variant={variant}
+      size={start ? undefined : "sm"}
+      onClick={onClick}
+      pending={disabled}
+      icon={
+        showGlyph ? (
+          variant === "primary" ? (
+            // The white chip keeps the brand colours readable on the
+            // primary button.
+            <span className="o-ws-glyph-chip">
+              <GoogleGlyph />
+            </span>
+          ) : (
+            <GoogleGlyph />
+          )
+        ) : null
+      }
+    >
+      {label}
+    </Btn>
+  ) : null;
 
-  if (pitch)
+  if (start)
     return (
-      <EmptyState
-        variant="plain"
-        icon={pitch.icon}
-        title={pitch.title}
-        description={description}
-        action={
-          <div className="flex flex-wrap justify-center gap-2">
-            {canAct ? (
-              <Button onClick={onClick} pending={disabled}>
-                {showGlyph ? (
-                  // The white chip keeps the brand colours readable on a primary
-                  // button.
-                  <span className="flex size-5 items-center justify-center rounded-full bg-white">
-                    <GoogleGlyph className="size-3.5" />
-                  </span>
-                ) : null}
-                {label}
-              </Button>
-            ) : null}
-            {children}
-          </div>
-        }
-      />
+      <>
+        <p className="o-ws-gcard-desc">
+          {hasGrant
+            ? description
+            : `Read-only. Brings this project’s ${name} data into OpenSEO.`}
+        </p>
+        <div className="o-ws-gcard-actions">
+          {children}
+          {primaryButton}
+        </div>
+      </>
     );
 
+  if (pitch) {
+    const Icon = pitch.icon;
+    return (
+      <div className="o-msg o-ws-gcard-pitch">
+        <span className="o-ic">
+          <Icon aria-hidden />
+        </span>
+        <h3>{pitch.title}</h3>
+        <p>{description}</p>
+        <div className="o-actions">
+          {children}
+          {primaryButton}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <p className="text-sm text-muted-foreground">{description}</p>
-      {/* Actions sit bottom-right, with Dismiss (children) just left of the
-          connect action. */}
-      <div className="mt-auto flex flex-wrap items-center justify-end gap-1">
+    <>
+      <p className="o-ws-gcard-desc">{description}</p>
+      <div className="o-ws-gcard-actions">
         {children}
         {canAct ? (
-          <Button
-            variant="outline"
+          <Btn
             size="sm"
             onClick={onClick}
             pending={disabled}
+            icon={showGlyph ? <GoogleGlyph className="o-ws-glyph" /> : null}
           >
-            {showGlyph ? <GoogleGlyph className="size-[18px]" /> : null}
             {label}
-          </Button>
+          </Btn>
         ) : null}
       </div>
-    </div>
+    </>
   );
 }

@@ -9,9 +9,9 @@ const TOOL = freeTools["spam-score-checker"];
 export const Route = createFileRoute("/_marketing/spam-score-checker")({
   head: () =>
     buildPageSeo({
-      title: "Free Backlink Spam Score Checker",
+      title: "Free Spam Score Checker: Find Spam Backlinks",
       description:
-        "Check a domain's backlink spam score and see the spammiest links pointing at it. No signup, no email.",
+        "Check the spam score of any domain or website and find the spam backlinks pointing at it. A free SEO spam checker with no signup and no email.",
       path: TOOL.path,
       titleSuffix: "OpenSEO",
     }),
@@ -19,11 +19,6 @@ export const Route = createFileRoute("/_marketing/spam-score-checker")({
 });
 
 const FAQS = [
-  {
-    question: "What does the spam score actually measure?",
-    answer:
-      "DataForSEO scores a link profile from 0 to 100 by looking at signals its index associates with low-quality sites — thin or duplicated content, link networks, unusual outbound link patterns. Higher means more of those signals. It is not a Google penalty score; Google publishes no such number.",
-  },
   {
     question: "Should I disavow the links you show?",
     answer:
@@ -59,13 +54,83 @@ const HIGHLIGHTS = [
   },
 ];
 
+const SECTIONS = [
+  {
+    heading: "What is a spam score in SEO?",
+    body: (
+      <>
+        <p>
+          A spam score is a 0 to 100 estimate of how much a website, or the
+          links pointing at it, look like spam. Each SEO tool works out its own.
+          This checker uses DataForSEO&rsquo;s, which looks for signals its
+          index associates with low-quality sites: thin or duplicated content,
+          link networks, and unusual outbound link patterns. Higher means more
+          of those signals.
+        </p>
+        <p>
+          It is not a Google penalty score. Google publishes no such number, so
+          read a spam score as one tool&rsquo;s opinion of a site&rsquo;s links.
+        </p>
+      </>
+    ),
+  },
+  {
+    heading: "How to check for spam backlinks",
+    body: (
+      <>
+        <ol>
+          <li>
+            Enter the domain above. You get two scores: one for the links
+            pointing at the site and one for the site itself.
+          </li>
+          <li>
+            Go down the list of the 10 spammiest referring domains. Spam
+            backlinks tend to come from link sellers, casino and pharmacy sites,
+            and pages with hundreds of unrelated outbound links, and the anchor
+            text often reads like an advert.
+          </li>
+          <li>
+            Open any linking page you are unsure about. If a real site published
+            it and a reader would have a reason to click through, the link is
+            fine whatever its score.
+          </li>
+        </ol>
+        <p>Most spam backlinks arrive on their own and need no action.</p>
+      </>
+    ),
+  },
+  {
+    heading: "What is a high spam score?",
+    body: (
+      <>
+        <p>
+          OpenSEO draws one line, at 40. A link or referring domain that scores
+          40 or higher is marked &ldquo;Likely spam&rdquo; in the backlinks
+          table, and one switch hides those links.
+        </p>
+        <p>
+          Below 40 the number doesn&rsquo;t decide it. Judge the link by the
+          page it sits on and its anchor text.
+        </p>
+        <p>
+          A whole profile rarely scores zero. A site that has been online for
+          years collects directory listings and scraper links, so a backlink
+          spam score in the low twenties is normal for a large, long-running
+          site.
+        </p>
+      </>
+    ),
+  },
+];
+
 function SpamScoreCheckerPage() {
   return (
     <ToolFrame
       tool={TOOL}
       heading="Free Backlink Spam Score Checker"
-      subhead="Check how spammy a domain's backlink profile looks, and see which referring domains are dragging the score up."
+      subhead="Check the spam score of any website. This free SEO tool shows how spammy a domain's backlink profile looks and lists the spam backlinks dragging the score up."
       highlights={HIGHLIGHTS}
+      sections={SECTIONS}
       faqs={FAQS}
       cta={{
         heading: "Review more of the backlink profile",

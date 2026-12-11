@@ -1,103 +1,86 @@
-import { useState, type ReactNode } from "react";
-import { ChevronRight, ExternalLink } from "lucide-react";
-import { TableCell, TableRow } from "@/client/components/ui/table";
-import { SeverityBadge } from "@/client/features/audit/shared";
+import { useId, useState, type ReactNode } from "react";
+import { CaretRightIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { SeverityLabel } from "@/client/features/audit/display";
 import type { LighthouseIssue } from "./types";
+import { categoryLabel } from "./utils";
 
-export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
+/** One Lighthouse finding. Opening it shows what it means and where. */
+export function LighthouseIssueRow({
+  issue,
+  showCategory,
+}: {
+  issue: LighthouseIssue;
+  showCategory: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const hasDetails = !!(issue.description || issue.items.length > 0);
+  const impact = [
+    issue.impactMs ? formatMs(issue.impactMs) : null,
+    issue.impactBytes ? formatBytes(issue.impactBytes) : null,
+  ]
+    .filter(Boolean)
+    .join("\u2002·\u2002");
 
   return (
-    <>
-      <TableRow
-        className={hasDetails ? "cursor-pointer" : undefined}
-        onClick={() => hasDetails && setOpen(!open)}
+    <li className="o-lh-item" data-open={open ? "" : undefined}>
+      <button
+        type="button"
+        className="o-lh-row"
+        aria-expanded={hasDetails ? open : undefined}
+        aria-controls={hasDetails ? panelId : undefined}
+        disabled={!hasDetails}
+        onClick={() => setOpen((value) => !value)}
       >
-        <TableCell className="py-3">
-          {hasDetails ? (
-            <ChevronRight
-              className={`size-3.5 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
-            />
+        <SeverityLabel severity={issue.severity} />
+        <span className="o-lh-title">
+          <b>{issue.title}</b>
+          {issue.displayValue ? <small>{issue.displayValue}</small> : null}
+        </span>
+        {showCategory ? (
+          <span className="o-lh-cat">{categoryLabel(issue.category)}</span>
+        ) : null}
+        <span className="o-lh-impact o-tnum" title="Estimated savings">
+          {impact}
+        </span>
+        <span className="o-lh-chev" aria-hidden>
+          {hasDetails ? <CaretRightIcon /> : null}
+        </span>
+      </button>
+      {open && hasDetails ? (
+        <div className="o-lh-detail" id={panelId}>
+          {issue.description ? (
+            <p>{renderInlineMarkdown(issue.description)}</p>
           ) : null}
-        </TableCell>
-        <TableCell className="py-3">
-          <SeverityBadge severity={issue.severity}>
-            {issue.severity}
-          </SeverityBadge>
-        </TableCell>
-        <TableCell className="py-3">
-          <div>
-            <p className="font-medium text-sm leading-snug">{issue.title}</p>
-            {issue.displayValue ? (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {issue.displayValue}
-              </p>
-            ) : null}
-          </div>
-        </TableCell>
-        <TableCell className="py-3 hidden sm:table-cell">
-          <span className="text-xs text-muted-foreground">
-            {issue.category}
-          </span>
-        </TableCell>
-        <TableCell className="py-3 hidden md:table-cell text-right">
-          {issue.impactMs != null || issue.impactBytes != null ? (
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {issue.impactMs ? formatMs(issue.impactMs) : null}
-              {issue.impactMs && issue.impactBytes ? " / " : null}
-              {issue.impactBytes ? formatBytes(issue.impactBytes) : null}
-            </span>
-          ) : null}
-        </TableCell>
-        <TableCell className="py-3 text-right">
           {issue.score != null ? (
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {issue.score}
-            </span>
+            <p className="o-lh-score o-tnum">
+              Lighthouse audit score {issue.score}
+            </p>
           ) : null}
-        </TableCell>
-      </TableRow>
-      {open ? (
-        <TableRow className="hover:bg-transparent">
-          <TableCell
-            colSpan={6}
-            className="pb-4 pt-2 pl-10 pr-4 sm:pl-[8.5rem]"
-          >
-            <div className="space-y-3">
-              {issue.description ? (
-                <div className="text-sm text-muted-foreground leading-relaxed">
-                  {renderInlineMarkdown(issue.description)}
-                </div>
-              ) : null}
-              {issue.items.length > 0 ? (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium text-muted-foreground text-xs">
-                    Affected items ({issue.items.length})
-                  </summary>
-                  <div className="mt-2 space-y-1.5">
-                    {issue.items.map((item, itemIndex) => (
-                      <pre
-                        key={`${issue.auditKey}-${itemIndex}`}
-                        className="bg-muted p-2 rounded overflow-x-auto text-xs leading-relaxed"
-                      >
-                        {item}
-                      </pre>
-                    ))}
-                  </div>
-                </details>
-              ) : null}
-            </div>
-          </TableCell>
-        </TableRow>
+          {issue.items.length > 0 ? (
+            <>
+              <h4>
+                Affected items
+                <span className="o-count o-tnum">{issue.items.length}</span>
+              </h4>
+              <ul className="o-lh-items">
+                {issue.items.map((item, index) => (
+                  <li key={`${issue.auditKey}-${index}`}>
+                    <code>{item}</code>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
       ) : null}
-    </>
+    </li>
   );
 }
 
 function formatMs(ms: number) {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${ms}ms`;
+  if (ms >= 1000) return `${(ms / 1000).toFixed(1)} s`;
+  return `${Math.round(ms)} ms`;
 }
 
 function formatBytes(bytes: number) {
@@ -116,31 +99,22 @@ function renderInlineMarkdown(markdown: string): ReactNode {
   while (match) {
     const [raw, label, href] = match;
     const index = match.index;
-
-    if (index > cursor) {
-      nodes.push(markdown.slice(cursor, index));
-    }
-
+    if (index > cursor) nodes.push(markdown.slice(cursor, index));
     nodes.push(
       <a
         key={`${href}-${index}`}
+        className="o-link"
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-primary hover:underline"
       >
         {label}
-        <ExternalLink className="size-3" />
+        <ArrowSquareOutIcon aria-hidden />
       </a>,
     );
-
     cursor = index + raw.length;
     match = linkPattern.exec(markdown);
   }
-
-  if (cursor < markdown.length) {
-    nodes.push(markdown.slice(cursor));
-  }
-
+  if (cursor < markdown.length) nodes.push(markdown.slice(cursor));
   return nodes.length ? nodes : markdown;
 }

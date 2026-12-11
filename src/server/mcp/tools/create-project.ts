@@ -8,6 +8,7 @@ import { isHostedMcpClient, type ToolContext } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
 import { languageCodeSchema, locationCodeSchema } from "@/server/mcp/schemas";
+import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import { createProjectSchema } from "@/types/schemas/projects";
 import { z } from "zod";
 
@@ -87,7 +88,13 @@ export const createProjectTool = {
       auth.organizationId,
       input,
     );
-    // Hosted users only: self-host and SAM never run the onboarding wizard.
+    if (project.domain) {
+      await captureMetaSetupStep(
+        MetaSetupEvent.WebsiteAdded,
+        auth.organizationId,
+      );
+    }
+    // Hosted users only: self-host and Sam never run the onboarding wizard.
     // Best-effort: the project already exists, and an error here would make
     // the agent retry and create a duplicate.
     if (isHostedMcpClient(auth)) {
@@ -98,7 +105,7 @@ export const createProjectTool = {
         project.domain ? ` (${project.domain})` : ""
       }  market:${project.locationCode}/${project.languageCode}`,
     ];
-    // External agents on the hosted app only: SAM runs inside the app, and a
+    // External agents on the hosted app only: Sam runs inside the app, and a
     // self-host may have no Google client to connect with. An OAuth or API key
     // client alone doesn't mean hosted, because password self-hosts have them.
     if (isHostedMcpClient(auth) && (await isHostedServerAuthMode())) {

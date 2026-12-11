@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { useSession } from "@/lib/auth-client";
 import { acceptTermsUpdate } from "@/serverFunctions/terms";
@@ -41,13 +41,14 @@ export function TermsUpdateBanner() {
           </a>{" "}
           (effective {CURRENT_TERMS_EFFECTIVE_DATE}). Please review and accept.
         </span>
-        <Button
+        <Btn
+          variant="primary"
           size="sm"
           pending={acceptMutation.isPending}
           onClick={() => acceptMutation.mutate()}
         >
           Accept
-        </Button>
+        </Btn>
       </div>
     </AppBanner>
   );

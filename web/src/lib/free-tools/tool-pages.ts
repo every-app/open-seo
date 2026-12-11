@@ -23,7 +23,11 @@ export const freeTools = {
     shortDescription:
       "Domain rank, referring domains, and the top backlinks pointing at any site.",
     featureHref: "/features/backlink-checker",
-    related: ["spam-score-checker", "website-traffic-checker"],
+    related: [
+      "spam-score-checker",
+      "domain-age-checker",
+      "website-traffic-checker",
+    ],
   },
   "competitor-keyword-finder": {
     slug: "competitor-keyword-finder",
@@ -62,6 +66,7 @@ export const freeTools = {
       "competitor-analysis",
       "competitor-keyword-finder",
       "backlink-checker",
+      "domain-age-checker",
     ],
   },
   "competitor-analysis": {
@@ -105,6 +110,19 @@ export const freeTools = {
     related: [
       "competitor-keyword-finder",
       "competitor-analysis",
+      "website-traffic-checker",
+    ],
+  },
+  "seo-report": {
+    slug: "seo-report",
+    path: FREE_TOOL_PATHS["seo-report"],
+    name: "SEO Report",
+    shortDescription:
+      "A written report on the searches a site's customers make and the pages to build for them, sent by email.",
+    featureHref: "/features/keyword-research",
+    related: [
+      "keyword-generator",
+      "competitor-keyword-finder",
       "website-traffic-checker",
     ],
   },

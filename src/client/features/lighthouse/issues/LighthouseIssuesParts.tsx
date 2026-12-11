@@ -1,89 +1,23 @@
-import { BackButton } from "@/client/components/PageHeader";
-import { ExportMenu } from "@/client/components/ExportMenu";
-import { SkeletonTableRows } from "@/client/components/SkeletonPresets";
-import { Card, CardContent } from "@/client/components/ui/card";
+import { CheckCircleIcon, FileDashedIcon } from "@phosphor-icons/react";
+import { fmtInt, Seg, SectionMessage } from "@/client/components/optic";
 import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
-import { SeverityBadge } from "@/client/features/audit/shared";
-import type {
-  CategoryTab,
-  ExportPayload,
-  LighthouseIssue,
-  LighthouseMetrics,
-  LighthouseScores,
-} from "./types";
+  AuditExportMenu,
+  SeverityTally,
+} from "@/client/features/audit/display";
+import type { CategoryTab, ExportPayload, LighthouseIssue } from "./types";
 import { LighthouseIssueRow } from "./LighthouseIssueRow";
-import { LighthouseIssuesSummary } from "./LighthouseIssuesSummary";
 import { categoryLabel } from "./utils";
 import { categoryTabs } from "./types";
 
-export function LighthouseIssuesHeader({
-  onBack,
-  isLoading,
-  scannedAt,
-  finalUrl,
-  scores,
-  metrics,
-  severityCounts,
-}: {
-  onBack: () => void;
-  isLoading: boolean;
-  scannedAt?: string;
-  finalUrl?: string;
-  scores?: LighthouseScores | null;
-  metrics?: LighthouseMetrics | null;
-  severityCounts: { critical: number; warning: number; info: number };
-}) {
-  return (
-    <>
-      <div className="flex items-center justify-between gap-3">
-        <BackButton onClick={onBack}>Site Audit</BackButton>
-        <span className="text-xs text-muted-foreground">
-          {scannedAt
-            ? `Scanned ${new Date(scannedAt).toLocaleString()}`
-            : isLoading
-              ? "Reading latest issues..."
-              : null}
-        </span>
-      </div>
+type ExportAction = "sheets" | "csv" | "copy-json" | "json";
 
-      <Card>
-        <CardContent className="space-y-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold">Lighthouse Issues</h1>
-            <p className="text-sm text-muted-foreground break-all">
-              {finalUrl ?? (isLoading ? "Loading URL..." : null)}
-            </p>
-          </div>
-          <LighthouseIssuesSummary scores={scores} metrics={metrics} />
-          <div className="flex flex-wrap gap-2">
-            <SeverityBadge severity="critical">
-              Critical {severityCounts.critical}
-            </SeverityBadge>
-            <SeverityBadge severity="warning">
-              Warning {severityCounts.warning}
-            </SeverityBadge>
-            <SeverityBadge severity="info">
-              Info {severityCounts.info}
-            </SeverityBadge>
-          </div>
-        </CardContent>
-      </Card>
-    </>
-  );
-}
-
+/** Category tabs and the export menu, in the issues panel head. */
 export function LighthouseIssuesToolbar({
   category,
   categoryCounts,
   selectedCategoryLabel,
   isBusy,
+  loading,
   visibleIssues,
   allIssues,
   onCategoryChange,
@@ -95,6 +29,8 @@ export function LighthouseIssuesToolbar({
   categoryCounts: Record<CategoryTab, number>;
   selectedCategoryLabel: string;
   isBusy: boolean;
+  /** Counts aren't known yet. */
+  loading: boolean;
   visibleIssues: LighthouseIssue[];
   allIssues: LighthouseIssue[];
   onCategoryChange: (next: CategoryTab) => void;
@@ -108,7 +44,6 @@ export function LighthouseIssuesToolbar({
 }) {
   const exportCurrentCategory: ExportPayload =
     category === "all" ? { mode: "issues" } : { mode: "category", category };
-
   const categoryLabelLower = selectedCategoryLabel.toLowerCase();
 
   // One menu section per scope. The saved payload has no issue rows, so it
@@ -116,21 +51,27 @@ export function LighthouseIssuesToolbar({
   const scopes: Array<{
     id: string;
     label: string;
-    actions?: Array<"copy-json" | "json">;
+    actions: ExportAction[];
     issues: LighthouseIssue[];
     payload: ExportPayload;
     copied: string;
   }> = [
-    {
-      id: "current",
-      label: `${selectedCategoryLabel} issues`,
-      issues: visibleIssues,
-      payload: exportCurrentCategory,
-      copied: `Copied ${categoryLabelLower} issues`,
-    },
+    ...(category === "all"
+      ? []
+      : [
+          {
+            id: "current",
+            label: `${selectedCategoryLabel} issues`,
+            actions: ["sheets", "csv", "copy-json", "json"] as ExportAction[],
+            issues: visibleIssues,
+            payload: exportCurrentCategory,
+            copied: `Copied ${categoryLabelLower} issues`,
+          },
+        ]),
     {
       id: "all",
       label: "All actionable issues",
+      actions: ["sheets", "csv", "copy-json", "json"],
       issues: allIssues,
       payload: { mode: "issues" },
       copied: "Copied all actionable issues",
@@ -146,104 +87,113 @@ export function LighthouseIssuesToolbar({
   ];
 
   return (
-    <div className="border-b border-border px-4 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CategoryTabs
-          category={category}
-          categoryCounts={categoryCounts}
-          onCategoryChange={onCategoryChange}
-        />
-        <ExportMenu
-          actions={["sheets", "csv", "copy-json", "json"]}
-          busy={isBusy}
-          scopes={scopes}
-          onExport={(action, scopeId) => {
-            const scope = scopes.find((item) => item.id === scopeId);
-            if (!scope) return;
-            if (action === "copy-json") onCopy(scope.payload, scope.copied);
-            else if (action === "json") onExport(scope.payload);
-            else
-              onExportRows(
-                action,
-                scope.issues,
-                scopeId === "all" ? "all" : "current",
-              );
+    <header className="o-res-head">
+      <Seg
+        label="Category"
+        value={category}
+        onChange={onCategoryChange}
+        options={categoryTabs.map((tab) => ({
+          value: tab,
+          label: (
+            <span className="o-tab-l">
+              {categoryLabel(tab)}
+              {loading ? null : (
+                <span className="o-tab-n o-tnum">
+                  {fmtInt(categoryCounts[tab])}
+                </span>
+              )}
+            </span>
+          ),
+        }))}
+      />
+      <span className="o-grow" />
+      {visibleIssues.length > 0 ? (
+        <SeverityTally
+          counts={{
+            critical: visibleIssues.filter((i) => i.severity === "critical")
+              .length,
+            warning: visibleIssues.filter((i) => i.severity === "warning")
+              .length,
+            info: visibleIssues.filter((i) => i.severity === "info").length,
           }}
         />
-      </div>
-    </div>
-  );
-}
-
-function CategoryTabs({
-  category,
-  categoryCounts,
-  onCategoryChange,
-}: {
-  category: CategoryTab;
-  categoryCounts: Record<CategoryTab, number>;
-  onCategoryChange: (next: CategoryTab) => void;
-}) {
-  return (
-    <Tabs
-      value={category}
-      onValueChange={(next: CategoryTab) => onCategoryChange(next)}
-    >
-      <TabsList variant="line" className="h-auto! flex-wrap justify-start">
-        {categoryTabs.map((tab) => (
-          <TabsTrigger key={tab} value={tab}>
-            {categoryLabel(tab)}
-            <span className="text-xs text-muted-foreground">
-              ({categoryCounts[tab]})
-            </span>
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+      ) : null}
+      <AuditExportMenu
+        busy={isBusy}
+        disabled={loading}
+        scopes={scopes}
+        onExport={(action, scopeId) => {
+          const scope = scopes.find((item) => item.id === scopeId);
+          if (!scope) return;
+          if (action === "copy-json") onCopy(scope.payload, scope.copied);
+          else if (action === "json") onExport(scope.payload);
+          else
+            onExportRows(
+              action,
+              scope.issues,
+              scopeId === "all" ? "all" : "current",
+            );
+        }}
+      />
+    </header>
   );
 }
 
 export function LighthouseIssueList({
   issues,
   isLoading,
-  emptyMessage,
+  category,
+  noDetails,
 }: {
   issues: LighthouseIssue[];
   isLoading: boolean;
-  emptyMessage?: string;
+  category: CategoryTab;
+  /** The run was stored before issue details were kept. */
+  noDetails: boolean;
 }) {
   if (isLoading) {
-    return <SkeletonTableRows className="p-4" rows={5} columns={3} />;
+    return (
+      <ul className="o-lh-list" aria-busy aria-label="Loading issues">
+        {[52, 38, 60, 44, 30].map((width, index) => (
+          <li key={index} className="o-lh-item" aria-hidden>
+            <div className="o-lh-row o-lh-ghost">
+              <span className="o-ghost" style={{ width: 64 }} />
+              <span className="o-ghost" style={{ width: `${width}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (noDetails) {
+    return (
+      <SectionMessage
+        icon={FileDashedIcon}
+        title="No issue details saved"
+        divider
+      >
+        Run the audit again to see them.
+      </SectionMessage>
+    );
   }
   if (!issues.length) {
     return (
-      <p className="p-4 text-sm text-muted-foreground">
-        {emptyMessage ?? "No actionable issues for this category."}
-      </p>
+      <SectionMessage
+        icon={CheckCircleIcon}
+        title="Nothing to fix here"
+        divider
+      />
     );
   }
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-8" />
-          <TableHead className="w-24">Severity</TableHead>
-          <TableHead>Issue</TableHead>
-          <TableHead className="hidden w-28 sm:table-cell">Category</TableHead>
-          <TableHead className="hidden w-28 md:table-cell text-right">
-            Impact
-          </TableHead>
-          <TableHead className="w-14 text-right">Score</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {issues.map((issue, issueIndex) => (
-          <LighthouseIssueRow
-            key={`${issue.category}-${issue.auditKey}-${issueIndex}`}
-            issue={issue}
-          />
-        ))}
-      </TableBody>
-    </Table>
+    <ul className="o-lh-list" aria-label="Lighthouse issues">
+      {issues.map((issue, issueIndex) => (
+        <LighthouseIssueRow
+          key={`${issue.category}-${issue.auditKey}-${issueIndex}`}
+          issue={issue}
+          showCategory={category === "all"}
+        />
+      ))}
+    </ul>
   );
 }
