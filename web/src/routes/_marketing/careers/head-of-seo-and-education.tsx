@@ -107,7 +107,7 @@ function HeadOfSeoAndEducationPage() {
         <p className="mt-3 leading-7 text-neutral-700">
           You’ve run SEO campaigns yourself and enjoy teaching others how to do
           the work. Experience building and teaching AI-powered SEO and content
-          workflows is especially valuable, whether at AirOps or elsewhere.
+          workflows is especially valuable.
         </p>
       </section>
 
