@@ -26,6 +26,11 @@ vi.mock("@/db/runBatch", () => ({
 }));
 vi.mock("@/server/billing/subscription", () => ({
   checkUsageCreditsDepleted,
+  // Read again when a hold is refused: held credits read as none left.
+  getUsageCreditsRemaining: async () => ({
+    monthlyRemaining: 0,
+    topupRemaining: 0,
+  }),
   holdTaskCredits,
   releaseTaskCredits: vi.fn(),
 }));
