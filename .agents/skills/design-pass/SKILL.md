@@ -135,6 +135,10 @@ Gotchas met before:
 - On phones the sidebar is a drawer: open it (`Toggle sidebar`) before shooting its menus.
 - A critic working from shots taken mid-load reviews skeletons. Shots wait for `.o-skeleton`,
   `.o-ghost` and `[aria-busy]` to clear; still check the timestamps before handing a folder over.
+- Surfaces that sit together (search bar, inputs, cards, panels, menus) share a token. Before you
+  report a round, read their computed `background-color` and `border-color` with `probe.mjs --eval`
+  in both themes and list the values; one that differs is a bug unless the round meant it. On #1468
+  (2026-12-09) Ben spotted the dark search bar's tint by eye across three rounds.
 
 ## 5. Reshoot, compare, repeat
 
