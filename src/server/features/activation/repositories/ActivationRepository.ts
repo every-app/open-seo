@@ -134,15 +134,15 @@ async function recordResearch(
     });
 }
 
-async function markGa4CardDismissed(projectId: string): Promise<void> {
+async function markAnalyticsCardDismissed(projectId: string): Promise<void> {
   const now = new Date().toISOString();
   await db
     .insert(projectActivationState)
-    .values({ projectId, ga4CardDismissedAt: now, updatedAt: now })
+    .values({ projectId, analyticsCardDismissedAt: now, updatedAt: now })
     .onConflictDoUpdate({
       target: projectActivationState.projectId,
       set: {
-        ga4CardDismissedAt: sql`coalesce(${projectActivationState.ga4CardDismissedAt}, ${now})`,
+        analyticsCardDismissedAt: sql`coalesce(${projectActivationState.analyticsCardDismissedAt}, ${now})`,
         updatedAt: now,
       },
     });
@@ -307,5 +307,5 @@ export const ActivationRepository = {
   recordFirstMcpToolCall,
   markOnboardingCompleted,
   recordResearch,
-  markGa4CardDismissed,
+  markAnalyticsCardDismissed,
 };

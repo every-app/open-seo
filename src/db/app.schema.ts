@@ -11,6 +11,7 @@ import {
 import { sql } from "drizzle-orm";
 import { WeeklyReportSendStatus } from "@/shared/weekly-report";
 import { invitation, member, organization, user } from "./better-auth-schema";
+import type { AnalyticsProvider } from "@/shared/analytics";
 
 export const userOnboardingAnswers = sqliteTable(
   "user_onboarding_answers",
@@ -173,6 +174,10 @@ export const projects = sqliteTable(
     // The IndexNow key the site hosts at /{key}.txt. Public by design, so it
     // is stored as plain text. Null until IndexNow is first used.
     indexnowKey: text("indexnow_key"),
+    // The analytics source the dashboard and agents read when several are
+    // connected. Null, or a provider that is no longer connected, means the
+    // first connected one (AnalyticsConnectionService).
+    analyticsProvider: text("analytics_provider").$type<AnalyticsProvider>(),
   },
   (table) => [
     // Only the auto-created Default/null-domain project is a singleton. This
@@ -552,9 +557,10 @@ export const projectActivationState = sqliteTable("project_activation_state", {
   // without faking the org-level first-tool-call milestone, which stays
   // truthful and self-heals when a real external call lands.
   mcpCardDismissedAt: text("mcp_card_dismissed_at"),
-  // Optional integration pitch: hiding it from the dashboard does not remove
-  // the GA4 connection controls from Project Settings.
-  ga4CardDismissedAt: text("ga4_card_dismissed_at"),
+  // "I use something else" on the dashboard's Analytics card. Hiding the card
+  // does not remove the analytics controls from Project Settings. The column
+  // keeps its name from when the card offered only GA4.
+  analyticsCardDismissedAt: text("ga4_card_dismissed_at"),
   updatedAt: text("updated_at")
     .notNull()
     .default(sql`(current_timestamp)`),

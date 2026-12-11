@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => {
     })),
     upsert: vi.fn(),
     getByProjectId: vi.fn(),
+    setActiveProvider: vi.fn(),
   };
 });
 
@@ -45,6 +46,15 @@ vi.mock("@/server/features/ga4/repositories/Ga4ConnectionRepository", () => ({
     getByProjectId: mocks.getByProjectId,
   },
 }));
+
+vi.mock(
+  "@/server/features/analytics/services/AnalyticsConnectionService",
+  () => ({
+    AnalyticsConnectionService: {
+      setActiveProvider: mocks.setActiveProvider,
+    },
+  }),
+);
 
 describe("Ga4Service", () => {
   beforeEach(() => {
@@ -88,6 +98,11 @@ describe("Ga4Service", () => {
       ga4AccountId: "sub-a",
       connectedAccountEmail: "client@example.com",
     });
+    // Choosing a property makes Google Analytics the active provider.
+    expect(mocks.setActiveProvider).toHaveBeenCalledWith(
+      "p1",
+      "google_analytics",
+    );
 
     // A userinfo failure is non-fatal: the email is passed through as null.
     mocks.getUserInfoEmail.mockRejectedValue(new Error("userinfo unavailable"));

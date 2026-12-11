@@ -5,6 +5,8 @@ import { AppError } from "@/server/lib/errors";
 import { createGa4AdminClient } from "@/server/lib/ga4Client";
 import { Ga4AdminApiError, Ga4TokenError } from "@/server/lib/ga4Errors";
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
+import { AnalyticsProvider } from "@/shared/analytics";
+import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import {
   GATEWAY_GOOGLE_ACCOUNT_ID,
@@ -136,7 +138,7 @@ async function setProperty(input: {
     connectedAccountEmail = null;
   }
 
-  return Ga4ConnectionRepository.upsert({
+  const connection = await Ga4ConnectionRepository.upsert({
     projectId: input.projectId,
     organizationId: input.organizationId,
     propertyId: property.name,
@@ -147,6 +149,11 @@ async function setProperty(input: {
     ga4AccountId: input.accountId,
     connectedAccountEmail,
   });
+  await AnalyticsConnectionService.setActiveProvider(
+    input.projectId,
+    AnalyticsProvider.GoogleAnalytics,
+  );
+  return connection;
 }
 
 async function disconnect(input: { projectId: string }): Promise<void> {

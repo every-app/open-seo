@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- all GA4 MCP tools are intentionally kept in one module */
+/* eslint-disable max-lines -- all analytics MCP tools are intentionally kept in one module */
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
@@ -15,8 +15,23 @@ import {
   type Ga4ReportInput,
   type Ga4ReportResult,
 } from "@/server/features/ga4/services/Ga4ReportingService";
-import { Ga4ReportError } from "@/server/lib/ga4Errors";
-import { SearchOpportunityService } from "@/server/features/ga4/services/SearchOpportunityService";
+import {
+  ANALYTICS_RECONNECT_CODES,
+  AnalyticsErrorCode,
+  AnalyticsReportError,
+} from "@/server/lib/analyticsErrors";
+import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
+import {
+  PosthogReportingService,
+  type PosthogOverviewResult,
+  type PosthogReportResult,
+} from "@/server/features/posthog/services/PosthogReportingService";
+import { BusinessValueMetric } from "@/server/features/analytics/analyticsProviderAdapters";
+import {
+  ANALYTICS_PROVIDER_LABELS,
+  AnalyticsProvider,
+} from "@/shared/analytics";
+import { SearchOpportunityService } from "@/server/features/analytics/services/SearchOpportunityService";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { looseObjectOutputSchema } from "@/server/mcp/output-schemas";
@@ -96,6 +111,8 @@ function analyticsEnvelopeSchema(okShape: Record<string, z.ZodType>) {
     });
 }
 
+// GA4 adds reportMetadata, quota and diagnostics; PostHog adds the
+// definition of what it counted (organic search, conversions).
 const reportOutputSchema = analyticsEnvelopeSchema({
   source: looseObjectOutputSchema,
   request: looseObjectOutputSchema,
@@ -103,7 +120,8 @@ const reportOutputSchema = analyticsEnvelopeSchema({
   totalRowCount: z.number(),
   rows: z.array(z.record(z.string(), z.unknown())),
   pageInfo: looseObjectOutputSchema,
-  reportMetadata: looseObjectOutputSchema,
+  definition: z.string().nullable().optional(),
+  reportMetadata: looseObjectOutputSchema.optional(),
   warnings: z.array(z.string()),
   quota: looseObjectOutputSchema.nullable().optional(),
   comparison: looseObjectOutputSchema.optional(),
@@ -120,8 +138,9 @@ const overviewOutputSchema = analyticsEnvelopeSchema({
   previous: looseObjectOutputSchema.nullable(),
   comparison: looseObjectOutputSchema,
   trend: z.array(z.record(z.string(), z.unknown())),
-  diagnostics: z.array(looseObjectOutputSchema),
-  reportMetadata: looseObjectOutputSchema,
+  definition: z.string().nullable().optional(),
+  diagnostics: z.array(looseObjectOutputSchema).optional(),
+  reportMetadata: looseObjectOutputSchema.optional(),
   warnings: z.array(z.string()),
   quota: looseObjectOutputSchema.nullable().optional(),
 });
@@ -146,7 +165,7 @@ const opportunityOutputSchema = analyticsEnvelopeSchema({
   coverage: looseObjectOutputSchema,
   truncated: looseObjectOutputSchema,
   warnings: z.array(z.string()),
-  reportMetadata: looseObjectOutputSchema,
+  reportMetadata: looseObjectOutputSchema.optional(),
   quota: looseObjectOutputSchema.nullable().optional(),
 });
 
@@ -158,25 +177,19 @@ type ProjectContext = {
 
 type ProjectArgs = { projectId: string };
 
+// Error codes arrive as strings from GA4, PostHog and Search Console alike.
+const RECONNECT_CODES: ReadonlySet<string> = ANALYTICS_RECONNECT_CODES;
+
 function actionUrl(
   baseUrl: string,
   projectId: string,
   code: string,
 ): string | undefined {
-  if (code.startsWith("ga4_")) {
-    if (
-      [
-        "ga4_not_connected",
-        "ga4_reconnect_required",
-        "ga4_property_inaccessible",
-      ].includes(code)
-    ) {
-      return buildDashboardUrl(
-        baseUrl,
-        `/p/${projectId}/settings/integrations`,
-      );
-    }
-    return undefined;
+  if (RECONNECT_CODES.has(code)) {
+    return buildDashboardUrl(
+      baseUrl,
+      `/p/${projectId}/settings/integrations#analytics`,
+    );
   }
   if (code.startsWith("gsc_")) {
     return buildDashboardUrl(baseUrl, `/p/${projectId}/search-performance`);
@@ -192,7 +205,7 @@ function errorResponse(
   let code: string;
   let message: string;
   let retryAfterSeconds: number | null | undefined;
-  if (error instanceof Ga4ReportError) {
+  if (error instanceof AnalyticsReportError) {
     code = error.code;
     message = error.message;
     retryAfterSeconds = error.retryAfterSeconds;
@@ -432,32 +445,62 @@ function overviewText(result: Ga4OverviewResult) {
       : 0;
   const dropHint =
     sessionDrop >= 0.2
-      ? `\nOrganic sessions fell ${Math.round(sessionDrop * 100)}% from the previous period. Call get_google_analytics_organic_landing_pages with each period's startDate and endDate to find the pages that lost them.`
+      ? `\nOrganic sessions fell ${Math.round(sessionDrop * 100)}% from the previous period. Call get_analytics_organic_landing_pages with each period's startDate and endDate to find the pages that lost them.`
       : "";
   return `${summary}\n${totals}${dropHint}${diagnosticsSection(result.diagnostics)}${trendSection(result)}`;
 }
 
-const OPPORTUNITY_COLUMNS: McpTableColumn<SearchOpportunityRow>[] = [
+const OPPORTUNITY_SEARCH_COLUMNS: McpTableColumn<SearchOpportunityRow>[] = [
   { header: "score", value: (row) => row.score },
   { header: "page", value: (row) => row.page },
   { header: "position", value: (row) => row.position, format: positionCell },
   { header: "impressions", value: (row) => row.impressions },
   { header: "clicks", value: (row) => row.clicks },
   { header: "CTR", value: (row) => row.ctr, format: percentCell },
-  { header: "sessions", value: (row) => row.ga4?.sessions },
-  { header: "keyEvents", value: (row) => row.ga4?.keyEvents },
-  { header: "engagementRate", value: (row) => row.ga4?.engagementRate },
-  { header: "match", value: (row) => row.joinStatus },
+  { header: "sessions", value: (row) => row.analytics?.sessions },
 ];
+const OPPORTUNITY_ANALYTICS_COLUMNS: Record<
+  AnalyticsProvider,
+  McpTableColumn<SearchOpportunityRow>[]
+> = {
+  [AnalyticsProvider.GoogleAnalytics]: [
+    { header: "keyEvents", value: (row) => row.analytics?.keyEvents },
+    { header: "engagementRate", value: (row) => row.analytics?.engagementRate },
+  ],
+  [AnalyticsProvider.PostHog]: [
+    { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
+  ],
+};
+
+const OPPORTUNITY_METRIC_NOTES: Record<
+  BusinessValueMetric,
+  (sourceName: string) => string
+> = {
+  [BusinessValueMetric.SessionKeyEventRate]: () => "",
+  [BusinessValueMetric.EngagementRate]: () =>
+    " Scores use engagement rate because no matched page had key events.",
+  [BusinessValueMetric.BounceRate]: (sourceName) =>
+    ` ${sourceName} has no conversion flag, so scores use bounce rate (lower is better).`,
+};
 
 function opportunityText(result: SearchOpportunityResult) {
   const range = result.request.dateRange;
-  const emptyGa4 = result.warnings.includes("ga4_no_organic_landing_pages")
-    ? ` GA4 recorded no organic landing pages from ${range.startDate} through ${range.endDate}, so nothing could be matched or scored. If the property started collecting data recently, this window may end before its first day of data; pass startDate and endDate inside the days GA4 has data for. The default window ends three days ago to let Search Console data settle.`
+  const provider = result.source.analytics.provider;
+  const sourceName = ANALYTICS_PROVIDER_LABELS[provider].name;
+  const emptyAnalytics = result.warnings.includes(
+    "analytics_no_organic_landing_pages",
+  )
+    ? ` ${sourceName} recorded no organic landing pages from ${range.startDate} through ${range.endDate}, so nothing could be matched or scored. If it started collecting data recently, this window may end before its first day of data; pass startDate and endDate inside the days it has data for. The default window ends three days ago to let Search Console data settle.`
     : "";
-  const summary = `Search opportunities for ${range.startDate} through ${range.endDate}: ${result.rowCount} returned from ${result.totalCandidateRows} candidates. ${result.coverage.matchedRows} candidates matched GA4 landing pages.${emptyGa4}`;
+  const fallback =
+    OPPORTUNITY_METRIC_NOTES[result.scoring.businessValueMetric](sourceName);
+  const summary = `Search opportunities for ${range.startDate} through ${range.endDate}: ${result.rowCount} returned from ${result.totalCandidateRows} candidates. ${result.coverage.matchedRows} candidates matched ${sourceName} landing pages.${fallback}${emptyAnalytics}`;
   if (result.rows.length === 0) return summary;
-  return `${summary}\n${formatMcpTable(result.rows, OPPORTUNITY_COLUMNS)}`;
+  return `${summary}\n${formatMcpTable(result.rows, [
+    ...OPPORTUNITY_SEARCH_COLUMNS,
+    ...OPPORTUNITY_ANALYTICS_COLUMNS[provider],
+    { header: "match", value: (row) => row.joinStatus },
+  ])}`;
 }
 
 function measurementHealthText(result: Ga4MeasurementHealthResult) {
@@ -504,12 +547,28 @@ function measurementHealthText(result: Ga4MeasurementHealthResult) {
   ].join("");
 }
 
+/**
+ * GA4-only reports read the project's analytics only while Google Analytics
+ * is its active provider, as the provider-neutral tools do.
+ */
+async function requireGoogleAnalyticsActive(projectId: string) {
+  const analytics =
+    await AnalyticsConnectionService.getProjectAnalytics(projectId);
+  if (analytics && analytics.provider !== AnalyticsProvider.GoogleAnalytics) {
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4NotConnected,
+      `${ANALYTICS_PROVIDER_LABELS[analytics.provider].name} is this project's active analytics provider, and this report is available only for Google Analytics. Make Google Analytics active in the project's settings to use it.`,
+    );
+  }
+}
+
 function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
   label: string,
   toInput: (args: TArgs) => Ga4ReportInput,
 ) {
   return withMcpProjectAuth(async (args: TArgs, context) => {
     try {
+      await requireGoogleAnalyticsActive(args.projectId);
       const result = await Ga4ReportingService.runReport(toInput(args));
       return mcpResponse({
         text: reportText(label, result),
@@ -522,15 +581,160 @@ function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
   });
 }
 
+// ---------------------------------------------------------------------------
+// Provider-neutral tools. Each reads the project's active analytics provider
+// (see AnalyticsConnectionService) and returns that provider's own metrics:
+// GA4 sessions and key events, PostHog sessions, visitors and custom events.
+// Each map is keyed by every provider, so adding one means filling in each.
+// ---------------------------------------------------------------------------
+
+type ProviderReport = {
+  text: string;
+  structuredContent: Record<string, unknown>;
+};
+
+function createProviderHandler<TArgs extends ProjectArgs>(
+  reports: Record<AnalyticsProvider, (args: TArgs) => Promise<ProviderReport>>,
+) {
+  return withMcpProjectAuth(async (args: TArgs, context) => {
+    try {
+      const analytics = await AnalyticsConnectionService.getProjectAnalytics(
+        args.projectId,
+      );
+      if (!analytics) {
+        throw new AnalyticsReportError(
+          AnalyticsErrorCode.NotConnected,
+          "No analytics provider is connected for this project. Connect one in the project's settings.",
+        );
+      }
+      const report = await reports[analytics.provider](args);
+      return mcpResponse({
+        text: report.text,
+        meta: buildProjectMeta(context, args.projectId),
+        structuredContent: report.structuredContent,
+      });
+    } catch (error) {
+      return errorResponse(args, context, error);
+    }
+  });
+}
+
+function googleAnalyticsOnly(
+  option: string,
+  provider: AnalyticsProvider,
+): never {
+  throw new AnalyticsReportError(
+    AnalyticsErrorCode.OptionUnsupported,
+    `${option} is available only for Google Analytics. This project reads ${ANALYTICS_PROVIDER_LABELS[provider].name}; call again without it.`,
+  );
+}
+
+function definitionNote(definition: string | null) {
+  return definition ? `\n${definition}` : "";
+}
+
+// Text for reports in the shape the API-key providers return (PostHog's
+// reporting service is the reference): the provider's own dimensions and
+// metrics, and how it defines organic search.
+function sourceLabel(source: { provider: AnalyticsProvider; name: string }) {
+  const { name, siteNoun } = ANALYTICS_PROVIDER_LABELS[source.provider];
+  return `${name} ${siteNoun} ${source.name}`;
+}
+
+function providerReportText(label: string, result: PosthogReportResult) {
+  const range = result.request.resolvedDateRange;
+  const paginate = result.pageInfo.hasMore
+    ? " More rows are available; call again with offset to page through them."
+    : "";
+  const summary = `${label} from ${sourceLabel(result.source)}: ${result.rowCount} of ${result.totalRowCount} rows for ${range.startDate} through ${range.endDate} (${result.request.timeZone}).${endDateClampNote(result)}${paginate}`;
+  const columns = [...result.request.dimensions, ...result.request.metrics].map(
+    (key): McpTableColumn<PosthogReportResult["rows"][number]> => ({
+      header: key,
+      value: (row) => row[key],
+    }),
+  );
+  const rows =
+    result.rows.length === 0 ? "" : `\n${formatMcpTable(result.rows, columns)}`;
+  return `${summary}${definitionNote(result.definition)}${rows}`;
+}
+
+function providerOverviewText(result: PosthogOverviewResult) {
+  const range = result.request.resolvedDateRange;
+  const previousRange = result.request.previousDateRange;
+  const trendTruncated = result.warnings.includes("trend_truncated")
+    ? ` The trend was cut at ${result.trend.length} rows; use trend=weekly or a shorter date range for the full series.`
+    : "";
+  const summary = `Organic overview from ${sourceLabel(result.source)} for ${range.startDate} through ${range.endDate}, compared with ${previousRange.startDate} through ${previousRange.endDate} (${result.request.timeZone}).${endDateClampNote(result)}${trendTruncated}`;
+  const metrics = Object.keys(result.comparison);
+  const totals = formatMcpTable(
+    metrics.map((metric) => ({
+      metric,
+      current: result.current[metric] ?? null,
+      previous: result.previous[metric] ?? null,
+    })),
+    [
+      { header: "metric", value: (row) => row.metric },
+      { header: "current", value: (row) => row.current },
+      { header: "previous", value: (row) => row.previous },
+    ],
+  );
+  const bucket = result.request.trend === "weekly" ? "weekStart" : "date";
+  const trend = section(
+    result.request.trend === "weekly" ? "Weekly trend" : "Daily trend",
+    result.trend,
+    [bucket, ...metrics].map(
+      (key): McpTableColumn<PosthogOverviewResult["trend"][number]> => ({
+        header: key,
+        value: (row) => row[key],
+      }),
+    ),
+  );
+  return `${summary}${definitionNote(result.definition)}\n${totals}${trend}`;
+}
+
+const overviewInputSchema = z.strictObject({
+  projectId: projectIdSchema,
+  startDate: dateSchema.optional(),
+  endDate: dateSchema.optional(),
+  trend: z.enum(["daily", "weekly"]).optional().default("daily"),
+});
+type OverviewArgs = z.infer<typeof overviewInputSchema>;
+
+export const getAnalyticsOrganicOverviewTool = {
+  name: "get_analytics_organic_overview",
+  config: {
+    title: "Get analytics organic overview",
+    description:
+      "Check whether organic search traffic is improving, from the project's active analytics provider: top-line totals compared with an equal-length previous period, plus a daily or weekly trend. Metrics are the provider's own (such as sessions, users and key events), and the result names the provider and how it defines organic search. Uses no credits. For the pages behind the totals, use get_analytics_organic_landing_pages; for other channels, use get_analytics_traffic_acquisition.",
+    inputSchema: overviewInputSchema,
+    outputSchema: overviewOutputSchema,
+    annotations: {
+      readOnlyHint: true,
+      openWorldHint: true,
+      destructiveHint: false,
+    },
+  },
+  handler: createProviderHandler<OverviewArgs>({
+    [AnalyticsProvider.GoogleAnalytics]: async (args) => {
+      const result = await Ga4OrganicOverviewService.getOrganicOverview(args);
+      return { text: overviewText(result), structuredContent: result };
+    },
+    [AnalyticsProvider.PostHog]: async (args) => {
+      const result = await PosthogReportingService.getOrganicOverview(args);
+      return { text: providerOverviewText(result), structuredContent: result };
+    },
+  }),
+};
+
 const landingPageInputSchema = z.strictObject(commonAnalyticsInputSchema);
 type LandingPageArgs = z.infer<typeof landingPageInputSchema>;
 
-export const getGoogleAnalyticsOrganicLandingPagesTool = {
-  name: "get_google_analytics_organic_landing_pages",
+export const getAnalyticsOrganicLandingPagesTool = {
+  name: "get_analytics_organic_landing_pages",
   config: {
-    title: "Get Google Analytics organic landing pages",
+    title: "Get analytics organic landing pages",
     description:
-      "Get the landing pages that receive organic search traffic, with each page's sessions, engagement, key events, transactions, and revenue. Defaults to the last 28 complete property days. Reads only the project's connected GA4 property. Uses no credits. For page views on any channel, use get_google_analytics_page_performance; for these pages joined with Search Console rankings, use get_search_opportunities.",
+      "Get the landing pages that receive organic search traffic, from the project's active analytics provider, with each page's metrics in that provider's own terms (such as engagement or bounce rate, and conversions and revenue where it tracks them). Defaults to the last 28 complete days in the source's time zone. Uses no credits. For these pages joined with Search Console rankings, use get_search_opportunities.",
     inputSchema: landingPageInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -539,15 +743,155 @@ export const getGoogleAnalyticsOrganicLandingPagesTool = {
       destructiveHint: false,
     },
   },
-  handler: createAnalyticsReportHandler<LandingPageArgs>(
-    "Organic landing pages",
-    (args) => ({
-      ...args,
-      kind: "landing_pages",
-      channel: "organic_search",
-    }),
-  ),
+  handler: createProviderHandler<LandingPageArgs>({
+    [AnalyticsProvider.GoogleAnalytics]: async (args) => {
+      const result = await Ga4ReportingService.runReport({
+        ...args,
+        kind: "landing_pages",
+        channel: "organic_search",
+      });
+      return {
+        text: reportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.PostHog]: async (args) => {
+      const result = await PosthogReportingService.getOrganicLandingPages(args);
+      return {
+        text: providerReportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+  }),
 };
+
+const trafficAcquisitionInputSchema = z.strictObject({
+  ...commonAnalyticsInputSchema,
+  breakdown: z
+    .enum(["channel_group", "source_medium", "campaign"])
+    .optional()
+    .default("channel_group"),
+  comparePreviousPeriod: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe("Google Analytics only, with the channel_group breakdown."),
+});
+type TrafficAcquisitionArgs = z.infer<typeof trafficAcquisitionInputSchema>;
+
+export const getAnalyticsTrafficAcquisitionTool = {
+  name: "get_analytics_traffic_acquisition",
+  config: {
+    title: "Get analytics traffic acquisition",
+    description:
+      "Compare where a site's traffic comes from, by channel group, source/medium, or campaign, from the project's active analytics provider, in its own metrics. Google Analytics adds an optional previous-period comparison for channel group and attribution diagnostics for source/medium; other providers say when an option isn't available. Uses no credits. For organic search alone, use get_analytics_organic_overview.",
+    inputSchema: trafficAcquisitionInputSchema,
+    outputSchema: reportOutputSchema,
+    annotations: {
+      readOnlyHint: true,
+      openWorldHint: true,
+      destructiveHint: false,
+    },
+  },
+  handler: createProviderHandler<TrafficAcquisitionArgs>({
+    [AnalyticsProvider.GoogleAnalytics]: async (args) => {
+      const result = await Ga4ReportingService.runReport({
+        ...args,
+        kind: "traffic_acquisition",
+        channel: "all",
+        acquisitionBreakdown: args.breakdown,
+        breakdown: undefined,
+      });
+      return {
+        text: reportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.PostHog]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.PostHog);
+      const result = await PosthogReportingService.getTrafficAcquisition(args);
+      return {
+        text: providerReportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
+  }),
+};
+
+const conversionsInputSchema = z.strictObject({
+  ...commonAnalyticsInputSchema,
+  breakdown: z
+    .enum(["event", "event_and_landing_page"])
+    .optional()
+    .default("event"),
+  channel: z
+    .enum(["organic_search", "all"])
+    .optional()
+    .default("organic_search"),
+  comparePreviousPeriod: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe("Google Analytics only, with the event breakdown."),
+});
+type ConversionsArgs = z.infer<typeof conversionsInputSchema>;
+
+export const getAnalyticsConversionsTool = {
+  name: "get_analytics_conversions",
+  config: {
+    title: "Get analytics conversions",
+    description:
+      "Get conversions by event or by organic landing page, from the project's active analytics provider: its conversion events (Google Analytics key events) with counts and users, and an optional previous-period comparison for the event breakdown where the provider supports it. A provider with no conversion flag returns the project's custom events and says so; decide which are conversions. Organic Search is the default channel. Uses no credits. To check how GA4 key events are set up, use get_google_analytics_measurement_health.",
+    inputSchema: conversionsInputSchema,
+    outputSchema: reportOutputSchema,
+    annotations: {
+      readOnlyHint: true,
+      openWorldHint: true,
+      destructiveHint: false,
+    },
+  },
+  handler: createProviderHandler<ConversionsArgs>({
+    [AnalyticsProvider.GoogleAnalytics]: async (args) => {
+      const result = await Ga4ReportingService.runReport({
+        ...args,
+        kind: "key_events",
+      });
+      return {
+        text: reportText("Key events", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.PostHog]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.PostHog);
+      const result = await PosthogReportingService.getConversions(args);
+      return {
+        text: providerReportText("Custom events", result),
+        structuredContent: result,
+      };
+    },
+  }),
+};
+
+/**
+ * A provider-neutral tool under the name it had when it read Google Analytics
+ * only, so agents and saved prompts that still call that name keep working.
+ * Input, output and behavior are the renamed tool's.
+ */
+export function underOldName<T extends { name: string; config: object }>(
+  tool: T,
+  oldName: string,
+): T {
+  return {
+    ...tool,
+    name: oldName,
+    config: {
+      ...tool.config,
+      description: `The older name for ${tool.name}, with the same input and output. Call ${tool.name} instead.`,
+    },
+  };
+}
 
 const pagePerformanceInputSchema = z.strictObject({
   ...commonAnalyticsInputSchema,
@@ -564,7 +908,7 @@ export const getGoogleAnalyticsPagePerformanceTool = {
   config: {
     title: "Get Google Analytics page performance",
     description:
-      "Get page views, users, engagement duration, and key events for each page. Organic Search is the default channel; set channel to all to include every channel. Reads only the project's connected GA4 property. Uses no credits. For the pages visitors land on from search, with transactions and revenue, use get_google_analytics_organic_landing_pages.",
+      "Get page views, users, engagement duration, and key events for each page. Organic Search is the default channel; set channel to all to include every channel. Reads the project's GA4 property while Google Analytics is its active analytics provider. Uses no credits. For the pages visitors land on from search, with transactions and revenue, use get_analytics_organic_landing_pages.",
     inputSchema: pagePerformanceInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -582,43 +926,6 @@ export const getGoogleAnalyticsPagePerformanceTool = {
   ),
 };
 
-const keyEventsInputSchema = z.strictObject({
-  ...commonAnalyticsInputSchema,
-  breakdown: z
-    .enum(["event", "event_and_landing_page"])
-    .optional()
-    .default("event"),
-  channel: z
-    .enum(["organic_search", "all"])
-    .optional()
-    .default("organic_search"),
-  comparePreviousPeriod: z.boolean().optional().default(false),
-});
-type KeyEventsArgs = z.infer<typeof keyEventsInputSchema>;
-
-export const getGoogleAnalyticsKeyEventsTool = {
-  name: "get_google_analytics_key_events",
-  config: {
-    title: "Get Google Analytics key events",
-    description:
-      "Get the active GA4 key events (conversions), with counts and users by event or by organic landing page. A previous-period comparison is available for the event breakdown. Organic Search is the default channel. Reads only the project's connected GA4 property. Uses no credits. To check how key events are set up, use get_google_analytics_measurement_health.",
-    inputSchema: keyEventsInputSchema,
-    outputSchema: reportOutputSchema,
-    annotations: {
-      readOnlyHint: true,
-      openWorldHint: true,
-      destructiveHint: false,
-    },
-  },
-  handler: createAnalyticsReportHandler<KeyEventsArgs>(
-    "Key events",
-    (args) => ({
-      ...args,
-      kind: "key_events",
-    }),
-  ),
-};
-
 const opportunityInputSchema = z.strictObject({
   projectId: projectIdSchema,
   startDate: dateSchema.optional(),
@@ -632,7 +939,7 @@ export const getSearchOpportunitiesTool = {
   config: {
     title: "Get search opportunities",
     description:
-      "Find the pages most worth improving: joins Search Console pages ranking in positions 4–20 with their GA4 organic landing-page outcomes, then scores matched opportunities by demand, business value, and reachability. Unmatched pages remain visible and unscored. Reads only the project's connected Search Console and GA4 properties. Uses no credits. For the queries behind a page, use get_search_console_performance.",
+      "Find the pages most worth improving: joins Search Console pages ranking in positions 4–20 with their organic landing-page outcomes from the project's active analytics provider, then scores matched opportunities by demand, business value, and reachability. Business value is the key-event rate where pages had key events, otherwise an engagement measure (engagement rate, or the share of sessions that didn't bounce for a provider with no conversion flag); the result names the metric. Unmatched pages remain visible and unscored. Uses no credits. For the queries behind a page, use get_search_console_performance.",
     inputSchema: opportunityInputSchema,
     outputSchema: opportunityOutputSchema,
     annotations: {
@@ -655,78 +962,6 @@ export const getSearchOpportunitiesTool = {
   }),
 };
 
-const overviewInputSchema = z.strictObject({
-  projectId: projectIdSchema,
-  startDate: dateSchema.optional(),
-  endDate: dateSchema.optional(),
-  trend: z.enum(["daily", "weekly"]).optional().default("daily"),
-});
-type OverviewArgs = z.infer<typeof overviewInputSchema>;
-
-export const getGoogleAnalyticsOrganicOverviewTool = {
-  name: "get_google_analytics_organic_overview",
-  config: {
-    title: "Get Google Analytics organic overview",
-    description:
-      "Check whether organic search traffic is improving: top-line sessions, users, engagement, key events, transactions, and revenue, compared with an equal-length previous period, plus a daily or weekly trend. Reads only the project's connected GA4 property. Uses no credits. For the pages behind the totals, use get_google_analytics_organic_landing_pages; for other channels, use get_google_analytics_traffic_acquisition.",
-    inputSchema: overviewInputSchema,
-    outputSchema: overviewOutputSchema,
-    annotations: {
-      readOnlyHint: true,
-      openWorldHint: true,
-      destructiveHint: false,
-    },
-  },
-  handler: withMcpProjectAuth(async (args: OverviewArgs, context) => {
-    try {
-      const result = await Ga4OrganicOverviewService.getOrganicOverview(args);
-      return mcpResponse({
-        text: overviewText(result),
-        meta: buildProjectMeta(context, args.projectId),
-        structuredContent: result,
-      });
-    } catch (error) {
-      return errorResponse(args, context, error);
-    }
-  }),
-};
-
-const trafficAcquisitionInputSchema = z.strictObject({
-  ...commonAnalyticsInputSchema,
-  breakdown: z
-    .enum(["channel_group", "source_medium", "campaign"])
-    .optional()
-    .default("channel_group"),
-  comparePreviousPeriod: z.boolean().optional().default(false),
-});
-type TrafficAcquisitionArgs = z.infer<typeof trafficAcquisitionInputSchema>;
-
-export const getGoogleAnalyticsTrafficAcquisitionTool = {
-  name: "get_google_analytics_traffic_acquisition",
-  config: {
-    title: "Get Google Analytics traffic acquisition",
-    description:
-      "Compare where a site's traffic comes from, by channel group, source/medium, or campaign, with sessions, users, engagement, key events, transactions, and revenue. A previous-period comparison is available for channel group; source/medium also reports attribution-quality diagnostics. Reads only the project's connected GA4 property. Uses no credits. For organic search alone, use get_google_analytics_organic_overview.",
-    inputSchema: trafficAcquisitionInputSchema,
-    outputSchema: reportOutputSchema,
-    annotations: {
-      readOnlyHint: true,
-      openWorldHint: true,
-      destructiveHint: false,
-    },
-  },
-  handler: createAnalyticsReportHandler<TrafficAcquisitionArgs>(
-    "Traffic acquisition",
-    (args) => ({
-      ...args,
-      kind: "traffic_acquisition",
-      channel: "all",
-      acquisitionBreakdown: args.breakdown,
-      breakdown: undefined,
-    }),
-  ),
-};
-
 const ecommerceInputSchema = z.strictObject({
   ...commonAnalyticsInputSchema,
   breakdown: z.enum(["item", "landing_page"]).optional().default("item"),
@@ -743,7 +978,7 @@ export const getGoogleAnalyticsEcommercePerformanceTool = {
   config: {
     title: "Get Google Analytics ecommerce performance",
     description:
-      "Get ecommerce results from GA4: item views, add-to-cart units, purchases, and item revenue by item, or transactions and purchase revenue by landing page. Returns a detected, none, or unknown activity state; landing pages can be limited to those with transactions. Organic Search is the default channel. Reads only the project's connected GA4 property. Uses no credits.",
+      "Get ecommerce results from GA4: item views, add-to-cart units, purchases, and item revenue by item, or transactions and purchase revenue by landing page. Returns a detected, none, or unknown activity state; landing pages can be limited to those with transactions. Organic Search is the default channel. Reads the project's GA4 property while Google Analytics is its active analytics provider. Uses no credits.",
     inputSchema: ecommerceInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -772,7 +1007,7 @@ export const getGoogleAnalyticsSiteSearchTool = {
   config: {
     title: "Get Google Analytics site search",
     description:
-      "Get the terms visitors search for on the site itself, with search events, users, sessions, engaged sessions, and engagement rate. Requires GA4 site-search measurement. Reads only the project's connected GA4 property. Uses no credits. For the Google searches that bring visitors to the site, use get_search_console_performance.",
+      "Get the terms visitors search for on the site itself, with search events, users, sessions, engaged sessions, and engagement rate. Requires GA4 site-search measurement. Reads the project's GA4 property while Google Analytics is its active analytics provider. Uses no credits. For the Google searches that bring visitors to the site, use get_search_console_performance.",
     inputSchema: siteSearchInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -810,7 +1045,7 @@ export const getGoogleAnalyticsAudienceBreakdownTool = {
   config: {
     title: "Get Google Analytics audience breakdown",
     description:
-      "Break down a site's visitors by device, country, or new versus returning, with users, sessions, engagement, and key events. A previous-period comparison is available for the device and new-versus-returning breakdowns. Organic Search is the default channel. There are no demographic or user-level dimensions. Reads only the project's connected GA4 property. Uses no credits.",
+      "Break down a site's visitors by device, country, or new versus returning, with users, sessions, engagement, and key events. A previous-period comparison is available for the device and new-versus-returning breakdowns. Organic Search is the default channel. There are no demographic or user-level dimensions. Reads the project's GA4 property while Google Analytics is its active analytics provider. Uses no credits.",
     inputSchema: audienceInputSchema,
     outputSchema: reportOutputSchema,
     annotations: {
@@ -840,7 +1075,7 @@ export const getGoogleAnalyticsMeasurementHealthTool = {
   config: {
     title: "Get Google Analytics measurement health",
     description:
-      "Check how Google Analytics is set up on the connected property: data streams, web measurement IDs, enhanced-measurement settings, key events, and custom definitions. Use it when GA4 numbers look missing or wrong. Reads only the project's connected GA4 property. Uses no credits.",
+      "Check how Google Analytics is set up on the connected property: data streams, web measurement IDs, enhanced-measurement settings, key events, and custom definitions. Use it when GA4 numbers look missing or wrong. Reads the project's GA4 property while Google Analytics is its active analytics provider. Uses no credits.",
     inputSchema: measurementHealthInputSchema,
     outputSchema: measurementHealthOutputSchema,
     annotations: {
@@ -851,6 +1086,7 @@ export const getGoogleAnalyticsMeasurementHealthTool = {
   },
   handler: withMcpProjectAuth(async (args: MeasurementHealthArgs, context) => {
     try {
+      await requireGoogleAnalyticsActive(args.projectId);
       const result = await Ga4MeasurementHealthService.getMeasurementHealth(
         args.projectId,
       );

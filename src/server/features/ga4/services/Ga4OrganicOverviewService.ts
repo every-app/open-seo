@@ -5,9 +5,16 @@ import {
   OVERVIEW_METRICS,
 } from "./Ga4ReportDefinitions";
 import { normalizeGa4Response } from "./Ga4ReportNormalization";
-import { comparisonValue, previousPeriod } from "./Ga4ReportEnhancements";
-import { Ga4ReportError } from "@/server/lib/ga4Errors";
-import { mapGa4ReportError, resolveGa4DateRange } from "./Ga4ReportingService";
+import {
+  comparisonValue,
+  previousPeriod,
+  resolveReportDateRange,
+} from "@/server/features/analytics/analyticsDates";
+import {
+  AnalyticsErrorCode,
+  AnalyticsReportError,
+} from "@/server/lib/analyticsErrors";
+import { mapGa4ReportError } from "./Ga4ReportingService";
 
 type Ga4OrganicOverviewInput = {
   projectId: string;
@@ -70,12 +77,12 @@ async function getOrganicOverview(
     input.projectId,
   );
   if (!connection) {
-    throw new Ga4ReportError(
-      "ga4_not_connected",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4NotConnected,
       "Google Analytics is not connected for this project.",
     );
   }
-  const dateRange = resolveGa4DateRange(
+  const dateRange = resolveReportDateRange(
     input,
     connection.propertyTimeZone,
     opts.now,

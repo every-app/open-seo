@@ -106,6 +106,14 @@ export default {
       scopes: ["webmasters.readonly", "analytics.readonly"],
       why: "Search Console and GA4 reads for your sites, with the Google account you connect in OpenSEO.",
     },
+    // The gateway's one PostHog key reads every project's analytics
+    // (src/server/features/posthog/gatewayPosthog.ts). HogQL queries are
+    // POSTs, which the gateway counts as write; the key's own scopes keep it
+    // read only.
+    posthog: {
+      access: "write",
+      why: "PostHog analytics for your sites: organic traffic, landing pages and conversions, read with HogQL queries (POST requests).",
+    },
   },
   // OpenSEO's own, on its Workers (`pnpm everyapp secret set <NAME> --app
   // openseo`). The deploy generates CRAWLER_ACCESS_SECRET when it's unset.
@@ -155,6 +163,15 @@ export default {
         "Redirect URI: {gatewayUrl}/connect/google-workspace/callback. Consent screen scopes: webmasters.readonly and analytics.readonly.",
       ],
       capabilities: ["google-workspace"],
+    },
+    // Without a key the PostHog card says so.
+    posthog: {
+      name: "PostHog",
+      why: "PostHog analytics for your sites on the dashboard and in agents' reports.",
+      steps: [
+        "Create a personal API key with the project:read and query:read scopes, in the region your PostHog projects live in: https://us.posthog.com/settings/user-api-keys (or eu.posthog.com).",
+      ],
+      capabilities: ["posthog"],
     },
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {

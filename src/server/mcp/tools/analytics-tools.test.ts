@@ -1,12 +1,17 @@
-/* eslint-disable max-lines, max-lines-per-function -- one spec covers every GA4 MCP tool */
+/* eslint-disable max-lines, max-lines-per-function -- one spec covers every analytics MCP tool */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeGa4ReportResult } from "@/server/features/ga4/services/ga4-test-fixtures";
-import { Ga4ReportError } from "@/server/lib/ga4Errors";
+import {
+  AnalyticsErrorCode,
+  AnalyticsReportError,
+} from "@/server/lib/analyticsErrors";
 import { GscApiError } from "@/server/lib/gscErrors";
-import * as tools from "./google-analytics-tools";
+import * as tools from "./analytics-tools";
 import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
+  getProjectAnalytics: vi.fn(),
+  getPosthogLandingPages: vi.fn(),
   runReport: vi.fn(),
   getOrganicOverview: vi.fn(),
   getMeasurementHealth: vi.fn(),
@@ -15,6 +20,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
+vi.mock(
+  "@/server/features/analytics/services/AnalyticsConnectionService",
+  () => ({
+    AnalyticsConnectionService: {
+      getProjectAnalytics: mocks.getProjectAnalytics,
+    },
+  }),
+);
 vi.mock("@/server/features/ga4/services/Ga4ReportingService", () => ({
   Ga4ReportingService: {
     runReport: mocks.runReport,
@@ -30,8 +43,16 @@ vi.mock("@/server/features/ga4/services/Ga4MeasurementHealthService", () => ({
     getMeasurementHealth: mocks.getMeasurementHealth,
   },
 }));
-vi.mock("@/server/features/ga4/services/SearchOpportunityService", () => ({
-  SearchOpportunityService: { getOpportunities: mocks.getOpportunities },
+vi.mock(
+  "@/server/features/analytics/services/SearchOpportunityService",
+  () => ({
+    SearchOpportunityService: { getOpportunities: mocks.getOpportunities },
+  }),
+);
+vi.mock("@/server/features/posthog/services/PosthogReportingService", () => ({
+  PosthogReportingService: {
+    getOrganicLandingPages: mocks.getPosthogLandingPages,
+  },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
@@ -42,8 +63,11 @@ vi.mock("@/server/features/projects/services/ProjectService", () => ({
 const toolContext = makeToolContext();
 const page = { projectId: "project_1", limit: 100, offset: 0 };
 
-describe("Google Analytics MCP tools", () => {
+describe("Analytics MCP tools on a Google Analytics project", () => {
   beforeEach(() => {
+    mocks.getProjectAnalytics.mockResolvedValue({
+      provider: "google_analytics",
+    });
     mocks.runReport.mockResolvedValue(
       makeGa4ReportResult({
         rowCount: 1,
@@ -60,10 +84,7 @@ describe("Google Analytics MCP tools", () => {
     [
       "landing_pages",
       () =>
-        tools.getGoogleAnalyticsOrganicLandingPagesTool.handler(
-          page,
-          toolContext,
-        ),
+        tools.getAnalyticsOrganicLandingPagesTool.handler(page, toolContext),
       { kind: "landing_pages", channel: "organic_search" },
     ],
     [
@@ -78,7 +99,7 @@ describe("Google Analytics MCP tools", () => {
     [
       "key_events",
       () =>
-        tools.getGoogleAnalyticsKeyEventsTool.handler(
+        tools.getAnalyticsConversionsTool.handler(
           {
             ...page,
             breakdown: "event_and_landing_page",
@@ -97,7 +118,7 @@ describe("Google Analytics MCP tools", () => {
     [
       "traffic_acquisition",
       () =>
-        tools.getGoogleAnalyticsTrafficAcquisitionTool.handler(
+        tools.getAnalyticsTrafficAcquisitionTool.handler(
           { ...page, breakdown: "campaign", comparePreviousPeriod: false },
           toolContext,
         ),
@@ -171,13 +192,13 @@ describe("Google Analytics MCP tools", () => {
 
   it("returns stable connection errors without leaking upstream details", async () => {
     mocks.runReport.mockRejectedValue(
-      new Ga4ReportError(
-        "ga4_reconnect_required",
+      new AnalyticsReportError(
+        AnalyticsErrorCode.Ga4ReconnectRequired,
         "The Google Analytics connection has expired or was revoked.",
       ),
     );
 
-    const result = await tools.getGoogleAnalyticsKeyEventsTool.handler(
+    const result = await tools.getAnalyticsConversionsTool.handler(
       {
         ...page,
         breakdown: "event",
@@ -191,7 +212,8 @@ describe("Google Analytics MCP tools", () => {
       status: "error",
       error: {
         code: "ga4_reconnect_required",
-        actionUrl: "https://open-seo.test/p/project_1/settings/integrations",
+        actionUrl:
+          "https://open-seo.test/p/project_1/settings/integrations#analytics",
       },
     });
   });
@@ -201,6 +223,11 @@ describe("Google Analytics MCP tools", () => {
       status: "ok",
       rowCount: 2,
       totalCandidateRows: 2,
+      source: { analytics: { provider: "google_analytics" } },
+      scoring: {
+        businessValueMetric: "sessionKeyEventRate",
+        engagementFallback: false,
+      },
       request: {
         dateRange: { startDate: "2026-07-01", endDate: "2026-07-28" },
       },
@@ -212,7 +239,7 @@ describe("Google Analytics MCP tools", () => {
           ctr: 0.013,
           position: 8.4,
           joinStatus: "joined",
-          ga4: { sessions: 40, keyEvents: 3, engagementRate: 0.62 },
+          analytics: { sessions: 40, keyEvents: 3, engagementRate: 0.62 },
           score: 90,
         },
         {
@@ -222,7 +249,7 @@ describe("Google Analytics MCP tools", () => {
           ctr: 0.008,
           position: 14,
           joinStatus: "gsc_only",
-          ga4: null,
+          analytics: null,
           score: null,
         },
       ],
@@ -245,7 +272,7 @@ describe("Google Analytics MCP tools", () => {
     });
     expect(textContent(result)).toEqual(
       [
-        "Search opportunities for 2026-07-01 through 2026-07-28: 2 returned from 2 candidates. 1 candidates matched GA4 landing pages.",
+        "Search opportunities for 2026-07-01 through 2026-07-28: 2 returned from 2 candidates. 1 candidates matched Google Analytics landing pages.",
         "score | page | position | impressions | clicks | CTR | sessions | keyEvents | engagementRate | match",
         "90 | https://example.com/a | 8.4 | 900 | 12 | 1.3% | 40 | 3 | 0.62 | joined",
         "— | https://example.com/b | 14.0 | 120 | 1 | 0.8% | — | — | — | gsc_only",
@@ -253,17 +280,22 @@ describe("Google Analytics MCP tools", () => {
     );
   });
 
-  it("explains a window with no GA4 organic landing pages", async () => {
+  it("explains a window with no organic landing pages", async () => {
     mocks.getOpportunities.mockResolvedValue({
       status: "ok",
       rowCount: 0,
       totalCandidateRows: 0,
+      source: { analytics: { provider: "posthog" } },
+      scoring: {
+        businessValueMetric: "bounceRate",
+        engagementFallback: false,
+      },
       request: {
         dateRange: { startDate: "2026-09-17", endDate: "2026-10-14" },
       },
       rows: [],
       coverage: { matchedRows: 0 },
-      warnings: ["ga4_no_organic_landing_pages"],
+      warnings: ["analytics_no_organic_landing_pages"],
     });
 
     const result = await tools.getSearchOpportunitiesTool.handler(
@@ -272,7 +304,10 @@ describe("Google Analytics MCP tools", () => {
     );
 
     expect(textContent(result)).toContain(
-      "GA4 recorded no organic landing pages from 2026-09-17 through 2026-10-14",
+      "PostHog has no conversion flag, so scores use bounce rate",
+    );
+    expect(textContent(result)).toContain(
+      "PostHog recorded no organic landing pages from 2026-09-17 through 2026-10-14",
     );
   });
 
@@ -394,7 +429,7 @@ describe("Google Analytics MCP tools", () => {
       }),
     );
 
-    const result = await tools.getGoogleAnalyticsTrafficAcquisitionTool.handler(
+    const result = await tools.getAnalyticsTrafficAcquisitionTool.handler(
       {
         projectId: "project_1",
         breakdown: "channel_group",
@@ -446,7 +481,7 @@ describe("Google Analytics MCP tools", () => {
       ],
     });
 
-    const result = await tools.getGoogleAnalyticsOrganicOverviewTool.handler(
+    const result = await tools.getAnalyticsOrganicOverviewTool.handler(
       { projectId: "project_1", trend: "weekly" },
       toolContext,
     );
@@ -461,5 +496,88 @@ describe("Google Analytics MCP tools", () => {
     );
     expect(out).toContain("202628 | 60 | — | — | — | 1 | — | —");
     expect(out).toContain("202629 | 60 | — | — | — | 1 | — | —");
+  });
+});
+
+describe("Analytics MCP tools on a PostHog project", () => {
+  beforeEach(() => {
+    mocks.getProjectAnalytics.mockResolvedValue({ provider: "posthog" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+  });
+
+  it("reads PostHog and says how it counted organic search", async () => {
+    mocks.getPosthogLandingPages.mockResolvedValue({
+      status: "ok",
+      source: { provider: "posthog", name: "Example" },
+      request: {
+        resolvedDateRange: { startDate: "2026-11-01", endDate: "2026-11-28" },
+        timeZone: "Europe/Berlin",
+        dimensions: ["hostName", "landingPage"],
+        metrics: ["sessions"],
+      },
+      definition: "PostHog's Organic Search channel.",
+      rowCount: 1,
+      totalRowCount: 1,
+      rows: [{ hostName: "example.com", landingPage: "/a", sessions: 7 }],
+      pageInfo: { offset: 0, limit: 100, hasMore: false, nextOffset: null },
+      warnings: [],
+    });
+
+    const result = await tools.getAnalyticsOrganicLandingPagesTool.handler(
+      page,
+      toolContext,
+    );
+
+    expect(mocks.runReport).not.toHaveBeenCalled();
+    expect(textContent(result)).toEqual(
+      [
+        "Organic landing pages from PostHog project Example: 1 of 1 rows for 2026-11-01 through 2026-11-28 (Europe/Berlin).",
+        "PostHog's Organic Search channel.",
+        "hostName | landingPage | sessions",
+        "example.com | /a | 7",
+      ].join("\n"),
+    );
+  });
+
+  it("refuses a Google Analytics-only report while PostHog is active", async () => {
+    const result = await tools.getGoogleAnalyticsPagePerformanceTool.handler(
+      { ...page, includeDate: true, channel: "all" },
+      toolContext,
+    );
+
+    expect(mocks.runReport).not.toHaveBeenCalled();
+    expect(textContent(result)).toContain(
+      "PostHog is this project's active analytics provider",
+    );
+  });
+
+  it("refuses an option only Google Analytics has instead of ignoring it", async () => {
+    const result = await tools.getAnalyticsTrafficAcquisitionTool.handler(
+      { ...page, breakdown: "channel_group", comparePreviousPeriod: true },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      status: "error",
+      error: { code: "analytics_option_unsupported" },
+    });
+  });
+
+  it("points a project with no analytics at its integrations page", async () => {
+    mocks.getProjectAnalytics.mockResolvedValue(null);
+
+    const result = await tools.getAnalyticsOrganicOverviewTool.handler(
+      { projectId: "project_1", trend: "daily" },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      status: "error",
+      error: {
+        code: "analytics_not_connected",
+        actionUrl:
+          "https://open-seo.test/p/project_1/settings/integrations#analytics",
+      },
+    });
   });
 });

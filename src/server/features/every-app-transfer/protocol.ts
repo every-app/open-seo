@@ -51,6 +51,9 @@ export const EXCLUDED_TABLES = new Set([
   // Shopify crawler signatures, encrypted with this install's
   // CRAWLER_ACCESS_SECRET.
   "crawler_credentials",
+  // Analytics API keys (PostHog), encrypted with this install's
+  // BETTER_AUTH_SECRET. Projects connect them again on the Gateway.
+  "analytics_key_connections",
   // Bookkeeping.
   "telemetry_state",
   "data_refresh_claims",

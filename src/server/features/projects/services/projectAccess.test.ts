@@ -48,7 +48,7 @@ beforeEach(() => {
   state.database = new DatabaseSync(":memory:");
   state.database.exec(`
     PRAGMA foreign_keys = ON;
-    CREATE TABLE projects (id text PRIMARY KEY, organization_id text NOT NULL, name text NOT NULL, brand_name text, domain text, location_code integer NOT NULL DEFAULT 2840, language_code text NOT NULL DEFAULT 'en', created_at text NOT NULL DEFAULT '2026-01-01', archived_at text, ai_research_keywords text, indexnow_key text);
+    CREATE TABLE projects (id text PRIMARY KEY, organization_id text NOT NULL, name text NOT NULL, brand_name text, domain text, location_code integer NOT NULL DEFAULT 2840, language_code text NOT NULL DEFAULT 'en', created_at text NOT NULL DEFAULT '2026-01-01', archived_at text, ai_research_keywords text, indexnow_key text, analytics_provider text);
     CREATE TABLE member (id text PRIMARY KEY, organization_id text NOT NULL, user_id text NOT NULL, role text NOT NULL);
     CREATE TABLE invitation (id text PRIMARY KEY, organization_id text NOT NULL, role text);
     INSERT INTO projects (id, organization_id, name) VALUES ('acme', 'org-a', 'Acme'), ('beta', 'org-a', 'Beta'), ('other', 'org-b', 'Other');

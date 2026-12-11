@@ -3,7 +3,8 @@ import type {
   Ga4RunReportRequest,
   Ga4RunReportResponse,
 } from "@/server/lib/ga4Client";
-import { Ga4DataApiError, Ga4ReportError } from "@/server/lib/ga4Errors";
+import { Ga4DataApiError } from "@/server/lib/ga4Errors";
+import { AnalyticsReportError } from "@/server/lib/analyticsErrors";
 import { makeGa4Connection } from "./ga4-test-fixtures";
 import { Ga4ReportingService } from "./Ga4ReportingService";
 
@@ -198,7 +199,7 @@ describe("Ga4ReportingService", () => {
       projectId: "project_1",
       kind: "landing_pages",
     });
-    await expect(quotaFailure).rejects.toBeInstanceOf(Ga4ReportError);
+    await expect(quotaFailure).rejects.toBeInstanceOf(AnalyticsReportError);
     await expect(quotaFailure).rejects.toMatchObject({
       code: "ga4_quota_exhausted",
       retryAfterSeconds: 60,

@@ -67,6 +67,7 @@ beforeAll(async () => {
   for (const file of [
     "drizzle/sqlite/0019_true_absorbing_man.sql",
     "drizzle/sqlite/0039_ga4_connections.sql",
+    "drizzle/sqlite/0082_analytics_providers.sql",
   ]) {
     await client.executeMultiple(
       readFileSync(file, "utf8")
@@ -91,7 +92,7 @@ beforeEach(async () => {
     async ({ accountId }: { accountId: string }) => `token-${accountId}`,
   );
   await client.executeMultiple(
-    "DROP TRIGGER IF EXISTS fail_remove; DELETE FROM gsc_connections; DELETE FROM ga4_connections; DELETE FROM account;",
+    "DROP TRIGGER IF EXISTS fail_remove; DELETE FROM gsc_connections; DELETE FROM ga4_connections; DELETE FROM analytics_key_connections; DELETE FROM account;",
   );
 });
 
@@ -141,7 +142,13 @@ async function mapping(
       ],
     });
 }
-async function rows(table: "account" | "gsc_connections" | "ga4_connections") {
+async function rows(
+  table:
+    | "account"
+    | "gsc_connections"
+    | "ga4_connections"
+    | "analytics_key_connections",
+) {
   return (await client.execute(`SELECT * FROM ${table} ORDER BY id`)).rows;
 }
 
@@ -212,8 +219,18 @@ it("disconnects a removed member's mappings in that organization only", async ()
     await mapping(provider, "p2"); // org2, where they stay
     await mapping(provider, "p3", "google-a", "u2"); // org1, a teammate
   }
+  await client.execute(`
+    INSERT INTO analytics_key_connections
+      (id, project_id, organization_id, connected_by_user_id, provider, host, site_id, site_name, time_zone)
+    SELECT id, project_id, organization_id, connected_by_user_id, 'posthog', 'https://us.posthog.com', '42', 'Example', 'UTC'
+    FROM ga4_connections
+  `);
   await service.disconnectMember("u1", "org1");
-  for (const table of ["gsc_connections", "ga4_connections"] as const) {
+  for (const table of [
+    "gsc_connections",
+    "ga4_connections",
+    "analytics_key_connections",
+  ] as const) {
     expect((await rows(table)).map((row) => row.project_id)).toEqual([
       "p2",
       "p3",

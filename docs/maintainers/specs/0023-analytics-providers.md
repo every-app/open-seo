@@ -1,0 +1,34 @@
+# Analytics providers
+
+## Status
+
+Accepted. Generalizes the Google Analytics integration (`specs/0007-google-analytics-mcp-integration.md`) into a set of analytics providers per project, with PostHog as the second provider.
+
+## What it does
+
+- A project can connect Google Analytics 4 and PostHog at once, and one of them is active: the dashboard card, the agent tools and reports read only the active provider, so they never mix two sets of numbers. Connecting a provider makes it active; the other stays connected and can be made active again in one click. Disconnecting the active provider hands over to the other connected one.
+- Project settings → Integrations has an Analytics section listing every provider with its connection and which one is active. Each row connects or manages its provider and can make it active. The dashboard's Analytics card, while no provider is connected, asks which analytics the user uses and opens that provider's setup in place.
+- PostHog connects with a personal API key (read-only `project:read` and `query:read` scopes) on US Cloud, EU Cloud or a self-hosted address. The member pastes the key and picks one of the PostHog projects it can read. OpenSEO checks the key can read that project and run a query, then stores it encrypted. Behind an Every App gateway the gateway holds one PostHog key for every app, so the member picks only the region and project.
+- The dashboard card and agent tools report in the connected provider's own terms. GA4 shows sessions, active users, engagement rate and key events. PostHog shows sessions, visitors, pageviews and bounce rate. Nothing is converted into the other provider's metric.
+- Four MCP tools are provider-neutral and run on the project's active provider: organic overview, organic landing pages, traffic acquisition and conversions. GA4-only reports (page performance, ecommerce, site search, audience, measurement health) keep their GA4 names. `get_search_opportunities` joins Search Console with either provider's organic landing pages.
+
+## How it works
+
+**Data.** The project row records the chosen provider (`analytics_provider`). The active provider is that one while it is connected, else the first connected one, so a connection deleted by any path (disconnect, member removal, account erasure) never leaves the project pointing at nothing. GA4 keeps its own mapping table because it points at a Google grant and a property. Providers that connect with an API key, PostHog first, share `analytics_key_connections`: the provider, its host, the encrypted key and its last four characters, the provider's id and name for what the project reads (a PostHog project), and that site's time zone. It has one row per project and provider, cascades with the project and organization, and records the member who connected it, so member removal and account erasure delete it like a Google mapping. The key is encrypted with the deployment's `BETTER_AUTH_SECRET`, the secret that already encrypts Google tokens. Behind an Every App gateway a PostHog row holds no key: calls go through the gateway's `posthog` capability, which puts its key on them and reaches PostHog Cloud only.
+
+**Providers.** Shared code reads providers only through a per-provider record (the connection's site and time zone, the dashboard's headline metrics, organic landing pages for search opportunities, and which metric ranks business value) and through the provider maps of the four MCP tools. Both are keyed by every provider, so a new provider can't be left out of one. Labels and order live in one shared module. API-key providers share key encryption, the self-hosted address screen, upstream error classes and their mapping onto the report codes, so adding one is a client, its reports, its setup and an entry in each map. `docs/maintainers/adding-an-analytics-provider.md` is the checklist.
+
+**Reports.** PostHog reports are fixed HogQL queries over PostHog's `sessions` and `events` tables. Organic means sessions whose channel type is `Organic Search`, and each report states that definition in its result. Dates are read in the PostHog project's time zone. PostHog has no conversion flag, so the conversions report lists the project's custom events and says so; the agent decides which ones are conversions. For the same reason search opportunities rank PostHog pages on bounce rate where GA4 pages rank on key events or engagement. Every value placed in a query is a validated date or time zone. Results page in memory up to 10,000 rows per report, because PostHog's query API caps rows rather than offering stable offsets.
+
+**Requests.** Cloud hosts are fixed origins. A self-hosted address goes through the same SSRF screen as any user-supplied URL, must be HTTPS, is re-screened on every request, and never follows redirects. The Docker edition reaches user-supplied addresses through a DNS-pinning gateway that carries crawler GETs only, so it connects PostHog Cloud only. Errors from API-key providers map onto shared codes (`analytics_key_rejected`, `analytics_site_inaccessible`, `analytics_rate_limited` and so on): a rejected key asks the member to reconnect, a missing site reports it as inaccessible, rate limits carry the retry delay. GA4 keeps its own `ga4_*` codes.
+
+## Alternatives considered
+
+- An organization-wide credentials table shared by many projects: one PostHog key per project is what setup asks for today, and the shared table only pays off once several providers reuse one credential.
+- One analytics source per project, where connecting one disconnects the other: simpler, but switching back meant setting a provider up again, and teams moving between tools want both kept.
+- A single generic connection table with provider-specific JSON: it hides each provider's relationships in text and loses foreign keys. The shared API-key table has typed columns only, because every API-key provider studied (PostHog, Umami, Plausible, Matomo) needs the same ones.
+- A mapping table per API-key provider: each new provider would need its own migration, repository, and entries in member removal, account erasure, workspace merge and Every App transfer, for columns that barely differ.
+- Merging several providers' numbers on the dashboard: the providers count sessions differently, so a sum or average would be no one's number.
+- PostHog sign-in (OAuth) instead of an API key: smoother setup on PostHog Cloud, but it needs token refresh and a sign-in callback, does not cover self-hosted PostHog, and the Every App gateway already holds a PostHog key.
+- Mapping PostHog metrics onto GA4 names (bounce rate as engagement rate, custom events as key events): it reads as data PostHog never reported.
+- Keeping the GA4-named tools and adding PostHog copies: twice the tools for the same four questions, and agents would need to know the project's provider before choosing one.

@@ -82,6 +82,11 @@ beforeAll(async () => {
       project_id TEXT NOT NULL,
       organization_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE
     );
+    CREATE TABLE analytics_key_connections (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      organization_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE
+    );
   `);
 
   ({ WorkspaceMergeService } = await import("./workspace-merge"));

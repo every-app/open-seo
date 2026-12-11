@@ -1,12 +1,19 @@
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
-  Ga4ReportingService,
-  resolveGa4DateRange,
-} from "@/server/features/ga4/services/Ga4ReportingService";
-import { Ga4ReportError } from "@/server/lib/ga4Errors";
-import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
-import { ga4DateInTimeZone, shiftGa4Date } from "./Ga4Dates";
+  ANALYTICS_PROVIDER_ADAPTERS,
+  BusinessValueMetric,
+} from "@/server/features/analytics/analyticsProviderAdapters";
+import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
+import {
+  AnalyticsErrorCode,
+  AnalyticsReportError,
+} from "@/server/lib/analyticsErrors";
+import {
+  dateInTimeZone,
+  resolveReportDateRange,
+  shiftDate,
+} from "@/server/features/analytics/analyticsDates";
 
 type SearchOpportunityInput = {
   projectId: string;
@@ -23,16 +30,8 @@ type Candidate = {
   ctr: number;
   position: number;
   joinStatus: "joined" | "gsc_only";
-  ga4: {
-    sessions: number;
-    activeUsers: number;
-    engagedSessions: number;
-    engagementRate: number;
-    keyEvents: number;
-    sessionKeyEventRate: number;
-    transactions: number;
-    purchaseRevenue: number | null;
-  } | null;
+  // The provider's own landing-page metrics, null when GSC-only.
+  analytics: Record<string, number | null> | null;
   score: number | null;
   scoreComponents: {
     demand: number;
@@ -43,17 +42,17 @@ type Candidate = {
 
 function resolveCombinedDates(
   input: Pick<SearchOpportunityInput, "startDate" | "endDate">,
-  propertyTimeZone: string,
+  timeZone: string,
   now: Date,
 ) {
   if (!input.startDate && !input.endDate) {
-    const endDate = shiftGa4Date(ga4DateInTimeZone(now, propertyTimeZone), -3);
+    const endDate = shiftDate(dateInTimeZone(now, timeZone), -3);
     return {
-      startDate: shiftGa4Date(endDate, -27),
+      startDate: shiftDate(endDate, -27),
       endDate,
     };
   }
-  return resolveGa4DateRange(input, propertyTimeZone, now).resolvedDateRange;
+  return resolveReportDateRange(input, timeZone, now).resolvedDateRange;
 }
 
 function normalizePageKey(value: string): string | null {
@@ -76,14 +75,6 @@ function normalizePageKey(value: string): string | null {
   }
 }
 
-function numberField(
-  row: Record<string, string | number | null>,
-  name: string,
-): number {
-  const value = row[name];
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
 function percentileRanks(values: number[]): number[] {
   if (values.length === 0) return [];
   if (values.length === 1) return [1];
@@ -97,35 +88,50 @@ function roundComponent(value: number): number {
   return Math.round(value * 10_000) / 10_000;
 }
 
+type LandingRow = Record<string, string | number | null>;
+
+function analyticsMetrics(row: LandingRow): Record<string, number | null> {
+  return Object.fromEntries(
+    Object.entries(row).flatMap(([key, value]) =>
+      key === "hostName" || key === "landingPage"
+        ? []
+        : [
+            [
+              key,
+              typeof value === "number" && Number.isFinite(value)
+                ? value
+                : null,
+            ],
+          ],
+    ),
+  );
+}
+
 async function getOpportunities(
   input: SearchOpportunityInput,
   opts: { now?: Date } = {},
 ) {
   const limit = input.limit ?? 50;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-    throw new Ga4ReportError(
-      "validation_error",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.ValidationError,
       "limit must be an integer from 1 to 100.",
     );
   }
-  const [ga4Connection, gscConnection] = await Promise.all([
-    Ga4ConnectionRepository.getByProjectId(input.projectId),
+  const [analytics, gscConnection] = await Promise.all([
+    AnalyticsConnectionService.getProjectAnalytics(input.projectId),
     GscService.getConnection(input.projectId),
   ]);
-  if (!ga4Connection) {
-    throw new Ga4ReportError(
-      "ga4_not_connected",
-      "Google Analytics is not connected for this project.",
+  if (!analytics) {
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.NotConnected,
+      "No analytics provider is connected for this project. Connect one in the project's settings.",
     );
   }
   if (!gscConnection) throw new GscNotConnectedError(input.projectId);
 
   const now = opts.now ?? new Date();
-  const dates = resolveCombinedDates(
-    input,
-    ga4Connection.propertyTimeZone,
-    now,
-  );
+  const dates = resolveCombinedDates(input, analytics.timeZone, now);
   const gsc = await GscService.getPerformance({
     projectId: input.projectId,
     dimensions: ["page"],
@@ -136,31 +142,24 @@ async function getOpportunities(
     type: "web",
     dataState: "final",
   });
-  const ga4 = await Ga4ReportingService.runReport({
-    projectId: input.projectId,
-    kind: "landing_pages",
-    startDate: dates.startDate,
-    endDate: dates.endDate,
-    limit: 1_000,
-    offset: 0,
-    channel: "organic_search",
-  });
+  const adapter = ANALYTICS_PROVIDER_ADAPTERS[analytics.provider];
+  const landing = await adapter.readOrganicLandingPages(input.projectId, dates);
 
-  const ga4ByPage = new Map<string, Record<string, string | number | null>>();
-  let invalidGa4Rows = 0;
-  for (const row of ga4.rows) {
+  const analyticsByPage = new Map<string, LandingRow>();
+  let invalidAnalyticsRows = 0;
+  for (const row of landing.rows) {
     const host = typeof row.hostName === "string" ? row.hostName : "";
-    const landing = typeof row.landingPage === "string" ? row.landingPage : "";
+    const path = typeof row.landingPage === "string" ? row.landingPage : "";
     // GA4 reports a session with no landing page as "" or "(not set)". Joined
     // to the hostname alone it would read as the homepage.
-    const key = landing.startsWith("/")
-      ? normalizePageKey(`${host}${landing}`)
+    const key = path.startsWith("/")
+      ? normalizePageKey(`${host}${path}`)
       : null;
     if (!key) {
-      invalidGa4Rows += 1;
+      invalidAnalyticsRows += 1;
       continue;
     }
-    ga4ByPage.set(key, row);
+    analyticsByPage.set(key, row);
   }
 
   const candidates: Candidate[] = gsc.rows
@@ -173,8 +172,8 @@ async function getOpportunities(
     .map((row) => {
       const page = row.keys?.[0] ?? "";
       const normalizedPage = normalizePageKey(page);
-      const analytics = normalizedPage
-        ? ga4ByPage.get(normalizedPage)
+      const matched = normalizedPage
+        ? analyticsByPage.get(normalizedPage)
         : undefined;
       return {
         page,
@@ -183,25 +182,8 @@ async function getOpportunities(
         impressions: row.impressions,
         ctr: row.ctr,
         position: row.position,
-        joinStatus: analytics ? "joined" : "gsc_only",
-        ga4: analytics
-          ? {
-              sessions: numberField(analytics, "sessions"),
-              activeUsers: numberField(analytics, "activeUsers"),
-              engagedSessions: numberField(analytics, "engagedSessions"),
-              engagementRate: numberField(analytics, "engagementRate"),
-              keyEvents: numberField(analytics, "keyEvents"),
-              sessionKeyEventRate: numberField(
-                analytics,
-                "sessionKeyEventRate",
-              ),
-              transactions: numberField(analytics, "transactions"),
-              purchaseRevenue:
-                typeof analytics.purchaseRevenue === "number"
-                  ? analytics.purchaseRevenue
-                  : null,
-            }
-          : null,
+        joinStatus: matched ? "joined" : "gsc_only",
+        analytics: matched ? analyticsMetrics(matched) : null,
         score: null,
         scoreComponents: null,
       } satisfies Candidate;
@@ -210,21 +192,22 @@ async function getOpportunities(
   const joined = candidates.filter(
     (
       candidate,
-    ): candidate is Candidate & { ga4: NonNullable<Candidate["ga4"]> } =>
-      candidate.ga4 !== null,
+    ): candidate is Candidate & {
+      analytics: NonNullable<Candidate["analytics"]>;
+    } => candidate.analytics !== null,
   );
-  const engagementFallback =
-    joined.length > 0 &&
-    joined.every((candidate) => candidate.ga4.keyEvents === 0);
+  const metric = adapter.businessValueMetric(
+    joined.map((candidate) => candidate.analytics),
+  );
   const demand = percentileRanks(
     joined.map((candidate) => Math.log1p(candidate.impressions)),
   );
   const businessValue = percentileRanks(
-    joined.map((candidate) =>
-      engagementFallback
-        ? candidate.ga4.engagementRate
-        : candidate.ga4.sessionKeyEventRate,
-    ),
+    joined.map((candidate) => {
+      const value = candidate.analytics[metric];
+      if (value == null) return 0;
+      return metric === BusinessValueMetric.BounceRate ? 1 - value : value;
+    }),
   );
   const reachability = percentileRanks(
     joined.map((candidate) => 20 - candidate.position),
@@ -256,14 +239,13 @@ async function getOpportunities(
     status: "ok" as const,
     source: {
       searchConsoleSiteUrl: gsc.siteUrl,
-      googleAnalyticsPropertyId: ga4.source.propertyId,
-      googleAnalyticsPropertyDisplayName: ga4.source.propertyDisplayName,
+      analytics: landing.source,
     },
     request: {
       dateRange: dates,
       limit,
       searchConsoleTimeZone: "America/Los_Angeles",
-      googleAnalyticsTimeZone: ga4.request.propertyTimeZone,
+      analyticsTimeZone: landing.timeZone,
     },
     rowCount: returned.length,
     totalCandidateRows: candidates.length,
@@ -271,39 +253,38 @@ async function getOpportunities(
     scoring: {
       formula:
         "round(100 * (0.5 * demand + 0.3 * businessValue + 0.2 * reachability))",
-      businessValueMetric: engagementFallback
-        ? "engagementRate"
-        : "sessionKeyEventRate",
-      engagementFallback,
-      scoreDataLimited: ga4.reportMetadata.hasLimitedData,
+      businessValueMetric: metric,
+      engagementFallback: metric === BusinessValueMetric.EngagementRate,
+      scoreDataLimited: landing.hasLimitedData,
     },
     coverage: {
       gscRowsConsidered: gsc.rows.length,
-      ga4RowsConsidered: ga4.rows.length,
+      analyticsRowsConsidered: landing.rows.length,
       matchedRows,
       unmatchedGscRows,
-      unmatchedGa4Rows:
-        Math.max(ga4ByPage.size - matchedRows, 0) + invalidGa4Rows,
+      unmatchedAnalyticsRows:
+        Math.max(analyticsByPage.size - matchedRows, 0) + invalidAnalyticsRows,
     },
     truncated: {
       gsc: gsc.rows.length >= 1_000,
-      ga4: ga4.totalRowCount > ga4.rows.length,
+      analytics: landing.totalRowCount > landing.rows.length,
       candidates: returned.length < candidates.length,
     },
     warnings: [
-      ...ga4.warnings,
-      ...(ga4.request.propertyTimeZone === "America/Los_Angeles"
+      ...landing.warnings,
+      ...(landing.timeZone === "America/Los_Angeles"
         ? []
         : ["source_time_zones_differ"]),
-      // Search Console has pages but GA4 recorded no organic landing pages at
-      // all, which is usually a property that started collecting after this
-      // window, not a URL-matching problem.
-      ...(ga4.rows.length === 0 && candidates.length > 0
-        ? ["ga4_no_organic_landing_pages"]
+      // Search Console has pages but analytics recorded no organic landing
+      // pages at all, which is usually a source that started collecting after
+      // this window, not a URL-matching problem.
+      ...(landing.rows.length === 0 && candidates.length > 0
+        ? ["analytics_no_organic_landing_pages"]
         : []),
     ],
-    reportMetadata: ga4.reportMetadata,
-    quota: ga4.quota,
+    ...(landing.reportMetadata
+      ? { reportMetadata: landing.reportMetadata, quota: landing.quota }
+      : {}),
   };
 }
 

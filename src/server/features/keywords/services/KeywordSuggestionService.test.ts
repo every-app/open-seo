@@ -68,6 +68,7 @@ const project: Parameters<typeof KeywordSuggestionService.generate>[0] = {
   archivedAt: null,
   aiResearchKeywords: null,
   indexnowKey: null,
+  analyticsProvider: null,
 };
 const customer = {
   organizationId: "organization",

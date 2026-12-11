@@ -1,0 +1,45 @@
+import type { ComponentType, SVGProps } from "react";
+import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
+import { PosthogLogo } from "@/client/features/analytics/PosthogLogo";
+import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
+import {
+  googleConnectionOptions,
+  googleProviders,
+} from "@/client/features/integrations/googleProviders";
+import {
+  ANALYTICS_PROVIDER_LABELS,
+  AnalyticsProvider,
+} from "@/shared/analytics";
+import { disconnectPosthog } from "@/serverFunctions/posthog";
+
+/** How each analytics provider is named, drawn and managed in the app. */
+export const ANALYTICS_PROVIDERS: Record<
+  AnalyticsProvider,
+  {
+    name: string;
+    Logo: ComponentType<SVGProps<SVGSVGElement>>;
+    /** The menu item that changes what the project reads. */
+    changeLabel: string;
+    disconnect: (projectId: string) => Promise<unknown>;
+    /** The query its connection card reads, refreshed when the project's
+     *  analytics change. */
+    connectionQueryKey: (projectId: string) => readonly unknown[];
+  }
+> = {
+  [AnalyticsProvider.GoogleAnalytics]: {
+    name: ANALYTICS_PROVIDER_LABELS[AnalyticsProvider.GoogleAnalytics].name,
+    Logo: GoogleAnalyticsLogo,
+    changeLabel: "Change property",
+    disconnect: googleProviders.ga4.disconnect,
+    connectionQueryKey: (projectId) =>
+      googleConnectionOptions("ga4", projectId).queryKey,
+  },
+  [AnalyticsProvider.PostHog]: {
+    name: ANALYTICS_PROVIDER_LABELS[AnalyticsProvider.PostHog].name,
+    Logo: PosthogLogo,
+    changeLabel: "Change project",
+    disconnect: (projectId) => disconnectPosthog({ data: { projectId } }),
+    connectionQueryKey: (projectId) =>
+      posthogConnectionOptions(projectId).queryKey,
+  },
+};

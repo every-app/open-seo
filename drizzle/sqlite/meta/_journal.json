@@ -575,6 +575,13 @@
       "when": 1797009973093,
       "tag": "0081_bitter_bill_hollister",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1797024106477,
+      "tag": "0082_analytics_providers",
+      "breakpoints": true
     }
   ]
 }

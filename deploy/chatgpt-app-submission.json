@@ -440,6 +440,18 @@
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
+    "get_analytics_organic_landing_pages": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Only retrieves organic landing-page performance from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
     "get_google_analytics_organic_landing_pages": {
       "annotations": {
         "readOnlyHint": true,
@@ -447,8 +459,8 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Only retrieves organic landing-page performance from a user-authorized Analytics property.",
-        "open_world_justification": "Reads user-authorized Google data and cannot change Google or publicly visible internet state.",
+        "read_only_justification": "Only retrieves organic landing-page performance from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
@@ -464,6 +476,18 @@
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
+    "get_analytics_conversions": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Only retrieves conversion events from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
     "get_google_analytics_key_events": {
       "annotations": {
         "readOnlyHint": true,
@@ -471,8 +495,8 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Only retrieves key-event performance from a user-authorized Analytics property.",
-        "open_world_justification": "Reads user-authorized Google data and cannot change Google or publicly visible internet state.",
+        "read_only_justification": "Only retrieves conversion events from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
@@ -484,7 +508,19 @@
       },
       "justifications": {
         "read_only_justification": "Only combines read-only Search Console and Analytics reports to identify opportunities.",
-        "open_world_justification": "Reads user-authorized Google data and cannot change Google or publicly visible internet state.",
+        "open_world_justification": "Reads user-authorized Search Console and analytics data without changing either service or publicly visible internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
+    "get_analytics_organic_overview": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Only retrieves an organic-search overview from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
@@ -495,8 +531,20 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Only retrieves an organic-search overview from a user-authorized Analytics property.",
-        "open_world_justification": "Reads user-authorized Google data and cannot change Google or publicly visible internet state.",
+        "read_only_justification": "Only retrieves an organic-search overview from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
+      }
+    },
+    "get_analytics_traffic_acquisition": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Only retrieves traffic-acquisition performance from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },
@@ -507,8 +555,8 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Only retrieves traffic-acquisition data from a user-authorized Analytics property.",
-        "open_world_justification": "Reads user-authorized Google data and cannot change Google or publicly visible internet state.",
+        "read_only_justification": "Only retrieves traffic-acquisition performance from the project's active, user-authorized analytics provider.",
+        "open_world_justification": "Reads private analytics reports and cannot change the provider or publicly visible internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, send messages, or perform irreversible actions."
       }
     },

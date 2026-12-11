@@ -12,9 +12,10 @@ vi.mock(
   "@/server/features/activation/repositories/ActivationRepository",
   () => ({ ActivationRepository: {} }),
 );
-vi.mock("@/server/features/ga4/repositories/Ga4ConnectionRepository", () => ({
-  Ga4ConnectionRepository: {},
-}));
+vi.mock(
+  "@/server/features/analytics/services/AnalyticsConnectionService",
+  () => ({ AnalyticsConnectionService: {} }),
+);
 vi.mock("@/server/features/gsc/repositories/GscConnectionRepository", () => ({
   GscConnectionRepository: {},
 }));

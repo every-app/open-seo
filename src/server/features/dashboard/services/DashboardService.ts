@@ -5,15 +5,15 @@ import { safeHostname } from "@/shared/safe-url";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { getIssueTypePageCountsForAudit } from "@/server/features/audit/repositories/auditSummaryQueries";
-import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
+import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
+import type { AnalyticsProvider } from "@/shared/analytics";
 import { GscConnectionRepository } from "@/server/features/gsc/repositories/GscConnectionRepository";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 
 export type DashboardActivation = {
   domain: string | null;
-  ga4: {
-    connected: boolean;
-    propertyDisplayName: string | null;
+  analytics: {
+    provider: AnalyticsProvider | null;
     cardDismissedAt: string | null;
   };
   gsc: { connected: boolean; siteUrl: string | null };
@@ -61,7 +61,7 @@ async function getActivation(input: {
   domain: string | null;
 }): Promise<DashboardActivation> {
   const [
-    ga4,
+    analytics,
     gsc,
     orgActivation,
     projectActivation,
@@ -72,7 +72,7 @@ async function getActivation(input: {
     hasAudit,
     hasSkillReport,
   ] = await Promise.all([
-    Ga4ConnectionRepository.getByProjectId(input.projectId),
+    AnalyticsConnectionService.getProjectAnalytics(input.projectId),
     GscConnectionRepository.getByProjectId(input.projectId),
     ActivationRepository.getOrganizationActivation(input.organizationId),
     ActivationRepository.getProjectActivation(input.projectId),
@@ -89,10 +89,9 @@ async function getActivation(input: {
     hasMultipleProjects: projectCount > 1,
     hasTeammate,
     dismissedSteps: dismissals.skippedSteps,
-    ga4: {
-      connected: ga4 !== null,
-      propertyDisplayName: ga4?.propertyDisplayName ?? null,
-      cardDismissedAt: projectActivation?.ga4CardDismissedAt ?? null,
+    analytics: {
+      provider: analytics?.provider ?? null,
+      cardDismissedAt: projectActivation?.analyticsCardDismissedAt ?? null,
     },
     gsc: { connected: gsc !== null, siteUrl: gsc?.siteUrl ?? null },
     mcp: {

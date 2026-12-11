@@ -11,6 +11,7 @@ import {
 import { db } from "@/db";
 import { member, memberProjects, projects, samSessions } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
+import type { AnalyticsProvider } from "@/shared/analytics";
 
 async function listProjects(organizationId: string) {
   return db.query.projects.findMany({
@@ -209,6 +210,28 @@ async function updateProjectWebsite(
   return row;
 }
 
+/** The analytics source chosen for the project, if one was. */
+async function getAnalyticsProvider(
+  projectId: string,
+): Promise<AnalyticsProvider | null> {
+  const [project] = await db
+    .select({ analyticsProvider: projects.analyticsProvider })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .limit(1);
+  return project?.analyticsProvider ?? null;
+}
+
+async function setAnalyticsProvider(
+  projectId: string,
+  provider: AnalyticsProvider,
+): Promise<void> {
+  await db
+    .update(projects)
+    .set({ analyticsProvider: provider })
+    .where(eq(projects.id, projectId));
+}
+
 // Saves the key only if the project has none, so concurrent first uses can't
 // leave the site's key file pointing at a key that was overwritten.
 async function setIndexNowKeyIfMissing(
@@ -326,6 +349,8 @@ export const ProjectRepository = {
   updateProject,
   updateProjectWebsite,
   setIndexNowKeyIfMissing,
+  getAnalyticsProvider,
+  setAnalyticsProvider,
   tryCreateDefaultProject,
   archiveProject,
   restoreProject,

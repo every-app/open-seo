@@ -23,7 +23,7 @@ import * as getDomainKeywordSuggestions from "./get-domain-keyword-suggestions";
 import * as getDomainOverview from "./get-domain-overview";
 import * as getRankTracker from "./get-rank-tracker";
 import * as getSerpResults from "./get-serp-results";
-import * as googleAnalyticsTools from "./google-analytics-tools";
+import * as googleAnalyticsTools from "./analytics-tools";
 import * as listProjects from "./list-projects";
 import * as listSavedKeywords from "./list-saved-keywords";
 import * as localSeoTools from "./local-seo-tools";

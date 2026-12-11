@@ -1,16 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeGa4ReportResult } from "./ga4-test-fixtures";
+import { makeGa4ReportResult } from "@/server/features/ga4/services/ga4-test-fixtures";
 import { SearchOpportunityService } from "./SearchOpportunityService";
 
 const mocks = vi.hoisted(() => ({
-  getGa4Connection: vi.fn(),
+  getProjectAnalytics: vi.fn(),
+  getPosthogLandingPages: vi.fn(),
   getGscConnection: vi.fn(),
   getPerformance: vi.fn(),
   runGa4Report: vi.fn(),
 }));
 
-vi.mock("@/server/features/ga4/repositories/Ga4ConnectionRepository", () => ({
-  Ga4ConnectionRepository: { getByProjectId: mocks.getGa4Connection },
+vi.mock("cloudflare:workers", () => ({ env: {} }));
+vi.mock(
+  "@/server/features/analytics/services/AnalyticsConnectionService",
+  () => ({
+    AnalyticsConnectionService: {
+      getProjectAnalytics: mocks.getProjectAnalytics,
+    },
+  }),
+);
+vi.mock("@/server/features/posthog/services/PosthogReportingService", () => ({
+  PosthogReportingService: {
+    getOrganicLandingPages: mocks.getPosthogLandingPages,
+  },
 }));
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: {
@@ -20,7 +32,6 @@ vi.mock("@/server/features/gsc/services/GscService", () => ({
 }));
 vi.mock("@/server/features/ga4/services/Ga4ReportingService", () => ({
   Ga4ReportingService: { runReport: mocks.runGa4Report },
-  resolveGa4DateRange: vi.fn(),
 }));
 
 const ga4Result = makeGa4ReportResult({
@@ -56,8 +67,9 @@ const ga4Result = makeGa4ReportResult({
 
 describe("SearchOpportunityService", () => {
   beforeEach(() => {
-    mocks.getGa4Connection.mockResolvedValue({
-      propertyTimeZone: "America/New_York",
+    mocks.getProjectAnalytics.mockResolvedValue({
+      provider: "google_analytics",
+      timeZone: "America/New_York",
     });
     mocks.getGscConnection.mockResolvedValue({
       siteUrl: "https://example.com/",
@@ -134,7 +146,7 @@ describe("SearchOpportunityService", () => {
     expect(
       result.rows.find((row) => row.joinStatus === "gsc_only"),
     ).toMatchObject({
-      ga4: null,
+      analytics: null,
       score: null,
       scoreComponents: null,
     });
@@ -218,12 +230,68 @@ describe("SearchOpportunityService", () => {
     const result = await SearchOpportunityService.getOpportunities({
       projectId: "project_1",
     });
-    expect(result.warnings).toContain("ga4_no_organic_landing_pages");
+    expect(result.warnings).toContain("analytics_no_organic_landing_pages");
+  });
+
+  it("joins PostHog landing pages and scores lower bounce rate higher", async () => {
+    mocks.getProjectAnalytics.mockResolvedValue({
+      provider: "posthog",
+      timeZone: "America/Los_Angeles",
+    });
+    mocks.getPosthogLandingPages.mockResolvedValue({
+      source: { id: "1", name: "Site" },
+      request: { timeZone: "America/Los_Angeles" },
+      rows: [
+        {
+          hostName: "example.com",
+          landingPage: "/a",
+          sessions: 50,
+          bounceRate: 0.2,
+        },
+        {
+          hostName: "example.com",
+          landingPage: "/b",
+          sessions: 50,
+          bounceRate: 0.9,
+        },
+      ],
+      totalRowCount: 2,
+      warnings: [],
+    });
+    mocks.getPerformance.mockResolvedValue({
+      siteUrl: "https://example.com/",
+      request: {},
+      rows: ["/a", "/b"].map((path) => ({
+        keys: [`https://example.com${path}`],
+        clicks: 1,
+        impressions: 100,
+        ctr: 0.01,
+        position: 8,
+      })),
+    });
+
+    const result = await SearchOpportunityService.getOpportunities({
+      projectId: "project_1",
+    });
+
+    expect(mocks.runGa4Report).not.toHaveBeenCalled();
+    expect(result.scoring.businessValueMetric).toBe("bounceRate");
+    expect(result.source.analytics).toEqual({
+      provider: "posthog",
+      id: "1",
+      name: "Site",
+    });
+    expect(result.rows[0]).toMatchObject({
+      normalizedPage: "example.com/a",
+      analytics: { sessions: 50, bounceRate: 0.2 },
+    });
+    expect(result.coverage.matchedRows).toBe(2);
   });
 
   it("anchors the shared default range to the GA4 property date", async () => {
-    mocks.getGa4Connection.mockResolvedValue({
-      propertyTimeZone: "America/Los_Angeles",
+    mocks.getProjectAnalytics.mockResolvedValue({
+      provider: "google_analytics",
+      timeZone: "America/Los_Angeles",
     });
     mocks.getPerformance.mockResolvedValue({
       siteUrl: "https://example.com/",

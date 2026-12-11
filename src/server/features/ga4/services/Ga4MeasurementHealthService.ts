@@ -1,13 +1,16 @@
 import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
 import { createGa4AdminClient } from "@/server/lib/ga4Client";
-import { Ga4ReportError } from "@/server/lib/ga4Errors";
+import {
+  AnalyticsErrorCode,
+  AnalyticsReportError,
+} from "@/server/lib/analyticsErrors";
 import { mapGa4ReportError } from "@/server/features/ga4/services/Ga4ReportingService";
 
 async function getMeasurementHealth(projectId: string) {
   const connection = await Ga4ConnectionRepository.getByProjectId(projectId);
   if (!connection) {
-    throw new Ga4ReportError(
-      "ga4_not_connected",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4NotConnected,
       "Google Analytics is not connected for this project.",
     );
   }

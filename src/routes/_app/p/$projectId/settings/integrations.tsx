@@ -1,7 +1,13 @@
+import { noop } from "@tanstack/react-query";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { createFileRoute } from "@tanstack/react-router";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
+import {
+  AnalyticsSettings,
+  analyticsSourcesOptions,
+} from "@/client/features/analytics/AnalyticsSettings";
+import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
@@ -9,14 +15,22 @@ import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
 )({
-  loader: ({ params }) => {
-    // Start both database checks on link intent without holding up navigation.
+  // A setup dialog can hold an unsaved API key or a pending disconnect.
+  remountDeps: ({ params }) => params.projectId,
+  loader: async ({ params }) => {
+    // Start the connection checks on link intent without holding up navigation.
     void queryClient.prefetchQuery(
       googleConnectionOptions("gsc", params.projectId),
     );
     void queryClient.prefetchQuery(
       googleConnectionOptions("ga4", params.projectId),
     );
+    void queryClient.prefetchQuery(posthogConnectionOptions(params.projectId));
+    // Wait for the list to size the section. AnalyticsSettings handles a
+    // failed query locally so the other integrations stay available.
+    await queryClient
+      .query(analyticsSourcesOptions(params.projectId))
+      .catch(noop);
   },
   component: ProjectIntegrationsRoute,
 });
@@ -26,17 +40,13 @@ function ProjectIntegrationsRoute() {
 
   return (
     <>
-      {/* The ids are the targets old #search-console / #google-analytics deep
-          links are redirected to from the settings index. Each card's title
-          names its integration, so the sections carry no heading. */}
-      <div className="o-ws-pair">
-        <section id="search-console" className="o-ws-anchor">
-          <GoogleConnectionCard provider="gsc" projectId={projectId} />
-        </section>
-        <section id="google-analytics" className="o-ws-anchor">
-          <GoogleConnectionCard provider="ga4" projectId={projectId} />
-        </section>
-      </div>
+      {/* #search-console and #analytics are where old deep links to the
+          settings index land (#google-analytics lands on #analytics). */}
+      <section id="search-console" className="o-ws-anchor">
+        <GoogleConnectionCard provider="gsc" projectId={projectId} />
+      </section>
+
+      <AnalyticsSettings projectId={projectId} />
 
       <EmbedSettings projectId={projectId} />
 

@@ -29,6 +29,7 @@ OpenSEO MCP exposes tools for SEO research workflows:
 - Read and export saved AI answers, trends, citations, and competitor appearances without using credits.
 - List the Search Console sites and Google Analytics properties your connected Google accounts can see, and bind one to a project (free, no credits). Connecting a Google account itself still happens in Settings > Integrations.
 - Read first-party Google Search Console performance (clicks, impressions, CTR, position).
+- Read organic traffic, landing pages, acquisition and conversions from the project's active analytics provider. Match those metrics to pages ranking 4th to 20th in Search Console. Reports cover up to 731 days and use no credits.
 - Inspect index status, crawl, and canonical for specific URLs (up to 10 per call).
 - Tell Bing and other IndexNow search engines which pages on your site were added, changed, or removed (free, no credits). Your site hosts the project's key file, shown in Settings > Integrations. Google doesn't use IndexNow.
 - Read and update a project's shared context: business, goal, positioning, writing preferences, competitors, key pages, and a research log. Reading it also reports whether Search Console and Google Analytics are connected, and the latest reports (free, no credits).

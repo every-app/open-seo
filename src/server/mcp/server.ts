@@ -74,15 +74,16 @@ import {
 import {
   getGoogleAnalyticsAudienceBreakdownTool,
   getGoogleAnalyticsEcommercePerformanceTool,
-  getGoogleAnalyticsKeyEventsTool,
+  getAnalyticsConversionsTool,
   getGoogleAnalyticsMeasurementHealthTool,
-  getGoogleAnalyticsOrganicLandingPagesTool,
-  getGoogleAnalyticsOrganicOverviewTool,
+  getAnalyticsOrganicLandingPagesTool,
+  getAnalyticsOrganicOverviewTool,
   getGoogleAnalyticsPagePerformanceTool,
   getGoogleAnalyticsSiteSearchTool,
-  getGoogleAnalyticsTrafficAcquisitionTool,
+  getAnalyticsTrafficAcquisitionTool,
   getSearchOpportunitiesTool,
-} from "@/server/mcp/tools/google-analytics-tools";
+  underOldName,
+} from "@/server/mcp/tools/analytics-tools";
 import { archiveProjectTool } from "@/server/mcp/tools/archive-project";
 import { createProjectTool } from "@/server/mcp/tools/create-project";
 import {
@@ -361,12 +362,37 @@ export function registerOpenSeoTools(
   register(submitIndexNowUrlsTool);
   register(listGoogleAnalyticsPropertiesTool);
   register(setGoogleAnalyticsPropertyTool);
-  register(getGoogleAnalyticsOrganicLandingPagesTool);
+  register(getAnalyticsOrganicLandingPagesTool);
   register(getGoogleAnalyticsPagePerformanceTool);
-  register(getGoogleAnalyticsKeyEventsTool);
+  register(getAnalyticsConversionsTool);
   register(getSearchOpportunitiesTool);
-  register(getGoogleAnalyticsOrganicOverviewTool);
-  register(getGoogleAnalyticsTrafficAcquisitionTool);
+  register(getAnalyticsOrganicOverviewTool);
+  register(getAnalyticsTrafficAcquisitionTool);
+  // The names these four had before PostHog joined Google Analytics.
+  register(
+    underOldName(
+      getAnalyticsOrganicOverviewTool,
+      "get_google_analytics_organic_overview",
+    ),
+  );
+  register(
+    underOldName(
+      getAnalyticsOrganicLandingPagesTool,
+      "get_google_analytics_organic_landing_pages",
+    ),
+  );
+  register(
+    underOldName(
+      getAnalyticsTrafficAcquisitionTool,
+      "get_google_analytics_traffic_acquisition",
+    ),
+  );
+  register(
+    underOldName(
+      getAnalyticsConversionsTool,
+      "get_google_analytics_key_events",
+    ),
+  );
   register(getGoogleAnalyticsMeasurementHealthTool);
   register(getGoogleAnalyticsEcommercePerformanceTool);
   register(getGoogleAnalyticsSiteSearchTool);

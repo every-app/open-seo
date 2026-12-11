@@ -421,6 +421,13 @@
       "when": 1797009973805,
       "tag": "0059_broad_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797024107222,
+      "tag": "0060_analytics_providers",
+      "breakpoints": true
     }
   ]
 }

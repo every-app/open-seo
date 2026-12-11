@@ -50,15 +50,15 @@ import { buildUpdateProjectContextTool } from "@/server/mcp/tools/project-contex
 import {
   getGoogleAnalyticsAudienceBreakdownTool,
   getGoogleAnalyticsEcommercePerformanceTool,
-  getGoogleAnalyticsKeyEventsTool,
+  getAnalyticsConversionsTool,
   getGoogleAnalyticsMeasurementHealthTool,
-  getGoogleAnalyticsOrganicLandingPagesTool,
-  getGoogleAnalyticsOrganicOverviewTool,
+  getAnalyticsOrganicLandingPagesTool,
+  getAnalyticsOrganicOverviewTool,
   getGoogleAnalyticsPagePerformanceTool,
   getGoogleAnalyticsSiteSearchTool,
-  getGoogleAnalyticsTrafficAcquisitionTool,
+  getAnalyticsTrafficAcquisitionTool,
   getSearchOpportunitiesTool,
-} from "@/server/mcp/tools/google-analytics-tools";
+} from "@/server/mcp/tools/analytics-tools";
 import {
   findSerpCompetitorsTool,
   getGoogleBusinessQuestionsTool,
@@ -371,21 +371,19 @@ export function buildSamMcpTools(
     inspect_urls: adaptTool(inspectUrlsTool),
     // Unconditional like the MCP server's registrations — the GA4 launch gate
     // was removed in #505.
-    get_google_analytics_organic_landing_pages: adaptObjectTool(
-      getGoogleAnalyticsOrganicLandingPagesTool,
+    get_analytics_organic_landing_pages: adaptObjectTool(
+      getAnalyticsOrganicLandingPagesTool,
     ),
     get_google_analytics_page_performance: adaptObjectTool(
       getGoogleAnalyticsPagePerformanceTool,
     ),
-    get_google_analytics_key_events: adaptObjectTool(
-      getGoogleAnalyticsKeyEventsTool,
-    ),
+    get_analytics_conversions: adaptObjectTool(getAnalyticsConversionsTool),
     get_search_opportunities: adaptObjectTool(getSearchOpportunitiesTool),
-    get_google_analytics_organic_overview: adaptObjectTool(
-      getGoogleAnalyticsOrganicOverviewTool,
+    get_analytics_organic_overview: adaptObjectTool(
+      getAnalyticsOrganicOverviewTool,
     ),
-    get_google_analytics_traffic_acquisition: adaptObjectTool(
-      getGoogleAnalyticsTrafficAcquisitionTool,
+    get_analytics_traffic_acquisition: adaptObjectTool(
+      getAnalyticsTrafficAcquisitionTool,
     ),
     get_google_analytics_measurement_health: adaptObjectTool(
       getGoogleAnalyticsMeasurementHealthTool,
