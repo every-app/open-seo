@@ -1,6 +1,7 @@
 import { detectUrlTemplate, canonicalUrlKey } from "./url-utils";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
+import { describeError } from "@/server/lib/errors";
 import type { LighthouseResult, LighthouseStrategy } from "./types";
 import type { PageFetchClass } from "@/shared/audit-fetch-class";
 import { putTextToR2 } from "@/server/lib/r2";
@@ -102,13 +103,22 @@ export async function storeLighthouseResult(input: {
 
   const { pageId, strategy } = input.fetched.result;
   const key = `site-audit/${input.projectId}/${input.auditId}/${pageId}-${strategy}.json`;
-  const uploaded = await putTextToR2(key, input.fetched.payloadJson);
+  try {
+    const uploaded = await putTextToR2(key, input.fetched.payloadJson);
 
-  return {
-    ...input.fetched.result,
-    r2Key: uploaded.key,
-    payloadSizeBytes: uploaded.sizeBytes,
-  };
+    return {
+      ...input.fetched.result,
+      r2Key: uploaded.key,
+      payloadSizeBytes: uploaded.sizeBytes,
+    };
+  } catch (error) {
+    // Scores and metrics are already paid for and stored in the DB; a failed
+    // R2 write only omits the raw payload used for per-page issue details.
+    console.error(
+      `lighthouse.r2-write failed (${key}): ${describeError(error)}`,
+    );
+    return input.fetched.result;
+  }
 }
 
 /**
