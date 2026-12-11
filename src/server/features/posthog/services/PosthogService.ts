@@ -5,15 +5,11 @@ import {
   type AnalyticsKeyConnection,
 } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
 import { AppError } from "@/server/lib/errors";
+import { decryptApiKey, encryptApiKey } from "@/server/lib/apiKeyEncryption";
 import {
-  canStoreApiKeys,
-  decryptApiKey,
-  encryptApiKey,
-} from "@/server/lib/apiKeyEncryption";
-import {
-  getGatewayPosthogFetch,
-  posthogKeyOnGateway,
-} from "@/server/features/posthog/gatewayPosthog";
+  analyticsKeyOnGateway,
+  getGatewayAnalyticsFetch,
+} from "@/server/features/analytics/gatewayAnalytics";
 import {
   createPosthogClient,
   isPosthogCloudHost,
@@ -32,10 +28,12 @@ type Credentials = { host: string; apiKey: string | null };
 
 /** A client for the project's saved connection, its key decrypted in memory. */
 async function clientFor(connection: AnalyticsKeyConnection) {
-  if (await posthogKeyOnGateway()) {
+  if (await analyticsKeyOnGateway()) {
     return createPosthogClient({
       host: connection.host,
-      auth: { gatewayFetch: await getGatewayPosthogFetch() },
+      auth: {
+        gatewayFetch: await getGatewayAnalyticsFetch(AnalyticsProvider.PostHog),
+      },
     });
   }
   if (!connection.encryptedApiKey) {
@@ -53,11 +51,16 @@ async function clientFor(connection: AnalyticsKeyConnection) {
 async function resolveCredentials(
   credentials: Credentials,
 ): Promise<{ host: string; auth: PosthogAuth }> {
-  if (await posthogKeyOnGateway()) {
+  if (await analyticsKeyOnGateway()) {
     const host = credentials.host.trim().replace(/\/+$/, "");
     if (!isPosthogCloudHost(host))
       throw new SelfHostedUnavailableError("PostHog");
-    return { host, auth: { gatewayFetch: await getGatewayPosthogFetch() } };
+    return {
+      host,
+      auth: {
+        gatewayFetch: await getGatewayAnalyticsFetch(AnalyticsProvider.PostHog),
+      },
+    };
   }
   if (!credentials.apiKey) {
     throw new AppError("VALIDATION_ERROR", "Enter a PostHog personal API key.");
@@ -97,7 +100,7 @@ async function connect(
     posthogProjectId: string;
   },
 ): Promise<ConnectResult> {
-  const onGateway = await posthogKeyOnGateway();
+  const onGateway = await analyticsKeyOnGateway();
   // Fails before any PostHog call when this install can't save the key.
   const encrypted =
     onGateway || !input.apiKey ? null : await encryptApiKey(input.apiKey);
@@ -151,7 +154,6 @@ async function getConnection(projectId: string) {
 }
 
 export const PosthogService = {
-  canStoreApiKeys,
   getConnection,
   clientFor,
   listProjects,

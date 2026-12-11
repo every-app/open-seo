@@ -1,6 +1,8 @@
 import type { ComponentType, SVGProps } from "react";
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
 import { PosthogLogo } from "@/client/features/analytics/PosthogLogo";
+import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
+import { UmamiLogo } from "@/client/features/analytics/UmamiLogo";
 import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
 import {
   googleConnectionOptions,
@@ -11,6 +13,7 @@ import {
   AnalyticsProvider,
 } from "@/shared/analytics";
 import { disconnectPosthog } from "@/serverFunctions/posthog";
+import { disconnectUmami } from "@/serverFunctions/umami";
 
 /** How each analytics provider is named, drawn and managed in the app. */
 export const ANALYTICS_PROVIDERS: Record<
@@ -41,5 +44,13 @@ export const ANALYTICS_PROVIDERS: Record<
     disconnect: (projectId) => disconnectPosthog({ data: { projectId } }),
     connectionQueryKey: (projectId) =>
       posthogConnectionOptions(projectId).queryKey,
+  },
+  [AnalyticsProvider.Umami]: {
+    name: ANALYTICS_PROVIDER_LABELS[AnalyticsProvider.Umami].name,
+    Logo: UmamiLogo,
+    changeLabel: "Change website",
+    disconnect: (projectId) => disconnectUmami({ data: { projectId } }),
+    connectionQueryKey: (projectId) =>
+      umamiConnectionOptions(projectId).queryKey,
   },
 };

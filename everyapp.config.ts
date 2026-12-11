@@ -107,12 +107,18 @@ export default {
       why: "Search Console and GA4 reads for your sites, with the Google account you connect in OpenSEO.",
     },
     // The gateway's one PostHog key reads every project's analytics
-    // (src/server/features/posthog/gatewayPosthog.ts). HogQL queries are
+    // (src/server/features/analytics/gatewayAnalytics.ts). HogQL queries are
     // POSTs, which the gateway counts as write; the key's own scopes keep it
     // read only.
     posthog: {
       access: "write",
       why: "PostHog analytics for your sites: organic traffic, landing pages and conversions, read with HogQL queries (POST requests).",
+    },
+    // The gateway's one Umami key reads every project's website, on Umami
+    // Cloud or the self-hosted host UMAMI_HOST names. Every read is a GET.
+    umami: {
+      access: "read",
+      why: "Umami analytics for your sites: organic traffic, landing pages and custom events.",
     },
   },
   // OpenSEO's own, on its Workers (`pnpm everyapp secret set <NAME> --app
@@ -172,6 +178,16 @@ export default {
         "Create a personal API key with the project:read and query:read scopes, in the region your PostHog projects live in: https://us.posthog.com/settings/user-api-keys (or eu.posthog.com).",
       ],
       capabilities: ["posthog"],
+    },
+    // Without a key the Umami card says so.
+    umami: {
+      name: "Umami",
+      why: "Umami analytics for your sites on the dashboard and in agents' reports.",
+      steps: [
+        "Sign in to Umami as a user who can view your websites (view-only is enough), open Settings, API keys, and create a key. Self-hosted Umami needs version 3.4 or later.",
+        "Set UMAMI_HOST to your self-hosted Umami's host, such as umami.example.com, or to api.umami.is for Umami Cloud.",
+      ],
+      capabilities: ["umami"],
     },
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {

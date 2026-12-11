@@ -129,3 +129,50 @@ export function comparisonValue(
         : null,
   };
 }
+
+/** The first instant of `date` in `timeZone`: 00:00, or the end of a DST gap. */
+function startOfDayMs(date: string, timeZone: string): number {
+  const wallClock = Date.parse(`${date}T00:00:00.000Z`);
+  const offsetAt = (instant: number) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(instant)
+        .map((part) => [part.type, Number(part.value)]),
+    );
+    return (
+      Date.UTC(
+        parts.year,
+        parts.month - 1,
+        parts.day,
+        parts.hour,
+        parts.minute,
+        parts.second,
+      ) - instant
+    );
+  };
+  // A second pass corrects the guess when a DST change falls in between.
+  const guess = wallClock - offsetAt(wallClock);
+  const corrected = wallClock - offsetAt(guess);
+  // Where clocks spring forward at midnight, 00:00 doesn't exist and the day
+  // starts at the first instant after the gap, which is the guess.
+  return dateInTimeZone(new Date(corrected), timeZone) === date
+    ? corrected
+    : guess;
+}
+
+/** An inclusive day range in `timeZone` as epoch milliseconds, end inclusive. */
+export function dayRangeMs(range: DateRange, timeZone: string) {
+  return {
+    startAt: startOfDayMs(range.startDate, timeZone),
+    endAt: startOfDayMs(shiftDate(range.endDate, 1), timeZone) - 1,
+  };
+}

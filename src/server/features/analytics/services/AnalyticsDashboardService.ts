@@ -17,26 +17,26 @@ function metricValue(row: Row, key: string): number | null {
   return typeof value === "number" ? value : null;
 }
 
-/** Days with no organic sessions are missing from the providers' trends;
+/** Days with no organic traffic are missing from the providers' trends;
  *  zero-fill them so the chart's x-axis covers the whole range. */
-function fillDailySessions(
-  days: Array<{ date: string; sessions: number }>,
+function fillDailyTrend(
+  days: Array<{ date: string; value: number }>,
   range: { startDate: string; endDate: string },
-): Array<{ date: string; sessions: number }> {
-  const sessionsByDate = new Map(days.map((day) => [day.date, day.sessions]));
-  const filled: Array<{ date: string; sessions: number }> = [];
+): Array<{ date: string; value: number }> {
+  const valueByDate = new Map(days.map((day) => [day.date, day.value]));
+  const filled: Array<{ date: string; value: number }> = [];
   for (
     let date = range.startDate;
     date <= range.endDate;
     date = shiftDate(date, 1)
   ) {
-    filled.push({ date, sessions: sessionsByDate.get(date) ?? 0 });
+    filled.push({ date, value: valueByDate.get(date) ?? 0 });
   }
   return filled;
 }
 
 /** The dashboard card: organic totals against the previous period and a
- *  daily sessions trend over the last 28 complete days, in the active
+ *  daily trend over the last 28 complete days, in the active
  *  provider's own metrics. */
 async function getDashboardReport(projectId: string) {
   const analytics =
@@ -47,7 +47,8 @@ async function getDashboardReport(projectId: string) {
   return {
     provider: analytics.provider,
     siteName: overview.siteName,
-    sessions: metricValue(overview.current, "sessions"),
+    // The first headline number, which the card's empty state checks.
+    headline: metricValue(overview.current, adapter.dashboardMetrics[0].key),
     metrics: adapter.dashboardMetrics.map(
       (metric): DashboardMetric => ({
         label: metric.label,
@@ -56,7 +57,8 @@ async function getDashboardReport(projectId: string) {
         previous: metricValue(overview.previous, metric.key),
       }),
     ),
-    trend: fillDailySessions(overview.dailySessions, overview.range),
+    trendLabel: adapter.trendLabel,
+    trend: fillDailyTrend(overview.dailyTrend, overview.range),
   };
 }
 

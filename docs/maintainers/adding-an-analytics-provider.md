@@ -1,6 +1,6 @@
 # Adding an analytics provider
 
-How to add a provider such as Umami, Plausible or Matomo next to Google Analytics and PostHog. The design is in `specs/0023-analytics-providers.md`; this is the checklist.
+How to add a provider such as Plausible or Matomo next to Google Analytics, PostHog and Umami. The design is in `specs/0023-analytics-providers.md`; this is the checklist.
 
 ## What is shared and what each provider writes
 
@@ -9,15 +9,18 @@ Shared, and normally left alone:
 - **Choosing the active provider.** `AnalyticsConnectionService` lists each connected provider and picks the active one. The settings table, the dashboard's connect card and the provider order come from `ANALYTICS_PROVIDER_ORDER` and `ANALYTICS_PROVIDER_LABELS` in `src/shared/analytics.ts`.
 - **Storage.** API-key providers share `analytics_key_connections`: host, encrypted key and hint, the provider's site id and name, and its time zone, with one row per project and provider. A new key-based provider needs no migration. Member removal, account erasure, workspace merges and Every App transfers already cover the table.
 - **Keys and addresses.** `apiKeyEncryption.ts` encrypts keys with `BETTER_AUTH_SECRET`. `screenSelfHostedOrigin` (in `selfHostedOrigin.ts`) screens a self-hosted address; send requests to it with `publicFetch` and `redirect: "manual"`.
+- **Every App gateway.** `gatewayAnalytics.ts` says whether the gateway holds the keys, whether it holds one for a provider, and gives the fetch that adds it. The gateway capability has the provider's own id.
+- **Reports.** `keyProviderReports.ts` reads the saved connection, checks paging, and builds the result envelope (`pagedReport`) the MCP text renders.
+- **Settings card.** `ApiKeyConnectionCard` shows the connection, the setup warnings, and the change and disconnect actions. A provider passes its logo, connection query and setup steps.
 - **Errors.** Clients throw the classes in `analyticsApiErrors.ts`. `mapApiKeyProviderError` turns them into the shared report codes, and `setupProblem` into the `AnalyticsSetupProblem` that setup forms explain.
 - **MCP tool descriptions.** They don't name providers. Keep it that way: changing a published tool's description triggers a re-review in the ChatGPT app directory and a notice to Anthropic's directory.
 
 Written for each provider:
 
 - An API client in `src/server/lib/`.
-- A reporting service for the four reports: organic overview, organic landing pages, traffic acquisition, and conversions. Return the shape PostHog's reporting service returns: `source` (`provider`, `host`, `id`, `name`), `request` with the provider's own `dimensions` and `metrics`, `rows`, paging, and a `definition` that says how the provider decides what counts as organic search. The MCP text output already renders that shape.
+- A reporting service for the four reports: organic overview, organic landing pages, traffic acquisition, and conversions. Build grouped reports with `pagedReport`, with the provider's own `dimensions` and `metrics` and a `definition` that says how the provider decides what counts as organic search. The overview returns `current`, `previous`, `comparison` and a `trend` (PostHog's and Umami's are the references). The MCP text output already renders both.
 - A connect service: list the sites a key can see, check the key can read the chosen one, save it, and make the provider active.
-- A setup card and server functions, like PostHog's.
+- Setup steps for `ApiKeyConnectionCard`, and server functions, like Umami's.
 - A docs page in `web/content/docs/`.
 
 ## Steps

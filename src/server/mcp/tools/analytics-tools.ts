@@ -24,12 +24,17 @@ import { AnalyticsConnectionService } from "@/server/features/analytics/services
 import {
   PosthogReportingService,
   type PosthogOverviewResult,
-  type PosthogReportResult,
 } from "@/server/features/posthog/services/PosthogReportingService";
 import { BusinessValueMetric } from "@/server/features/analytics/analyticsProviderAdapters";
+import type { pagedReport } from "@/server/features/analytics/keyProviderReports";
+import {
+  UmamiReportingService,
+  type UmamiOverviewResult,
+} from "@/server/features/umami/services/UmamiReportingService";
 import {
   ANALYTICS_PROVIDER_LABELS,
   AnalyticsProvider,
+  type ApiKeyAnalyticsProvider,
 } from "@/shared/analytics";
 import { SearchOpportunityService } from "@/server/features/analytics/services/SearchOpportunityService";
 import { buildProjectMeta } from "@/server/mcp/context";
@@ -470,6 +475,9 @@ const OPPORTUNITY_ANALYTICS_COLUMNS: Record<
   [AnalyticsProvider.PostHog]: [
     { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
   ],
+  [AnalyticsProvider.Umami]: [
+    { header: "visits", value: (row) => row.analytics?.visits },
+  ],
 };
 
 const OPPORTUNITY_METRIC_NOTES: Record<
@@ -481,6 +489,8 @@ const OPPORTUNITY_METRIC_NOTES: Record<
     " Scores use engagement rate because no matched page had key events.",
   [BusinessValueMetric.BounceRate]: (sourceName) =>
     ` ${sourceName} has no conversion flag, so scores use bounce rate (lower is better).`,
+  [BusinessValueMetric.Visits]: (sourceName) =>
+    ` ${sourceName} has no conversion flag or per-page bounce rate for organic visits, so scores use organic visits.`,
 };
 
 function opportunityText(result: SearchOpportunityResult) {
@@ -584,7 +594,8 @@ function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
 // ---------------------------------------------------------------------------
 // Provider-neutral tools. Each reads the project's active analytics provider
 // (see AnalyticsConnectionService) and returns that provider's own metrics:
-// GA4 sessions and key events, PostHog sessions, visitors and custom events.
+// GA4 sessions and key events, PostHog sessions, Umami visits, and custom
+// events where a provider has no conversion flag.
 // Each map is keyed by every provider, so adding one means filling in each.
 // ---------------------------------------------------------------------------
 
@@ -641,14 +652,19 @@ function sourceLabel(source: { provider: AnalyticsProvider; name: string }) {
   return `${name} ${siteNoun} ${source.name}`;
 }
 
-function providerReportText(label: string, result: PosthogReportResult) {
+type ProviderReportResult = ReturnType<
+  typeof pagedReport<ApiKeyAnalyticsProvider>
+>;
+type ProviderOverviewResult = PosthogOverviewResult | UmamiOverviewResult;
+
+function providerReportText(label: string, result: ProviderReportResult) {
   const range = result.request.resolvedDateRange;
   const paginate = result.pageInfo.hasMore
     ? " More rows are available; call again with offset to page through them."
     : "";
   const summary = `${label} from ${sourceLabel(result.source)}: ${result.rowCount} of ${result.totalRowCount} rows for ${range.startDate} through ${range.endDate} (${result.request.timeZone}).${endDateClampNote(result)}${paginate}`;
   const columns = [...result.request.dimensions, ...result.request.metrics].map(
-    (key): McpTableColumn<PosthogReportResult["rows"][number]> => ({
+    (key): McpTableColumn<ProviderReportResult["rows"][number]> => ({
       header: key,
       value: (row) => row[key],
     }),
@@ -658,7 +674,7 @@ function providerReportText(label: string, result: PosthogReportResult) {
   return `${summary}${definitionNote(result.definition)}${rows}`;
 }
 
-function providerOverviewText(result: PosthogOverviewResult) {
+function providerOverviewText(result: ProviderOverviewResult) {
   const range = result.request.resolvedDateRange;
   const previousRange = result.request.previousDateRange;
   const trendTruncated = result.warnings.includes("trend_truncated")
@@ -682,8 +698,12 @@ function providerOverviewText(result: PosthogOverviewResult) {
   const trend = section(
     result.request.trend === "weekly" ? "Weekly trend" : "Daily trend",
     result.trend,
-    [bucket, ...metrics].map(
-      (key): McpTableColumn<PosthogOverviewResult["trend"][number]> => ({
+    // A trend can carry fewer metrics than the totals (Umami's has visitors).
+    [
+      bucket,
+      ...Object.keys(result.trend[0] ?? {}).filter((key) => key !== bucket),
+    ].map(
+      (key): McpTableColumn<ProviderOverviewResult["trend"][number]> => ({
         header: key,
         value: (row) => row[key],
       }),
@@ -723,6 +743,10 @@ export const getAnalyticsOrganicOverviewTool = {
       const result = await PosthogReportingService.getOrganicOverview(args);
       return { text: providerOverviewText(result), structuredContent: result };
     },
+    [AnalyticsProvider.Umami]: async (args) => {
+      const result = await UmamiReportingService.getOrganicOverview(args);
+      return { text: providerOverviewText(result), structuredContent: result };
+    },
   }),
 };
 
@@ -757,6 +781,13 @@ export const getAnalyticsOrganicLandingPagesTool = {
     },
     [AnalyticsProvider.PostHog]: async (args) => {
       const result = await PosthogReportingService.getOrganicLandingPages(args);
+      return {
+        text: providerReportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Umami]: async (args) => {
+      const result = await UmamiReportingService.getOrganicLandingPages(args);
       return {
         text: providerReportText("Organic landing pages", result),
         structuredContent: result,
@@ -816,6 +847,15 @@ export const getAnalyticsTrafficAcquisitionTool = {
         structuredContent: result,
       };
     },
+    [AnalyticsProvider.Umami]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.Umami);
+      const result = await UmamiReportingService.getTrafficAcquisition(args);
+      return {
+        text: providerReportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
   }),
 };
 
@@ -866,6 +906,15 @@ export const getAnalyticsConversionsTool = {
       if (args.comparePreviousPeriod)
         googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.PostHog);
       const result = await PosthogReportingService.getConversions(args);
+      return {
+        text: providerReportText("Custom events", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Umami]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.Umami);
+      const result = await UmamiReportingService.getConversions(args);
       return {
         text: providerReportText("Custom events", result),
         structuredContent: result,

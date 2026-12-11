@@ -3,6 +3,7 @@ import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4C
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import { Ga4ReportingService } from "@/server/features/ga4/services/Ga4ReportingService";
 import { PosthogReportingService } from "@/server/features/posthog/services/PosthogReportingService";
+import { UmamiReportingService } from "@/server/features/umami/services/UmamiReportingService";
 import { AnalyticsProvider, DashboardMetricFormat } from "@/shared/analytics";
 
 /**
@@ -20,6 +21,8 @@ type AnalyticsProviderAdapter = {
   ): Promise<{ siteName: string; timeZone: string } | null>;
   /** The dashboard card's four headline numbers, in the provider's own terms. */
   dashboardMetrics: DashboardMetric[];
+  /** What the dashboard card's daily chart counts. */
+  trendLabel: string;
   readDashboardOverview(projectId: string): Promise<DashboardOverview>;
   /** Organic landing pages for search opportunities. */
   readOrganicLandingPages(
@@ -44,8 +47,8 @@ type DashboardOverview = {
   siteName: string;
   current: Row | null;
   previous: Row | null;
-  /** Days with organic sessions, as YYYY-MM-DD; the card zero-fills the rest. */
-  dailySessions: Array<{ date: string; sessions: number }>;
+  /** Days with organic traffic, as YYYY-MM-DD; the card zero-fills the rest. */
+  dailyTrend: Array<{ date: string; value: number }>;
   range: { startDate: string; endDate: string };
 };
 
@@ -67,19 +70,22 @@ export enum BusinessValueMetric {
   EngagementRate = "engagementRate",
   /** Lower is better. */
   BounceRate = "bounceRate",
+  Visits = "visits",
 }
 
-function dailySessions(
+function dailyTrend(
   rows: Row[],
+  metric: string,
   readDate: (row: Row) => string | null,
-): Array<{ date: string; sessions: number }> {
+): Array<{ date: string; value: number }> {
   return rows.flatMap((row) => {
     const date = readDate(row);
-    return date && typeof row.sessions === "number"
-      ? [{ date, sessions: row.sessions }]
-      : [];
+    const value = row[metric];
+    return date && typeof value === "number" ? [{ date, value }] : [];
   });
 }
+
+const isoDate = (row: Row) => (typeof row.date === "string" ? row.date : null);
 
 const count = DashboardMetricFormat.Count;
 const percent = DashboardMetricFormat.Percent;
@@ -105,6 +111,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
       { key: "engagementRate", label: "Engagement rate", format: percent },
       { key: "keyEvents", label: "Key events", format: count },
     ],
+    trendLabel: "Sessions",
     async readDashboardOverview(projectId) {
       const overview = await Ga4OrganicOverviewService.getOrganicOverview({
         projectId,
@@ -114,7 +121,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
         current: overview.current,
         previous: overview.previous,
         // GA4's `date` dimension is YYYYMMDD.
-        dailySessions: dailySessions(overview.trend, (row) =>
+        dailyTrend: dailyTrend(overview.trend, "sessions", (row) =>
           typeof row.date === "string"
             ? `${row.date.slice(0, 4)}-${row.date.slice(4, 6)}-${row.date.slice(6, 8)}`
             : null,
@@ -168,6 +175,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
       { key: "pageviews", label: "Pageviews", format: count },
       { key: "bounceRate", label: "Bounce rate", format: percent },
     ],
+    trendLabel: "Sessions",
     async readDashboardOverview(projectId) {
       const overview = await PosthogReportingService.getOrganicOverview({
         projectId,
@@ -176,9 +184,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
         siteName: overview.source.name,
         current: overview.current,
         previous: overview.previous,
-        dailySessions: dailySessions(overview.trend, (row) =>
-          typeof row.date === "string" ? row.date : null,
-        ),
+        dailyTrend: dailyTrend(overview.trend, "sessions", isoDate),
         range: overview.request.resolvedDateRange,
       };
     },
@@ -206,5 +212,60 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
     },
     // PostHog has no conversion flag.
     businessValueMetric: () => BusinessValueMetric.BounceRate,
+  },
+  [AnalyticsProvider.Umami]: {
+    async getConnection(projectId) {
+      const connection = await AnalyticsKeyConnectionRepository.getByProjectId(
+        projectId,
+        AnalyticsProvider.Umami,
+      );
+      return connection
+        ? { siteName: connection.siteName, timeZone: connection.timeZone }
+        : null;
+    },
+    dashboardMetrics: [
+      { key: "visits", label: "Visits", format: count },
+      { key: "visitors", label: "Visitors", format: count },
+      { key: "pageviews", label: "Pageviews", format: count },
+      { key: "bounceRate", label: "Bounce rate", format: percent },
+    ],
+    // Umami's daily series counts visitors, not visits.
+    trendLabel: "Visitors",
+    async readDashboardOverview(projectId) {
+      const overview = await UmamiReportingService.getOrganicOverview({
+        projectId,
+      });
+      return {
+        siteName: overview.source.name,
+        current: overview.current,
+        previous: overview.previous,
+        dailyTrend: dailyTrend(overview.trend, "visitors", isoDate),
+        range: overview.request.resolvedDateRange,
+      };
+    },
+    async readOrganicLandingPages(projectId, dates) {
+      const report = await UmamiReportingService.getOrganicLandingPages({
+        projectId,
+        ...dates,
+        limit: 1_000,
+        offset: 0,
+      });
+      return {
+        source: {
+          provider: AnalyticsProvider.Umami,
+          id: report.source.id,
+          name: report.source.name,
+        },
+        timeZone: report.request.timeZone,
+        rows: report.rows,
+        totalRowCount: report.totalRowCount,
+        hasLimitedData: false,
+        warnings: report.warnings,
+        reportMetadata: null,
+        quota: null,
+      };
+    },
+    // Umami has no conversion flag, and no bounce rate per organic page.
+    businessValueMetric: () => BusinessValueMetric.Visits,
   },
 };

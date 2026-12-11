@@ -12,6 +12,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 const mocks = vi.hoisted(() => ({
   getProjectAnalytics: vi.fn(),
   getPosthogLandingPages: vi.fn(),
+  getUmamiOverview: vi.fn(),
   runReport: vi.fn(),
   getOrganicOverview: vi.fn(),
   getMeasurementHealth: vi.fn(),
@@ -53,6 +54,9 @@ vi.mock("@/server/features/posthog/services/PosthogReportingService", () => ({
   PosthogReportingService: {
     getOrganicLandingPages: mocks.getPosthogLandingPages,
   },
+}));
+vi.mock("@/server/features/umami/services/UmamiReportingService", () => ({
+  UmamiReportingService: { getOrganicOverview: mocks.getUmamiOverview },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
@@ -496,6 +500,45 @@ describe("Analytics MCP tools on a Google Analytics project", () => {
     );
     expect(out).toContain("202628 | 60 | — | — | — | 1 | — | —");
     expect(out).toContain("202629 | 60 | — | — | — | 1 | — | —");
+  });
+});
+
+describe("Analytics MCP tools on an Umami project", () => {
+  beforeEach(() => {
+    mocks.getProjectAnalytics.mockResolvedValue({ provider: "umami" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+  });
+
+  it("reads Umami's overview with its own metrics and daily trend", async () => {
+    mocks.getUmamiOverview.mockResolvedValue({
+      status: "ok",
+      source: { provider: "umami", name: "Example" },
+      request: {
+        resolvedDateRange: { startDate: "2026-11-01", endDate: "2026-11-02" },
+        previousDateRange: { startDate: "2026-10-30", endDate: "2026-10-31" },
+        timeZone: "America/Chicago",
+        trend: "daily",
+      },
+      definition: "Umami's Organic Search channel.",
+      current: { visits: 20, bounceRate: 0.25 },
+      previous: { visits: 10, bounceRate: 0.5 },
+      comparison: { visits: {}, bounceRate: {} },
+      trend: [{ date: "2026-11-01", visitors: 6 }],
+      warnings: [],
+    });
+
+    const result = await tools.getAnalyticsOrganicOverviewTool.handler(
+      { projectId: "project_1", trend: "daily" },
+      toolContext,
+    );
+
+    expect(mocks.getOrganicOverview).not.toHaveBeenCalled();
+    const out = textContent(result);
+    expect(out).toContain(
+      "Organic overview from Umami website Example for 2026-11-01 through 2026-11-02",
+    );
+    expect(out).toContain("visits | 20 | 10");
+    expect(out).toContain("2026-11-01 | 6");
   });
 });
 

@@ -5,21 +5,25 @@ import {
 } from "@/server/features/analytics/analyticsDates";
 import { PosthogService } from "@/server/features/posthog/services/PosthogService";
 import {
-  inRange,
-  mapPosthogError,
+  keyConnectionSource,
   MAX_ROWS,
   MAX_TREND_ROWS,
   normalizePage,
-  normalizeRow,
   numberOrNull,
-  ORGANIC_DEFINITION,
-  requireConnection,
-  SESSION_METRIC_SQL,
-  SESSION_METRICS,
-  source,
+  pagedReport,
+  requireKeyConnection,
   type DateInput,
   type PageInput,
+} from "@/server/features/analytics/keyProviderReports";
+import {
+  inRange,
+  mapPosthogError,
+  normalizeRow,
+  ORGANIC_DEFINITION,
+  SESSION_METRIC_SQL,
+  SESSION_METRICS,
 } from "@/server/features/posthog/services/posthogReportSupport";
+import { AnalyticsProvider } from "@/shared/analytics";
 
 // Fixed HogQL reports over PostHog's `sessions` and `events` tables. Every
 // value spliced into a query is a validated date or time zone; nothing a
@@ -53,7 +57,10 @@ async function runGroupedReport(input: {
   orderMetric: string;
   definition: string | null;
 }) {
-  const connection = await requireConnection(input.projectId);
+  const connection = await requireKeyConnection(
+    input.projectId,
+    AnalyticsProvider.PostHog,
+  );
   const dateRange = resolveReportDateRange(input.page, connection.timeZone);
   const { limit, offset } = normalizePage(input.page);
   const where = input.where(dateRange.resolvedDateRange, connection.timeZone);
@@ -80,41 +87,20 @@ async function runGroupedReport(input: {
     const pageRows = rows
       .slice(offset)
       .map((row) => normalizeRow(row, dimensionNames, input.metrics));
-    const groupCount = numberOrNull(totals[0]?.total) ?? pageRows.length;
-    const totalRowCount = Math.min(groupCount, MAX_ROWS);
-    // Paging stops at MAX_ROWS; the warning says rows exist past it.
-    const hasMore =
-      pageRows.length > 0 && offset + pageRows.length < totalRowCount;
-    return {
-      status: "ok" as const,
-      source: source(connection),
-      request: {
-        reportKind: input.reportKind,
-        requestedDateRange: dateRange.requestedDateRange,
-        resolvedDateRange: dateRange.resolvedDateRange,
-        timeZone: connection.timeZone,
-        channel: input.channel,
-        breakdown: input.breakdown,
-        dimensions: dimensionNames,
-        metrics: [...input.metrics],
-        limit,
-        offset,
-      },
+    return pagedReport({
+      connection,
+      provider: AnalyticsProvider.PostHog,
+      dateRange,
+      page: { limit, offset },
+      reportKind: input.reportKind,
+      channel: input.channel,
+      breakdown: input.breakdown,
+      dimensions: dimensionNames,
+      metrics: input.metrics,
       definition: input.definition,
-      rowCount: pageRows.length,
-      totalRowCount,
       rows: pageRows,
-      pageInfo: {
-        offset,
-        limit,
-        hasMore,
-        nextOffset: hasMore ? offset + pageRows.length : null,
-      },
-      warnings: [
-        ...dateRange.warnings,
-        ...(groupCount > MAX_ROWS ? ["row_cap_reached"] : []),
-      ],
-    };
+      totalRowCount: numberOrNull(totals[0]?.total) ?? pageRows.length,
+    });
   } catch (error) {
     mapPosthogError(error);
   }
@@ -233,7 +219,10 @@ function totalsQuery(
 async function getOrganicOverview(
   input: DateInput & { projectId: string; trend?: "daily" | "weekly" },
 ) {
-  const connection = await requireConnection(input.projectId);
+  const connection = await requireKeyConnection(
+    input.projectId,
+    AnalyticsProvider.PostHog,
+  );
   const tz = connection.timeZone;
   const dateRange = resolveReportDateRange(input, tz);
   const range = dateRange.resolvedDateRange;
@@ -258,7 +247,7 @@ async function getOrganicOverview(
     const previous = normalizeRow(previousRows[0] ?? {}, [], SESSION_METRICS);
     return {
       status: "ok" as const,
-      source: source(connection),
+      source: keyConnectionSource(connection, AnalyticsProvider.PostHog),
       request: {
         requestedDateRange: dateRange.requestedDateRange,
         resolvedDateRange: range,
@@ -298,9 +287,6 @@ export const PosthogReportingService = {
   getTrafficAcquisition,
   getConversions,
 };
-export type PosthogReportResult = Awaited<
-  ReturnType<typeof PosthogReportingService.getOrganicLandingPages>
->;
 export type PosthogOverviewResult = Awaited<
   ReturnType<typeof PosthogReportingService.getOrganicOverview>
 >;

@@ -6,6 +6,7 @@
 export enum AnalyticsProvider {
   GoogleAnalytics = "google_analytics",
   PostHog = "posthog",
+  Umami = "umami",
 }
 
 /** Providers that connect with an API key, stored in analytics_key_connections. */
@@ -18,6 +19,7 @@ export type ApiKeyAnalyticsProvider = Exclude<
 export const ANALYTICS_PROVIDER_ORDER = [
   AnalyticsProvider.GoogleAnalytics,
   AnalyticsProvider.PostHog,
+  AnalyticsProvider.Umami,
 ] as const satisfies readonly AnalyticsProvider[];
 
 /** How each provider is named, and what it calls the thing a project reads. */
@@ -30,6 +32,7 @@ export const ANALYTICS_PROVIDER_LABELS: Record<
     siteNoun: "property",
   },
   [AnalyticsProvider.PostHog]: { name: "PostHog", siteNoun: "project" },
+  [AnalyticsProvider.Umami]: { name: "Umami", siteNoun: "website" },
 };
 
 /** PostHog's cloud regions. A self-hosted instance has its own origin. */
@@ -37,6 +40,9 @@ export enum PosthogCloudHost {
   Us = "https://us.posthog.com",
   Eu = "https://eu.posthog.com",
 }
+
+/** Umami Cloud's API origin. A self-hosted instance has its own origin. */
+export const UMAMI_CLOUD_HOST = "https://api.umami.is";
 
 /** Why an API-key provider couldn't be reached with what a person entered. */
 export enum AnalyticsSetupProblem {

@@ -125,8 +125,8 @@ export function AnalyticsCard({
             </Link>
           }
         />
-      ) : !report.sessions ? (
-        // Null sessions (no report row) and 0 both land here: a zero-session
+      ) : !report.headline ? (
+        // A null headline (no report row) and 0 both land here: an empty
         // period would otherwise draw a flat line in an empty box.
         <div className="o-dash-body">
           <div className="o-dash-chart-empty o-dash-fill">
@@ -153,14 +153,14 @@ export function AnalyticsCard({
           <TrendLines
             series={[
               {
-                key: "sessions",
-                label: "Sessions",
+                key: "value",
+                label: report.trendLabel,
                 color: "var(--o-dash-c1)",
                 format: formatCount,
               },
             ]}
             data={report.trend}
-            label="Daily organic sessions"
+            label={`Daily organic ${report.trendLabel.toLowerCase()}`}
           />
         </div>
       )}

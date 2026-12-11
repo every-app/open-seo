@@ -4,11 +4,13 @@ import { z } from "zod";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import {
-  gatewayPosthogReady,
-  posthogKeyOnGateway,
-} from "@/server/features/posthog/gatewayPosthog";
+  analyticsKeyOnGateway,
+  gatewayAnalyticsReady,
+} from "@/server/features/analytics/gatewayAnalytics";
 import { PosthogService } from "@/server/features/posthog/services/PosthogService";
+import { canStoreApiKeys } from "@/server/lib/apiKeyEncryption";
 import { captureServerEvent } from "@/server/lib/posthog";
+import { AnalyticsProvider } from "@/shared/analytics";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
@@ -30,10 +32,12 @@ export const getPosthogConnection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
-    const keyOnGateway = await posthogKeyOnGateway();
+    const keyOnGateway = await analyticsKeyOnGateway();
     const [connection, ready] = await Promise.all([
       PosthogService.getConnection(context.projectId),
-      keyOnGateway ? gatewayPosthogReady() : PosthogService.canStoreApiKeys(),
+      keyOnGateway
+        ? gatewayAnalyticsReady(AnalyticsProvider.PostHog)
+        : canStoreApiKeys(),
     ]);
     return {
       connected: Boolean(connection),
@@ -42,9 +46,8 @@ export const getPosthogConnection = createServerFn({ method: "POST" })
       // The gateway holds a PostHog key, or this install can encrypt one.
       ready,
       host: connection?.host ?? null,
-      projectName: connection?.siteName ?? null,
+      siteName: connection?.siteName ?? null,
       apiKeyHint: connection?.apiKeyHint ?? null,
-      connectedAt: connection?.createdAt ?? null,
     };
   });
 

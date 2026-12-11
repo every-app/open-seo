@@ -8,6 +8,7 @@ import {
   analyticsSourcesOptions,
 } from "@/client/features/analytics/AnalyticsSettings";
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
+import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
@@ -26,6 +27,7 @@ export const Route = createFileRoute(
       googleConnectionOptions("ga4", params.projectId),
     );
     void queryClient.prefetchQuery(posthogConnectionOptions(params.projectId));
+    void queryClient.prefetchQuery(umamiConnectionOptions(params.projectId));
     // Wait for the list to size the section. AnalyticsSettings handles a
     // failed query locally so the other integrations stay available.
     await queryClient
