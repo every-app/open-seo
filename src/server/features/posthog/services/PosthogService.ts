@@ -5,6 +5,7 @@ import {
   type AnalyticsKeyConnection,
 } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
 import { AppError } from "@/server/lib/errors";
+import type { AnalyticsKeyAuth } from "@/server/lib/analyticsKeyRequest";
 import { decryptApiKey, encryptApiKey } from "@/server/lib/apiKeyEncryption";
 import {
   analyticsKeyOnGateway,
@@ -14,7 +15,6 @@ import {
   createPosthogClient,
   isPosthogCloudHost,
   normalizePosthogHost,
-  type PosthogAuth,
   type PosthogProject,
 } from "@/server/lib/posthogClient";
 import { SelfHostedUnavailableError } from "@/server/lib/analyticsApiErrors";
@@ -50,7 +50,7 @@ async function clientFor(connection: AnalyticsKeyConnection) {
  */
 async function resolveCredentials(
   credentials: Credentials,
-): Promise<{ host: string; auth: PosthogAuth }> {
+): Promise<{ host: string; auth: AnalyticsKeyAuth }> {
   if (await analyticsKeyOnGateway()) {
     const host = credentials.host.trim().replace(/\/+$/, "");
     if (!isPosthogCloudHost(host))

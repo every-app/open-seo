@@ -23,6 +23,7 @@ export function setupProblem(error: unknown): AnalyticsSetupProblem {
   if (error instanceof AnalyticsApiError) {
     if (error.status === 401 || error.status === 403)
       return AnalyticsSetupProblem.KeyRejected;
+    if (error.status === 402) return AnalyticsSetupProblem.PlanRequired;
     if (error.status === 404) return AnalyticsSetupProblem.SiteNotFound;
   }
   return AnalyticsSetupProblem.Unreachable;
@@ -56,6 +57,12 @@ export function mapApiKeyProviderError(
       throw new AnalyticsReportError(
         AnalyticsErrorCode.KeyRejected,
         `${name} rejected the saved API key. ${reconnectHint}`,
+      );
+    }
+    if (error.status === 402) {
+      throw new AnalyticsReportError(
+        AnalyticsErrorCode.KeyRejected,
+        `The ${name} account's plan no longer includes API access.`,
       );
     }
     if (error.status === 404) {

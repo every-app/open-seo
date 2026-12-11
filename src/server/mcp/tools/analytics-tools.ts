@@ -28,6 +28,10 @@ import {
 import { BusinessValueMetric } from "@/server/features/analytics/analyticsProviderAdapters";
 import type { pagedReport } from "@/server/features/analytics/keyProviderReports";
 import {
+  PlausibleReportingService,
+  type PlausibleOverviewResult,
+} from "@/server/features/plausible/services/PlausibleReportingService";
+import {
   UmamiReportingService,
   type UmamiOverviewResult,
 } from "@/server/features/umami/services/UmamiReportingService";
@@ -478,6 +482,9 @@ const OPPORTUNITY_ANALYTICS_COLUMNS: Record<
   [AnalyticsProvider.Umami]: [
     { header: "visits", value: (row) => row.analytics?.visits },
   ],
+  [AnalyticsProvider.Plausible]: [
+    { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
+  ],
 };
 
 const OPPORTUNITY_METRIC_NOTES: Record<
@@ -488,7 +495,7 @@ const OPPORTUNITY_METRIC_NOTES: Record<
   [BusinessValueMetric.EngagementRate]: () =>
     " Scores use engagement rate because no matched page had key events.",
   [BusinessValueMetric.BounceRate]: (sourceName) =>
-    ` ${sourceName} has no conversion flag, so scores use bounce rate (lower is better).`,
+    ` ${sourceName}'s landing pages carry no conversions, so scores use bounce rate (lower is better).`,
   [BusinessValueMetric.Visits]: (sourceName) =>
     ` ${sourceName} has no conversion flag or per-page bounce rate for organic visits, so scores use organic visits.`,
 };
@@ -594,8 +601,8 @@ function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
 // ---------------------------------------------------------------------------
 // Provider-neutral tools. Each reads the project's active analytics provider
 // (see AnalyticsConnectionService) and returns that provider's own metrics:
-// GA4 sessions and key events, PostHog sessions, Umami visits, and custom
-// events where a provider has no conversion flag.
+// GA4 sessions and key events, PostHog sessions, Umami and Plausible visits,
+// Plausible goals, and custom events where a provider has no conversion flag.
 // Each map is keyed by every provider, so adding one means filling in each.
 // ---------------------------------------------------------------------------
 
@@ -655,7 +662,10 @@ function sourceLabel(source: { provider: AnalyticsProvider; name: string }) {
 type ProviderReportResult = ReturnType<
   typeof pagedReport<ApiKeyAnalyticsProvider>
 >;
-type ProviderOverviewResult = PosthogOverviewResult | UmamiOverviewResult;
+type ProviderOverviewResult =
+  | PosthogOverviewResult
+  | UmamiOverviewResult
+  | PlausibleOverviewResult;
 
 function providerReportText(label: string, result: ProviderReportResult) {
   const range = result.request.resolvedDateRange;
@@ -747,6 +757,10 @@ export const getAnalyticsOrganicOverviewTool = {
       const result = await UmamiReportingService.getOrganicOverview(args);
       return { text: providerOverviewText(result), structuredContent: result };
     },
+    [AnalyticsProvider.Plausible]: async (args) => {
+      const result = await PlausibleReportingService.getOrganicOverview(args);
+      return { text: providerOverviewText(result), structuredContent: result };
+    },
   }),
 };
 
@@ -788,6 +802,14 @@ export const getAnalyticsOrganicLandingPagesTool = {
     },
     [AnalyticsProvider.Umami]: async (args) => {
       const result = await UmamiReportingService.getOrganicLandingPages(args);
+      return {
+        text: providerReportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Plausible]: async (args) => {
+      const result =
+        await PlausibleReportingService.getOrganicLandingPages(args);
       return {
         text: providerReportText("Organic landing pages", result),
         structuredContent: result,
@@ -856,6 +878,19 @@ export const getAnalyticsTrafficAcquisitionTool = {
         structuredContent: result,
       };
     },
+    [AnalyticsProvider.Plausible]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly(
+          "comparePreviousPeriod",
+          AnalyticsProvider.Plausible,
+        );
+      const result =
+        await PlausibleReportingService.getTrafficAcquisition(args);
+      return {
+        text: providerReportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
   }),
 };
 
@@ -917,6 +952,18 @@ export const getAnalyticsConversionsTool = {
       const result = await UmamiReportingService.getConversions(args);
       return {
         text: providerReportText("Custom events", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Plausible]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly(
+          "comparePreviousPeriod",
+          AnalyticsProvider.Plausible,
+        );
+      const result = await PlausibleReportingService.getConversions(args);
+      return {
+        text: providerReportText("Goals", result),
         structuredContent: result,
       };
     },

@@ -5,6 +5,7 @@ import { SearchOpportunityService } from "./SearchOpportunityService";
 const mocks = vi.hoisted(() => ({
   getProjectAnalytics: vi.fn(),
   getPosthogLandingPages: vi.fn(),
+  getPlausibleLandingPages: vi.fn(),
   getGscConnection: vi.fn(),
   getPerformance: vi.fn(),
   runGa4Report: vi.fn(),
@@ -24,6 +25,14 @@ vi.mock("@/server/features/posthog/services/PosthogReportingService", () => ({
     getOrganicLandingPages: mocks.getPosthogLandingPages,
   },
 }));
+vi.mock(
+  "@/server/features/plausible/services/PlausibleReportingService",
+  () => ({
+    PlausibleReportingService: {
+      getOrganicLandingPages: mocks.getPlausibleLandingPages,
+    },
+  }),
+);
 vi.mock("@/server/features/gsc/services/GscService", () => ({
   GscService: {
     getConnection: mocks.getGscConnection,
@@ -286,6 +295,40 @@ describe("SearchOpportunityService", () => {
       analytics: { sessions: 50, bounceRate: 0.2 },
     });
     expect(result.coverage.matchedRows).toBe(2);
+  });
+
+  it("joins a www Search Console page to Plausible, which records hostnames without www", async () => {
+    mocks.getProjectAnalytics.mockResolvedValue({
+      provider: "plausible",
+      timeZone: "UTC",
+    });
+    mocks.getPlausibleLandingPages.mockResolvedValue({
+      source: { id: "example.com", name: "example.com" },
+      request: { timeZone: "UTC" },
+      rows: [{ hostName: "example.com", landingPage: "/a", visits: 40 }],
+      totalRowCount: 1,
+      warnings: [],
+    });
+    mocks.getPerformance.mockResolvedValue({
+      siteUrl: "https://www.example.com/",
+      request: {},
+      rows: [
+        {
+          keys: ["https://www.example.com/a"],
+          clicks: 1,
+          impressions: 100,
+          ctr: 0.01,
+          position: 8,
+        },
+      ],
+    });
+
+    const result = await SearchOpportunityService.getOpportunities({
+      projectId: "project_1",
+    });
+
+    expect(result.rows[0]?.analytics).toMatchObject({ visits: 40 });
+    expect(result.coverage.matchedRows).toBe(1);
   });
 
   it("anchors the shared default range to the GA4 property date", async () => {

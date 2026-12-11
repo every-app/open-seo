@@ -50,6 +50,8 @@ const PROBLEM_COPY: Record<AnalyticsSetupProblem, string> = {
     "This OpenSEO install can connect PostHog Cloud only.",
   [AnalyticsSetupProblem.KeyRejected]:
     "PostHog rejected this key. Check that it can read projects and run queries.",
+  [AnalyticsSetupProblem.PlanRequired]:
+    "This PostHog plan doesn't include API access.",
   [AnalyticsSetupProblem.SiteNotFound]: "This key can't see that project.",
   [AnalyticsSetupProblem.Unreachable]:
     "Couldn't reach PostHog. Check the address and try again.",

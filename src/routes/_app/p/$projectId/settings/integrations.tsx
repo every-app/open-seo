@@ -8,6 +8,7 @@ import {
   analyticsSourcesOptions,
 } from "@/client/features/analytics/AnalyticsSettings";
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
+import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
@@ -28,6 +29,9 @@ export const Route = createFileRoute(
     );
     void queryClient.prefetchQuery(posthogConnectionOptions(params.projectId));
     void queryClient.prefetchQuery(umamiConnectionOptions(params.projectId));
+    void queryClient.prefetchQuery(
+      plausibleConnectionOptions(params.projectId),
+    );
     // Wait for the list to size the section. AnalyticsSettings handles a
     // failed query locally so the other integrations stay available.
     await queryClient

@@ -7,6 +7,7 @@ export enum AnalyticsProvider {
   GoogleAnalytics = "google_analytics",
   PostHog = "posthog",
   Umami = "umami",
+  Plausible = "plausible",
 }
 
 /** Providers that connect with an API key, stored in analytics_key_connections. */
@@ -20,6 +21,7 @@ export const ANALYTICS_PROVIDER_ORDER = [
   AnalyticsProvider.GoogleAnalytics,
   AnalyticsProvider.PostHog,
   AnalyticsProvider.Umami,
+  AnalyticsProvider.Plausible,
 ] as const satisfies readonly AnalyticsProvider[];
 
 /** How each provider is named, and what it calls the thing a project reads. */
@@ -33,6 +35,7 @@ export const ANALYTICS_PROVIDER_LABELS: Record<
   },
   [AnalyticsProvider.PostHog]: { name: "PostHog", siteNoun: "project" },
   [AnalyticsProvider.Umami]: { name: "Umami", siteNoun: "website" },
+  [AnalyticsProvider.Plausible]: { name: "Plausible", siteNoun: "site" },
 };
 
 /** PostHog's cloud regions. A self-hosted instance has its own origin. */
@@ -44,11 +47,16 @@ export enum PosthogCloudHost {
 /** Umami Cloud's API origin. A self-hosted instance has its own origin. */
 export const UMAMI_CLOUD_HOST = "https://api.umami.is";
 
+/** Plausible Cloud's origin. Community Edition has its own. */
+export const PLAUSIBLE_CLOUD_HOST = "https://plausible.io";
+
 /** Why an API-key provider couldn't be reached with what a person entered. */
 export enum AnalyticsSetupProblem {
   HostRejected = "host_rejected",
   SelfHostedUnavailable = "self_hosted_unavailable",
   KeyRejected = "key_rejected",
+  /** The account's plan doesn't include API access. */
+  PlanRequired = "plan_required",
   SiteNotFound = "site_not_found",
   Unreachable = "unreachable",
 }

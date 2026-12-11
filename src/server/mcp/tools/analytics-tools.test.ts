@@ -308,7 +308,7 @@ describe("Analytics MCP tools on a Google Analytics project", () => {
     );
 
     expect(textContent(result)).toContain(
-      "PostHog has no conversion flag, so scores use bounce rate",
+      "PostHog's landing pages carry no conversions, so scores use bounce rate",
     );
     expect(textContent(result)).toContain(
       "PostHog recorded no organic landing pages from 2026-09-17 through 2026-10-14",

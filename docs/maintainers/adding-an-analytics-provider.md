@@ -1,6 +1,6 @@
 # Adding an analytics provider
 
-How to add a provider such as Plausible or Matomo next to Google Analytics, PostHog and Umami. The design is in `specs/0023-analytics-providers.md`; this is the checklist.
+How to add a provider such as Matomo next to Google Analytics, PostHog, Umami and Plausible. The design is in `specs/0023-analytics-providers.md`; this is the checklist.
 
 ## What is shared and what each provider writes
 
@@ -18,8 +18,8 @@ Shared, and normally left alone:
 Written for each provider:
 
 - An API client in `src/server/lib/`.
-- A reporting service for the four reports: organic overview, organic landing pages, traffic acquisition, and conversions. Build grouped reports with `pagedReport`, with the provider's own `dimensions` and `metrics` and a `definition` that says how the provider decides what counts as organic search. The overview returns `current`, `previous`, `comparison` and a `trend` (PostHog's and Umami's are the references). The MCP text output already renders both.
-- A connect service: list the sites a key can see, check the key can read the chosen one, save it, and make the provider active.
+- A reporting service for the four reports: organic overview, organic landing pages, traffic acquisition, and conversions. Build grouped reports with `pagedReport`, with the provider's own `dimensions` and `metrics` and a `definition` that says how the provider decides what counts as organic search. The overview returns `current`, `previous`, `comparison` and a `trend` (PostHog's, Umami's and Plausible's are the references). The MCP text output already renders both.
+- A connect service: list the sites a key can see (or take the site from the member where the provider can't list them, as with Plausible), check the key can read the chosen one, save it, and make the provider active.
 - Setup steps for `ApiKeyConnectionCard`, and server functions, like Umami's.
 - A docs page in `web/content/docs/`.
 

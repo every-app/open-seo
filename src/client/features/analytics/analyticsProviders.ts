@@ -1,5 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
+import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
+import { PlausibleLogo } from "@/client/features/analytics/PlausibleLogo";
 import { PosthogLogo } from "@/client/features/analytics/PosthogLogo";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { UmamiLogo } from "@/client/features/analytics/UmamiLogo";
@@ -12,6 +14,7 @@ import {
   ANALYTICS_PROVIDER_LABELS,
   AnalyticsProvider,
 } from "@/shared/analytics";
+import { disconnectPlausible } from "@/serverFunctions/plausible";
 import { disconnectPosthog } from "@/serverFunctions/posthog";
 import { disconnectUmami } from "@/serverFunctions/umami";
 
@@ -52,5 +55,13 @@ export const ANALYTICS_PROVIDERS: Record<
     disconnect: (projectId) => disconnectUmami({ data: { projectId } }),
     connectionQueryKey: (projectId) =>
       umamiConnectionOptions(projectId).queryKey,
+  },
+  [AnalyticsProvider.Plausible]: {
+    name: ANALYTICS_PROVIDER_LABELS[AnalyticsProvider.Plausible].name,
+    Logo: PlausibleLogo,
+    changeLabel: "Change site",
+    disconnect: (projectId) => disconnectPlausible({ data: { projectId } }),
+    connectionQueryKey: (projectId) =>
+      plausibleConnectionOptions(projectId).queryKey,
   },
 };

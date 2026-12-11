@@ -3,6 +3,7 @@ import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4C
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import { Ga4ReportingService } from "@/server/features/ga4/services/Ga4ReportingService";
 import { PosthogReportingService } from "@/server/features/posthog/services/PosthogReportingService";
+import { PlausibleReportingService } from "@/server/features/plausible/services/PlausibleReportingService";
 import { UmamiReportingService } from "@/server/features/umami/services/UmamiReportingService";
 import { AnalyticsProvider, DashboardMetricFormat } from "@/shared/analytics";
 
@@ -33,6 +34,8 @@ type AnalyticsProviderAdapter = {
   businessValueMetric(
     joinedPages: Array<Record<string, number | null>>,
   ): BusinessValueMetric;
+  /** How landing-page hostnames match Search Console's. */
+  hostnameMatch: HostnameMatch;
 };
 
 type Row = Record<string, string | number | null>;
@@ -71,6 +74,13 @@ export enum BusinessValueMetric {
   /** Lower is better. */
   BounceRate = "bounceRate",
   Visits = "visits",
+}
+
+/** How search opportunities match a landing page's hostname to Search Console's. */
+export enum HostnameMatch {
+  Exact = "exact",
+  /** The provider records hostnames without `www.`. */
+  IgnoreWww = "ignore_www",
 }
 
 function dailyTrend(
@@ -158,6 +168,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
       pages.length > 0 && pages.every((page) => !page.sessionKeyEventRate)
         ? BusinessValueMetric.EngagementRate
         : BusinessValueMetric.SessionKeyEventRate,
+    hostnameMatch: HostnameMatch.Exact,
   },
   [AnalyticsProvider.PostHog]: {
     async getConnection(projectId) {
@@ -212,6 +223,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
     },
     // PostHog has no conversion flag.
     businessValueMetric: () => BusinessValueMetric.BounceRate,
+    hostnameMatch: HostnameMatch.Exact,
   },
   [AnalyticsProvider.Umami]: {
     async getConnection(projectId) {
@@ -267,5 +279,61 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
     },
     // Umami has no conversion flag, and no bounce rate per organic page.
     businessValueMetric: () => BusinessValueMetric.Visits,
+    hostnameMatch: HostnameMatch.Exact,
+  },
+  [AnalyticsProvider.Plausible]: {
+    async getConnection(projectId) {
+      const connection = await AnalyticsKeyConnectionRepository.getByProjectId(
+        projectId,
+        AnalyticsProvider.Plausible,
+      );
+      return connection
+        ? { siteName: connection.siteName, timeZone: connection.timeZone }
+        : null;
+    },
+    dashboardMetrics: [
+      { key: "visits", label: "Visits", format: count },
+      { key: "visitors", label: "Visitors", format: count },
+      { key: "pageviews", label: "Pageviews", format: count },
+      { key: "bounceRate", label: "Bounce rate", format: percent },
+    ],
+    trendLabel: "Visits",
+    async readDashboardOverview(projectId) {
+      const overview = await PlausibleReportingService.getOrganicOverview({
+        projectId,
+      });
+      return {
+        siteName: overview.source.name,
+        current: overview.current,
+        previous: overview.previous,
+        dailyTrend: dailyTrend(overview.trend, "visits", isoDate),
+        range: overview.request.resolvedDateRange,
+      };
+    },
+    async readOrganicLandingPages(projectId, dates) {
+      const report = await PlausibleReportingService.getOrganicLandingPages({
+        projectId,
+        ...dates,
+        limit: 1_000,
+        offset: 0,
+      });
+      return {
+        source: {
+          provider: AnalyticsProvider.Plausible,
+          id: report.source.id,
+          name: report.source.name,
+        },
+        timeZone: report.request.timeZone,
+        rows: report.rows,
+        totalRowCount: report.totalRowCount,
+        hasLimitedData: false,
+        warnings: report.warnings,
+        reportMetadata: null,
+        quota: null,
+      };
+    },
+    // Plausible's landing pages carry no goal conversions.
+    businessValueMetric: () => BusinessValueMetric.BounceRate,
+    hostnameMatch: HostnameMatch.IgnoreWww,
   },
 };

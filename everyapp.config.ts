@@ -120,6 +120,14 @@ export default {
       access: "read",
       why: "Umami analytics for your sites: organic traffic, landing pages and custom events.",
     },
+    // The gateway's one Plausible key reads every project's site, on
+    // Plausible Cloud or the Community Edition host PLAUSIBLE_HOST names.
+    // Stats queries are POSTs, which the gateway counts as write; a Stats API
+    // key only reads.
+    plausible: {
+      access: "write",
+      why: "Plausible analytics for your sites: organic traffic, landing pages and goals, read with Stats API queries (POST requests).",
+    },
   },
   // OpenSEO's own, on its Workers (`pnpm everyapp secret set <NAME> --app
   // openseo`). The deploy generates CRAWLER_ACCESS_SECRET when it's unset.
@@ -188,6 +196,16 @@ export default {
         "Set UMAMI_HOST to your self-hosted Umami's host, such as umami.example.com, or to api.umami.is for Umami Cloud.",
       ],
       capabilities: ["umami"],
+    },
+    // Without a key the Plausible card says so.
+    plausible: {
+      name: "Plausible",
+      why: "Plausible analytics for your sites on the dashboard and in agents' reports.",
+      steps: [
+        "In Plausible, open Account settings, API keys, and create a Stats API key. On Plausible Cloud the Stats API needs the Business plan; Community Edition needs version 3.0 or later.",
+        "Set PLAUSIBLE_HOST to your Community Edition's host, such as plausible.example.com, or to plausible.io for Plausible Cloud.",
+      ],
+      capabilities: ["plausible"],
     },
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {

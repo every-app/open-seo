@@ -9,11 +9,11 @@ import {
   type AnalyticsKeyConnection,
 } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
 import { AppError } from "@/server/lib/errors";
+import type { AnalyticsKeyAuth } from "@/server/lib/analyticsKeyRequest";
 import { decryptApiKey, encryptApiKey } from "@/server/lib/apiKeyEncryption";
 import {
   createUmamiClient,
   normalizeUmamiHost,
-  type UmamiAuth,
   type UmamiWebsite,
 } from "@/server/lib/umamiClient";
 import {
@@ -24,7 +24,7 @@ import {
 /** The key is null behind an Every App gateway, which holds its own. */
 type Credentials = { host: string; apiKey: string | null };
 
-async function gatewayAuth(): Promise<UmamiAuth> {
+async function gatewayAuth(): Promise<AnalyticsKeyAuth> {
   return {
     gatewayFetch: await getGatewayAnalyticsFetch(AnalyticsProvider.Umami),
   };
@@ -52,7 +52,7 @@ async function clientFor(connection: AnalyticsKeyConnection) {
  */
 async function resolveCredentials(
   credentials: Credentials,
-): Promise<{ host: string; auth: UmamiAuth }> {
+): Promise<{ host: string; auth: AnalyticsKeyAuth }> {
   const host = await normalizeUmamiHost(credentials.host);
   if (await analyticsKeyOnGateway()) return { host, auth: await gatewayAuth() };
   if (!credentials.apiKey) {

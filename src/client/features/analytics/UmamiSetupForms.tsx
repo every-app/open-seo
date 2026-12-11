@@ -46,6 +46,8 @@ const PROBLEM_COPY: Record<AnalyticsSetupProblem, string> = {
     "This OpenSEO install can connect Umami Cloud only.",
   [AnalyticsSetupProblem.KeyRejected]:
     "Umami rejected this key. Self-hosted Umami needs version 3.4 or later for API keys.",
+  [AnalyticsSetupProblem.PlanRequired]:
+    "This Umami plan doesn't include API access.",
   [AnalyticsSetupProblem.SiteNotFound]: "This key can't see that website.",
   [AnalyticsSetupProblem.Unreachable]:
     "Couldn't reach Umami. Check the address and try again.",

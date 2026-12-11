@@ -1,19 +1,18 @@
 import { z } from "zod";
-import { publicFetch } from "@/server/lib/public-fetch";
 import {
-  AnalyticsApiError,
   AnalyticsMalformedResponseError,
   SelfHostedUnavailableError,
 } from "@/server/lib/analyticsApiErrors";
+import {
+  requestAnalyticsApi,
+  type AnalyticsKeyAuth,
+} from "@/server/lib/analyticsKeyRequest";
 import { screenSelfHostedOrigin } from "@/server/lib/selfHostedOrigin";
 import { PosthogCloudHost } from "@/shared/analytics";
 import { timeZoneSchema } from "@/types/schemas/schedule-time";
 
 const PROVIDER_NAME = "PostHog";
 
-// PostHog's query API stops a query at about 10 s on its side; past this the
-// instance itself is stuck.
-const POSTHOG_TIMEOUT_MS = 30_000;
 const PROJECTS_PAGE_SIZE = 100;
 const MAX_PROJECT_PAGES = 10;
 
@@ -50,58 +49,27 @@ export async function normalizePosthogHost(input: string): Promise<string> {
   return screenSelfHostedOrigin(trimmed, PROVIDER_NAME);
 }
 
-function retryAfterSeconds(response: Response): number | null {
-  const value = Number(response.headers.get("retry-after"));
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-
 /**
- * How requests authenticate: a personal API key sent as a bearer token, or an
- * Every App gateway's fetch, which puts the gateway's key on each call and
- * reaches PostHog Cloud only.
+ * Behind an Every App gateway, the gateway's key works on PostHog Cloud only.
  */
-export type PosthogAuth = { apiKey: string } | { gatewayFetch: typeof fetch };
-
 export function createPosthogClient(input: {
   host: string;
-  auth: PosthogAuth;
+  auth: AnalyticsKeyAuth;
 }) {
-  async function request(path: string, init: RequestInit = {}) {
+  /** A GET, or a POST of `body`. */
+  async function request(path: string, body?: unknown) {
     // A self-hosted host is re-screened on every call: its DNS can change
     // after the connection was saved.
     const origin = await normalizePosthogHost(input.host);
-    const headers = new Headers({ "Content-Type": "application/json" });
-    let send: (url: string, init: RequestInit) => Promise<Response>;
-    if ("apiKey" in input.auth) {
-      headers.set("Authorization", `Bearer ${input.auth.apiKey}`);
-      send = isPosthogCloudHost(origin) ? fetch : publicFetch;
-    } else {
-      if (!isPosthogCloudHost(origin))
-        throw new SelfHostedUnavailableError(PROVIDER_NAME);
-      send = input.auth.gatewayFetch;
-    }
-    const response = await send(`${origin}${path}`, {
-      ...init,
-      redirect: "manual",
-      headers,
-      signal: AbortSignal.timeout(POSTHOG_TIMEOUT_MS),
+    if ("gatewayFetch" in input.auth && !isPosthogCloudHost(origin))
+      throw new SelfHostedUnavailableError(PROVIDER_NAME);
+    return requestAnalyticsApi({
+      providerName: PROVIDER_NAME,
+      auth: input.auth,
+      cloud: isPosthogCloudHost(origin),
+      url: `${origin}${path}`,
+      ...(body === undefined ? {} : { method: "POST" as const, body }),
     });
-    if (!response.ok) {
-      // Drain the body so the connection is released; PostHog's error text
-      // can echo the query, so it isn't passed on.
-      await response.body?.cancel();
-      throw new AnalyticsApiError(
-        response.status,
-        `PostHog answered ${response.status}.`,
-        retryAfterSeconds(response),
-      );
-    }
-    try {
-      const body: unknown = await response.json();
-      return body;
-    } catch {
-      throw new AnalyticsMalformedResponseError(PROVIDER_NAME);
-    }
   }
 
   function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -140,11 +108,8 @@ export function createPosthogClient(input: {
       const body = parse(
         queryResponseSchema,
         await request(`/api/projects/${encodeURIComponent(projectId)}/query/`, {
-          method: "POST",
-          body: JSON.stringify({
-            query: { kind: "HogQLQuery", query: hogql },
-            name: "openseo",
-          }),
+          query: { kind: "HogQLQuery", query: hogql },
+          name: "openseo",
         }),
       );
       return body.results.map((row) =>

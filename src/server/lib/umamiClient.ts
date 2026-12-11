@@ -1,15 +1,14 @@
 import { z } from "zod";
-import { publicFetch } from "@/server/lib/public-fetch";
+import { AnalyticsMalformedResponseError } from "@/server/lib/analyticsApiErrors";
 import {
-  AnalyticsApiError,
-  AnalyticsMalformedResponseError,
-} from "@/server/lib/analyticsApiErrors";
+  requestAnalyticsApi,
+  type AnalyticsKeyAuth,
+} from "@/server/lib/analyticsKeyRequest";
 import { screenSelfHostedOrigin } from "@/server/lib/selfHostedOrigin";
 import { UMAMI_CLOUD_HOST } from "@/shared/analytics";
 
 const PROVIDER_NAME = "Umami";
 
-const UMAMI_TIMEOUT_MS = 30_000;
 const WEBSITES_PAGE_SIZE = 100;
 const MAX_WEBSITE_PAGES = 10;
 
@@ -56,18 +55,6 @@ export async function normalizeUmamiHost(input: string): Promise<string> {
   return screenSelfHostedOrigin(trimmed, PROVIDER_NAME);
 }
 
-function retryAfterSeconds(response: Response): number | null {
-  const value = Number(response.headers.get("retry-after"));
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-
-/**
- * How requests authenticate: an API key sent as a bearer token, or an Every
- * App gateway's fetch, which puts the gateway's key on each call and reaches
- * Umami Cloud or the one self-hosted host the gateway names.
- */
-export type UmamiAuth = { apiKey: string } | { gatewayFetch: typeof fetch };
-
 /** A date range as Umami takes it: epoch milliseconds and the zone to bucket days in. */
 export type UmamiRange = { startAt: number; endAt: number; timeZone: string };
 
@@ -79,42 +66,25 @@ function rangeParams(range: UmamiRange) {
   };
 }
 
-export function createUmamiClient(input: { host: string; auth: UmamiAuth }) {
+/**
+ * Behind an Every App gateway, the gateway reaches Umami Cloud or the one
+ * self-hosted host it names.
+ */
+export function createUmamiClient(input: {
+  host: string;
+  auth: AnalyticsKeyAuth;
+}) {
   async function get(path: string, params: Record<string, string> = {}) {
     // A self-hosted host is re-screened on every call: its DNS can change
     // after the connection was saved.
     const origin = await normalizeUmamiHost(input.host);
-    const headers = new Headers({ Accept: "application/json" });
-    let send: (url: string, init: RequestInit) => Promise<Response>;
-    if ("apiKey" in input.auth) {
-      headers.set("Authorization", `Bearer ${input.auth.apiKey}`);
-      send = origin === UMAMI_CLOUD_HOST ? fetch : publicFetch;
-    } else {
-      send = input.auth.gatewayFetch;
-    }
     const query = new URLSearchParams(params).toString();
-    const response = await send(
-      `${apiBase(origin)}${path}${query ? `?${query}` : ""}`,
-      {
-        redirect: "manual",
-        headers,
-        signal: AbortSignal.timeout(UMAMI_TIMEOUT_MS),
-      },
-    );
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new AnalyticsApiError(
-        response.status,
-        `Umami answered ${response.status}.`,
-        retryAfterSeconds(response),
-      );
-    }
-    try {
-      const body: unknown = await response.json();
-      return body;
-    } catch {
-      throw new AnalyticsMalformedResponseError(PROVIDER_NAME);
-    }
+    return requestAnalyticsApi({
+      providerName: PROVIDER_NAME,
+      auth: input.auth,
+      cloud: origin === UMAMI_CLOUD_HOST,
+      url: `${apiBase(origin)}${path}${query ? `?${query}` : ""}`,
+    });
   }
 
   function parse<T>(schema: z.ZodType<T>, value: unknown): T {

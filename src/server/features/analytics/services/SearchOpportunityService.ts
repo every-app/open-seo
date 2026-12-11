@@ -3,6 +3,7 @@ import { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
   ANALYTICS_PROVIDER_ADAPTERS,
   BusinessValueMetric,
+  HostnameMatch,
 } from "@/server/features/analytics/analyticsProviderAdapters";
 import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
 import {
@@ -55,7 +56,10 @@ function resolveCombinedDates(
   return resolveReportDateRange(input, timeZone, now).resolvedDateRange;
 }
 
-function normalizePageKey(value: string): string | null {
+function normalizePageKey(
+  value: string,
+  hostnameMatch: HostnameMatch,
+): string | null {
   const trimmed = value.trim();
   if (!trimmed || trimmed === "(not set)") return null;
   try {
@@ -63,6 +67,8 @@ function normalizePageKey(value: string): string | null {
       trimmed.includes("://") ? trimmed : `https://${trimmed}`,
     );
     let host = url.hostname.toLowerCase();
+    if (hostnameMatch === HostnameMatch.IgnoreWww)
+      host = host.replace(/^www\./, "");
     const defaultPort =
       (url.protocol === "http:" && url.port === "80") ||
       (url.protocol === "https:" && url.port === "443");
@@ -153,7 +159,7 @@ async function getOpportunities(
     // GA4 reports a session with no landing page as "" or "(not set)". Joined
     // to the hostname alone it would read as the homepage.
     const key = path.startsWith("/")
-      ? normalizePageKey(`${host}${path}`)
+      ? normalizePageKey(`${host}${path}`, adapter.hostnameMatch)
       : null;
     if (!key) {
       invalidAnalyticsRows += 1;
@@ -171,7 +177,7 @@ async function getOpportunities(
     )
     .map((row) => {
       const page = row.keys?.[0] ?? "";
-      const normalizedPage = normalizePageKey(page);
+      const normalizedPage = normalizePageKey(page, adapter.hostnameMatch);
       const matched = normalizedPage
         ? analyticsByPage.get(normalizedPage)
         : undefined;

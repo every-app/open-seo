@@ -15,7 +15,7 @@ Connect Google Search Console to see the clicks, impressions and positions Googl
 
 Search Console and Analytics connect separately, so repeat the steps for the other one. On hosted OpenSEO there's no Google Cloud project to set up.
 
-Google Analytics sits under **Analytics** on the Integrations tab, next to [PostHog](/docs/posthog) and [Umami](/docs/umami). A project can connect several. The active one feeds the dashboard and your agents, and connecting Google Analytics makes it active.
+Google Analytics sits under **Analytics** on the Integrations tab, next to [PostHog](/docs/posthog), [Umami](/docs/umami) and [Plausible](/docs/plausible). A project can connect several. The active one feeds the dashboard and your agents, and connecting Google Analytics makes it active.
 
 Each project connects to one Search Console site and one Analytics property. Once your Google account is linked, you can pick its sites and properties for your other projects without signing in to Google again.
 
@@ -67,7 +67,7 @@ The **Organic traffic** card on the project dashboard shows Google Analytics' or
 With [OpenSEO MCP](/docs/mcp) connected, your agent can read both, with no credits:
 
 - **Search Console:** performance by query, page, country, device or date, for web, web multimodal (searches made with an image, such as Google Lens), image, video, news and Discover search — plus generative AI performance (`scope: "generativeAi"`) across web, web multimodal and Discover — up to 16 months back (generative AI from May 18, 2026). Works with website, domain and verified social/video platform properties (YouTube, Instagram, TikTok and X). It can also check whether specific website URLs are indexed, up to 10 at a time. The [Google Search Console MCP](/google-search-console-mcp) page has setup steps and questions to try.
-- **Analytics:** organic overview, landing pages, page performance, key events, traffic acquisition, ecommerce, site search, audience and measurement health. The overview, landing page, traffic acquisition and conversion tools work the same way for PostHog and Umami.
+- **Analytics:** organic overview, landing pages, page performance, key events, traffic acquisition, ecommerce, site search, audience and measurement health. The overview, landing page, traffic acquisition and conversion tools work the same way for PostHog, Umami and Plausible.
 - **Both together:** pages ranking 4th to 20th in Search Console, with what their visitors did in Analytics.
 
 Your agent can list the sites and properties your Google accounts can see and choose one for a project. Linking a Google account still happens in the app.
