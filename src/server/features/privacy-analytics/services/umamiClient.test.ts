@@ -70,6 +70,16 @@ describe("createUmamiClient", () => {
     ]);
   });
 
+  it("lists the websites the account can read", async () => {
+    const { client } = umami({
+      "/api/auth/login": { token: "t" },
+      "/api/websites": { data: [{ id: "w1", domain: "example.com" }] },
+    });
+    expect(await client.listSites()).toEqual([
+      { id: "w1", domain: "example.com" },
+    ]);
+  });
+
   it("merges entry pages across engines, biggest first", async () => {
     const { client } = umami(routes);
     expect(await client.getOrganicLandingPages(range, 10)).toEqual([

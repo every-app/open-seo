@@ -16,6 +16,9 @@ import type {
 const MAX_REFERRERS = 12;
 
 const loginSchema = z.object({ token: z.string().min(1) });
+const websitesSchema = z.object({
+  data: z.array(z.object({ id: z.string(), domain: z.string() })),
+});
 const metricsSchema = z.array(z.object({ x: z.string(), y: z.number() }));
 const countsSchema = z.object({
   visitors: z.number(),
@@ -112,6 +115,26 @@ export function createUmamiClient(input: {
     async verify() {
       const token = await login();
       await get(token, "/stats", window(lastDay()), statsSchema);
+    },
+
+    async listSites() {
+      const token = await login();
+      const response = await requestJson(
+        fetcher,
+        `${input.baseUrl}/api/websites?pageSize=100`,
+        { headers: { authorization: `Bearer ${token}` } },
+      );
+      const parsed = websitesSchema.safeParse(response.body);
+      if (!parsed.success) {
+        throw new AppError(
+          "UPSTREAM_UNAVAILABLE",
+          "Umami returned an unexpected response.",
+        );
+      }
+      return parsed.data.data.map((website) => ({
+        id: website.id,
+        domain: website.domain,
+      }));
     },
 
     async getOrganicOverview(range) {

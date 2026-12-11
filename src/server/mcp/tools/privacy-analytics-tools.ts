@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { requireOrgPermission } from "@/server/auth/org-gate";
 import { PrivacyAnalyticsService } from "@/server/features/privacy-analytics/services/PrivacyAnalyticsService";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { looseObjectOutputSchema } from "@/server/mcp/output-schemas";
+import {
+  looseObjectOutputSchema,
+  optionalMetaOutputSchema,
+} from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
 import { formatMcpTable } from "@/server/mcp/table";
@@ -109,6 +113,152 @@ export const getPrivacyAnalyticsOrganicLandingPagesTool = {
         ]),
       meta: buildProjectMeta(context, args.projectId),
       structuredContent: result,
+    });
+  }),
+};
+
+const providerSchema = z
+  .enum(["umami", "plausible"])
+  .describe("Which analytics tool the site is tracked with.");
+const credentialInputSchema = {
+  provider: providerSchema,
+  baseUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .describe(
+      "The server address, e.g. https://plausible.io for hosted Plausible. A copied API address works too.",
+    ),
+  username: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .describe("Umami only: the login username."),
+  secret: z
+    .string()
+    .min(1)
+    .max(500)
+    .describe("The Umami password or the Plausible Stats API key."),
+};
+
+const setConnectionInputSchema = z.strictObject({
+  projectId: projectIdSchema,
+  ...credentialInputSchema,
+  siteId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .describe(
+      "The Umami website ID, or the Plausible site domain as Plausible shows it.",
+    ),
+});
+type SetConnectionArgs = z.infer<typeof setConnectionInputSchema>;
+
+export const setPrivacyAnalyticsConnectionTool = {
+  name: "set_privacy_analytics_connection",
+  config: {
+    title: "Connect a project to Umami or Plausible",
+    description:
+      "Connect a project to an Umami or Plausible site, the same as the Integrations page: the login or API key is tested against the server first, then saved encrypted. Replaces the project's previous Umami or Plausible connection. The credentials are never returned. Requires permission to manage integrations. Uses no credits. To find the Umami website ID or Plausible domain, use list_privacy_analytics_sites.",
+    inputSchema: setConnectionInputSchema,
+    outputSchema: z.looseObject({
+      ok: z.boolean(),
+      projectId: z.string(),
+      provider: providerSchema.optional(),
+      siteId: z.string().optional(),
+      problem: z.string().optional(),
+      ...optionalMetaOutputSchema,
+    }),
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+      destructiveHint: true,
+    },
+  },
+  handler: withMcpProjectAuth(async (args: SetConnectionArgs, context) => {
+    requireOrgPermission(context.auth, { integration: ["manage"] });
+    const result = await PrivacyAnalyticsService.connect({
+      ...args,
+      userId: context.auth.userId,
+    });
+    const meta = buildProjectMeta(context, args.projectId);
+    if ("problem" in result) {
+      return mcpResponse({
+        text: `Not connected: ${result.problem}`,
+        meta,
+        structuredContent: {
+          ok: false,
+          projectId: args.projectId,
+          problem: result.problem,
+        },
+      });
+    }
+    return mcpResponse({
+      text: `Project ${args.projectId} is now connected to ${args.provider} site ${args.siteId}.`,
+      meta,
+      structuredContent: {
+        ok: true,
+        projectId: args.projectId,
+        provider: args.provider,
+        siteId: args.siteId,
+      },
+    });
+  }),
+};
+
+const listSitesInputSchema = z.strictObject({
+  projectId: projectIdSchema,
+  ...credentialInputSchema,
+});
+type ListSitesArgs = z.infer<typeof listSitesInputSchema>;
+
+export const listPrivacyAnalyticsSitesTool = {
+  name: "list_privacy_analytics_sites",
+  config: {
+    title: "List Umami or Plausible sites",
+    description:
+      "List the sites an Umami or Plausible login can read, with each site's ID and domain, so you can pass the right siteId to set_privacy_analytics_connection. Nothing is saved. Plausible only lists sites when the server offers its Sites API; otherwise sites comes back null and you take the domain from the user. Requires permission to manage integrations, because it uses the credentials you pass. Uses no credits.",
+    inputSchema: listSitesInputSchema,
+    outputSchema: z.looseObject({
+      ok: z.boolean(),
+      sites: z
+        .array(z.looseObject({ id: z.string(), domain: z.string() }))
+        .nullable()
+        .optional(),
+      problem: z.string().optional(),
+      ...optionalMetaOutputSchema,
+    }),
+    annotations: {
+      readOnlyHint: true,
+      openWorldHint: true,
+      destructiveHint: false,
+    },
+  },
+  handler: withMcpProjectAuth(async (args: ListSitesArgs, context) => {
+    requireOrgPermission(context.auth, { integration: ["manage"] });
+    const { projectId, ...credentials } = args;
+    const result = await PrivacyAnalyticsService.listSites(credentials);
+    const meta = buildProjectMeta(context, projectId);
+    if ("problem" in result) {
+      return mcpResponse({
+        text: `Couldn't list sites: ${result.problem}`,
+        meta,
+        structuredContent: { ok: false, problem: result.problem },
+      });
+    }
+    return mcpResponse({
+      text: result.sites
+        ? formatMcpTable(result.sites, [
+            { header: "id", value: (site) => site.id },
+            { header: "domain", value: (site) => site.domain },
+          ])
+        : "This server has no Sites API for this key. Use the site domain as the user gives it.",
+      meta,
+      structuredContent: { ok: true, sites: result.sites },
     });
   }),
 };

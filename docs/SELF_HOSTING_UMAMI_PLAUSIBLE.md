@@ -43,6 +43,14 @@ channel. A self-hosted Plausible that predates v2 answers with 404, and OpenSEO
 falls back to the v1 endpoints, filtering on the search-engine sources it finds
 in the date range.
 
+## Connecting from an agent
+
+`list_privacy_analytics_sites` shows the sites a login can read (Umami always;
+Plausible only when the server offers its Sites API, otherwise take the domain
+as given). `set_privacy_analytics_connection` then tests the credentials and
+saves them exactly as the Integrations page does. Both need permission to
+manage integrations, and the credentials are never returned.
+
 ## What agents get
 
 | Tool                                          | Returns                                                                                                                                                                                                                                       |

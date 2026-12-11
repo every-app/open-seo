@@ -86,6 +86,8 @@ import {
 import {
   getPrivacyAnalyticsOrganicLandingPagesTool,
   getPrivacyAnalyticsOrganicOverviewTool,
+  listPrivacyAnalyticsSitesTool,
+  setPrivacyAnalyticsConnectionTool,
 } from "@/server/mcp/tools/privacy-analytics-tools";
 import { archiveProjectTool } from "@/server/mcp/tools/archive-project";
 import { createProjectTool } from "@/server/mcp/tools/create-project";
@@ -377,6 +379,8 @@ export function registerOpenSeoTools(
   register(getGoogleAnalyticsAudienceBreakdownTool);
   register(getPrivacyAnalyticsOrganicOverviewTool);
   register(getPrivacyAnalyticsOrganicLandingPagesTool);
+  register(setPrivacyAnalyticsConnectionTool);
+  register(listPrivacyAnalyticsSitesTool);
   register(runSiteAuditTool);
   register(listSiteAuditsTool);
   register(deleteSiteAuditTool);

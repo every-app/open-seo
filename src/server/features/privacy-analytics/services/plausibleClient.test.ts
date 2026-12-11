@@ -114,6 +114,11 @@ describe("createPlausibleClient v1 fallback", () => {
     ).toBe(true);
   });
 
+  it("returns null when the server has no Sites API", async () => {
+    const { client } = plausible(notFound);
+    expect(await client.listSites()).toBeNull();
+  });
+
   it("reports a rejected key", async () => {
     const { client } = plausible(() => new Response("{}", { status: 401 }));
     await expect(client.verify()).rejects.toThrow(

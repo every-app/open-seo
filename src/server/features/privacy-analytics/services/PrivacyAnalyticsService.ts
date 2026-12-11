@@ -14,7 +14,7 @@ import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { MIN_BETTER_AUTH_SECRET_LENGTH } from "@/shared/selfhost-checks";
 import { createPlausibleClient } from "./plausibleClient";
 import { createUmamiClient } from "./umamiClient";
-import type { AnalyticsClient, DateRange, Totals } from "./types";
+import type { AnalyticsClient, DateRange, SiteRow, Totals } from "./types";
 
 export type PrivacyAnalyticsProvider = AnalyticsConnection["provider"];
 
@@ -79,13 +79,34 @@ function createClient(input: {
   });
 }
 
-/** A rejected address, login or site comes back as a `problem` to show beside
- *  the form; the messages never contain the credentials. */
+/** A rejected address, login or site becomes a `problem` to show beside the
+ *  form or return to an agent; the messages never contain the credentials. */
+function toProblem(error: unknown): { problem: string } {
+  if (error instanceof AppError && error.code === "CRAWL_TARGET_BLOCKED") {
+    return { problem: "Use a public address for the analytics server." };
+  }
+  if (
+    error instanceof AppError &&
+    ["VALIDATION_ERROR", "UPSTREAM_UNAVAILABLE"].includes(error.code)
+  ) {
+    return {
+      problem:
+        error.message === error.code
+          ? "Enter a valid address for the server."
+          : error.message,
+    };
+  }
+  throw error;
+}
+
 async function connect(
   input: ConnectInput,
 ): Promise<{ connected: true } | { problem: string }> {
   const key = await encryptionKey();
   try {
+    if (input.provider === "umami" && !input.username) {
+      return { problem: "Umami needs a username." };
+    }
     const baseUrl = await normalizeBaseUrl(input.baseUrl);
     const username = input.provider === "umami" ? (input.username ?? "") : null;
     await createClient({ ...input, baseUrl, username }).verify();
@@ -100,21 +121,32 @@ async function connect(
     });
     return { connected: true };
   } catch (error) {
-    if (error instanceof AppError && error.code === "CRAWL_TARGET_BLOCKED") {
-      return { problem: "Use a public address for the analytics server." };
+    return toProblem(error);
+  }
+}
+
+/** The sites these credentials can read, for picking a site id. `sites` is
+ *  null when the server has no way to list them (an old or restricted Plausible). */
+async function listSites(input: {
+  provider: PrivacyAnalyticsProvider;
+  baseUrl: string;
+  username?: string;
+  secret: string;
+}): Promise<{ sites: SiteRow[] | null } | { problem: string }> {
+  try {
+    const baseUrl = await normalizeBaseUrl(input.baseUrl);
+    if (input.provider === "umami" && !input.username) {
+      return { problem: "Umami needs a username." };
     }
-    if (
-      error instanceof AppError &&
-      ["VALIDATION_ERROR", "UPSTREAM_UNAVAILABLE"].includes(error.code)
-    ) {
-      return {
-        problem:
-          error.message === error.code
-            ? "Enter a valid address for the server."
-            : error.message,
-      };
-    }
-    throw error;
+    const client = createClient({
+      ...input,
+      baseUrl,
+      siteId: "",
+      username: input.username ?? null,
+    });
+    return { sites: await client.listSites() };
+  } catch (error) {
+    return toProblem(error);
   }
 }
 
@@ -255,6 +287,7 @@ async function getOrganicLandingPages(input: {
 
 export const PrivacyAnalyticsService = {
   connect,
+  listSites,
   getConnectionSummary,
   disconnect,
   getOrganicOverview,

@@ -28,10 +28,14 @@ export type OrganicOverview = {
   aiAssistants: SourceRow[];
 };
 
+export type SiteRow = { id: string; domain: string };
+
 /** What the service needs from Umami or Plausible, already normalized. */
 export type AnalyticsClient = {
   /** Throws a VALIDATION_ERROR AppError when the credentials or site are wrong. */
   verify(): Promise<void>;
+  /** The readable sites, or null when this server can't list them. */
+  listSites(): Promise<SiteRow[] | null>;
   getOrganicOverview(
     range: DateRange,
     previous: DateRange,

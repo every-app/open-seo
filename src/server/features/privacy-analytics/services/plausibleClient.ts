@@ -37,6 +37,9 @@ const v2Schema = z.object({
 const v1AggregateSchema = z.object({
   results: z.record(z.string(), z.object({ value: z.number().nullable() })),
 });
+const v1SitesSchema = z.object({
+  sites: z.array(z.object({ domain: z.string() })),
+});
 const v1BreakdownSchema = z.object({
   results: z.array(z.record(z.string(), z.union([z.string(), z.number()]))),
 });
@@ -223,6 +226,20 @@ export function createPlausibleClient(input: {
       if (!rows) {
         await sourceRows({ startDate: isoDay(-1), endDate: isoDay(-1) });
       }
+    },
+
+    async listSites() {
+      const result = await call(
+        { path: "/api/v1/sites?limit=100" },
+        v1SitesSchema,
+      );
+      // Only some keys may use the Sites API; a 404 or a refusal means "no list".
+      return (
+        result?.sites.map((site) => ({
+          id: site.domain,
+          domain: site.domain,
+        })) ?? null
+      );
     },
 
     async getOrganicOverview(range, previous) {
