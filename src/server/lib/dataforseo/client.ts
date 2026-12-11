@@ -45,6 +45,7 @@ import {
 import {
   fetchLocalSerp,
   postGoogleJobsTask,
+  postLocalRankCheckTasks,
   postLocalSerpTasks,
   postSerpTask,
   type SerpTaskQuery,
@@ -283,6 +284,14 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         customer,
         postLocalSerpTasks,
         dataforseoPricing.serp.localTaskPost,
+        "local_seo",
+      ),
+      // Standard-queue Maps tasks for scheduled local rank checks (up to 100
+      // per batch; billed at task_post, collection is free).
+      localRankCheckTaskPost: meter(
+        customer,
+        postLocalRankCheckTasks,
+        dataforseoPricing.serp.localRankCheckTaskPost,
         "local_seo",
       ),
     },

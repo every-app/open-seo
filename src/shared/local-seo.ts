@@ -1,4 +1,10 @@
+import {
+  autumnSeoDataCreditsToUsd,
+  creditsForProviderUsd,
+  roundUsdForBilling,
+} from "@/shared/billing";
 import { type DistanceUnit, formatDistance } from "@/shared/distance-unit";
+import { MAX_TASKS_PER_POST } from "@/shared/rank-tracking";
 
 export enum LocalScanStatus {
   Queued = "queued",
@@ -14,7 +20,55 @@ export enum LocalPointStatus {
   Failed = "failed",
 }
 
+export enum LocalCheckTrigger {
+  Manual = "manual",
+  Scheduled = "scheduled",
+}
+
+export type LocalScheduleInterval = "daily" | "weekly" | "monthly" | "manual";
+
+export type LocalSkipReason =
+  | "plan_required"
+  | "no_keywords"
+  | "insufficient_credits";
+
 export const LOCAL_RANK_DEPTH = 20;
+
+/** DataForSEO Maps live search raw USD (depth <= 100). */
+export const LOCAL_SERP_LIVE_USD = 0.002;
+
+/** DataForSEO Maps standard-queue task_post raw USD (priority 1, depth <= 100). */
+export const LOCAL_SERP_STANDARD_TASK_USD = 0.0006;
+
+/** Live manual check cost: each point is billed as its own search call. */
+export function estimateLocalLiveCheckCost(searches: number) {
+  const costCredits = searches * creditsForProviderUsd(LOCAL_SERP_LIVE_USD);
+  return {
+    costCredits,
+    costUsd: autumnSeoDataCreditsToUsd(costCredits),
+    rawUsd: roundUsdForBilling(searches * LOCAL_SERP_LIVE_USD),
+  };
+}
+
+/**
+ * Scheduled check cost on DataForSEO's standard queue: tasks post in batches
+ * of MAX_TASKS_PER_POST, each metered independently.
+ */
+export function estimateLocalScheduledCheckCost(searches: number) {
+  let costCredits = 0;
+  let rawUsd = 0;
+  for (let offset = 0; offset < searches; offset += MAX_TASKS_PER_POST) {
+    const batch = Math.min(MAX_TASKS_PER_POST, searches - offset);
+    const batchRawUsd = batch * LOCAL_SERP_STANDARD_TASK_USD;
+    rawUsd += batchRawUsd;
+    costCredits += creditsForProviderUsd(batchRawUsd);
+  }
+  return {
+    costCredits,
+    costUsd: autumnSeoDataCreditsToUsd(costCredits),
+    rawUsd: roundUsdForBilling(rawUsd),
+  };
+}
 
 export function isLocalScanActive(status: LocalScanStatus) {
   return (

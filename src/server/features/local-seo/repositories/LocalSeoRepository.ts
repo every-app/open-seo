@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notExists, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getKeywords, saveKeywords } from "./localKeywordQueries";
 import { runBatch } from "@/db/runBatch";
@@ -27,21 +27,20 @@ async function listTrackers(projectId: string) {
     .orderBy(desc(localRankTrackers.createdAt));
 }
 
-async function getTracker(projectId: string, trackerId: string) {
-  return (
-    (
-      await db
-        .select()
-        .from(localRankTrackers)
-        .where(
-          and(
-            eq(localRankTrackers.projectId, projectId),
-            eq(localRankTrackers.id, trackerId),
-          ),
-        )
-        .limit(1)
-    )[0] ?? null
+function trackerKey(projectId: string, trackerId: string) {
+  return and(
+    eq(localRankTrackers.projectId, projectId),
+    eq(localRankTrackers.id, trackerId),
   );
+}
+
+async function getTracker(projectId: string, trackerId: string) {
+  const [tracker] = await db
+    .select()
+    .from(localRankTrackers)
+    .where(trackerKey(projectId, trackerId))
+    .limit(1);
+  return tracker ?? null;
 }
 
 async function createTracker(
@@ -54,35 +53,43 @@ async function createTracker(
   ]);
 }
 
-async function updateTrackerArea(
+export type LocalTrackerUpdates = Partial<
+  Pick<
+    LocalTrackerRow,
+    | "gridSize"
+    | "spacingKm"
+    | "latitude"
+    | "longitude"
+    | "scheduleInterval"
+    | "nextCheckAt"
+    | "lastSkipReason"
+  >
+>;
+
+async function updateTrackerSettings(
   projectId: string,
   trackerId: string,
-  area: Pick<
-    LocalTrackerRow,
-    "gridSize" | "spacingKm" | "latitude" | "longitude"
-  >,
+  updates: LocalTrackerUpdates,
 ) {
-  await db
+  const [saved] = await db
     .update(localRankTrackers)
-    .set(area)
+    .set(updates)
     .where(
       and(
-        eq(localRankTrackers.projectId, projectId),
-        eq(localRankTrackers.id, trackerId),
+        trackerKey(projectId, trackerId),
+        // A check can start between the service's idle check and this write.
+        updates.gridSize === undefined
+          ? undefined
+          : notExists(activeChecks(projectId, trackerId)),
       ),
-    );
+    )
+    .returning({ id: localRankTrackers.id });
+  return !!saved;
 }
 
 /** The tracker's keywords, checks and results are deleted with it by cascade. */
 async function deleteTracker(projectId: string, trackerId: string) {
-  await db
-    .delete(localRankTrackers)
-    .where(
-      and(
-        eq(localRankTrackers.projectId, projectId),
-        eq(localRankTrackers.id, trackerId),
-      ),
-    );
+  await db.delete(localRankTrackers).where(trackerKey(projectId, trackerId));
 }
 
 async function listChecks(projectId: string, trackerId: string) {
@@ -203,25 +210,25 @@ async function getScan(projectId: string, scanId: string) {
   );
 }
 
+function activeChecks(projectId: string, trackerId: string) {
+  return db
+    .select()
+    .from(localRankChecks)
+    .where(
+      and(
+        eq(localRankChecks.projectId, projectId),
+        eq(localRankChecks.trackerId, trackerId),
+        inArray(localRankChecks.status, [
+          LocalScanStatus.Queued,
+          LocalScanStatus.Running,
+        ]),
+      ),
+    );
+}
+
 async function getActiveCheck(projectId: string, trackerId: string) {
-  return (
-    (
-      await db
-        .select()
-        .from(localRankChecks)
-        .where(
-          and(
-            eq(localRankChecks.projectId, projectId),
-            eq(localRankChecks.trackerId, trackerId),
-            inArray(localRankChecks.status, [
-              LocalScanStatus.Queued,
-              LocalScanStatus.Running,
-            ]),
-          ),
-        )
-        .limit(1)
-    )[0] ?? null
-  );
+  const [check] = await activeChecks(projectId, trackerId).limit(1);
+  return check ?? null;
 }
 
 async function createCheck(
@@ -309,7 +316,7 @@ async function getPointsForScans(projectId: string, scanIds: string[]) {
 }
 
 async function savePoint(
-  point: LocalPointRow,
+  point: Pick<LocalPointRow, "id" | "scanId">,
   businesses: BusinessRow[],
   rankings: { businessId: string; rank: number }[],
   rank: number | null,
@@ -322,7 +329,8 @@ async function savePoint(
     ...rankings.map((result) =>
       tx
         .insert(localRankResults)
-        .values({ id: crypto.randomUUID(), pointId: point.id, ...result }),
+        .values({ id: crypto.randomUUID(), pointId: point.id, ...result })
+        .onConflictDoNothing(),
     ),
     tx
       .update(localRankPoints)
@@ -397,7 +405,7 @@ export const LocalSeoRepository = {
   listTrackers,
   getTracker,
   createTracker,
-  updateTrackerArea,
+  updateTrackerSettings,
   deleteTracker,
   getKeywords,
   saveKeywords,

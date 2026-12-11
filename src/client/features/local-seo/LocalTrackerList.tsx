@@ -23,9 +23,15 @@ import {
   deleteLocalTracker,
   listLocalTrackers,
 } from "@/serverFunctions/local-seo";
+import { formatNextCheck } from "@/client/features/rank-tracking/scheduleTime";
 import { localAreaLabel } from "@/shared/local-seo";
+import { scheduleLabel } from "@/shared/rank-tracking";
 import { LOCAL_AREAS, localAreaOf } from "./localAreas";
-import { GridGlyph } from "./LocalParts";
+import {
+  LocalListSkipNotices,
+  ScheduledLocalChecksPausedNotice,
+} from "./LocalNotices";
+import { checkDay, GridGlyph } from "./LocalParts";
 import { useDistanceUnit } from "./useDistanceUnit";
 
 type Tracker = Awaited<ReturnType<typeof listLocalTrackers>>[number];
@@ -47,6 +53,16 @@ export function LocalTrackerList({
   });
   const [deleteTarget, setDeleteTarget] = useState<Tracker | null>(null);
   const firstVisit = query.isSuccess && query.data.length === 0;
+  const trackers = query.data ?? [];
+  const hasScheduledCheck = trackers.some(
+    (tracker) => tracker.scheduleInterval !== "manual",
+  );
+  const creditSkips = trackers.filter(
+    (tracker) => tracker.lastSkipReason === "insufficient_credits",
+  ).length;
+  const planSkips = trackers.filter(
+    (tracker) => tracker.lastSkipReason === "plan_required",
+  ).length;
 
   return (
     <PageFrame
@@ -69,10 +85,13 @@ export function LocalTrackerList({
         />
       }
     >
+      <ScheduledLocalChecksPausedNotice hasScheduledCheck={hasScheduledCheck} />
+      <LocalListSkipNotices creditSkips={creditSkips} planSkips={planSkips} />
       {firstVisit ? (
         <StartPanel onAdd={onAdd} />
       ) : (
         <section
+          key={query.isPending ? "loading" : "loaded"}
           className="o-panel o-thick o-cast"
           aria-labelledby="ls-list-title"
         >
@@ -161,6 +180,37 @@ function TrackerRow({
         <span className="o-ls-biz-area">
           {area ? <b>{LOCAL_AREAS[area].name}</b> : null}
           <small>{localAreaLabel(tracker, unit)}</small>
+        </span>
+        <span className="o-ls-biz-sched">
+          {tracker.lastSkipReason ? (
+            <>
+              <span
+                className="o-ls-biz-skip"
+                title={
+                  tracker.lastSkipReason === "plan_required"
+                    ? "The last scheduled check was skipped: scheduled checks need a paid plan"
+                    : tracker.lastSkipReason === "no_keywords"
+                      ? "The last scheduled check was skipped: no keywords tracked"
+                      : "The last scheduled check was skipped: not enough credits"
+                }
+              >
+                <WarningIcon aria-hidden />
+                Skipped
+              </span>
+              <small>{scheduleLabel(tracker.scheduleInterval)}</small>
+            </>
+          ) : (
+            <>
+              <b>{scheduleLabel(tracker.scheduleInterval)}</b>
+              {tracker.scheduleInterval !== "manual" && tracker.nextCheckAt ? (
+                <small
+                  title={`Next check ${formatNextCheck(tracker.nextCheckAt)}`}
+                >
+                  Next {checkDay(tracker.nextCheckAt)}
+                </small>
+              ) : null}
+            </>
+          )}
         </span>
         {/* Room for the delete button, which can't sit inside the link. */}
         <span aria-hidden />

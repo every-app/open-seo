@@ -369,6 +369,11 @@ export default {
     const checks = await Promise.allSettled([
       withPgClient(() => runScheduledRankChecks(env)),
       withPgClient(async () => {
+        const { runScheduledLocalChecks } =
+          await import("@/server/features/local-seo/services/scheduledLocalChecks");
+        await runScheduledLocalChecks();
+      }),
+      withPgClient(async () => {
         const { runScheduledAiVisibility } =
           await import("@/server/features/ai-visibility/services/scheduledAiVisibility");
         await runScheduledAiVisibility();

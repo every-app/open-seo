@@ -30,6 +30,7 @@ import {
 import {
   clampSerpDepth,
   fetchLocalSerp,
+  postLocalRankCheckTasks,
   postLocalSerpTasks,
   postRankCheckTasks,
   postGoogleJobsTask,
@@ -56,6 +57,10 @@ import {
   AI_LIVE_RECORD_COST_USD,
   AI_RECORD_COST_USD,
 } from "@/shared/ai-visibility";
+import {
+  LOCAL_SERP_LIVE_USD,
+  LOCAL_SERP_STANDARD_TASK_USD,
+} from "@/shared/local-seo";
 import {
   costPerSerpRead,
   serpKeywordCostMultiplier,
@@ -153,9 +158,9 @@ export function llmResponseUsd(
 // through depth 100 ($0.002 at depth 20 and 100), and no caller asks for
 // more. Local Finder bills every page of 10 at the first-page rate ($0.02 at
 // depth 100).
-const LOCAL_SERP_PAGE_USD = 0.002;
+const LOCAL_SERP_PAGE_USD = LOCAL_SERP_LIVE_USD;
 // SERP Google Maps, queued at high priority. measured: task_post bills $0.0012
-// per task at depth 20.
+// per task at depth 20 (2x the standard-queue rate LOCAL_SERP_STANDARD_TASK_USD).
 const LOCAL_SERP_TASK_USD = 0.0012;
 // SERP Google Jobs, queued at high priority
 // (dataforseo.com/pricing/google-serp/google-jobs-serp-api): twice the
@@ -299,6 +304,10 @@ export const dataforseoPricing = {
     localTaskPost: priced(
       postLocalSerpTasks,
       (input) => input.locationCoordinates.length * LOCAL_SERP_TASK_USD,
+    ),
+    localRankCheckTaskPost: priced(
+      postLocalRankCheckTasks,
+      (input) => input.tasks.length * LOCAL_SERP_STANDARD_TASK_USD,
     ),
   },
   labs: {

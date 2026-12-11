@@ -8,7 +8,11 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { projects } from "./app.schema";
-import { LocalPointStatus, LocalScanStatus } from "@/shared/local-seo";
+import {
+  LocalCheckTrigger,
+  LocalPointStatus,
+  LocalScanStatus,
+} from "@/shared/local-seo";
 
 export const localRankTrackers = sqliteTable(
   "local_rank_trackers",
@@ -27,9 +31,19 @@ export const localRankTrackers = sqliteTable(
     gridSize: integer("grid_size").notNull(),
     spacingKm: real("spacing_km").notNull(),
     languageCode: text("language_code").notNull(),
+    scheduleInterval: text("schedule_interval", {
+      enum: ["daily", "weekly", "monthly", "manual"],
+    })
+      .notNull()
+      .default("manual"),
+    nextCheckAt: text("next_check_at"),
+    lastSkipReason: text("last_skip_reason"),
     createdAt: text("created_at").notNull(),
   },
-  (t) => [index("local_rank_trackers_project_idx").on(t.projectId)],
+  (t) => [
+    index("local_rank_trackers_project_idx").on(t.projectId),
+    index("local_rank_trackers_due_idx").on(t.scheduleInterval, t.nextCheckAt),
+  ],
 );
 
 export const localRankKeywords = sqliteTable(
@@ -60,6 +74,11 @@ export const localRankChecks = sqliteTable(
     trackerId: text("tracker_id")
       .notNull()
       .references(() => localRankTrackers.id, { onDelete: "cascade" }),
+    trigger: text("trigger", {
+      enum: [LocalCheckTrigger.Manual, LocalCheckTrigger.Scheduled],
+    })
+      .notNull()
+      .default(LocalCheckTrigger.Manual),
     status: text("status", {
       enum: [
         LocalScanStatus.Queued,

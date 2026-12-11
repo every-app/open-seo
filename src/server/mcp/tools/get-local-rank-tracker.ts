@@ -76,6 +76,7 @@ const TRACKER_COLUMNS: McpTableColumn<TrackerRow>[] = [
   { header: "address", value: (row) => row.address },
   { header: "grid", value: (row) => `${row.gridSize}×${row.gridSize}` },
   { header: "spacing km", value: (row) => row.spacingKm },
+  { header: "schedule", value: (row) => row.scheduleInterval },
   { header: "trackerId", value: (row) => row.id },
 ];
 
@@ -237,6 +238,7 @@ export const getLocalRankTrackerTool = {
       `Tracker ${tracker.id} (${tracker.title}${tracker.address ? `, ${tracker.address}` : ""}):`,
       `Keyword page: offset=${offset}, limit=${limit}, ${rows.length} of ${totalCount} rows.${nextOffset !== null ? ` Next page: offset=${nextOffset}.` : ""} If text is truncated, repeat offset=${offset} with a smaller limit.`,
       `Grid: ${tracker.gridSize}×${tracker.gridSize}, ${tracker.spacingKm} km apart, centered at ${tracker.latitude},${tracker.longitude}`,
+      `Schedule: ${tracker.scheduleInterval}${tracker.scheduleInterval !== "manual" && tracker.nextCheckAt ? ` · next check ${formatTime(tracker.nextCheckAt)}` : ""}${tracker.lastSkipReason ? ` · last check skipped (${tracker.lastSkipReason})` : ""}`,
       `Latest finished check: ${latest ? `${formatTime(latest.createdAt)} (${latest.status})` : "never"}${checkRunning ? ". A check is running now." : ""}`,
       "Pins: rank; — = not in the results; × = search failed; … = not searched yet.",
       `Keywords (${totalCount}):`,

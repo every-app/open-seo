@@ -93,6 +93,7 @@ vi.mock("@/server/lib/dataforseo/serp", () => ({
   postRankCheckTasks: vi.fn(),
   fetchLocalSerp: vi.fn(),
   postLocalSerpTasks: vi.fn(),
+  postLocalRankCheckTasks: vi.fn(),
   clampSerpDepth: (depth: number) => depth,
   SERP_ANALYSIS_DEPTH: 20,
 }));

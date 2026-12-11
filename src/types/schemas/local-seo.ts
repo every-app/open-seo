@@ -1,6 +1,13 @@
 import { z } from "zod";
+import { scheduleTimeSchema } from "./schedule-time";
 
 const projectId = z.string().min(1);
+export const localScheduleIntervalSchema = z.enum([
+  "daily",
+  "weekly",
+  "monthly",
+  "manual",
+]);
 export const localBusinessSchema = z
   .object({
     title: z.string().trim().min(1).max(300),
@@ -35,22 +42,38 @@ const localKeywordsSchema = z
 export const updateLocalKeywordsSchema = localTrackerIdSchema.extend({
   keywords: localKeywordsSchema,
 });
+export const localGridSizeSchema = z.union([z.literal(3), z.literal(5)]);
 const localAreaShape = {
-  gridSize: z.union([z.literal(3), z.literal(5)]),
+  gridSize: localGridSizeSchema,
   spacingKm: z.number().min(0.25).max(10),
 };
 export const createLocalTrackerSchema = localProjectSchema.extend({
   business: localBusinessSchema,
   keywords: localKeywordsSchema,
   ...localAreaShape,
+  scheduleInterval: localScheduleIntervalSchema.optional(),
+  scheduleTime: scheduleTimeSchema.optional(),
 });
-/** The tracker's coordinates are the grid's center, which starts at the
- *  listing's point and can be moved. */
-export const updateLocalAreaSchema = localTrackerIdSchema.extend({
-  ...localAreaShape,
-  latitude: z.number().min(-85).max(85),
-  longitude: z.number().min(-180).max(180),
-});
+export const updateLocalSettingsSchema = localTrackerIdSchema
+  .extend({
+    area: z
+      .object({
+        ...localAreaShape,
+        latitude: z.number().min(-85).max(85),
+        longitude: z.number().min(-180).max(180),
+      })
+      .optional(),
+    schedule: z
+      .object({
+        interval: localScheduleIntervalSchema,
+        time: scheduleTimeSchema.optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    ({ area, schedule }) => area || schedule,
+    "Choose an area or schedule to change.",
+  );
 export const startLocalCheckSchema = localTrackerIdSchema.extend({
   requestId: z.uuid(),
   maxCostCredits: z.number().int().nonnegative(),

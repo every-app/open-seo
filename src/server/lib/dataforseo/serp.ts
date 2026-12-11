@@ -616,6 +616,89 @@ export async function postLocalSerpTasks(input: {
   return { data: taskIds, billing };
 }
 
+export interface LocalRankCheckTaskInput {
+  tag: string;
+  keyword: string;
+  locationCoordinate: string;
+}
+
+export interface PostedLocalRankCheckTask {
+  tag: string;
+  taskId: string;
+}
+
+/**
+ * Posts up to MAX_TASKS_PER_POST Google Maps searches on DataForSEO's standard
+ * queue (no priority bump, half the high-priority rate) for scheduled local
+ * rank checks. Not retried on a 5xx, which does not prove the post went unbilled.
+ */
+export async function postLocalRankCheckTasks(input: {
+  tasks: LocalRankCheckTaskInput[];
+  languageCode: string;
+  device: "desktop" | "mobile";
+  depth: number;
+}): Promise<DataforseoApiResponse<PostedLocalRankCheckTask[]>> {
+  if (input.tasks.length === 0 || input.tasks.length > MAX_TASKS_PER_POST) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      `task_post accepts 1-${MAX_TASKS_PER_POST} tasks, got ${input.tasks.length}`,
+    );
+  }
+  const validTags = new Set(input.tasks.map((task) => task.tag));
+  if (validTags.size !== input.tasks.length) {
+    throw new AppError("INTERNAL_ERROR", "task_post tags must be unique");
+  }
+  const os = input.device === "desktop" ? "windows" : "android";
+  const response = await dataforseoPost<
+    DataforseoTaskLike & { id?: string; data?: Record<string, unknown> }
+  >(
+    "/v3/serp/google/maps/task_post",
+    input.tasks.map((task) => ({
+      keyword: task.keyword,
+      location_coordinate: task.locationCoordinate,
+      language_code: input.languageCode,
+      device: input.device,
+      os,
+      depth: input.depth,
+      search_places: false,
+      tag: task.tag,
+    })),
+    { maxServerErrorRetries: 0 },
+  );
+  if (!response || response.status_code !== 20000) {
+    throw failedResponseError(response, "DataForSEO task_post failed");
+  }
+
+  const seen = new Set<string>();
+  const posted: PostedLocalRankCheckTask[] = [];
+  let costUsd = 0;
+  for (const entry of response.tasks ?? []) {
+    costUsd += entry.cost ?? 0;
+    const tag: unknown = entry.data?.tag;
+    if (
+      entry.status_code === 20100 &&
+      entry.id &&
+      typeof tag === "string" &&
+      validTags.has(tag) &&
+      !seen.has(tag)
+    ) {
+      seen.add(tag);
+      posted.push({ tag, taskId: entry.id });
+    } else {
+      console.warn(
+        `dataforseo.maps_task_post.rejected-entry (${entry.status_code}): ${entry.status_message}`,
+      );
+    }
+  }
+  return {
+    data: posted,
+    billing: {
+      path: ["v3", "serp", "google", "maps", "task_post"],
+      costUsd,
+    },
+  };
+}
+
 export type LocalSerpTaskOutcome =
   | { status: "pending" }
   | { status: "failed"; message: string }
@@ -627,10 +710,14 @@ export type LocalSerpTaskOutcome =
  */
 export async function fetchLocalSerpTaskResult(
   taskId: string,
+  options?: { maxServerErrorRetries?: number },
 ): Promise<LocalSerpTaskOutcome> {
   const response = await dataforseoGet<
     DataforseoItemsTask<Record<string, unknown>>
-  >(`/v3/serp/google/maps/task_get/advanced/${encodeURIComponent(taskId)}`);
+  >(
+    `/v3/serp/google/maps/task_get/advanced/${encodeURIComponent(taskId)}`,
+    options,
+  );
   const task = response?.tasks?.[0];
   if (!response || response.status_code !== 20000 || !task) {
     throw failedResponseError(response, "DataForSEO task_get failed");
