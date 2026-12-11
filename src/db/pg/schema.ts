@@ -7,6 +7,7 @@ export * from "./sam.schema";
 export * from "./better-auth-schema";
 export * from "./billing.schema";
 export * from "./ga4.schema";
+export * from "./analytics.schema";
 export * from "./gsc.schema";
 export * from "./telemetry.schema";
 export * from "./ai-visibility.schema";
