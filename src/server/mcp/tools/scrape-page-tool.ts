@@ -61,6 +61,21 @@ const scrapePageInput = {
     .describe(
       "Capture a JPEG screenshot of the page (`viewport` for above the fold, `fullPage` for the entire page), returned as an image block. Same base price.",
     ),
+  viewport: z
+    .object({
+      width: z.number().int().min(240).max(7680),
+      height: z.number().int().min(240).max(4320),
+    })
+    .optional()
+    .describe(
+      "Browser window size in CSS pixels to render the page at, such as { width: 390, height: 844 } for a phone. Changes the screenshot and any layout or content that depends on screen size. Defaults to a desktop window. Same price.",
+    ),
+  includeHtml: z
+    .boolean()
+    .optional()
+    .describe(
+      "Also return the whole page's rendered HTML, <head> included, up to 2 MB. The Markdown content and SEO counts then cover the whole page instead of only the main content. Same price.",
+    ),
   jsonSchema: z
     .record(z.string(), z.unknown())
     .optional()
@@ -88,8 +103,13 @@ const scrapePageOutput = z.looseObject({
       robots: z.string().nullable(),
       h1: z.array(z.string()),
       h2: z.array(z.string()),
-      // Like the link and image counts, covers the main content only.
-      wordCount: z.number().describe("Words in the main content."),
+      // Like the link and image counts, covers the main content only, or the
+      // whole page with includeHtml.
+      wordCount: z
+        .number()
+        .describe(
+          "Words in the main content, or the whole page with includeHtml.",
+        ),
       schemaTypes: z.array(z.string()),
       internalLinks: z.number(),
       externalLinks: z.number(),
@@ -107,6 +127,8 @@ const scrapePageOutput = z.looseObject({
   parsed: z.record(z.string(), z.unknown()).nullable().optional(),
   extractedJson: z.record(z.string(), z.unknown()).nullable().optional(),
   extractedJsonTruncated: z.boolean().optional(),
+  html: z.string().nullable().optional(),
+  htmlTruncated: z.boolean().optional(),
   screenshot: z
     .looseObject({
       captured: z.boolean(),
@@ -123,7 +145,8 @@ type ScrapedPage = Awaited<
 
 const list = (values: string[]) => (values.length ? values.join(" | ") : "—");
 
-function seoText(seo: NonNullable<ScrapedPage["seo"]>) {
+function seoText(seo: NonNullable<ScrapedPage["seo"]>, wholePage: boolean) {
+  const where = wholePage ? "on the page" : "in main content";
   return [
     `Title: ${seo.title ?? "—"}`,
     `Meta description: ${seo.metaDescription ?? "—"}`,
@@ -131,10 +154,10 @@ function seoText(seo: NonNullable<ScrapedPage["seo"]>) {
     `Robots: ${seo.robots ?? "—"}`,
     `H1: ${list(seo.h1)}`,
     `H2: ${list(seo.h2)}`,
-    `Words in main content: ${seo.wordCount}`,
+    `Words ${where}: ${seo.wordCount}`,
     `Schema types: ${list(seo.schemaTypes)}`,
-    `Links in main content: ${seo.internalLinks} internal, ${seo.externalLinks} external, ${seo.nofollowLinks} nofollow`,
-    `Images in main content: ${seo.images} (${seo.imagesMissingAlt} missing alt)`,
+    `Links ${where}: ${seo.internalLinks} internal, ${seo.externalLinks} external, ${seo.nofollowLinks} nofollow`,
+    `Images ${where}: ${seo.images} (${seo.imagesMissingAlt} missing alt)`,
     ...(seo.hreflang.length ? [`Hreflang: ${list(seo.hreflang)}`] : []),
   ].join("\n");
 }
@@ -150,7 +173,7 @@ export const scrapePageTool = {
   name: "scrape_page",
   config: {
     title: "Read a web page",
-    description: `Scrape one known URL and return any combination of Markdown, relevant highlights, a screenshot, schema-shaped JSON, or prebuilt-parser output. Returns the page's main content plus SEO tags (title, meta description, canonical, robots, H1/H2 headings, schema types, and main-content word/link/image counts) at no extra cost. Follows google.com/goto links from get_serp_results. For site-wide SEO issues use run_site_audit; for several pages of one site crawl_website costs less per page. Costs ~${quote.scrape} credits (same with parser or screenshot), ~${quote.scrapeWithQuery} with query, ~${quote.scrapeWithJson} with jsonSchema. ${UNTRUSTED}`,
+    description: `Scrape one known URL and return any combination of Markdown, relevant highlights, the full rendered HTML, a screenshot at a chosen viewport size, schema-shaped JSON, or prebuilt-parser output. Returns the page's main content plus SEO tags (title, meta description, canonical, robots, H1/H2 headings, schema types, and main-content word/link/image counts) at no extra cost. Follows google.com/goto links from get_serp_results. For site-wide SEO issues use run_site_audit; for several pages of one site crawl_website costs less per page. Costs ~${quote.scrape} credits (same with parser or screenshot), ~${quote.scrapeWithQuery} with query, ~${quote.scrapeWithJson} with jsonSchema. ${UNTRUSTED}`,
     inputSchema: scrapePageInput,
     outputSchema: scrapePageOutput,
     annotations: paidAnnotations,
@@ -170,11 +193,15 @@ export const scrapePageTool = {
           screenshot: args.screenshot,
           jsonSchema: args.jsonSchema,
           jsonInstructions: args.jsonInstructions,
+          includeHtml: args.includeHtml,
+          viewport: args.viewport,
         },
       );
       const sections: string[] = [`Page: ${page.finalUrl}`];
       if (page.seo) {
-        sections.push(`SEO tags:\n${seoText(page.seo)}`);
+        sections.push(
+          `SEO tags:\n${seoText(page.seo, Boolean(args.includeHtml))}`,
+        );
       } else if (!args.parser) {
         sections.push("SEO tags: unavailable");
       }
@@ -202,6 +229,14 @@ export const scrapePageTool = {
       if (page.content || (!args.parser && !args.jsonSchema)) {
         sections.push(
           `${args.query ? "Relevant excerpts" : "Page content"}${page.contentTruncated ? " (truncated; raise maxChars for more)" : ""}:\n${page.content || "—"}`,
+        );
+      }
+      // Last, so a text block over budget cuts the HTML, not the content.
+      if (page.html !== undefined) {
+        sections.push(
+          page.html === null
+            ? "HTML: unavailable"
+            : `HTML${page.htmlTruncated ? " (cut at 2 MB)" : ""}:\n${page.html}`,
         );
       }
       return mcpResponse({

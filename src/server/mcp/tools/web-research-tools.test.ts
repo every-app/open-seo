@@ -340,7 +340,7 @@ describe("scrape_page options (site readers, screenshots, JSON extraction)", () 
     });
   });
 
-  it("attaches screenshots as an MCP image block without dumping base64 into structuredContent", async () => {
+  it("attaches screenshots at the requested viewport as an MCP image block without dumping base64 into structuredContent", async () => {
     mocks.contextFetch.mockResolvedValue(
       contextResponse({
         url: "https://example.com/",
@@ -358,6 +358,7 @@ describe("scrape_page options (site readers, screenshots, JSON extraction)", () 
         projectId: "project_1",
         url: "https://example.com/",
         screenshot: "viewport",
+        viewport: { width: 390, height: 844 },
       },
       toolContext,
     );
@@ -370,6 +371,7 @@ describe("scrape_page options (site readers, screenshots, JSON extraction)", () 
         screenshot: true,
       },
       screenshotParams: { area: "viewport", format: "jpeg" },
+      sharedParams: { viewport: { width: 390, height: 844 } },
     });
     expect(result.content).toContainEqual({
       type: "image",
@@ -380,6 +382,22 @@ describe("scrape_page options (site readers, screenshots, JSON extraction)", () 
       screenshot: { captured: true, mimeType: "image/jpeg" },
     });
     expect(JSON.stringify(result.structuredContent)).not.toContain("/9j/4AAQ");
+  });
+
+  it("returns the whole page's HTML instead of the main content", async () => {
+    mocks.contextFetch.mockResolvedValue(
+      contextResponse({ url: "https://a.co/", html: { data: html } }),
+    );
+
+    const result = await scrapePageTool.handler(
+      { projectId: "project_1", url: "https://a.co/", includeHtml: true },
+      toolContext,
+    );
+
+    expect(sentBody()).toMatchObject({
+      sharedParams: { mainContentOnly: false },
+    });
+    expect(result.structuredContent).toMatchObject({ html });
   });
 
   it("holds +4 provider credits for JSON extraction and returns the extracted object", async () => {

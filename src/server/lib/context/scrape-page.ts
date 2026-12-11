@@ -129,16 +129,17 @@ function schemaTypes(blocks: unknown[]): string[] {
 
 /**
  * The page's SEO tags. The HTML is the main content only, with the page's
- * <head> kept: head tags and the counts come from it, so the counts cover the
- * main content. Headings and JSON-LD come from Context's metadata, which reads
- * the full page; an H1 or schema block outside the main content still counts.
+ * <head> kept, or the whole page with includeHtml: head tags and the counts
+ * come from it, so the counts cover what the HTML covers. Headings and JSON-LD
+ * come from Context's metadata, which reads the full page; an H1 or schema
+ * block outside the main content still counts.
  */
 function seoTags(
   html: string,
   url: string,
   metadata: z.infer<typeof scrapeResponseSchema>["metadata"],
 ) {
-  const page = analyzeHtml(truncateToBytes(html, MAX_HTML_BYTES), url, 200, 0);
+  const page = analyzeHtml(html, url, 200, 0);
   const internalLinks = page.links.filter((link) => link.isInternal).length;
   const headings = (level: number) =>
     (metadata?.headings ?? [])
@@ -184,6 +185,8 @@ export type ScrapePageInput = {
   screenshot?: ScreenshotArea;
   jsonSchema?: Record<string, unknown>;
   jsonInstructions?: string;
+  includeHtml?: boolean;
+  viewport?: { width: number; height: number };
 };
 
 function validateScrapeOptions(input: ScrapePageInput) {
@@ -224,9 +227,12 @@ function buildScrapeBody(
 ) {
   // Site-specific prebuilt parsers (Reddit, G2, app stores, Maps, Yelp,
   // Instagram, TikTok) read their source directly; skip HTML/Markdown unless
-  // highlights or JSON extraction were also requested.
+  // highlights, JSON extraction or the HTML itself were also requested.
   const readPageBody =
-    !isSiteParser || Boolean(input.query) || Boolean(input.jsonSchema);
+    !isSiteParser ||
+    Boolean(input.query) ||
+    Boolean(input.jsonSchema) ||
+    Boolean(input.includeHtml);
   const formats: Record<string, boolean> = readPageBody
     ? {
         html: true,
@@ -243,8 +249,13 @@ function buildScrapeBody(
 
   const body: Record<string, unknown> = { url, formats, timeoutOpts };
   // The HTML is read for the SEO tags; it costs nothing extra. Main content
-  // only, so the Markdown starts at the article instead of navigation.
-  if (readPageBody) body.sharedParams = { mainContentOnly: true };
+  // only, so the Markdown starts at the article instead of navigation, unless
+  // the caller asked for the whole page's HTML.
+  const sharedParams = {
+    ...(readPageBody && { mainContentOnly: !input.includeHtml }),
+    ...(input.viewport && { viewport: input.viewport }),
+  };
+  if (Object.keys(sharedParams).length > 0) body.sharedParams = sharedParams;
   if (input.query) body.highlightsParams = { query: input.query };
   if (input.parser) {
     body.parseParams = {
@@ -296,7 +307,8 @@ export async function scrapePage(
   const text = input.query
     ? data.highlights?.data?.join("\n\n…\n\n")
     : data.markdown?.data;
-  const html = data.html?.data;
+  const html = data.html?.data ?? null;
+  const pageHtml = html === null ? null : truncateToBytes(html, MAX_HTML_BYTES);
   const parsed = data.parsed?.data ?? null;
   const extractedJson = data.json?.data ?? null;
   const screenshotImage = parseScreenshot(data.screenshot?.data);
@@ -325,10 +337,15 @@ export async function scrapePage(
     page: {
       url,
       finalUrl: data.url,
-      seo: html == null ? null : seoTags(html, data.url, data.metadata),
+      seo:
+        pageHtml === null ? null : seoTags(pageHtml, data.url, data.metadata),
       content: content.text,
       contentTruncated: content.truncated,
       ...(input.parser && { parser: input.parser, parsed }),
+      ...(input.includeHtml && {
+        html: pageHtml,
+        htmlTruncated: pageHtml !== html,
+      }),
       ...(input.jsonSchema && {
         extractedJson,
         extractedJsonTruncated: Boolean(data.json?.isTruncated),
