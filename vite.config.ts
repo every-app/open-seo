@@ -70,8 +70,18 @@ export default defineConfig(
     // cloudflare.config.ts rather than wrangler.jsonc (everyapp.config.ts).
     // The client reads the same AUTH_MODE, so both sides agree.
     const everyApp = env.AUTH_MODE === "everyapp";
+    // Names this build on both sides, so a tab still running an older build
+    // can tell when a server function answers from a newer one (start.ts).
+    // Vite evaluates this config once per environment, so the first
+    // evaluation keeps the ID in the process for the others to reuse.
+    process.env.OPENSEO_BUILD_ID ??= new Date().toISOString();
 
     return {
+      define: {
+        "import.meta.env.BUILD_ID": JSON.stringify(
+          process.env.OPENSEO_BUILD_ID,
+        ),
+      },
       // Static files (favicons, manifest) live beside the app code instead of at
       // the repo root.
       publicDir: "src/public",

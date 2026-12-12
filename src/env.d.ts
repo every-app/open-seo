@@ -170,6 +170,8 @@ interface ImportMetaEnv {
     | "hosted"
     | "password"
     | "everyapp";
+  // When this build was made; set in vite.config.ts.
+  readonly BUILD_ID: string;
   readonly DATABASE_PROVIDER?: "d1" | "postgres";
   readonly BYPASS_EMAIL_VERIFICATION?: string;
   readonly POSTHOG_PUBLIC_KEY?: string;
