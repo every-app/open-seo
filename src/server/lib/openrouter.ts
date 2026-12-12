@@ -3,6 +3,7 @@ import {
   createOpenRouter,
   type LanguageModelV3,
 } from "@openrouter/ai-sdk-provider";
+import { z } from "zod";
 import { isEveryAppAuthMode } from "@/lib/auth-mode";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { getEnvValueSync, getWorkersEnv } from "@/server/lib/runtime-env";
@@ -85,6 +86,43 @@ export async function requireOpenRouterAccess(): Promise<OpenRouterAccess> {
 // OPENROUTER_MODEL to swap models without a code change.
 const DEFAULT_CHAT_AGENT_MODEL = "openai/gpt-5.6-luna";
 
+const chatCompletion = z.looseObject({
+  choices: z.array(z.looseObject({ message: z.looseObject({}) })),
+});
+
+// Some compatible endpoints send null where the provider expects an omitted field.
+const customEndpointFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (!response.ok) return response;
+  const contentType = response.headers.get("content-type")?.split(";")[0];
+  if (contentType?.trim().toLowerCase() !== "application/json") return response;
+
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const completion = chatCompletion.safeParse(body);
+  if (!completion.success) return response;
+
+  let changed = false;
+  for (const { message } of completion.data.choices) {
+    if (message.tool_calls === null) {
+      delete message.tool_calls;
+      changed = true;
+    }
+  }
+  if (!changed) return response;
+
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  return Response.json(completion.data, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
 /**
  * Returns the AI SDK LanguageModel for the chat agent. `usage: { include: true }`
  * turns on OpenRouter usage accounting so each response carries its real USD
@@ -108,7 +146,11 @@ export function buildChatAgentModel(
   const model = modelId ?? DEFAULT_CHAT_AGENT_MODEL;
   const openrouter =
     "apiKey" in access
-      ? createOpenRouter({ apiKey: access.apiKey, baseURL: access.baseURL })
+      ? createOpenRouter({
+          apiKey: access.apiKey,
+          baseURL: access.baseURL,
+          fetch: access.baseURL ? customEndpointFetch : undefined,
+        })
       : createOpenRouter({
           apiKey: "gateway-managed",
           baseURL: GATEWAY_BASE_URL,
