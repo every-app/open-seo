@@ -28,6 +28,7 @@ import {
 import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-organization";
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { initializeOrganizationBilling } from "@/server/billing/billing-account";
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
 import { assertStandaloneSignUpOpen } from "@/server/standalone/sign-up";
 import {
@@ -113,6 +114,9 @@ function createAuth() {
             // /api/auth/organization/invite-member endpoint creates a pending
             // invitation but emails nobody.
             organizationHooks: {
+              afterCreateOrganization: isHostedAuthMode(env.AUTH_MODE)
+                ? initializeOrganizationBilling
+                : undefined,
               // The invite UI offers "admin" (every project) or "member"
               // (picked projects), but the endpoint accepts any role string;
               // enforce server-side. This also keeps an owner from minting a

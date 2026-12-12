@@ -188,9 +188,7 @@ async function sweepDubSalesForOrganization(
       expand: ["invoices"],
     });
   } catch (error) {
-    // Autumn customers are created lazily on first billing interaction, so a
-    // referred org that never used a paid feature (or was GDPR-erased)
-    // doesn't exist there. Not an error.
+    // An organization without an Autumn customer has no sales to track.
     if (isAutumnNotFound(error)) return;
     throw error;
   }

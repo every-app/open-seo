@@ -70,7 +70,7 @@ Open **Billing** from the menu under your email at the bottom of the sidebar. On
 ## Usage and invoices
 
 - **Usage** shows what your organization spent in the last 30 days, by day, by feature and by project.
-- **Invoices** lists your last 12 invoices with a **PDF** download for each. Older invoices are in **Manage subscription**. Turn on **Email me a receipt for each invoice** to have Stripe email a receipt to your billing email after each payment.
+- **Invoices** lists your last 12 invoices with a **PDF** download for each. Older invoices are in **Manage subscription**. New organizations get email receipts by default. Use **Email me a receipt for each invoice** to choose whether Stripe sends a receipt to your billing email after each payment.
 
 Checkout asks for your company name, tax ID and billing address so they appear on invoices. To correct them on an invoice, email [support@openseo.so](mailto:support@openseo.so).
 

@@ -75,10 +75,8 @@ export async function customerHasPaidPlan(
   customerId: string,
   opts: { retryDenied?: boolean } = {},
 ) {
-  // The Autumn customer is created lazily, on an org's first billed action,
-  // so an org that only set up a rank tracker has none yet. No customer has
-  // no plan: answering "free" lets the scheduler mark the tracker
-  // plan_required instead of retrying the error every tick.
+  // An org without an Autumn customer has no plan. Answering "free" lets
+  // the scheduler mark the tracker plan_required instead of retrying every tick.
   let result;
   try {
     result = await autumn.check({
