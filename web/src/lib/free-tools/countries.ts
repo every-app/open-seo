@@ -1,6 +1,7 @@
 import {
   DEFAULT_LOCATION_CODE,
   LABS_LOCATION_OPTIONS,
+  SERP_LANGUAGE_OPTIONS,
   getLanguageCode,
   isLabsLocationCode,
 } from "../../../../src/shared/keyword-locations";
@@ -18,6 +19,14 @@ export const DEFAULT_COUNTRY_CODE = DEFAULT_LOCATION_CODE;
 
 export function countryLanguage(code: number): string | null {
   return isLabsLocationCode(code) ? getLanguageCode(code) : null;
+}
+
+export function countryLanguageLabel(code: number): string {
+  const language = countryLanguage(code);
+  return (
+    SERP_LANGUAGE_OPTIONS.find((item) => item.code === language)?.label ??
+    "Unknown"
+  );
 }
 
 export function countryLabel(code: number): string {

@@ -13,8 +13,10 @@ import type {
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { countryLabel } from "@/lib/free-tools/countries";
 import type { StoredReport } from "./desk";
 import { mayLink, signupUrl } from "./links";
+import { reportFont } from "./pdf-fonts";
 import type { Move } from "./plan";
 
 // A written report as a PDF, which is how it reaches whoever asked: the link
@@ -109,6 +111,8 @@ const count = (value: number) =>
 /** A stretch of text in one style. */
 type Run = {
   text: string;
+  font?: string;
+  noWrap?: boolean;
   bold?: boolean;
   italics?: boolean;
   decoration?: "underline" | "lineThrough";
@@ -145,7 +149,25 @@ function unlinked(runs: Run[]): Run[] {
   });
 }
 
-const words = (text: string) => unlinked([{ text }]);
+type Words = (text: string | Run[]) => Run[];
+
+function reportWords(font: Awaited<ReturnType<typeof reportFont>>): Words {
+  return (text) => {
+    const runs = unlinked(typeof text === "string" ? [{ text }] : text);
+    if (!font) return runs;
+    // The pattern captures only the local script. Even spans keep Roboto.
+    return runs.flatMap((run) =>
+      run.text
+        .split(font.pattern)
+        .map((part, index) =>
+          index % 2
+            ? { ...run, text: part, font: font.language, noWrap: font.noWrap }
+            : { ...run, text: part },
+        )
+        .filter((part) => part.text),
+    );
+  };
+}
 
 const TABLE_LAYOUT: CustomTableLayout = {
   hLineWidth: () => 0.5,
@@ -161,7 +183,10 @@ const TABLE_LAYOUT: CustomTableLayout = {
  * The report's Markdown as the PDF's content. Its last section, when short,
  * comes back apart from the rest, to be kept with the closing box.
  */
-function body(report: StoredReport): {
+function body(
+  report: StoredReport,
+  words: Words,
+): {
   data: Content[];
   lastSection: Content[];
 } {
@@ -221,7 +246,7 @@ function body(report: StoredReport): {
       }
     });
 
-  const text = (nodes: PhrasingContent[]) => unlinked(inline(nodes));
+  const text = (nodes: PhrasingContent[]) => words(inline(nodes));
 
   /** How many characters of Markdown these blocks are. */
   const length = (nodes: RootContent[]) =>
@@ -379,7 +404,7 @@ const RAIL = {
  * the row does, so the line (the filled middle column of every row but the
  * last) runs from under the first circle to the top of the last.
  */
-function steps(items: string[]): Content {
+function steps(items: string[], words: Words): Content {
   const half = RAIL.radius - RAIL.line / 2;
   return {
     margin: [0, RAIL.drop, 0, 0],
@@ -448,7 +473,12 @@ const BAR = 64;
  * what to do, for which keyword on which page, why, the steps, and last and
  * quietest, who holds page one now.
  */
-function card(report: StoredReport, move: Move, index: number): ContentTable {
+function card(
+  report: StoredReport,
+  move: Move,
+  index: number,
+  words: Words,
+): ContentTable {
   const quiet = (text: string) => ({ text, color: MUTED });
   return {
     unbreakable: true,
@@ -532,7 +562,7 @@ function card(report: StoredReport, move: Move, index: number): ContentTable {
                 margin: [0, 0, 0, 3],
               },
               { text: words(move.why), margin: [0, 0, 0, 7] },
-              steps(move.steps),
+              steps(move.steps, words),
               {
                 text: [quiet("On page one now: "), ...words(move.holders)],
                 style: "cardCaption",
@@ -547,7 +577,7 @@ function card(report: StoredReport, move: Move, index: number): ContentTable {
 }
 
 /** The plan, for a report that has one as fields: a card for each move, best first. */
-function plan(report: StoredReport): Content[] {
+function plan(report: StoredReport, words: Words): Content[] {
   if (!report.moves.length) return [];
   return [
     { text: "What to do, best first", style: "h2" },
@@ -560,7 +590,7 @@ function plan(report: StoredReport): Content[] {
       // The filled first card needs no line above it.
       ...(index > 1 ? [rule()] : []),
       {
-        ...card(report, move, index),
+        ...card(report, move, index, words),
         ...(index === report.moves.length - 1
           ? { headlineLevel: Mark.PlanEnd }
           : {}),
@@ -586,10 +616,11 @@ type Place = { page: number; pages: number; top: number };
 function document(
   report: StoredReport,
   density: Density,
+  words: Words,
   landed: (mark: Mark, place: Place) => void,
 ): TDocumentDefinitions {
   const gap = (points: number) => points * density.gap;
-  const { data, lastSection } = body(report);
+  const { data, lastSection } = body(report, words);
   return {
     pageSize: "LETTER",
     pageMargins: [MARGIN, 48, MARGIN, 60],
@@ -656,7 +687,7 @@ function document(
             characterSpacing: -0.6,
           },
           {
-            text: "SEO report",
+            text: `SEO report · ${countryLabel(report.locationCode)}`,
             alignment: "right",
             fontSize: 9,
             bold: true,
@@ -688,7 +719,7 @@ function document(
             },
           ]
         : []),
-      ...plan(report),
+      ...plan(report, words),
       ...data,
       // The closing box never starts a page by itself: the report's last
       // section moves with it.
@@ -765,11 +796,14 @@ function document(
 }
 
 export async function reportPdf(report: StoredReport): Promise<Blob> {
+  const words = reportWords(await reportFont(report.locationCode));
   const draw = async (density: Density) => {
     const places = new Map<Mark, Place>();
     const blob = await pdfmake
       .createPdf(
-        document(report, density, (mark, place) => places.set(mark, place)),
+        document(report, density, words, (mark, place) =>
+          places.set(mark, place),
+        ),
       )
       .getBlob();
     const closing = places.get(Mark.Closing);

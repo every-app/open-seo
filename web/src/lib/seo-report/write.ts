@@ -8,6 +8,12 @@ import {
   type ToolSet,
 } from "ai";
 import { z } from "zod";
+import {
+  DEFAULT_COUNTRY_CODE,
+  countryLabel,
+  countryLanguage,
+  countryLanguageLabel,
+} from "@/lib/free-tools/countries";
 import { SEO_REPORT_MODEL_USD } from "@/lib/free-tools/spend";
 import {
   reportModelConfig,
@@ -161,9 +167,12 @@ function nextCallUsd(model: ModelConfig, last: Step | undefined): number {
 export async function writeReport(
   env: SeoReportEnv,
   site: string,
+  locationCode: number = DEFAULT_COUNTRY_CODE,
 ): Promise<StoredReport | ReportFailure> {
   const started = Date.now();
-  const run = newRun(site);
+  const languageCode = countryLanguage(locationCode);
+  if (!languageCode) return ReportFailure.Failed;
+  const run = newRun(site, locationCode, languageCode);
   // Kept as they finish, so a run that dies part-way still says what it used.
   const steps: Step[] = [];
   const config = reportModelConfig(env);
@@ -183,6 +192,7 @@ export async function writeReport(
       0,
     );
   const used = () => ({
+    locationCode,
     seconds: Math.round((Date.now() - started) / 1000),
     dataUsd: Number(run.dataUsd.toFixed(4)),
     modelUsd: Number(modelUsd().toFixed(4)),
@@ -260,7 +270,16 @@ export async function writeReport(
 
     // The conversation so far: the prompt, then every finished model call
     // and the tool answers it got.
-    let said: ModelMessage[] = [{ role: "user", content: reportPrompt(site) }];
+    let said: ModelMessage[] = [
+      {
+        role: "user",
+        content: reportPrompt(
+          site,
+          countryLabel(locationCode),
+          countryLanguageLabel(locationCode),
+        ),
+      },
+    ];
     /** Lets the model go on from what has been said until it hands in or reaches a limit. */
     const attempt = () => {
       const before = said;
@@ -378,6 +397,7 @@ export async function writeReport(
     );
     return {
       site,
+      locationCode,
       title: reportTitle(site),
       headline,
       standing,

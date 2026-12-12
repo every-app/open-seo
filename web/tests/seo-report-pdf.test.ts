@@ -61,6 +61,17 @@ it.each([
   expect(await pdfOf(markdown)).toEqual({ links: new Set(OURS), image: false });
 });
 
+it("embeds a Japanese font for keywords alongside the English report", async () => {
+  const file = await reportPdf({
+    ...report("example.com"),
+    locationCode: 2392,
+    markdown: "Target **レンタカー** first.",
+  });
+  const pdf = Buffer.from(await file.arrayBuffer()).toString("latin1");
+  expect(pdf).toContain("NotoSansJP");
+  expect(pdf).toContain("Roboto");
+});
+
 it("keeps links to the site, its search results and OpenSEO", async () => {
   const { links } = await pdfOf(
     "[pricing](https://www.example.com/pricing), [a rival](https://rival.example/x), [OpenSEO](https://openseo.so/pricing) and [by reference][own].\n\n[own]: https://example.com/about",

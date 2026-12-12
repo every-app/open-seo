@@ -1,6 +1,8 @@
 # Free SEO report
 
-A visitor enters a website and an email address at `openseo.so/seo-report`.
+A visitor enters a website and an email address at `openseo.so/seo-report`
+and chooses a target country. The form shows the search language. The report
+is in English and quotes the original keywords.
 The website Worker (`web/`, `open-seo-landing`) writes a "Search opportunity"
 report for that site and emails a link that opens it as a PDF, with a link
 to create an OpenSEO account. A report has no page. Partner sites can send the
@@ -49,7 +51,13 @@ Content-Type: application/json
 | ---------------- | -------------------------------------------------------------------------------------------------- |
 | `site`           | The website, as typed: `example.com`, `www.example.com` or a full URL. At most 300 characters.     |
 | `email`          | Where the report goes. At most 254 characters.                                                     |
+| `locationCode`   | Optional DataForSEO country code from `TOOL_COUNTRIES`. Defaults to `2840` (United States).        |
 | `turnstileToken` | A token from a Turnstile widget on the calling page. One token is good for one request. See below. |
+
+The form and server use the same country list in `web/src/lib/free-tools/countries.ts`.
+The server chooses the default search language for the country and uses it for
+all five lookups. For example, `2392` selects Japanese searches in Japan.
+An unsupported code returns `invalid_request`.
 
 **Turnstile.** Render the widget with openseo.so's site key (it is public:
 `WEBSITE_TURNSTILE_SITE_KEY` in the repository's Actions variables) and
@@ -74,7 +82,7 @@ Taken, and an email follows:
 | --------- | ----------------------------------------------------------------------------------------------------------- | ---- |
 | `writing` | The report is being written now. The email arrives in about five minutes.                                   | 200  |
 | `in_line` | It waits for a slot. An email arrives within about a day, with the report or to say it couldn't be written. | 200  |
-| `sent`    | The site has a report written in the last 30 days. Its link was emailed.                                    | 200  |
+| `sent`    | A report for this site and country was written in the last 30 days. Its link was emailed.                   | 200  |
 
 Refused, nothing started and no email:
 
@@ -181,8 +189,9 @@ can only call the tools it is given and no key is ever in front of it.
   tried on 2026-11-20, both drawings included (0.07 to 0.2 seconds in local
   workerd before the second drawing existed), for files of 34 to 49 KB. The
   code is a part of the Worker that loads only for a report's link, so no
-  other request starts it. It added 763 KiB to the Worker's compressed
-  upload (1,286 to 2,049 KiB), most of it the Roboto typeface.
+  other request starts it. For scripts outside Roboto, `pdf-fonts.ts` loads
+  a bundled typeface for the selected market. Right-to-left phrases are
+  shaped together so the words stay in order.
 - **What a report may carry.** Nobody reads a report before it goes out, and
   the site it is about shapes what the model writes. So the PDF has no
   images, and a link stays a link only when it goes to the report's own site,
@@ -193,7 +202,7 @@ can only call the tools it is given and no key is ever in front of it.
   was written automatically.
 - **Why there is no report.** The model may stop for a reason from a fixed
   list: the company has closed, the site has moved, or it doesn't serve the
-  United States. The failure email says our sentence for that reason
+  chosen country. The failure email says our sentence for that reason
   (`failure.ts`), never the model's words. A stop with no listed reason, or a
   finished report that carries one, is a failed report.
 - **Email addresses** are stored only with the run they wait on, in the
@@ -223,15 +232,16 @@ Days are UTC, as the free tools' budget counts them.
 | New reports across the tool                | 25 a day                                 | `free-tools/spend.ts`   |
 | Written at once                            | 3                                        | `limits.ts`             |
 | The line                                   | 25 places, 26 hours at most              | `limits.ts`             |
-| People waiting on one site's report        | 20                                       | `limits.ts`             |
+| People waiting per site and country        | 20                                       | `limits.ts`             |
 | One report's research                      | 9 calls, sizes in `TOOL_LIMITS`          | `tools.ts`              |
 | One report's reading                       | 12 pages of its own site                 | `limits.ts`             |
 | One report's model use                     | 30 calls, 500,000 tokens, $1, 15 minutes | `limits.ts`, `spend.ts` |
 
 - A second request from a mailbox in one day is told so and starts nothing.
   The attempt still counts against the network.
-- A site with a report from the last 30 days isn't written again: the link is
-  emailed. That uses the mailbox, network and email counts, and no budget.
+- Requests for the same site and country share a run. For 30 days after
+  completion, each new request gets the same link. That uses the mailbox,
+  network and email counts, and no budget.
 - A report that has waited 26 hours is given up, and whoever asked gets the
   "couldn't write it" email. That is 24 hours for the day's budget to come
   back and two for a full line ahead of it to be written. A report whose turn
@@ -274,8 +284,8 @@ tools' daily budget (`FREE_TOOLS_DAILY_BUDGET_USD`) before it starts.
   DataForSEO charges five times for a results page whose keyword holds a
   search operator (`site:`, `intitle:` and fourteen more), so those keywords
   are dropped before the call. Nothing else the model chooses changes a
-  price: depth, device, market and every paid option are fixed in
-  `research.ts`.
+  price. The visitor picks the country. Depth, device and every paid option
+  are fixed in `research.ts`.
 - **Model, $1 at most** (`SEO_REPORT_MODEL_USD`). A run counts its own
   spend: each reply's tokens at the model's list price, from the table of
   priced models in `web/src/lib/free-tools/spend.ts`
@@ -402,7 +412,7 @@ pnpm exec wrangler tail open-seo-landing --format json --search seo_report_
 | 3   | Ask again at once with the same address and another site                                             | "That address has already asked for a report today." Nothing starts                                                                                                                 |
 | 4   | `curl -sI https://openseo.so/seo-report/r/<token from the email>`                                    | `content-type: application/pdf`, `content-disposition: inline`, `x-robots-tag: noindex, nofollow` and `cache-control: private, no-store`                                            |
 | 5   | Open the link from the email in a browser                                                            | The PDF opens in the tab, and saving it gives a file named `seo-report-<site>.pdf`                                                                                                  |
-| 6   | Ask for a report on a site that isn't for the United States, such as `richersounds.com`              | A `seo_report_failed` line with `side: "site"`, and the failure email with the United States sentence. This is the first real send of the failed template                           |
+| 6   | Choose the United States for a site that serves only the United Kingdom                              | A `seo_report_failed` line with `side: "site"`, and the failure email naming the selected country.                                                                                  |
 | 7   | Submit from SF SEO's form, and from `https://www.openseo.so/seo-report` if `www` doesn't redirect    | Both are taken. `not_human` means that hostname is missing from the Turnstile widget                                                                                                |
 | 8   | `pnpm exec wrangler workflows instances describe seo-report latest`                                  | The "write report" step succeeded once. In the dashboard's Workers observability, that invocation's CPU time is far under 30,000 ms                                                 |
 | 9   | Start a report, then run the deploy (`gh workflow run deploy-website.yml`) while it is being written | For that site, at most one `seo_report_written`, or one `seo_report_failed`. One email. Never two reports                                                                           |
@@ -497,16 +507,14 @@ A production build ignores the variable.
 
 ## Known limits
 
-- **One market.** Reports use United States search data, in English. The form
-  says so, and a site the model judges isn't for the United States gets the
-  failure email with that reason. Writing for the site's own market is the
-  next step: the skill allows it, and it needs a market chosen from a fixed
-  list of countries and its own real runs.
+- **One language per market.** The picker offers the 94 countries and regions
+  with full keyword and domain coverage. Countries with only Google Ads data
+  lack keyword difficulty and domain rankings. Older reports use US data.
 - **The plan is a judgement, and it varies.** Four reports written for one
   site on 2026-11-20 did not agree on the first move: three led with one
   keyword, and the fourth led with another and listed the first under "Don't
-  spend on these". A reader who asks twice in 30 days gets the same report
-  again, but nothing makes two writings agree.
+  spend on these". The same site and country get the same report for 30 days,
+  but nothing makes two writings agree.
 - **The edit is light.** On two real reports it changed 4 and 6 strings
   of 24 to 29 and removed 1% to 3% of the words: mostly a `why` that
   repeated the numbers printed beside it. The drafts were already held to

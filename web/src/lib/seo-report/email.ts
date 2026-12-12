@@ -1,6 +1,6 @@
 import { SITE_URL } from "@/lib/seo";
 import { secret, StandIn, usesStandIn, type SeoReportEnv } from "./config";
-import { FAILURE_SENTENCES, type ReportFailure } from "./failure";
+import { failureSentence, type ReportFailure } from "./failure";
 import { reportPath, signupUrl } from "./links";
 import { sha256Hex } from "./site";
 
@@ -29,7 +29,9 @@ const TEMPLATES = {
 } as const;
 
 /** How a run ended, for its email: the report's token, or why there is none. */
-export type Ending = { token: string } | { failure: ReportFailure };
+export type Ending =
+  | { token: string }
+  | { failure: ReportFailure; locationCode: number };
 
 /**
  * What each template is given. The failure email names no site: whoever
@@ -46,7 +48,7 @@ function emailVariables(message: {
   if ("failure" in ending)
     return {
       source: message.source,
-      reason: FAILURE_SENTENCES[ending.failure],
+      reason: failureSentence(ending.failure, ending.locationCode),
     };
   return {
     domain: message.site,

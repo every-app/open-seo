@@ -22,12 +22,13 @@ function fakeState() {
     storage: {
       sql: {
         exec(query: string, ...values: SQLInputValue[]) {
-          if (!values.length && !/^\s*SELECT/i.test(query)) {
+          const reads = /^\s*(SELECT|PRAGMA)/i.test(query);
+          if (!values.length && !reads) {
             db.exec(query);
             return { toArray: () => [] };
           }
           const statement = db.prepare(query);
-          if (/^\s*SELECT/i.test(query)) {
+          if (reads) {
             const rows = statement.all(...values);
             return { toArray: () => rows };
           }
@@ -54,6 +55,7 @@ function fakeState() {
 
 export const report = (site: string): StoredReport => ({
   site,
+  locationCode: 2840,
   title: `Search opportunity for ${site}`,
   headline: "About 900 searches a month are within reach.",
   standing: null,
@@ -79,7 +81,11 @@ export const report = (site: string): StoredReport => ({
 export function deskWorld() {
   const reserve = vi.fn(async (_: { tool: string }) => "allowed");
   /** The runs a Workflow was started for, in order. */
-  const started: { id: string; site: string }[] = [];
+  const started: {
+    id: string;
+    site: string;
+    locationCode: number;
+  }[] = [];
   const env = {
     SEO_REPORT_PARTNER_ORIGINS: "",
     ...MODEL,
@@ -90,8 +96,11 @@ export function deskWorld() {
     LOOPS_SEO_REPORT_FAILED_ID: "failed-template",
     FREE_TOOL_BUDGET: { getByName: () => ({ reserve }) },
     SEO_REPORT_WORKFLOW: {
-      create: async (run: { id: string; params: { site: string } }) => {
-        started.push({ id: run.id, site: run.params.site });
+      create: async (run: {
+        id: string;
+        params: { site: string; locationCode: number };
+      }) => {
+        started.push({ id: run.id, ...run.params });
       },
       get: async () => ({ terminate: async () => {} }),
     },
@@ -121,11 +130,16 @@ export function deskWorld() {
   /** A request from a mailbox and network of its own, unless told otherwise. */
   const ask = (
     site: string,
-    from: { mailbox?: string; network?: string } = {},
+    from: {
+      mailbox?: string;
+      network?: string;
+      locationCode?: number;
+    } = {},
   ) => {
     asked += 1;
     return desk.ask({
       site,
+      locationCode: from.locationCode ?? 2840,
       email: `person-${asked}@inbox.test`,
       source: "openseo.so/seo-report",
       mailbox: from.mailbox ?? `mailbox-${asked}`,
