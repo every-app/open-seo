@@ -6,6 +6,7 @@ import {
 } from "@every-app/sdk/server";
 import { isEveryAppAuthMode } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
+import { createFirecrawlDataforseoFetch } from "@/server/lib/dataforseo/firecrawl";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
@@ -13,11 +14,15 @@ import {
   getOptionalEnvValue,
   getRequiredEnvValue,
   getWorkersEnv,
+  isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
 
 // How OpenSEO reaches the APIs it calls with a key (DataForSEO, Context.dev).
 // Without a DataForSEO key, OpenSEO reaches DataForSEO through treg
 // (dataforseo/treg.ts) with TREG_API_TOKEN, on a gateway as anywhere else.
+// A self-hosted deployment with FIRECRAWL_API_KEY sends the DataForSEO calls
+// Firecrawl serves through Firecrawl (dataforseo/firecrawl.ts) and the rest
+// through its DataForSEO key or treg token.
 // Every mode but one holds the keys itself. Behind an Every App gateway
 // (AUTH_MODE=everyapp) the gateway holds them: calls go over the gateway's
 // binding, which puts the key on them, so the deployment needs no key of its
@@ -106,15 +111,31 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     }
     return providerFetch;
   }
-  if (!(await getOptionalEnvValue("DATAFORSEO_API_KEY"))) {
-    // No DataForSEO account of its own: buy the calls through treg instead.
-    const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
-    if (tregKey) {
-      return createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey));
-    }
+  const own = await ownDataforseoFetch();
+  const firecrawlKey = await getOptionalEnvValue("FIRECRAWL_API_KEY");
+  // Hosted mode meters DataForSEO's dollar cost, which Firecrawl doesn't
+  // report, so it always uses its own key.
+  if (firecrawlKey && !(await isHostedServerAuthMode())) {
+    return createFirecrawlDataforseoFetch(
+      withHeader("Authorization", `Bearer ${firecrawlKey}`),
+      own,
+    );
   }
+  if (own) return own;
+  // No way to DataForSEO: throws the error that names the missing key.
   const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
   return withHeader("Authorization", `Basic ${apiKey}`);
+}
+
+/** The deployment's own DataForSEO key, else its treg token; null without either. */
+async function ownDataforseoFetch(): Promise<typeof fetch | null> {
+  const apiKey = await getOptionalEnvValue("DATAFORSEO_API_KEY");
+  if (apiKey) return withHeader("Authorization", `Basic ${apiKey}`);
+  // No DataForSEO account of its own: buy the calls through treg instead.
+  const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
+  return tregKey
+    ? createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey))
+    : null;
 }
 
 /** A fetch that reaches Context.dev authenticated, or null without a key. */
@@ -145,9 +166,12 @@ export async function hasProviderAccess(
     return provider === "dataforseo" && ready("treg");
   }
   if (await getOptionalEnvValue(KEY_ENV[provider])) return true;
-  return provider === "dataforseo"
-    ? Boolean(await getOptionalEnvValue("TREG_API_TOKEN"))
-    : false;
+  if (provider !== "dataforseo") return false;
+  // Firecrawl serves keyword, SERP and backlink research, not every call.
+  return Boolean(
+    (await getOptionalEnvValue("TREG_API_TOKEN")) ||
+    (await getOptionalEnvValue("FIRECRAWL_API_KEY")),
+  );
 }
 
 export function hasDataforseoAccess(): Promise<boolean> {

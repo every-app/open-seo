@@ -125,6 +125,9 @@ declare namespace Cloudflare {
     DATAFORSEO_API_KEY: string;
     // Alternative to DATAFORSEO_API_KEY: buy DataForSEO calls through treg.to.
     TREG_API_TOKEN?: string;
+    // Self-hosted: serve the DataForSEO calls Firecrawl covers with Firecrawl
+    // credits; the rest still need DATAFORSEO_API_KEY or TREG_API_TOKEN.
+    FIRECRAWL_API_KEY?: string;
     LOCAL_RANK_WORKFLOW: Workflow<
       Parameters<
         // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
