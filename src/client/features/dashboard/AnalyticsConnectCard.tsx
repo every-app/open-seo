@@ -56,9 +56,6 @@ export function AnalyticsConnectCard({ projectId }: { projectId: string }) {
       icon={<ChartLineIcon className="size-4" aria-hidden />}
     >
       <div className="o-msg o-dash-fill">
-        <span className="o-ic">
-          <ChartLineIcon aria-hidden />
-        </span>
         <h3>Which analytics do you use?</h3>
         <p>Bring your organic traffic and conversions into your dashboard.</p>
         <div className="o-actions">

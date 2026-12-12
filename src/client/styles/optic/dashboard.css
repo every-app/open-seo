@@ -134,6 +134,12 @@
 .o-area-dashboard .o-dash-panel > .o-msg.o-dash-fill {
   padding: 4px var(--o-pad) var(--o-pad);
 }
+/* Align the message with the title when the header already has the icon. */
+.o-area-dashboard .o-dash-panel > .o-msg.o-dash-fill:not(:has(> .o-ic)) {
+  padding-inline-start: calc(
+    var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap)
+  );
+}
 .o-area-dashboard .o-dash-refetch {
   opacity: 0.5;
   transition: opacity 160ms;

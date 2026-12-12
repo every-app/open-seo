@@ -220,9 +220,6 @@ export function RankingsPanel({
         </div>
       ) : !summary.checked ? (
         <div className="o-msg o-compact o-dash-fill">
-          <span className="o-ic">
-            <TrendUpIcon aria-hidden />
-          </span>
           <h3>Waiting for the first check</h3>
           <p>
             Positions for {fmtInt(config.keywordCount)} keywords appear here

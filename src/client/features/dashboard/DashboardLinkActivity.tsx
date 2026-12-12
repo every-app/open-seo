@@ -78,9 +78,6 @@ export function DashboardLinkActivity({
           </div>
         ) : unknownSite ? (
           <div className="o-msg o-compact o-dash-fill">
-            <span className="o-ic">
-              <LinkIcon aria-hidden />
-            </span>
             <h3>No backlink data for {domain}</h3>
             <p>
               The backlink index only covers public websites. Check the address
@@ -169,9 +166,6 @@ export function DashboardLinkActivity({
         </div>
       ) : (
         <div className="o-msg o-compact o-dash-fill">
-          <span className="o-ic">
-            <LinkIcon aria-hidden />
-          </span>
           <h3>No new links this week</h3>
           <p>Explore the sites already linking to you.</p>
           <div className="o-actions">
