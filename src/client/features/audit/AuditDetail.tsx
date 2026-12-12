@@ -1,3 +1,5 @@
+import { ConfigureAuditSchedule } from "./AuditScheduleDialog";
+import { AuditTrigger } from "@/shared/audit-schedule";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -96,22 +98,28 @@ export function AuditDetail({
       meta={
         status ? (
           <>
+            {status.trigger === AuditTrigger.Scheduled ? (
+              <span className="o-badge">Scheduled</span>
+            ) : null}
             <AuditStatusLabel status={status.status} />
             <span className="o-tnum">{formatStartedAt(status.startedAt)}</span>
           </>
         ) : null
       }
       actions={
-        results ? (
-          <>
-            <AuditPromptButton
-              projectId={projectId}
-              data={results}
-              stoppedEarly={isFailed}
-            />
-            <RerunButton projectId={projectId} data={results} />
-          </>
-        ) : null
+        <>
+          <ConfigureAuditSchedule projectId={projectId} />
+          {results ? (
+            <>
+              <AuditPromptButton
+                projectId={projectId}
+                data={results}
+                stoppedEarly={isFailed}
+              />
+              <RerunButton projectId={projectId} data={results} />
+            </>
+          ) : null}
+        </>
       }
     />
   );

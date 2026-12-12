@@ -73,9 +73,17 @@ docker compose up -d --force-recreate init web crawl-gateway
 
 For Google, register your own OAuth application with these redirect URLs under your public address: `/api/gsc/oauth/callback` for Search Console and `/api/ga4/oauth/callback` for Analytics. See [`SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md`](./SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md). Signing in with Google is not offered; accounts use email and password.
 
-Site audits can crawl up to 10,000 pages (1,000 with JavaScript rendering), with no lifetime quota. Costs are what the providers charge, with no OpenSEO markup.
-
 MCP clients connect to `/mcp` and sign in with your OpenSEO account, or use an API key from Settings. Clients that register with a metadata URL (CIMD) are not supported; use dynamic client registration or an API key.
+
+## Scheduled site audits
+
+Open **Site Audit → Configure schedule** to run a crawl weekly or on the last day of each month. The default is **Manual**. Saving sets the next run. **Start audit** and **Run again** leave the schedule unchanged.
+
+Keep the stack running. OpenSEO checks for due audits every five minutes. If the stack was offline or another audit is running, OpenSEO catches up once. Check the next time shown in Site Audit after daylight saving changes.
+
+Each audit can crawl up to 10,000 pages, including with JavaScript rendering. Schedules start at 50 pages with both paid options off. Rendering requires `CONTEXT_API_KEY`. Lighthouse needs DataForSEO access and can run up to 20 checks per audit. You pay providers directly. OpenSEO skips a run if a required provider is missing.
+
+Self-hosted installs have no cumulative audit limit. Reports use disk space until you delete them. Switching to **Manual** stops future runs and leaves reports and running audits alone. Delete a running audit to stop it.
 
 ## Public HTTPS
 

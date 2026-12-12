@@ -258,7 +258,10 @@ async function startAudit(
       // Never retry an uncertain workflow creation as a new paid run.
       throw new AppError("INTERNAL_ERROR", "Scheduled audit dispatch failed.");
     }
-    if (trigger === AuditTrigger.Scheduled && !(error instanceof AppError)) {
+    if (
+      trigger === AuditTrigger.Scheduled &&
+      (!(error instanceof AppError) || error.code === "INTERNAL_ERROR")
+    ) {
       throw new AppError(
         "UPSTREAM_UNAVAILABLE",
         "Could not reserve the scheduled audit.",

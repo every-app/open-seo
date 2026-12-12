@@ -1,3 +1,4 @@
+import { LIGHTHOUSE_CHECKS } from "@/shared/audit-schedule";
 import type { LighthouseStrategy } from "@/server/lib/audit/types";
 import {
   DEFAULT_AUDIT_PAGES,
@@ -60,7 +61,8 @@ export function getEstimatedAuditCapacity(input: {
   const pagesTotal = clampAuditMaxPages(input.maxPages);
   const lighthouseStrategy = input.lighthouseStrategy ?? "auto";
   // "auto" samples up to 10 pages, checked on mobile + desktop.
-  const lighthouseChecks = lighthouseStrategy === "auto" ? 20 : 0;
+  const lighthouseChecks =
+    lighthouseStrategy === "auto" ? LIGHTHOUSE_CHECKS : 0;
 
   return {
     pagesTotal,

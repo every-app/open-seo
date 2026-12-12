@@ -13,6 +13,7 @@ export enum FeatureFlag {
   PauseScheduledRankChecks = "pause-scheduled-rank-checks",
   // Stops the cron starting scheduled local SEO checks during a DataForSEO outage.
   PauseScheduledLocalChecks = "pause-scheduled-local-checks",
+  PauseScheduledSiteAudits = "pause-scheduled-site-audits",
   // Stops new guest accounts for MCP connections; people get the normal
   // sign-in page instead (src/server/auth/guest-accounts.ts).
   PauseMcpGuestAccounts = "pause-mcp-guest-accounts",

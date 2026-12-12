@@ -367,6 +367,11 @@ export default {
     // the organization that owns the tracker, which every gateway call the
     // run makes names (gateway-attribution.ts).
     const checks = await Promise.allSettled([
+      withPgClient(async () => {
+        const { runScheduledSiteAudits } =
+          await import("@/server/features/audit/services/scheduledSiteAudits");
+        await runScheduledSiteAudits();
+      }),
       withPgClient(() => runScheduledRankChecks(env)),
       withPgClient(async () => {
         const { runScheduledLocalChecks } =

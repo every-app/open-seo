@@ -1,3 +1,4 @@
+import { LIGHTHOUSE_LIVE_USD } from "@/shared/audit-schedule";
 import {
   fetchBusinessListingsSearch,
   fetchMyBusinessInfo,
@@ -113,10 +114,6 @@ const REVIEWS_PRIORITY_PER_10_USD = 0.0015;
 const EXTENDED_REVIEWS_PRIORITY_PER_20_USD = 0.01;
 const UPDATES_PRIORITY_TASK_USD = 0.003;
 const UPDATES_PRIORITY_PER_10_USD = 0.0015;
-
-// OnPage Lighthouse, live (dataforseo.com/pricing/on-page/lighthouse-api);
-// fixtures show $0.00425 billed.
-const LIGHTHOUSE_LIVE_USD = 0.005;
 
 // Appendix goto URL converter: $0.001 per request of up to 100 URLs, from
 // DataForSEO's Nov 30, 2026 pricing notice (free before then).

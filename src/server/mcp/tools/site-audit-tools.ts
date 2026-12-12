@@ -230,6 +230,21 @@ export const runSiteAuditTool = {
     } catch (error) {
       // Expected refusals become readable answers instead of protocol errors:
       // no audit started, so there is no auditId to report.
+      if (
+        error instanceof AppError &&
+        error.code === "AUDIT_ALREADY_RUNNING" &&
+        error.details?.auditId
+      ) {
+        const running = error.details.auditId;
+        return mcpResponse({
+          text: `Scheduled audit ${running} is running. Check get_audit_status before starting another.`,
+          meta: buildProjectMeta(
+            context,
+            args.projectId,
+            auditPath(args.projectId, running),
+          ),
+        });
+      }
       const refusalText =
         error instanceof AppError && error.code === "AUDIT_CAPACITY_REACHED"
           ? "Audit capacity reached for this account. list_site_audits shows a project's audits, and delete_site_audit frees capacity, but deleting permanently removes an audit's results and needs an owner or admin. Confirm with the user which audit to delete, then try again."

@@ -67,7 +67,7 @@ export function renderingHoldCredits(maxPages: number) {
  * Usage credits as the dollars users see everywhere else. Rounded up to the
  * cent, so an account holding the shown amount always covers the hold.
  */
-function formatRenderingUsd(credits: number) {
+export function formatRenderingUsd(credits: number) {
   const cents = Math.ceil(autumnSeoDataCreditsToUsd(credits * 100));
   return `$${(cents / 100).toFixed(2)}`;
 }

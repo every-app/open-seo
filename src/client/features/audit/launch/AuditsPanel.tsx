@@ -1,3 +1,4 @@
+import { AuditTrigger } from "@/shared/audit-schedule";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -92,9 +93,14 @@ export function AuditsPanel({
       cell: (audit) => {
         const path = extractPathname(audit.startUrl);
         return (
-          <span className="o-site" title={audit.startUrl}>
-            <b>{extractHostname(audit.startUrl)}</b>
-            {path && path !== "/" ? <span>{path}</span> : null}
+          <span className="o-audit-origin">
+            <span className="o-site" title={audit.startUrl}>
+              <b>{extractHostname(audit.startUrl)}</b>
+              {path && path !== "/" ? <span>{path}</span> : null}
+            </span>
+            {audit.trigger === AuditTrigger.Scheduled ? (
+              <span className="o-badge">Scheduled</span>
+            ) : null}
           </span>
         );
       },
