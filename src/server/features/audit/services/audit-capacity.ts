@@ -6,6 +6,11 @@ import {
   PAID_MAX_AUDIT_PAGES,
 } from "@/shared/audit-limits";
 
+export const SCHEDULED_AUDIT_LIMITS = {
+  globalActive: 8,
+  perOrganization: 1,
+} as const;
+
 export type AuditLimitTier = "free" | "paid" | "self_hosted";
 
 // The crawler runs on our Workers compute and isn't credit-metered, so these

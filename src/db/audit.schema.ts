@@ -4,15 +4,54 @@ import {
   integer,
   real,
   index,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { PAGE_FETCH_CLASSES } from "@/shared/audit-fetch-class";
 import { AuditStatus } from "@/shared/audit-status";
+import {
+  AuditTrigger,
+  auditIntervals,
+  type AuditSkipReason,
+} from "@/shared/audit-schedule";
+import { AUDIT_CRAWL_SCOPES } from "@/shared/audit-scope";
 import { projects } from "./app.schema";
 
 // ============================================================================
 // Site Audit tables
 // ============================================================================
+
+export const auditSchedules = sqliteTable(
+  "audit_schedules",
+  {
+    projectId: text("project_id")
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    scheduleInterval: text("schedule_interval", { enum: auditIntervals })
+      .notNull()
+      .default("manual"),
+    nextRunAt: text("next_run_at"),
+    startUrl: text("start_url").notNull(),
+    scope: text("scope", { enum: AUDIT_CRAWL_SCOPES }).notNull(),
+    maxPages: integer("max_pages").notNull().default(50),
+    excludePaths: text("exclude_paths").notNull().default("[]"),
+    renderJavaScript: integer("render_java_script", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    lighthouseStrategy: text("lighthouse_strategy", { enum: ["none", "auto"] })
+      .notNull()
+      .default("none"),
+    lastScheduledRunAt: text("last_scheduled_run_at"),
+    lastSkipReason: text("last_skip_reason").$type<AuditSkipReason>(),
+    retryAfter: text("retry_after"),
+    revision: integer("revision").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("audit_schedules_due_idx").on(table.nextRunAt, table.projectId),
+  ],
+);
 
 // One row per audit run
 export const audits = sqliteTable(
@@ -22,6 +61,11 @@ export const audits = sqliteTable(
     projectId: text("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    trigger: text("trigger")
+      .$type<AuditTrigger>()
+      .notNull()
+      .default(AuditTrigger.Manual),
+    scheduledFor: text("scheduled_for"),
     startedByUserId: text("started_by_user_id").notNull(),
     startUrl: text("start_url").notNull(),
     status: text("status", {
@@ -57,6 +101,14 @@ export const audits = sqliteTable(
     completedAt: text("completed_at"),
   },
   (table) => [
+    uniqueIndex("audits_scheduled_slot_idx")
+      .on(table.projectId, table.scheduledFor)
+      .where(sql`${table.scheduledFor} is not null`),
+    uniqueIndex("audits_running_scheduled_idx")
+      .on(table.projectId)
+      .where(
+        sql`${table.trigger} = 'scheduled' and ${table.status} = 'running'`,
+      ),
     index("audits_project_id_idx").on(table.projectId),
     index("audits_started_by_user_id_idx").on(table.startedByUserId),
   ],

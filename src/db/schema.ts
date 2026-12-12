@@ -136,6 +136,7 @@ export const {
   reports,
   reportTemplates,
   audits,
+  auditSchedules,
   auditPages,
   auditIssues,
   auditLighthouseResults,

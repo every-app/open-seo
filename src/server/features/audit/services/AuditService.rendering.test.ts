@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => {
     vi.fn<(options: { params: { renderLocks?: unknown } }) => Promise<void>>();
   return {
     workflowCreate,
+    usage: vi.fn(),
+    milestone: vi.fn(),
     deleteAudit: vi.fn(),
     renderingAllowed: vi.fn(),
     lock: vi.fn(),
@@ -42,11 +44,13 @@ vi.mock("@/server/features/audit/services/CrawlerCredentialService", () => ({
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({
   AuditRepository: {
     createAudit: vi.fn(),
-    getAuditUsageForOrganization: vi
-      .fn()
-      .mockResolvedValue({ runningCount: 1, capacityUnits: 0 }),
+    getAuditUsageForOrganization: mocks.usage,
+    countRunningAudits: vi.fn().mockResolvedValue(1),
     deleteAuditForProject: mocks.deleteAudit,
   },
+}));
+vi.mock("@/server/email/onboarding-drip", () => ({
+  markOnboardingMilestone: mocks.milestone,
 }));
 vi.mock("@/server/billing/subscription", () => ({}));
 vi.mock("@/server/features/audit/AuditScratchpad", () => ({}));
@@ -80,6 +84,12 @@ describe("rendered audit start", () => {
   beforeEach(() => {
     mocks.renderingAllowed.mockResolvedValue(true);
     mocks.lock.mockResolvedValue(locks);
+    mocks.usage.mockResolvedValue({
+      runningCount: 1,
+      capacityUnits: 0,
+      scheduledCount: 1,
+      projectRunningCount: 1,
+    });
   });
 
   it("rejects rendering where the deployment cannot provide it, saying why", async () => {
@@ -127,6 +137,33 @@ describe("rendered audit start", () => {
     });
     expect(mocks.workflowCreate).not.toHaveBeenCalled();
     expect(mocks.deleteAudit).toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      scheduledFor: "2026-02-01T00:00:00.000Z",
+      usage: { projectRunningCount: 2 },
+    },
+    { scheduledFor: undefined, usage: { scheduledAuditId: "scheduled" } },
+  ])(
+    "rolls back overlapping starts before reserving credits ($scheduledFor)",
+    async ({ scheduledFor, usage }) => {
+      mocks.usage.mockResolvedValue(usage);
+      await expect(
+        AuditService.startAudit({ ...renderedAudit, scheduledFor }),
+      ).rejects.toMatchObject({ code: "AUDIT_ALREADY_RUNNING" });
+      expect(mocks.deleteAudit).toHaveBeenCalled();
+      expect(mocks.lock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not count a scheduled crawl as a user's first audit", async () => {
+    await AuditService.startAudit({
+      ...renderedAudit,
+      scheduledFor: "2026-02-01T00:00:00.000Z",
+    });
+    expect(mocks.workflowCreate).toHaveBeenCalledOnce();
+    expect(mocks.milestone).not.toHaveBeenCalled();
   });
 
   it("returns the hold when the workflow cannot start", async () => {

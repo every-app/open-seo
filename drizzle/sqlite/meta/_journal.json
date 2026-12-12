@@ -582,6 +582,13 @@
       "when": 1797024106477,
       "tag": "0082_analytics_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "6",
+      "when": 1797089198081,
+      "tag": "0083_rapid_namora",
+      "breakpoints": true
     }
   ]
 }
