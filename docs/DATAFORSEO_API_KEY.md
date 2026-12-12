@@ -32,3 +32,20 @@ treg suits trying OpenSEO and light use. Before you rely on it, know that:
 - Your calls run on treg's DataForSEO account, which its other customers share, and treg publishes no request limits. Large rank trackers (thousands of keywords) are sized for a DataForSEO account of your own and are untested through treg.
 - Rank tracking cannot check a custom location name when you save a tracker, because that check uses DataForSEO's free sandbox. A name Google does not recognise shows up as failed checks instead.
 - When the balance runs out, SEO data requests fail until you top up. The server log says so in a `treg.refused` line.
+
+## Already pay for Firecrawl? Use its credits
+
+[Firecrawl](https://firecrawl.dev) serves part of DataForSEO through its [Alexandria](https://docs.firecrawl.dev/features/alexandria) catalog and bills it in Firecrawl credits. Set `FIRECRAWL_API_KEY` (self-hosted modes only) and OpenSEO sends these calls through Firecrawl:
+
+- Google organic SERP (live)
+- Keyword search volume, keyword suggestions and keyword ideas
+- Domain overview and ranked keywords
+- Backlinks summary, backlinks and referring domains
+
+Everything else, such as rank tracking, AI mentions, local SEO and Lighthouse, still goes to `DATAFORSEO_API_KEY` or `TREG_API_TOKEN`. With only `FIRECRAWL_API_KEY` set, those features fail with an error that names the key they need. A call Firecrawl can't take as sent (an option it doesn't accept) also goes to the other key.
+
+Before you rely on it, know that:
+
+- Your Firecrawl team needs Alexandria. If an admin hasn't accepted DataForSEO's terms there, the error links to the page where they can.
+- Firecrawl reports its own credits, not DataForSEO's dollar cost, so hosted billing never uses this route.
+- When the credits run out, those requests fail until you add more. The server log says so in a `firecrawl.refused` line.

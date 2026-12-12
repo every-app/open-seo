@@ -189,6 +189,17 @@ function checkDataForSeo(env: EnvRecord, items: PreflightItem[]): void {
     return;
   }
 
+  if (!key && get(env, "FIRECRAWL_API_KEY")) {
+    items.push({
+      key: "dataforseo",
+      name: "FIRECRAWL_API_KEY",
+      level: "warn",
+      message:
+        "Set — keyword, SERP and backlink research go through Firecrawl. Rank tracking, AI mentions and local SEO also need DATAFORSEO_API_KEY or TREG_API_TOKEN. See docs/DATAFORSEO_API_KEY.md.",
+    });
+    return;
+  }
+
   if (!key) {
     items.push({
       key: "dataforseo",

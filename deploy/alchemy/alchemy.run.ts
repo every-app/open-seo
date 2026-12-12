@@ -370,6 +370,7 @@ const dataEnv = {
   // below, which also replaces an unset BETTER_AUTH_SECRET in password mode.
   DATAFORSEO_API_KEY: optionalSecret("DATAFORSEO_API_KEY"),
   TREG_API_TOKEN: optionalSecret("TREG_API_TOKEN"),
+  FIRECRAWL_API_KEY: optionalSecret("FIRECRAWL_API_KEY"),
   BYPASS_EMAIL_VERIFICATION: optionalVar("BYPASS_EMAIL_VERIFICATION"),
   BETTER_AUTH_SECRET: optionalSecret("BETTER_AUTH_SECRET"),
   CRAWLER_ACCESS_SECRET: optionalSecret("CRAWLER_ACCESS_SECRET"),
@@ -433,15 +434,16 @@ const requireDataForSeoCredentials = (prod: boolean) =>
   Effect.gen(function* () {
     const dataforseoApiKey = Redacted.value(yield* dataEnv.DATAFORSEO_API_KEY);
     const tregApiToken = Redacted.value(yield* dataEnv.TREG_API_TOKEN);
+    const firecrawlApiKey = Redacted.value(yield* dataEnv.FIRECRAWL_API_KEY);
     if (prod && !dataforseoApiKey) {
       return yield* Effect.die(
         new Error("hosted-prod requires DATAFORSEO_API_KEY."),
       );
     }
-    if (!dataforseoApiKey && !tregApiToken) {
+    if (!dataforseoApiKey && !tregApiToken && !firecrawlApiKey) {
       return yield* Effect.die(
         new Error(
-          "Set DATAFORSEO_API_KEY or TREG_API_TOKEN — see docs/DATAFORSEO_API_KEY.md.",
+          "Set DATAFORSEO_API_KEY, TREG_API_TOKEN or FIRECRAWL_API_KEY — see docs/DATAFORSEO_API_KEY.md.",
         ),
       );
     }
@@ -582,6 +584,7 @@ export default Alchemy.Stack(
         CONTEXT_API_KEY: dataEnv.CONTEXT_API_KEY,
         DATAFORSEO_API_KEY: dataEnv.DATAFORSEO_API_KEY,
         TREG_API_TOKEN: dataEnv.TREG_API_TOKEN,
+        FIRECRAWL_API_KEY: dataEnv.FIRECRAWL_API_KEY,
         AUTUMN_SECRET_KEY: dataEnv.AUTUMN_SECRET_KEY,
         POSTHOG_PUBLIC_KEY: dataEnv.POSTHOG_PUBLIC_KEY,
         POSTHOG_HOST: dataEnv.POSTHOG_HOST,
