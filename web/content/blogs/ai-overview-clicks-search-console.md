@@ -8,7 +8,7 @@ date: "2026-12-04"
 On December 1, Google added clicks and average CTR to the Generative AI report in Search Console. Until then the report only counted impressions, so you could see that AI Overviews and AI Mode showed your pages, but not whether anyone clicked through. This guide shows you what to look for now that it does, using two sources:
 
 - Search Console data from 38 sites I have access to, covering September 2 to December 1, 2026. They include local service businesses, publishers, ecommerce stores and B2B SaaS companies.
-- Advice from three SEOs who started working with the new numbers the week they appeared: [Jess Joyce](https://x.com/jessjoyce), [Alistair Lattimore](https://x.com/alattimore) and [Dan Taylor](https://x.com/TaylorDanRW).
+- Advice from four SEOs who started working with the new numbers soon after they appeared: [Jess Joyce](https://x.com/jessjoyce), [Alistair Lattimore](https://x.com/alattimore), [Dan Taylor](https://x.com/TaylorDanRW) and [Mordy Oberstein](https://x.com/MordyOberstein).
 
 On the median site, AI Overview and AI Mode clicks equaled 10.8% of Google Search clicks. Most of the AI impressions landed on blog posts, which convert them to clicks worse than any other page type. The pages that make money got fewer AI impressions and many more clicks per impression.
 
@@ -78,6 +78,14 @@ Dan Taylor of [SALT.agency](https://salt.agency) has been collecting AI click-th
 ## Is AI click-through rate higher or lower than regular search?
 
 AI click-through rate beat the site's regular Search click-through rate on 26 of the 38 sites. The median AI rate was 1.53%, against 1.15% for regular Search.
+
+[Mordy Oberstein](https://x.com/MordyOberstein) warns that the two rates aren't measured on the same footing:
+
+> Comparing traditional search with AI search is messy. Traditional search racks up impressions from deep in the results, page two, page three and beyond. AI data has nothing like that, so the two need to be normalized somehow.
+
+His workaround is to compare pages instead of rates:
+
+> Another option is to compare at the page level. Start with your top page on each side. If they're different, that's worth digging into. From what I've seen, though, they're usually the same page. That gives you a rough basis for comparison. It's not quite apples to apples, but it's close. Close-ish.
 
 Dan Taylor's survey puts the typical number higher. Of 381 complete responses, the most common AI click-through rate band was 3.16% to 4.74%, and every response but one came in under 15.8%. His respondents are SEOs who chose to share their numbers, while my 38 sites include many small local businesses, so the two samples aren't comparable. If your rate sits under 1%, check how much of your AI exposure is on blog posts before you conclude anything else.
 
