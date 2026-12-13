@@ -194,8 +194,8 @@ const sendInvitationSchema = z.object({
 // permission, admin-only role lock, 20-pending cap) all still run — but the
 // email is sent here rather than via the plugin's sendInvitationEmail
 // callback: better-auth swallows throws from that callback, so a failed send
-// would still read as "sent". Here it fails the call. resend: true re-mails
-// an existing pending invitation with the same link and a refreshed expiry.
+// would still read as "sent". Issue a new invitation, even on re-send, so
+// an older link cannot inherit the new expiry with its previous role.
 export const sendTeamInvitation = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(sendInvitationSchema)
@@ -220,9 +220,7 @@ export const sendTeamInvitation = createServerFn({ method: "POST" })
         headers: getRequest().headers,
         body: {
           email: data.email,
-          // Written again below with the picks, which a re-send may change.
           role: access.role,
-          resend: true,
           // Bind the invitation to the request's resolved org, not the session's
           // active-organization hint, which can be stale after a switch.
           organizationId: context.organizationId,

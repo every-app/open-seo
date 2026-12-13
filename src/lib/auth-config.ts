@@ -70,6 +70,8 @@ export function createBaseAuthConfig(options?: {
         // a credit-farming loop. Deletion stays a support action.
         disableOrganizationDeletion: true,
         invitationExpiresIn: INVITATION_EXPIRES_IN_SECONDS,
+        // Replace the old link and its grants when an invite is sent again.
+        cancelPendingInvitationsOnReInvite: true,
         // DB-backed bound on outstanding pending invitations per org — the
         // only rate control that actually holds on Workers (in-memory rate
         // limiting is per-isolate).
