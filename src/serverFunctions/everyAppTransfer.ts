@@ -79,15 +79,6 @@ export const sendEveryAppMoveRows = createServerFn({ method: "POST" })
     ),
   );
 
-export const sendEveryAppMoveChat = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
-  .validator(z.object({ code, index: z.number().int().min(0) }))
-  .handler(({ data, context }) =>
-    ownerMove(context, () =>
-      EveryAppMoveSender.sendChat(data.code, data.index),
-    ),
-  );
-
 export const sendEveryAppMoveFiles = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(z.object({ code, cursor: z.string().max(2000).nullable() }))

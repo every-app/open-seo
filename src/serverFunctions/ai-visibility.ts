@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import { getOpenRouterProvider } from "@/server/lib/openrouter";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import { AiVisibilityService } from "@/server/features/ai-visibility/services/AiVisibilityService";
@@ -47,9 +49,21 @@ export const researchAiVisibilityPrompts = createServerFn({ method: "POST" })
 export const getAiResearchSetup = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(aiProjectSchema)
-  .handler(({ context }) =>
-    AiVisibilityService.getResearchSetup({ projectId: context.projectId }),
-  );
+  .handler(async ({ context }) => {
+    const setup = await AiVisibilityService.getResearchSetup({
+      projectId: context.projectId,
+    });
+    // Only starting research needs a key. Saved results and in-progress
+    // work remain accessible if the deployment changes its configuration.
+    if (
+      (setup.status === "none" || setup.status === "failed") &&
+      !(await isHostedServerAuthMode()) &&
+      !(await getOpenRouterProvider())
+    ) {
+      return { ...setup, status: "needs_openrouter_key" as const };
+    }
+    return setup;
+  });
 
 export const startAiResearchSetup = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

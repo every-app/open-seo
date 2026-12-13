@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
-import { requireOpenRouterCostUsd } from "./chatAgent";
+import { requireOpenRouterCostUsd } from "./openrouter";
 
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn(),

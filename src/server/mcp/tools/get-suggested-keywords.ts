@@ -56,7 +56,6 @@ export const getSuggestedKeywordsTool = {
         await KeywordSuggestionService.getSuggestions(context.project);
       const hasWebsite = Boolean(context.project.domain);
 
-      // The next step comes first: Sam keeps only the start of the text.
       let text: string;
       if (suggestions.length > 0) {
         text = `${suggestions.length} suggested seed keywords. Pass up to 5 to research_keywords as seeds.${canGenerate ? ` ${researchWebsiteHint("project's website")}` : ""}`;

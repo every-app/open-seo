@@ -6,12 +6,9 @@ import { TransferProblem } from "@/shared/every-app-transfer";
 // What a self-hosted install sends to OpenSEO on an Every App Gateway, and
 // what that install answers. The secret travels as a Bearer token.
 
-/**
- * The last database migration this build ships. Two installs move data only
- * when theirs match: the same app version can differ (a self-host deployed
- * from main), and different versions can share one schema.
- */
-export const SCHEMA_VERSION = journal.entries[journal.entries.length - 1].tag;
+// Match both the transfer protocol and database migrations before writing
+// any rows. Older senders would otherwise try to move chats partway through.
+export const TRANSFER_VERSION = `2:${journal.entries[journal.entries.length - 1].tag}`;
 
 /** The Gateway install's one public route (everyapp.config.ts `public`). */
 export const EVERY_APP_TRANSFER_PATH = "/api/every-app-transfer";
@@ -54,6 +51,8 @@ export const EXCLUDED_TABLES = new Set([
   // Analytics API keys (PostHog), encrypted with this install's
   // BETTER_AUTH_SECRET. Projects connect them again on the Gateway.
   "analytics_key_connections",
+  // Retired chat history stays on the source install.
+  "sam_sessions",
   // Bookkeeping.
   "telemetry_state",
   "data_refresh_claims",
@@ -74,11 +73,6 @@ export const transferCommandSchema = z.discriminatedUnion("command", [
     users: z.array(transferUserSchema).max(10_000),
   }),
   z.object({ command: z.literal("rows"), ...importRowsSchema.shape }),
-  z.object({
-    command: z.literal("chat"),
-    sessionId: z.string().min(1),
-    messages: z.array(z.unknown()).min(1).max(500),
-  }),
   z.object({ command: z.literal("finish") }),
 ]);
 

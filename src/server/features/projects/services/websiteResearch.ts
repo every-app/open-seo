@@ -11,16 +11,14 @@ import {
   billResearchSpend,
   type ResearchSpend,
 } from "@/server/billing/researchSpend";
-import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
 import { fetchLiveSerp } from "@/server/lib/dataforseo/serp";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
 import {
-  buildChatAgentModel,
-  requireOpenRouterAccess,
+  getResearchModel,
+  requireOpenRouterCostUsd,
 } from "@/server/lib/openrouter";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { readSite } from "@/server/lib/scrape";
 import {
   CONTEXT_USD_PER_CREDIT,
@@ -201,12 +199,8 @@ export async function researchWebsite(
       searchOutage = false;
       sources.clear();
       return generateText({
-        model: buildChatAgentModel(
-          await requireOpenRouterAccess(),
-          await getOptionalEnvValue("OPENROUTER_MODEL"),
-          // Topics take judgment about what this business actually sells.
-          "high",
-        ),
+        // Topics take judgment about what this business actually sells.
+        model: await getResearchModel("high"),
         output: Output.object({
           schema: outputSchema,
         }),

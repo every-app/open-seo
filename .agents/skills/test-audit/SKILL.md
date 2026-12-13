@@ -161,8 +161,8 @@ billing, auth, security, default, prompt-byte, or package contract. Also keep:
 - regressions with a credible failure mode;
 - source inspection when it is the cheapest independent guard: it fails when
   the contract changes (a user-facing key, byte, or path) and survives an
-  identifier-only refactor. The pinned SAM skill roster in `samSkills.test.ts`
-  and the unique-index parity check in `src/db/schema-parity.test.ts` are this kind;
+  identifier-only refactor. The unique-index parity check in
+  `src/db/schema-parity.test.ts` is one example.
 - a retained test that fails on the baseline: treat it as a possible product
   bug, reproduce it, and repair the owner rather than deleting it.
 

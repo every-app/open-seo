@@ -85,8 +85,6 @@ describe("saved keyword MCP tools", () => {
     });
   });
 
-  // The link brings a hosted agent's user to the saved list; Sam (clientId
-  // null) already runs inside the app.
   it.each([
     {
       clientId: "client_123",

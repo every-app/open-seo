@@ -41,7 +41,7 @@ vi.mock("@/server/lib/posthog", () => ({
 }));
 
 // makeToolContext's default clientId makes this a hosted (OAuth / API key)
-// caller; clientId null is self-host or Sam.
+// caller. Delegated installs have no clientId.
 const toolContext = makeToolContext();
 
 describe("create_project MCP tool", () => {
@@ -115,7 +115,7 @@ describe("create_project MCP tool", () => {
     expect(mocks.createProject).not.toHaveBeenCalled();
   });
 
-  it("skips onboarding completion for self-host and Sam callers", async () => {
+  it("skips onboarding completion for delegated installs", async () => {
     await createProjectTool.handler(
       { name: "Acme" },
       makeToolContext({ clientId: null }),
@@ -130,30 +130,22 @@ describe("create_project MCP tool", () => {
   it.each([
     {
       caller: "an external agent on the hosted app",
-      clientId: "client_123",
       hostedMode: true,
       offered: true,
     },
     {
       caller: "an external agent on a self-host",
-      clientId: "client_123",
       hostedMode: false,
-      offered: false,
-    },
-    {
-      caller: "the in-app agent on the hosted app",
-      clientId: null,
-      hostedMode: true,
       offered: false,
     },
   ])(
     "offers the Search Console link to $caller: $offered",
-    async ({ clientId, hostedMode, offered }) => {
+    async ({ hostedMode, offered }) => {
       mocks.isHostedServerAuthMode.mockResolvedValue(hostedMode);
 
       const result = await createProjectTool.handler(
         { name: "Acme" },
-        makeToolContext({ clientId }),
+        makeToolContext(),
       );
 
       expect(

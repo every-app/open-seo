@@ -1,26 +1,19 @@
-import { getAgentByName } from "agents";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { runD1ImportBatch } from "@/db/runBatch";
 import { identifier, importRowsSchema } from "./import-schema";
 import { isOperatorRequest } from "./operator-auth";
-import type { StandaloneSamChatAgent } from "./SamChatAgent";
 const requestSchema = z.discriminatedUnion("command", [
   z.object({
     command: z.literal("begin"),
     manifestHash: z.string().regex(/^[a-f0-9]{64}$/),
   }),
   z.object({ command: z.literal("rows"), ...importRowsSchema.shape }),
-  z.object({
-    command: z.literal("sam"),
-    sessionId: z.string().min(1),
-    ...importRowsSchema.shape,
-  }),
-  z.object({ command: z.literal("sam-counts"), sessionId: z.string().min(1) }),
   z.object({ command: z.literal("counts") }),
   z.object({ command: z.literal("finish") }),
 ]);
 const excluded = new Set([
+  "sam_sessions",
   "session",
   "verification",
   "apikey",
@@ -88,24 +81,6 @@ export async function handleImport(request: Request): Promise<Response> {
     return new Response("No active import", { status: 409 });
   if (input.command === "finish") {
     await env.KV.put(marker, `complete:${state}`);
-    return Response.json({ ok: true });
-  }
-  if (input.command === "sam" || input.command === "sam-counts") {
-    const session = await env.DB.prepare(
-      "SELECT id FROM sam_sessions WHERE id = ?",
-    )
-      .bind(input.sessionId)
-      .first();
-    if (!session) return new Response("Unknown conversation", { status: 400 });
-    // env.d.ts declares the DO bindings untyped (ambient contexts can't import
-    // the classes); narrow here so the import RPCs are typed.
-    const namespace =
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as this class in wrangler.standalone.json
-      env.SAM_CHAT as unknown as DurableObjectNamespace<StandaloneSamChatAgent>;
-    const stub = await getAgentByName(namespace, input.sessionId);
-    if (input.command === "sam-counts")
-      return Response.json(await stub.legacyHistoryCounts());
-    await stub.importLegacyHistory(input);
     return Response.json({ ok: true });
   }
   const tables = await env.DB.prepare(

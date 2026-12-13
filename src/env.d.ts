@@ -13,8 +13,9 @@ declare namespace Cloudflare {
     CONTEXT_API_KEY?: string;
     OAUTH_KV: KVNamespace;
 
-    // Durable Object backing the Sam in-app agent (see wrangler.jsonc).
-    SAM_CHAT: DurableObjectNamespace;
+    // Legacy transcripts can only be erased.
+    // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+    SAM_CHAT: DurableObjectNamespace<import("./server").SamChatAgent>;
 
     // Durable Object holding per-audit crawl scratch state (frontier, link
     // edges, page mirror). Bound ONLY in the open-seo-audit aux worker;
@@ -154,7 +155,7 @@ declare namespace Cloudflare {
       }
     >;
 
-    // OpenRouter API key for the Sam in-app chat agent.
+    // OpenRouter API key for website research and AI visibility.
     OPENROUTER_API_KEY?: string;
     // Optional base URL to use another OpenRouter-compatible provider.
     OPENROUTER_BASE_URL?: string;

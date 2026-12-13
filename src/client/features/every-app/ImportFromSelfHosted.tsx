@@ -26,7 +26,7 @@ export function ImportFromSelfHosted() {
   return (
     <Row
       label="Import from self-hosted OpenSEO"
-      description="Bring over the projects, history and chats from an OpenSEO you host yourself."
+      description="Bring your projects and their history from a self-hosted OpenSEO install."
     >
       <Btn size="sm" onClick={() => setOpen(true)}>
         Import

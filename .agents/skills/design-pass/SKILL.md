@@ -47,7 +47,7 @@ export default [
 ```
 
 Existing sets: `survey` (every page once), `onboarding`, `auth`, `populated` (results after a
-search or a click), `sam`, `hosted` (billing, plans, settings, menus and dialogs on the hosted
+search or a click), `hosted` (billing, plans, settings, menus and dialogs on the hosted
 server, with `--storage` from `signup.mjs --finish`). Extend a set rather than shooting by hand, so the next round repeats it.
 
 ## 2. Shoot, sheet, look

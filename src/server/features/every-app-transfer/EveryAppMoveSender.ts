@@ -1,8 +1,5 @@
 import { env } from "cloudflare:workers";
-import { getAgentByName } from "agents";
-import { z } from "zod";
 import { getDatabaseProvider } from "@/db/provider";
-import type { SamChatAgent } from "@/server/features/sam/SamChatAgent";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import {
   parseTransferCode,
@@ -13,7 +10,7 @@ import {
   EXCLUDED_TABLES,
   FILE_KEY_PARAM,
   FILE_METADATA_HEADER,
-  SCHEMA_VERSION,
+  TRANSFER_VERSION,
   transferRefusalSchema,
   type TransferCommand,
 } from "./protocol";
@@ -21,7 +18,7 @@ import {
 // The self-hosted side of a move to OpenSEO on an Every App Gateway. The
 // dialog drives it one step at a time, and each step sends one more part of
 // this install's data to the Gateway install named in the transfer code.
-// Every step is safe to repeat: the Gateway install skips rows, messages and
+// Every step is safe to repeat: the Gateway install skips rows and
 // files it already has.
 
 const ROWS_PER_READ = 50;
@@ -30,7 +27,6 @@ const FILES_PER_LIST = 25;
 const STEP_BUDGET_MS = 4_000;
 // The largest request body a step sends at once.
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
-const MAX_MESSAGES_PER_REQUEST = 500;
 // The app's own table names. Internal tables (SQLite's, D1's, and the
 // Docker edition's _litestream_*, which refuse every query) never move.
 const TABLE_NAME_PATTERN = /^(?!sqlite_)[a-z][a-z0-9_]*$/;
@@ -203,29 +199,23 @@ async function startMove(code: string) {
   );
   await sendCommand(target, {
     command: "begin",
-    schema: SCHEMA_VERSION,
+    schema: TRANSFER_VERSION,
     users,
   });
   const tables = [];
   for (const table of await movableTables()) {
     tables.push({ table, rows: await countRows(table) });
   }
-  return {
-    tables,
-    chats: tables.find((entry) => entry.table === "sam_sessions")?.rows ?? 0,
-  };
+  return tables;
 }
 
 // Rows in request-sized groups.
-function* byRequestSize<T>(items: T[], maxCount: number) {
+function* byRequestSize<T>(items: T[]) {
   let group: T[] = [];
   let bytes = 0;
   for (const item of items) {
     const size = JSON.stringify(item).length;
-    if (
-      group.length &&
-      (bytes + size > MAX_REQUEST_BYTES || group.length >= maxCount)
-    ) {
+    if (group.length && bytes + size > MAX_REQUEST_BYTES) {
       yield group;
       group = [];
       bytes = 0;
@@ -256,7 +246,7 @@ async function sendRows(code: string, table: string, after: number) {
       ROWS_PER_READ,
     );
     const values = rows.map((row) => columns.map((column) => row[column]));
-    for (const group of byRequestSize(values, ROWS_PER_READ)) {
+    for (const group of byRequestSize(values)) {
       await sendCommand(target, {
         command: "rows",
         table,
@@ -270,31 +260,6 @@ async function sendRows(code: string, table: string, after: number) {
     const done = rows.length < ROWS_PER_READ;
     if (done || Date.now() > deadline) return { sent, after: cursor, done };
   }
-}
-
-/** Sends the conversation at `index`. */
-async function sendChat(code: string, index: number) {
-  const target = await targetFor(code);
-  const [session] = await all<{ id: string }>(
-    "SELECT id FROM sam_sessions ORDER BY rowid LIMIT 1 OFFSET ?",
-    index,
-  );
-  if (!session) return { sent: 0 };
-  const namespace =
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env.d.ts declares the DO binding untyped; it is this class
-    env.SAM_CHAT as unknown as DurableObjectNamespace<SamChatAgent>;
-  const agent = await getAgentByName(namespace, session.id);
-  const messages = z
-    .array(z.unknown())
-    .parse(JSON.parse(await agent.exportTranscript()));
-  for (const group of byRequestSize(messages, MAX_MESSAGES_PER_REQUEST)) {
-    await sendCommand(target, {
-      command: "chat",
-      sessionId: session.id,
-      messages: group,
-    });
-  }
-  return { sent: 1 };
 }
 
 /** Sends stored files from `cursor` until the step's time is up. */
@@ -336,7 +301,6 @@ export const EveryAppMoveSender = {
   requireWholeInstall,
   startMove,
   sendRows,
-  sendChat,
   sendFiles,
   finishMove,
 } as const;

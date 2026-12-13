@@ -1,6 +1,6 @@
 /**
  * Stable error codes for every analytics provider's reports. Server
- * functions, MCP tools and SAM map them to the same discriminated output.
+ * functions and MCP tools map them to the same discriminated output.
  */
 export enum AnalyticsErrorCode {
   ValidationError = "validation_error",

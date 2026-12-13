@@ -41,13 +41,10 @@ import {
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
-  fetchLlmAggregatedMetrics,
-  fetchLlmCrossAggregatedMetrics,
   fetchLlmMentionsSearch,
   fetchLlmResponse,
-  fetchLlmTopPages,
   LLM_RESPONSE_WEB_SEARCH_DEFAULT,
-  resolveLlmMentionsLimit,
+  LLM_MENTIONS_LIMIT,
 } from "@/server/lib/dataforseo/ai";
 import type { LlmResponseModelSlug } from "@/server/lib/dataforseo/llm-models";
 import {
@@ -120,12 +117,9 @@ const UPDATES_PRIORITY_PER_10_USD = 0.0015;
 const GOTO_URL_CONVERTER_USD = 0.001;
 
 // AI Optimization (dataforseo.com/pricing/ai-optimization/llm-mentions):
-// $0.1 per request + $0.001 per row on every llm_mentions endpoint.
+// $0.1 per request + $0.001 per row for a prompt search.
 const LLM_MENTIONS_TASK_USD = 0.1;
 const LLM_MENTIONS_ROW_USD = 0.001;
-// measured: the aggregate endpoints and top_pages return one result row, and
-// every observed call billed $0.101.
-const LLM_MENTIONS_ONE_ROW_USD = LLM_MENTIONS_TASK_USD + LLM_MENTIONS_ROW_USD;
 // measured, token-priced: $0.0006 + the model's own bill. Measured with a
 // long-answer prompt at the 4096-token output cap on the model Prompt Explorer
 // sends per slug, then padded ~1.25x without web search and ~1.3x with it,
@@ -321,18 +315,7 @@ export const dataforseoPricing = {
   aiSearch: {
     mentionsSearch: priced(
       fetchLlmMentionsSearch,
-      (input) =>
-        LLM_MENTIONS_TASK_USD +
-        resolveLlmMentionsLimit(input.limit) * LLM_MENTIONS_ROW_USD,
-    ),
-    aggregatedMetrics: priced(
-      fetchLlmAggregatedMetrics,
-      () => LLM_MENTIONS_ONE_ROW_USD,
-    ),
-    topPages: priced(fetchLlmTopPages, () => LLM_MENTIONS_ONE_ROW_USD),
-    crossAggregatedMetrics: priced(
-      fetchLlmCrossAggregatedMetrics,
-      () => LLM_MENTIONS_ONE_ROW_USD,
+      () => LLM_MENTIONS_TASK_USD + LLM_MENTIONS_LIMIT * LLM_MENTIONS_ROW_USD,
     ),
     // One standard-queue answer per task, on every tracked engine.
     trackingTaskPost: priced(

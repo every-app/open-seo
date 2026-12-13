@@ -198,16 +198,9 @@ export async function getUsageCreditsRemaining(customerId: string): Promise<{
 }
 
 /**
- * Depletion check for the chat-agent gates. A /check reading ≤ 0 is not
- * trusted on its own: Autumn has served a stale balance transiently
- * (2026-07-20, minutes after a customer's free→paid upgrade), and a false
- * refusal locks the customer out of chat. When the check reads depleted,
- * confirm against the full customer object — a separate Autumn read path —
- * and refuse only when both agree. A disagreement means Autumn served
- * inconsistent balances: the turn proceeds on the confirmed reading and the
- * inconsistency is logged at error level so it lands in Workers error
- * tracking, not buried in analytics. Confirmed refusals emit a PostHog event (paywall
- * analytics — refusals used to be invisible everywhere).
+ * Confirm a depleted balance against the full customer object. Autumn's
+ * /check has briefly returned stale balances after upgrades. Proceed on the
+ * confirmed reading and log disagreements for investigation.
  */
 export async function checkUsageCreditsDepleted(
   customer: BillingCustomerContext,
@@ -383,15 +376,12 @@ export async function holdCredits(args: {
   return { hold, allowed: result.allowed, balance: result.balance };
 }
 
-// A research task or Sam turn holds up to this many credits while it runs, and
-// releases them, unspent, once its work is billed. About a typical Sam turn;
-// research model charges are smaller. Kept small because the task's own
-// DataForSEO calls hold their credits separately, and a larger hold would
-// leave them nothing on a nearly spent balance.
+// A research task releases this hold after billing. Keep it small so the
+// task can still reserve credits for its own DataForSEO calls.
 const TASK_HOLD_CREDITS = 25;
 
 /**
- * Holds credits for one research task or Sam turn that
+ * Holds credits for one research task that
  * `checkUsageCreditsDepleted` admitted, so a burst of them can't all start on
  * the same balance: the reading that admitted each one is the same until
  * their spend is billed. The hold is at most the pool's balance, so any

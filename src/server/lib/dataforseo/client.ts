@@ -54,11 +54,8 @@ import {
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
-  fetchLlmAggregatedMetrics,
-  fetchLlmCrossAggregatedMetrics,
   fetchLlmMentionsSearch,
   fetchLlmResponse,
-  fetchLlmTopPages,
 } from "@/server/lib/dataforseo/ai";
 import { fetchAiTrackingLiveAnswer } from "@/server/lib/dataforseo/ai-tracking";
 import {
@@ -325,24 +322,6 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         customer,
         fetchLlmMentionsSearch,
         dataforseoPricing.aiSearch.mentionsSearch,
-        "ai_citations",
-      ),
-      aggregatedMetrics: meter(
-        customer,
-        fetchLlmAggregatedMetrics,
-        dataforseoPricing.aiSearch.aggregatedMetrics,
-        "ai_citations",
-      ),
-      topPages: meter(
-        customer,
-        fetchLlmTopPages,
-        dataforseoPricing.aiSearch.topPages,
-        "ai_citations",
-      ),
-      crossAggregatedMetrics: meter(
-        customer,
-        fetchLlmCrossAggregatedMetrics,
-        dataforseoPricing.aiSearch.crossAggregatedMetrics,
         "ai_citations",
       ),
       llmResponse: meter(

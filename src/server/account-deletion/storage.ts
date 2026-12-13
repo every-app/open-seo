@@ -2,7 +2,6 @@ import {
   getGoogleAccessToken,
   revokeGoogleToken,
 } from "@/server/features/google/googleOAuth";
-import type { SamChatAgent } from "@/server/features/sam/SamChatAgent";
 import { deleteR2Prefix } from "@/server/lib/r2";
 import { DashboardCacheService } from "@/server/features/dashboard/services/DashboardCacheService";
 import { deleteProjectAiObjects } from "@/server/features/ai-visibility/services/aiVisibilityStorage";
@@ -158,13 +157,8 @@ export async function eraseAccountStorage(
     googleRevocations.push(await revokeGoogleAccount(payload.userId, account));
   }
 
-  // env.d.ts declares the DO bindings untyped (ambient contexts can't import
-  // the classes); narrow here so the erasure RPCs are typed.
-  const samChat =
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as this class in wrangler.jsonc
-    env.SAM_CHAT as unknown as DurableObjectNamespace<SamChatAgent>;
   for (const sessionId of payload.samSessionIds) {
-    await samChat.get(samChat.idFromName(sessionId)).destroyForErasure();
+    await env.SAM_CHAT.getByName(sessionId).destroyForErasure();
   }
   for (const auditId of payload.auditIds) {
     // The scratchpad DO lives in the open-seo-audit worker; destroy is the

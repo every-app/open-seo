@@ -24,6 +24,7 @@ export default {
     d1: ["DB"],
     kv: ["KV"],
     durableObjects: [
+      // Kept for erasing legacy transcripts when a project is deleted.
       { name: "SAM_CHAT", className: "SamChatAgent" },
       // Each audit's crawl state, private to the audit Worker.
       {
@@ -63,7 +64,7 @@ export default {
   providers: [
     {
       id: "openrouter",
-      why: "SAM, prompt suggestions and website research run on it.",
+      why: "Prompt suggestions and website research run on it.",
     },
   ],
   // What OpenSEO calls through the gateway with keys only the gateway holds
@@ -100,7 +101,7 @@ export default {
     // member with the same email.
     members: {
       access: "read",
-      why: "Moving a self-hosted OpenSEO here keeps each person's chats and work with the member who has the same email.",
+      why: "Moving a self-hosted OpenSEO here keeps each person's work with the member who has the same email.",
     },
     "google-workspace": {
       scopes: ["webmasters.readonly", "analytics.readonly"],
@@ -210,7 +211,7 @@ export default {
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {
       name: "OpenRouter model",
-      why: "Picks the OpenRouter model for SAM, prompt suggestions and website research instead of the default (openai/gpt-5.6-luna).",
+      why: "Picks the OpenRouter model for prompt suggestions and website research instead of the default (openai/gpt-5.6-luna).",
       secrets: [
         {
           name: "OPENROUTER_MODEL",

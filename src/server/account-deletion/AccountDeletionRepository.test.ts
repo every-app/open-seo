@@ -102,6 +102,23 @@ describe("account erasure", () => {
     expect(query("SELECT * FROM account_deletion_requests")).toEqual([]);
   });
 
+  it("lists only chats whose author or project will be deleted", async () => {
+    state.database?.exec(`
+      INSERT INTO sam_sessions (id, project_id, user_id) VALUES
+        ('own', 'p-shared', 'alice'),
+        ('former-member', 'p-solo', 'bob'),
+        ('keep', 'p-shared', 'bob');
+    `);
+
+    // The workspace list can go stale if someone joins before erasure.
+    const { samSessionIds } = await AccountDeletionRepository.buildInventory(
+      "alice",
+      ["org-solo", "org-shared"],
+    );
+
+    expect(new Set(samSessionIds)).toEqual(new Set(["former-member", "own"]));
+  });
+
   it("doesn't revoke a Google account another user also connected", async () => {
     state.database?.exec(`
       INSERT INTO account (id, account_id, provider_id, user_id, updated_at) VALUES

@@ -120,18 +120,6 @@ describe("instrumentMcpToolHandler", () => {
     );
   });
 
-  it("links the in-app agent's user to Billing, since they are already in the app", async () => {
-    const wrapped = instrumentMcpToolHandler("demo", outputSchema, async () => {
-      throw new AppError("INSUFFICIENT_CREDITS");
-    });
-
-    await expect(
-      wrapped({}, { auth: { ...authContext, clientId: null } }),
-    ).rejects.toThrow(
-      "Plans and what they include: https://app.openseo.so/billing",
-    );
-  });
-
   it("captures a usage event and the activation milestone for a successful external call", async () => {
     const wrapped = instrumentMcpToolHandler("demo", outputSchema, async () =>
       okResult({ items: [{ domain: "example.com" }] }),

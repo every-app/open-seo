@@ -9,8 +9,8 @@ import { sql } from "drizzle-orm";
 import { projects } from "./app.schema";
 
 // ============================================================================
-// Project memory: the shared AI context every surface (Sam, MCP, settings UI)
-// reads and writes. Prose lives in the sections table; list-shaped knowledge is
+// Project memory: the shared AI context the app and MCP clients
+// read and write. Prose lives in the sections table; list-shaped knowledge is
 // normalized so it stays joinable instead of buried in markdown.
 // ============================================================================
 
@@ -88,8 +88,8 @@ export const projectKeyPages = sqliteTable(
   ],
 );
 
-// What research has already been bought and what it concluded, so Sam and
-// Claude Code stop re-buying the same paid research. Pruned to 90 days on
+// What research has already been bought and what it concluded, so agents
+// can reuse recent results. Pruned to 90 days on
 // append; the date is server-stamped, never supplied by the caller.
 export const projectResearchLog = sqliteTable(
   "project_research_log",

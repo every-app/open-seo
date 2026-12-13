@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import type { SamChatAgent } from "@/server/features/sam/SamChatAgent";
 import { deleteProjectAiObjects } from "@/server/features/ai-visibility/services/aiVisibilityStorage";
 import { DashboardCacheService } from "@/server/features/dashboard/services/DashboardCacheService";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
@@ -30,14 +29,8 @@ export async function deleteArchivedProject(
     deleteProjectAiObjects(env.R2, projectId),
     DashboardCacheService.deleteGscCache(projectId),
   ];
-  // env.d.ts declares the DO binding untyped; narrow so the RPC is typed.
-  const samChat =
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as this class in wrangler.jsonc
-    env.SAM_CHAT as unknown as DurableObjectNamespace<SamChatAgent>;
   for (const sessionId of samSessionIds) {
-    cleanups.push(
-      samChat.get(samChat.idFromName(sessionId)).destroyForErasure(),
-    );
+    cleanups.push(env.SAM_CHAT.getByName(sessionId).destroyForErasure());
   }
   const results = await Promise.allSettled(cleanups);
   for (const result of results) {

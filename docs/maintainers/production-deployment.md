@@ -30,7 +30,7 @@ deployment branches to `main`. Then add the following.
 | `LOOPS_WEBHOOK_SECRET`             | Loops webhook signature verification (optional; unset = off)       |
 | `AUTUMN_SECRET_KEY`                | Billing                                                            |
 | `AUTUMN_WEBHOOK_SECRET`            | Billing webhook verification                                       |
-| `OPENROUTER_API_KEY`               | SAM chat agent (optional)                                          |
+| `OPENROUTER_API_KEY`               | Website research and AI prompt suggestions (optional)              |
 | `DUB_API_KEY`                      | Referral tracking (optional)                                       |
 | `CONTEXT_API_KEY`                  | Site audit JavaScript rendering fallback (optional)                |
 | `META_CONVERSIONS_API_TOKEN`       | Meta ad signup attribution (optional)                              |

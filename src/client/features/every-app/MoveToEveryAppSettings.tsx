@@ -40,8 +40,8 @@ export function MoveToEveryAppSettings() {
         label="Move to Every App"
         description={
           <>
-            Get team sign-in and all your apps in one place. Every project,
-            history and chat moves over intact.{" "}
+            Get team sign-in and all your apps in one place. Bring your projects
+            and their history with you.{" "}
             <a
               className="o-ws-link"
               href="https://everyapp.com/docs/apps/openseo"
@@ -209,7 +209,6 @@ function MoveSteps({
 
 const PHASE_LABELS: Record<MovePhase, string> = {
   [MovePhase.Data]: "Moving projects and history",
-  [MovePhase.Chats]: "Moving Sam chats",
   [MovePhase.Files]: "Moving audit and export files",
 };
 

@@ -1,7 +1,6 @@
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   finishEveryAppMove,
-  sendEveryAppMoveChat,
   sendEveryAppMoveFiles,
   sendEveryAppMoveRows,
   startEveryAppMove,
@@ -16,7 +15,6 @@ import {
 
 export enum MovePhase {
   Data = "data",
-  Chats = "chats",
   Files = "files",
 }
 
@@ -69,9 +67,7 @@ export async function runMove(
 ) {
   try {
     setState({ status: "moving", phase: MovePhase.Data, done: 0, total: 0 });
-    const { tables, chats } = unwrap(
-      await startEveryAppMove({ data: { code } }),
-    );
+    const tables = unwrap(await startEveryAppMove({ data: { code } }));
     const total = tables.reduce((sum, entry) => sum + entry.rows, 0);
     let done = 0;
     for (const { table } of tables) {
@@ -87,16 +83,6 @@ export async function runMove(
         tableDone = result.done;
         setState({ status: "moving", phase: MovePhase.Data, done, total });
       }
-    }
-    for (let index = 0; index < chats; index += 1) {
-      if (stopped.current) return;
-      setState({
-        status: "moving",
-        phase: MovePhase.Chats,
-        done: index,
-        total: chats,
-      });
-      unwrap(await sendEveryAppMoveChat({ data: { code, index } }));
     }
     let cursor: string | null = null;
     let files = 0;

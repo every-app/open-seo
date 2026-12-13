@@ -10,6 +10,8 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-13T00:58:00Z` — `codex` — The design-pass keyword and domain fixtures still let the dashboard request live DataForSEO backlinks for a project with a website. Document that scope in the local setup step and use a fixture for dashboard backlinks before running a survey with real keys.
+
 - [ ] `2026-12-07T20:28:44Z` — `claude` — When main takes a PR's migration number and the PR regenerates its migration under the next number, the PR preview deploy fails with "table `<name>` already exists": the stage's D1 already ran the old file, which D1 tracks by name. The only fix is destroying the stage (`pnpm destroy:preview --stage pr-<n> --yes`) and re-running the check. Make the preview workflow recreate the stage's D1 when a migration it applied is no longer in `drizzle/sqlite`, or say so in `docs/maintainers/preview-deployments.md`.
 - [ ] `2026-10-19T19:28:32Z` — `codex` — `pnpm cf-typegen` regenerates thousands of unrelated runtime types and changes `Env` inheritance, breaking existing Workflow fixtures and ambient bindings. Split binding generation from runtime updates so a new binding can be generated without an unrelated type migration; meanwhile declare new bindings in `src/env.d.ts`.
 

@@ -9,7 +9,7 @@ A report is one HTML page that your agent writes when it finishes a workflow, su
 
 Open **Reports** in the project sidebar, under AI Tools. It lists the 100 most recent reports, with who made each one (for example "Ben · Claude Code"), the skill or template it followed, and when it was last updated.
 
-There's no button to write a report in the app. Your agent creates reports with the `save_report` tool, usually at the end of a skill such as [SEO Audit](/docs/skills/seo-audit). To get one, ask for a workflow ("audit badseo.dev") or ask the agent to save its findings as a report. SAM, the in-app assistant, answers in chat and doesn't save reports.
+There's no button to write a report in the app. Your agent creates reports with the `save_report` tool, usually at the end of a skill such as [SEO Audit](/docs/skills/seo-audit). To get one, ask for a workflow ("audit badseo.dev") or ask the agent to save its findings as a report.
 
 Open a report to read it. The buttons above the report open it full screen (leave with **Exit** or Esc) or in its own tab.
 

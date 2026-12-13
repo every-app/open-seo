@@ -1,18 +1,10 @@
 import { env } from "cloudflare:workers";
 import { listMembers } from "@every-app/sdk/server";
-import { getAgentByName } from "agents";
-import { safeValidateUIMessages } from "ai";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch, runD1ImportBatch } from "@/db/runBatch";
-import {
-  everyAppTransferUsers,
-  everyAppTransfers,
-  samSessions,
-  user,
-} from "@/db/schema";
+import { everyAppTransferUsers, everyAppTransfers, user } from "@/db/schema";
 import { SHARED_WORKSPACE_ORGANIZATION_ID } from "@/server/auth/delegated-organization";
-import type { SamChatAgent } from "@/server/features/sam/SamChatAgent";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import {
   formatTransferCode,
@@ -23,7 +15,7 @@ import {
   FILE_KEY_PARAM,
   FILE_METADATA_HEADER,
   fileMetadataSchema,
-  SCHEMA_VERSION,
+  TRANSFER_VERSION,
   transferCommandSchema,
   type TransferCommand,
 } from "./protocol";
@@ -138,7 +130,7 @@ async function begin(
   transfer: Transfer,
   command: Extract<TransferCommand, { command: "begin" }>,
 ) {
-  if (command.schema !== SCHEMA_VERSION) {
+  if (command.schema !== TRANSFER_VERSION) {
     return refuse(TransferProblem.VersionMismatch);
   }
   const { members } = await listMembers({ env, for: gatewayCallFor() });
@@ -275,28 +267,6 @@ async function receiveRows(transfer: Transfer, command: RowsCommand) {
   return Response.json({ ok: true });
 }
 
-async function receiveChat(
-  command: Extract<TransferCommand, { command: "chat" }>,
-) {
-  // Only a conversation that was moved here takes messages.
-  const [session] = await db
-    .select({ id: samSessions.id })
-    .from(samSessions)
-    .where(eq(samSessions.id, command.sessionId))
-    .limit(1);
-  if (!session) return badRequest("Unknown conversation");
-  const validated = await safeValidateUIMessages({
-    messages: command.messages,
-  });
-  if (!validated.success) return badRequest("Invalid messages");
-  const namespace =
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env.d.ts declares the DO binding untyped; it is this class
-    env.SAM_CHAT as unknown as DurableObjectNamespace<SamChatAgent>;
-  const agent = await getAgentByName(namespace, command.sessionId);
-  await agent.importTranscript(validated.data);
-  return Response.json({ ok: true });
-}
-
 function fileTooLarge() {
   return new Response("File too large", { status: 413 });
 }
@@ -354,8 +324,6 @@ async function handleTransferRequest(request: Request): Promise<Response> {
   switch (command?.command) {
     case "rows":
       return receiveRows(transfer, command);
-    case "chat":
-      return receiveChat(command);
     case "finish":
       return finish(transfer);
     default:

@@ -60,7 +60,7 @@ async function resolveToken(token: string, baseUrl: string) {
     userEmail: link.userEmail,
     organizationId: link.organizationId,
     role: link.role,
-    // First-party, like Sam: the tools run in the app, not for an OAuth client.
+    // An embed runs without an OAuth client.
     clientId: null,
     scopes: [],
     baseUrl,

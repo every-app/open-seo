@@ -2,13 +2,9 @@ import {
   createStartHandler,
   defaultStreamHandler,
 } from "@tanstack/react-start/server";
-import { routeAgentRequest } from "agents";
 import { env as workerEnv } from "cloudflare:workers";
 import { everyApp } from "@every-app/sdk/server";
 import { serveEveryAppRequest } from "@/server/lib/gateway-attribution";
-import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
-import { ProjectService } from "@/server/features/projects/services/ProjectService";
-import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { runScheduledRankChecks } from "@/server/features/rank-tracking/services/scheduledRankChecks";
 import { reconcileStaleAudits } from "@/server/features/audit/services/auditReconciler";
 import { sendFirstAuditEmails } from "@/server/features/audit/services/firstAuditEmails";
@@ -82,7 +78,6 @@ async function appFetch(request: Request): Promise<Response> {
         "Content-Security-Policy-Report-Only",
         reportOnlyCsp({
           nonce: cspNonce,
-          host: new URL(request.url).host,
           posthogHost: workerEnv.POSTHOG_HOST,
         }),
       );
@@ -96,59 +91,6 @@ async function appFetch(request: Request): Promise<Response> {
 }
 
 const openSeoOAuthProvider = createOpenSeoOAuthProvider(appFetch);
-
-// Authorize a Sam agent connection in the Worker, before it reaches the Durable
-// Object. The DO instance name is the sessionId (set client-side); we resolve
-// the session here and authorize the caller against the session's project via
-// the same canonical project-access check the rest of the app uses, so the DO
-// can trust its `name` and derive org/project/user from the session row.
-// Returning a Response rejects; void lets it through.
-async function authorizeSamChat(
-  request: Request,
-  sessionId: string,
-): Promise<Response | undefined> {
-  let context;
-  try {
-    context = await resolveUserContextFromHeaders(request.headers);
-  } catch {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  const session = await SamSessionRepository.getActiveSession(
-    sessionId,
-    context.userId,
-  );
-  const project = session
-    ? await ProjectService.getAccessibleProject(context, session.projectId)
-    : null;
-  if (!session || !project) {
-    return new Response("Forbidden", { status: 403 });
-  }
-  return undefined;
-}
-
-// The chat DO lives behind /agents/*. Dispatch on the DO binding partyserver
-// resolved for the request (rather than re-parsing the path), and fail closed
-// on anything unrecognized.
-function authorizeChatAgent(
-  request: Request,
-  lobby: { className: string; name: string },
-): Promise<Response | undefined> | Response {
-  if (lobby.className === "SAM_CHAT") {
-    return authorizeSamChat(request, lobby.name);
-  }
-  return new Response("Forbidden", { status: 403 });
-}
-
-// Route /agents/* to the Sam chat DO. Auth happens here (both the WS upgrade
-// and any HTTP message-history fetch), keeping it off the OAuth wrapper and
-// TanStack route guard below.
-async function routeChatAgents(request: Request, env: Env): Promise<Response> {
-  const response = await routeAgentRequest(request, env, {
-    onBeforeConnect: (req, lobby) => authorizeChatAgent(req, lobby),
-    onBeforeRequest: (req, lobby) => authorizeChatAgent(req, lobby),
-  });
-  return response ?? new Response("Not found", { status: 404 });
-}
 
 function fetch(
   request: Request,
@@ -237,7 +179,7 @@ async function handleAppRequest(
   }
 
   if (pathname.startsWith("/agents/")) {
-    return routeChatAgents(publicRequest, env);
+    return new Response("Sam has been retired.", { status: 410 });
   }
 
   if (isHostedAuthMode(authMode) && pathname === AUTUMN_WEBHOOK_PATH) {
@@ -283,8 +225,7 @@ export { RankCheckWorkflow } from "./server/workflows/RankCheckWorkflow";
 export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";
 export { LocalRankWorkflow } from "./server/workflows/LocalRankWorkflow";
 export { WeeklyReportWorkflow } from "./server/workflows/WeeklyReportWorkflow";
-// Durable Object class for the Sam in-app agent (Agents SDK).
-export { SamChatAgent } from "./server/features/sam/SamChatAgent";
+export { SamChatAgent } from "./server/account-deletion/SamChatAgent";
 
 // Daily OAuth KV garbage collection; must match a trigger in wrangler.jsonc.
 const MCP_OAUTH_PURGE_CRON = "17 3 * * *";

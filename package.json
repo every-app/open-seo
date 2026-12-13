@@ -57,7 +57,6 @@
     "test:e2e:domain:perf": "playwright test -c tests/playwright.config.ts tests/domain-overview-filters.perf.spec.ts",
     "test:e2e:keywords": "playwright test -c tests/playwright.config.ts tests/keyword-research-navigation.spec.ts",
     "billing:backlinks": "tsx scripts/backlinks-cost-profile.ts",
-    "billing:brand-lookup": "tsx scripts/brand-lookup-cost-profile.ts",
     "billing:usage": "tsx scripts/dataforseo-account-usage.ts",
     "cleanup:default-projects:d1": "tsx scripts/d1-default-project-cleanup.ts",
     "repair:rank-locations": "tsx scripts/repair-rank-tracking-locations.ts",
@@ -89,10 +88,8 @@
     }
   },
   "dependencies": {
-    "@ai-sdk/react": "^3.0.211",
     "@base-ui/react": "^1.8.0",
     "@better-auth/api-key": "1.6.22",
-    "@cloudflare/think": "0.19.0",
     "@cloudflare/workers-oauth-provider": "^1.4.2",
     "@every-app/sdk": "0.4.2",
     "@modelcontextprotocol/client": "2.3.1",

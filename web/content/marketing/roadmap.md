@@ -17,7 +17,6 @@ Have a feature request that belongs here? [Tell us on Discord](https://discord.g
 - Community skill library
   - "Advanced" features available in other tools make the tools less approachable to people new to SEO.
   - We'll make a community library for these more advanced workflows.
-- Improve In App Agent
 - Consistent design across OpenSEO, built on a shared component library
 
 ## Soon

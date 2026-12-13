@@ -8,12 +8,10 @@ import {
   billResearchSpend,
   withResearchAdmission,
 } from "@/server/billing/researchSpend";
-import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
 import {
-  buildChatAgentModel,
-  requireOpenRouterAccess,
+  getResearchModel,
+  requireOpenRouterCostUsd,
 } from "@/server/lib/openrouter";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { AppError } from "@/server/lib/errors";
 import {
   normalizeAiSuggestion,
@@ -68,11 +66,7 @@ export async function generateAiPrompts(
     "You need usage credits to generate prompts.",
     async () =>
       generateText({
-        model: buildChatAgentModel(
-          await requireOpenRouterAccess(),
-          await getOptionalEnvValue("OPENROUTER_MODEL"),
-          "high",
-        ),
+        model: await getResearchModel("high"),
         output: Output.object({ schema: generatedAiTopicSchema }),
         // Reasoning counts toward the cap.
         maxOutputTokens: 8000,

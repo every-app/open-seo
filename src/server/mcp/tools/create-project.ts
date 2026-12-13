@@ -94,7 +94,7 @@ export const createProjectTool = {
         auth.organizationId,
       );
     }
-    // Hosted users only: self-host and Sam never run the onboarding wizard.
+    // Delegated installs have no onboarding wizard.
     // Best-effort: the project already exists, and an error here would make
     // the agent retry and create a duplicate.
     if (isHostedMcpClient(auth)) {
@@ -105,8 +105,7 @@ export const createProjectTool = {
         project.domain ? ` (${project.domain})` : ""
       }  market:${project.locationCode}/${project.languageCode}`,
     ];
-    // External agents on the hosted app only: Sam runs inside the app, and a
-    // self-host may have no Google client to connect with. An OAuth or API key
+    // A self-host may have no Google client to connect with. An OAuth or API key
     // client alone doesn't mean hosted, because password self-hosts have them.
     if (isHostedMcpClient(auth) && (await isHostedServerAuthMode())) {
       lines.push(

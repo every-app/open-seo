@@ -1,10 +1,4 @@
-// Lightweight, dependency-free site reading shared by the chat agents
-// (onboarding + Sam): discover URLs from the sitemap (falling back to the
-// homepage) and extract readable text from each page via plain fetch. This is
-// enough to let the model infer what a site does. JS-heavy sites degrade
-// gracefully (less text); a Browser Rendering upgrade can slot in behind this
-// same interface later.
-
+// Website research reads the homepage and representative sitemap pages.
 import { publicFetch } from "@/server/lib/public-fetch";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { RenderedPageService } from "@/server/lib/audit/rendered-page";
@@ -213,78 +207,40 @@ async function scrapePage(
     return null;
   }
   // Extracted titles and shortened text can retain their entire source string
-  // in V8. Detach them before pages accumulate in results or chat transcripts.
+  // in V8. Detach them before pages accumulate in results.
   return structuredClone({ url, title: extractTitle(html), text });
 }
 
-/**
- * Reads a specific list of page URLs as plain text — used when the caller names
- * exact pages (the user's own or a competitor's) rather than asking us to
- * discover a site. Each URL is independently run through the SSRF guard, so a
- * blocked or unreachable URL is skipped rather than failing the batch.
- * With `contextUsage`, pages the plain fetch can't read are read through Context.
- */
-export async function readPages(
-  urls: string[],
-  maxPages: number = MAX_PAGES,
-  contextUsage?: RenderUsage,
-): Promise<SiteReadResult> {
-  const pages: ScrapedPage[] = [];
-  for (const rawUrl of urls.slice(0, maxPages)) {
-    let url: string;
-    try {
-      // Re-validates host, blocks private/metadata IPs, does DoH DNS resolution.
-      url = await normalizeAndValidateStartUrl(rawUrl);
-    } catch {
-      continue; // blocked or unparseable URL
-    }
-    const page = await scrapePage(url, contextUsage);
-    if (page) {
-      pages.push(page);
-    }
-  }
-
-  return { pages, blocked: pages.length === 0 };
-}
-
-/**
- * Lists a site's page URLs without reading them: the homepage plus what the
- * sitemap declares, capped at `limit`. Lets an agent see what a site has and
- * choose which pages to read (readPages) instead of blindly taking the first N.
- */
-export async function discoverSiteUrls(
-  domain: string,
-  limit: number,
-): Promise<{ urls: string[]; blocked: boolean }> {
-  let rootUrl: string;
-  try {
-    rootUrl = await normalizeAndValidateStartUrl(domain);
-  } catch {
-    // Blocked (private/metadata host) or unparseable domain — nothing to list.
-    return { urls: [], blocked: true };
-  }
-  const origin = new URL(rootUrl).origin;
-
-  const discovered = await discoverSitemapUrls(origin, limit);
-  const urls = [rootUrl, ...discovered.filter((url) => url !== rootUrl)];
-  return { urls: urls.slice(0, limit), blocked: false };
-}
-
-/**
- * Discovers a site's representative URLs (homepage + sitemap) and reads them.
- * Just URL discovery on top of readPages, which does the validated fetching.
- */
+/** Read the homepage and representative pages from its sitemap. */
 export async function readSite(
   domain: string,
   maxPages: number = MAX_PAGES,
   contextUsage?: RenderUsage,
 ): Promise<SiteReadResult> {
-  const discovered = await discoverSiteUrls(domain, maxPages);
-  if (discovered.blocked) {
+  let rootUrl: string;
+  try {
+    rootUrl = await normalizeAndValidateStartUrl(domain);
+  } catch {
     return { pages: [], blocked: true };
   }
-  const site = await readPages(discovered.urls, maxPages, contextUsage);
-  const root = new URL(discovered.urls[0]);
+
+  const root = new URL(rootUrl);
+  const discovered =
+    maxPages > 1 ? await discoverSitemapUrls(root.origin, maxPages) : [];
+  const urls = [rootUrl, ...discovered.filter((url) => url !== rootUrl)];
+  const pages: ScrapedPage[] = [];
+  for (const rawUrl of urls.slice(0, maxPages)) {
+    // Revalidate each target after sitemap discovery and before fetching.
+    let url: string;
+    try {
+      url = await normalizeAndValidateStartUrl(rawUrl);
+    } catch {
+      continue;
+    }
+    const page = await scrapePage(url, contextUsage);
+    if (page) pages.push(page);
+  }
+  const site = { pages, blocked: pages.length === 0 };
   if (!site.blocked || root.hostname.startsWith("www.")) return site;
   // Some sites only serve their www host (e.g. the bare domain's TLS
   // certificate is missing), so retry there before giving up.

@@ -37,15 +37,15 @@ The invitation only works for the email address it was sent to. If you're signed
 
 ## Roles
 
-| Role   | What they can do                                                                                                                                                                                                                                  |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Owner  | Everything, including billing: the plan, buying credits, auto-reload, and invoices. Each organization has one owner.                                                                                                                             |
-| Admin  | Everything in every project except billing: create, archive, and delete projects, delete audits, connect and disconnect Search Console and Analytics, and invite and remove teammates.                                                            |
+| Role   | What they can do                                                                                                                                                                                                                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner  | Everything, including billing: the plan, buying credits, auto-reload, and invoices. Each organization has one owner.                                                                                                                                                                                       |
+| Admin  | Everything in every project except billing: create, archive, and delete projects, delete audits, connect and disconnect Search Console and Analytics, and invite and remove teammates.                                                                                                                     |
 | Member | Only the projects picked for them, in the app and through their agents and API keys. Inside those projects they run research and use the data, including Search Console and Analytics. They can't create or delete projects or audits, connect Search Console or Analytics, or manage billing or the team. |
 
 Billing pages tell admins and members "Only the organization owner can change the plan or buy credits."
 
-To change which projects someone opens, or to make them an admin, choose **Edit access** in their row menu. The change applies straight away, including to their agents and open chats.
+To change which projects someone opens, or to make them an admin, choose **Edit access** in their row menu. The change applies straight away, including when their agents next call a tool.
 
 ## Remove a teammate or transfer ownership
 

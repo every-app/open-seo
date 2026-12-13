@@ -37,14 +37,11 @@ function posthogSources(posthogHost: string | undefined) {
  *   write style attributes and <style> tags.
  * - images: the app's own, plus Google's favicon service (which redirects to
  *   gstatic.com) for the domains in AI visibility.
- * - connections: the app (the Sam chat socket is named because older Safari
- *   does not count wss: as 'self'), PostHog, and Turnstile, whose script
- *   reports back to its own host.
+ * - connections: the app, PostHog and Turnstile.
  * - frames: saved reports (same origin) and the Turnstile challenge.
  */
 export function reportOnlyCsp(options: {
   nonce: string;
-  host: string;
   posthogHost: string | undefined;
 }) {
   const posthog = posthogSources(options.posthogHost).join(" ");
@@ -54,7 +51,7 @@ export function reportOnlyCsp(options: {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://www.google.com https://*.gstatic.com",
     "font-src 'self' data:",
-    `connect-src 'self' wss://${options.host} ${posthog} ${TURNSTILE}`,
+    `connect-src 'self' ${posthog} ${TURNSTILE}`,
     `frame-src 'self' ${TURNSTILE}`,
     "worker-src 'self' blob:",
     "form-action 'self'",

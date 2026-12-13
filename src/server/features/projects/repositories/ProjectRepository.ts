@@ -120,13 +120,10 @@ async function getArchivedProjectForOrganization(
   return project ?? null;
 }
 
-// Look up a project by id alone (no org scoping). Only for trusted server
-// contexts that have already authorized access another way — e.g. the
-// Sam chat Durable Object, whose connections are authorized in the Worker
-// before they reach the DO, and which derives its org from the project.
+// Only for choosing an organization before checking access to the project.
 async function getProjectById(projectId: string) {
   const [project] = await db
-    .select()
+    .select({ organizationId: projects.organizationId })
     .from(projects)
     .where(and(eq(projects.id, projectId), isNull(projects.archivedAt)))
     .limit(1);

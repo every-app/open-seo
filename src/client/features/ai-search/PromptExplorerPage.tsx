@@ -1,6 +1,13 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
-import { identity, sortBy } from "remeda";
 import {
   ColumnsIcon,
   ClockCounterClockwiseIcon,
@@ -32,7 +39,7 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { isDefaultProjectName, ownBrandName } from "@/shared/ai-visibility";
 import { projectWebSearchCountry } from "@/shared/prompt-search-countries";
 import {
-  BRAND_LOOKUP_MAX_INPUT_LENGTH,
+  PROMPT_EXPLORER_MAX_BRAND_LENGTH,
   PROMPT_EXPLORER_MAX_PROMPT_LENGTH,
 } from "@/types/schemas/ai-search";
 import { PlanGate } from "@/client/features/billing/PlanGate";
@@ -41,7 +48,6 @@ import { PromptExplorerResults } from "./components/PromptExplorerResults";
 import { PromptSearchBar } from "./components/PromptSearchBar";
 import { PromptStartPanels } from "./components/PromptStartPanels";
 import { SearchError } from "./components/SearchError";
-import { useSearchLifecycle } from "./useSearchLifecycle";
 
 type Props = {
   projectId: string;
@@ -166,8 +172,9 @@ function PromptExplorer({
     ),
   });
 
+  const queryKey = buildPromptExplorerQueryKey(projectId, urlState);
   const exploreQuery = useQuery({
-    queryKey: buildPromptExplorerQueryKey(projectId, urlState),
+    queryKey,
     queryFn: () => promptExplorerQueryFn(projectId, urlState),
     // Client-side gate is a UX optimization only; the paywall is enforced
     // in the shared service before any DataForSEO spend,
@@ -180,36 +187,31 @@ function PromptExplorer({
     refetchOnWindowFocus: false,
   });
 
-  // The project is part of both keys, so switching projects resets the form
-  // and records the search in the new project's history.
-  const historyKey = [
-    projectId,
-    trimmedPrompt,
-    urlState.highlightBrand.trim(),
-    sortBy(urlState.models, identity()).join(","),
-    urlState.webSearch,
-    urlState.webSearchCountryCode,
-  ].join("|");
-
-  useSearchLifecycle({
-    // Covers browser back/forward and history links. The route builds a
-    // fresh `urlState` object per URL, so compare by value.
-    urlKey: `${projectId}:${JSON.stringify(urlState)}`,
-    onUrlChange: () => {
-      setForm(urlState);
-      setValidationError(null);
-    },
-    historyKey,
-    succeeded: hasActivePrompt && exploreQuery.isSuccess,
-    onSuccess: () =>
-      addSearch({
-        prompt: trimmedPrompt,
-        highlightBrand: urlState.highlightBrand.trim(),
-        models: urlState.models,
-        webSearch: urlState.webSearch,
-        webSearchCountryCode: urlState.webSearchCountryCode,
-      }),
+  // Back, forward and history links replace the draft. A refresh of the
+  // project data can recreate urlState without changing its values.
+  const urlKey = JSON.stringify(urlState);
+  const resetForm = useEffectEvent(() => {
+    setForm(urlState);
+    setValidationError(null);
   });
+  useEffect(() => {
+    resetForm();
+  }, [urlKey]);
+
+  // Record a successful search once, using the same identity as its answers.
+  const historyKey = JSON.stringify(queryKey);
+  const lastRecorded = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !urlInput ||
+      !exploreQuery.isSuccess ||
+      lastRecorded.current === historyKey
+    )
+      return;
+    lastRecorded.current = historyKey;
+    const { type: _type, ...search } = urlInput;
+    addSearch(search);
+  }, [urlInput, exploreQuery.isSuccess, historyKey, addSearch]);
 
   usePageShortcuts({
     "/": () => {
@@ -236,9 +238,9 @@ function PromptExplorer({
       return;
     }
     if (trimmed.length > PROMPT_EXPLORER_MAX_PROMPT_LENGTH) return;
-    if (form.highlightBrand.trim().length > BRAND_LOOKUP_MAX_INPUT_LENGTH) {
+    if (form.highlightBrand.trim().length > PROMPT_EXPLORER_MAX_BRAND_LENGTH) {
       setValidationError(
-        `Keep the brand under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters.`,
+        `Keep the brand under ${PROMPT_EXPLORER_MAX_BRAND_LENGTH} characters.`,
       );
       return;
     }

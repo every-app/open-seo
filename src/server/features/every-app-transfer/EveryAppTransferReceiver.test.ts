@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { sort } from "remeda";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type * as ReceiverModule from "./EveryAppTransferReceiver";
-import { SCHEMA_VERSION } from "./protocol";
+import { TRANSFER_VERSION } from "./protocol";
 
 // Real in-memory SQLite built from every shipped migration: who each moved
 // row ends up belonging to is decided by the inserts and their conflicts,
@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("cloudflare:workers", () => ({ env: mocks.env }));
 vi.mock("@every-app/sdk/server", () => ({ listMembers: mocks.listMembers }));
-vi.mock("agents", () => ({ getAgentByName: vi.fn() }));
 
 let client: Client;
 let Receiver: typeof ReceiverModule.EveryAppTransferReceiver;
@@ -109,7 +108,7 @@ async function startMove() {
     );
   const begun = await send({
     command: "begin",
-    schema: SCHEMA_VERSION,
+    schema: TRANSFER_VERSION,
     users: [
       { id: "old-ann", email: "Ann@acme.com", name: "ann" },
       { id: "old-bob", email: "bob@acme.com", name: "bob" },
@@ -133,11 +132,11 @@ it("gives moved work to the member with the same email, else to the code's maker
   });
   await send({
     command: "rows",
-    table: "sam_sessions",
-    columns: ["id", "project_id", "user_id"],
+    table: "dashboard_step_dismissals",
+    columns: ["step", "project_id", "user_id"],
     rows: [
-      ["chat-ann", "acme", "old-ann"],
-      ["chat-bob", "acme", "old-bob"],
+      ["audit", "acme", "old-ann"],
+      ["keywords", "acme", "old-bob"],
     ],
   });
 
@@ -145,10 +144,12 @@ it("gives moved work to the member with the same email, else to the code's maker
     await rows("SELECT id, organization_id FROM projects WHERE id = 'acme'"),
   ).toEqual([{ id: "acme", organization_id: "shared-workspace" }]);
   expect(
-    await rows("SELECT id, user_id FROM sam_sessions ORDER BY id"),
+    await rows(
+      "SELECT step, user_id FROM dashboard_step_dismissals ORDER BY step",
+    ),
   ).toEqual([
-    { id: "chat-ann", user_id: "gw-ann" },
-    { id: "chat-bob", user_id: "maker" },
+    { step: "audit", user_id: "gw-ann" },
+    { step: "keywords", user_id: "maker" },
   ]);
   expect(await rows(`SELECT id, email FROM "user" ORDER BY id`)).toEqual([
     { id: "gw-ann", email: "ann@acme.com" },
@@ -233,7 +234,7 @@ it("makes no new code while a move is running", async () => {
   expect((await send({ command: "finish" })).status).toBe(200);
 });
 
-it("refuses a move from an install with other database migrations", async () => {
+it("refuses a move from an incompatible install", async () => {
   const { code } = (await makeCode()) ?? { code: "" };
   const response = await Receiver.handleTransferRequest(
     new Request("https://openseo.acme.com/api/every-app-transfer", {

@@ -9,8 +9,8 @@ export type ToolAuthContext = {
   userEmail: string;
   // The one organization every tool call is bound to. Hosted credentials
   // (OAuth grants, API keys) are pinned at creation to the org that was active
-  // then and re-checked against a live membership on every request; self-host
-  // and Sam are bound to their single org / the chat's project org.
+  // then and re-checked against a live membership on every request. Self-host
+  // uses a single organization.
   organizationId: string;
   // Org role for permission gates (owner/admin/member, comma-joined when
   // multiple). Hosted: stamped per request from the member row in
@@ -18,14 +18,13 @@ export type ToolAuthContext = {
   role: string;
   scopes: string[];
   // OAuth client id, the literal "api_key", or null for first-party callers
-  // (self-host transports, Sam). See isHostedMcpClient.
+  // (self-host transports, embeds). See isHostedMcpClient.
   clientId: string | null;
   baseUrl: string;
   // Which client made the call ("Claude Code", "Codex", "API key", …), for
   // display only — a self-reported hint, never an identity. Reports stamp it
   // into `created_by`; nothing authorizes, filters or bills on it. Always set
-  // on the MCP path; absent on hand-built contexts (Sam), which name
-  // themselves at the tool instead.
+  // on the MCP path.
   clientLabel?: string;
   // Set only for a guest account that nobody has claimed yet
   // (src/server/auth/guest-accounts.ts). Tools read it as "this is a guest";
@@ -35,9 +34,6 @@ export type ToolAuthContext = {
 
 export type ToolContext = {
   auth: ToolAuthContext;
-  // The in-app agent's turn id, so a tool call's telemetry can be joined to
-  // the `sam:turn` event of the turn that made it. Absent for MCP transports.
-  turnId?: string;
 };
 
 export const MCP_AUTH_CONTEXT_PROP = "openSeoAuth";
@@ -121,7 +117,7 @@ function readClientTitle(context: ToolCallContext): string | undefined {
 }
 
 // Hosted credentials always carry a client identity: an OAuth client id or
-// "api_key". First-party callers (self-host transports, Sam) have none. Gates
+// "api_key". First-party callers (self-host transports, embeds) have none. Gates
 // hosted-only side effects such as finishing the onboarding wizard.
 export function isHostedMcpClient(auth: Pick<ToolAuthContext, "clientId">) {
   return auth.clientId !== null;
@@ -194,7 +190,7 @@ export function buildProjectMeta(
 /**
  * Ends a tool's text with a link to its result in the app, for a result the
  * project keeps (saved keywords, an audit, a tracker's checks), so the user can
- * open it there. Hosted MCP clients only: Sam already runs inside the app.
+ * open it there. Only hosted MCP clients get this link.
  * utm_content tells these visits apart from the agent's other links in.
  */
 export function withSavedResultLink(

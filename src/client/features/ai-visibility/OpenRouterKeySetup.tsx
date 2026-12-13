@@ -1,35 +1,15 @@
-import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { KeyIcon } from "@phosphor-icons/react";
 import { Btn, btnClass, Panel } from "@/client/components/optic";
-import { QueryError } from "@/client/components/QueryState";
-import { useSamAccess } from "@/client/features/sam/useSamAccess";
 import { GateFrame } from "@/client/features/projects/GateFrame";
 
-/**
- * AI visibility setup researches the brand and suggests prompts through
- * OpenRouter, so a self-hosted install without a key would only fail after
- * the user starts research. Ask for the key first (hosted always has one).
- */
-export function OpenRouterKeyGate({
-  projectId,
-  children,
+export function OpenRouterKeySetup({
+  onConfirm,
+  pending,
 }: {
-  projectId: string;
-  children: ReactNode;
+  onConfirm: () => void;
+  pending: boolean;
 }) {
-  const access = useSamAccess(projectId);
-  if (access.status === "ready") return children;
-  if (access.status === "checking") return null;
-  if (access.status === "error")
-    return (
-      <QueryError
-        error={access.error}
-        fallback="Could not check the OpenRouter API key."
-        onRetry={access.onRetry}
-        isRetrying={access.isRetrying}
-      />
-    );
   return (
     <GateFrame>
       <Panel labelledBy="openrouter-key-title">
@@ -54,11 +34,7 @@ export function OpenRouterKeyGate({
             has the steps for each deployment.
           </p>
           <div className="o-actions">
-            <Btn
-              variant="primary"
-              pending={access.isRefetching}
-              onClick={access.onRetry}
-            >
+            <Btn variant="primary" pending={pending} onClick={onConfirm}>
               Confirm API key
             </Btn>
             <a
