@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- one metered entry per billable DataForSEO call, kept in one place so every charge passes the same seam */
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { creditsForProviderUsd } from "@/shared/billing";
 import {

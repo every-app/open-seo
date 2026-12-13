@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { registerOpenSeoTools } from "@/server/mcp/server";
+import { registerOpenSeoTools } from "@/server/mcp/catalog";
 
 vi.mock("cloudflare:workers", () => ({
   env: {},

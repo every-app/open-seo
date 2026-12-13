@@ -1,4 +1,4 @@
-import { runBatch } from "@/db/runBatch";
+import { runBatch, type BatchStatement } from "@/db/runBatch";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { resolveContextUpdates } from "@/server/features/project-context/services/contextUpdateOps";
 import { ReportTemplateRepository } from "@/server/features/reports/repositories/ReportTemplateRepository";
@@ -166,7 +166,7 @@ export async function applyContextUpdates(
   // One atomic batch (D1 batch / PG transaction): a mid-batch failure rolls
   // everything back, which is what lets callers retry a whole batch safely.
   await runBatch((tx) =>
-    resolved.flatMap((op): Promise<unknown>[] => {
+    resolved.flatMap<BatchStatement>((op) => {
       switch (op.kind) {
         case "setBrandName":
           return [

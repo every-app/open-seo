@@ -66,7 +66,7 @@ export function useExportSearchPerformance({
         return;
       }
       const data = await exportSearchPerformanceTable({
-        data: { projectId, dimension, ...filterInput },
+        data: { dimension, ...filterInput, projectId },
       });
       await exportDimension({
         dimension,

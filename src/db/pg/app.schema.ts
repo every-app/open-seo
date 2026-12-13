@@ -12,6 +12,11 @@ import {
   uniqueIndex,
   primaryKey,
 } from "drizzle-orm/pg-core";
+import {
+  RANK_DEVICES,
+  RANK_DEVICE_OPTIONS,
+  RANK_SCHEDULE_INTERVALS,
+} from "@/shared/rank-tracking-options";
 import { WeeklyReportSendStatus } from "@/shared/weekly-report";
 import { invitation, member, organization, user } from "./better-auth-schema";
 import type { AnalyticsProvider } from "@/shared/analytics";
@@ -364,13 +369,13 @@ export const rankTrackingConfigs = pgTable(
     locationCode: integer("location_code").notNull().default(2840),
     languageCode: text("language_code").notNull().default("en"),
     devices: text("devices", {
-      enum: ["both", "desktop", "mobile"],
+      enum: RANK_DEVICE_OPTIONS,
     })
       .notNull()
       .default("both"),
     serpDepth: integer("serp_depth").notNull(),
     scheduleInterval: text("schedule_interval", {
-      enum: ["daily", "weekly", "monthly", "manual"],
+      enum: RANK_SCHEDULE_INTERVALS,
     })
       .notNull()
       .default("weekly"),
@@ -481,7 +486,7 @@ export const rankSnapshots = pgTable(
     // see past position data for deleted keywords.
     trackingKeywordId: text("tracking_keyword_id").notNull(),
     keyword: text("keyword").notNull(),
-    device: text("device", { enum: ["desktop", "mobile"] }).notNull(),
+    device: text("device", { enum: RANK_DEVICES }).notNull(),
     position: integer("position"), // null = not found in top 20
     url: text("url"),
     serpFeatures: text("serp_features"), // JSON array of feature type strings

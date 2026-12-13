@@ -170,8 +170,14 @@ function createAuthenticatedFetch(
       const refused = await gatewayRefusalError(response);
       if (refused) throw refused;
 
-      // Transient upstream 5xx on an idempotent read -> back off and retry.
-      if (response.status >= 500 && attempt < maxServerErrorRetries) {
+      const path = formatDataforseoRequestPath(url);
+      // A task_post may already have billed the batch before a 5xx.
+      // Keep retries for reads even when they use HTTP POST.
+      if (
+        response.status >= 500 &&
+        attempt < maxServerErrorRetries &&
+        !/\/task_post\/?$/.test(path)
+      ) {
         await new Promise((resolve) =>
           setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
         );
@@ -179,7 +185,6 @@ function createAuthenticatedFetch(
       }
 
       const rawText = await readDataforseoText(response);
-      const path = formatDataforseoRequestPath(url);
       const classified = classify?.(response.status, rawText, path);
       if (classified) throw classified;
 
@@ -222,9 +227,8 @@ type DataforseoRequestOptions = {
   /** Maps a recognised access / billing HTTP failure to a product error. */
   classify?: DataforseoErrorClassifier;
   /**
-   * Set 0 for billed, non-idempotent calls (business task_post, Lighthouse):
-   * a 5xx does not prove the provider skipped the charge, so those must never
-   * be replayed. Defaults to retrying idempotent reads on transient 5xx.
+   * Set 0 for non-idempotent live calls such as Lighthouse. The transport
+   * always disables retries for task_post. Reads retry transient 5xx by default.
    */
   maxServerErrorRetries?: number;
   /** The sandbox host validates requests like production at zero cost. */

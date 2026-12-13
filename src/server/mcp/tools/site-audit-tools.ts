@@ -237,6 +237,7 @@ export const runSiteAuditTool = {
       ) {
         const running = error.details.auditId;
         return mcpResponse({
+          structuredContent: {},
           text: `Scheduled audit ${running} is running. Check get_audit_status before starting another.`,
           meta: buildProjectMeta(
             context,
@@ -259,6 +260,7 @@ export const runSiteAuditTool = {
               : null;
       if (refusalText) {
         return mcpResponse({
+          structuredContent: {},
           text: refusalText,
           meta: buildProjectMeta(
             context,
@@ -931,7 +933,10 @@ export const getAuditLighthouseTool = {
             ? `Audit ${audit.id} ran without Lighthouse, so it has no results. Call list_site_audits to find an audit that ran it, or start one with run_site_audit and runLighthouse: true.`
             : `Audit ${audit.id} has no Lighthouse results yet. get_audit_status shows its progress.`,
         meta,
-        structuredContent: { auditId: audit.id, results: [] },
+        structuredContent: {
+          auditId: audit.id,
+          results: [] satisfies LighthouseResult[],
+        },
       });
     }
 
@@ -968,6 +973,7 @@ export const getAuditLighthouseTool = {
     }
     const report = await readLighthouseIssues(row);
     const result = toLighthouseResult(row);
+    const results = [{ ...result, issues: report.issues }];
     return mcpResponse({
       text: [
         `Audit ${audit.id} (${audit.startUrl}): Lighthouse on ${args.url}, ${device}. Scores are 0–100.`,
@@ -976,10 +982,7 @@ export const getAuditLighthouseTool = {
         `Pass device: "${device === "mobile" ? "desktop" : "mobile"}" for the other run of this page.`,
       ].join("\n"),
       meta,
-      structuredContent: {
-        auditId: audit.id,
-        results: [{ ...result, issues: report.issues }],
-      },
+      structuredContent: { auditId: audit.id, results },
     });
   }),
 };

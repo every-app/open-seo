@@ -37,9 +37,7 @@ replaces `sam_project_memory` entirely.
 ### Data model
 
 List-shaped entities are normalized tables; prose lives in a sections table.
-All tables follow the D1 + Postgres dual-schema convention (`src/db/*.schema.ts`
-mirrored in `src/db/pg/*.schema.ts`, schema-parity test, `pnpm db:generate`
-for both dialects).
+Every table has matching SQLite and Postgres definitions.
 
 ```
 project_context_sections
@@ -111,9 +109,8 @@ may propose entries from audit/GSC data.
 
 Both use `withMcpProjectAuth`, standard layering (tool → `ProjectContextService`
 → repository), `readOnlyHint` annotations, deep-link `meta` to the Context
-settings page. Writes record `updated_by: "mcp"`. Register in
-`src/server/mcp/server.ts` and the hand-maintained catalogue in
-`src/client/features/ai-mcp/AvailableTools.tsx`.
+settings page. Writes record `updated_by: "mcp"`. MCP and Every App register
+both tools through the shared catalog in `src/server/mcp/catalog.ts`.
 
 ### SAM integration
 

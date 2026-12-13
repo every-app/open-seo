@@ -20,12 +20,12 @@ interface ProjectScope {
   organizationId: string;
 }
 
-interface IndexNowHostResult {
+type IndexNowHostResult = {
   host: string;
   urlCount: number;
   status: "submitted" | "failed";
   message: string;
-}
+};
 
 async function loadProject(scope: ProjectScope) {
   const project = await ProjectRepository.getProjectForOrganization(

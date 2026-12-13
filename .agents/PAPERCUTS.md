@@ -43,6 +43,7 @@ data, or sensitive paths.
 - [ ] `2026-11-11T16:24:29Z` — `claude` — In a fresh worktree, every `/mcp` call on `pnpm dev:agents` answers a 500 HTML page (`Failed query: select "email" from "user"`) until `pnpm db:migrate:local` has run, and the verify-local-mcp skill's Boot step doesn't mention it. Add the migrate command to that Boot step.
 - [ ] `2026-11-11T17:15:51Z` — `claude` — `siteAuditWorkflowPhases.ts`, `siteAuditWorkflowCrawl.ts` and `siteAuditWorkflowCrawl.test.ts` sit within a few lines of the 400-line `eslint/max-lines` cap, so adding one field or one test to the audit workflow fails `pnpm lint` and the change has to be reshaped to fit. Split the Lighthouse phase out of `siteAuditWorkflowPhases.ts` and the crawl tests into two files.
 - [ ] `2026-12-09T07:50:00Z` — `claude` — Design-pass shots misdraw frosted glass: `shoot.mjs` and `check.mjs` launch Chromium with software compositing, which draws a `backdrop-filter` menu over the fixed sidebar with sharp nav text showing through about 30px below where it really is, and more blur makes it worse. Real Chrome (GPU) is fine. Pass `--enable-gpu-rasterization --use-angle=swiftshader --enable-unsafe-swiftshader` to `chromium.launch` in the design-pass scripts.
+- [ ] `2026-12-13T00:10:59Z` — `codex` — `pnpm db:generate:d1` tells contributors on clean checkouts to start the app or migrate a local D1 database even though generation works offline. Limit that message in `drizzle/sqlite.config.ts` to commands that open the database.
 
 ## Deferred
 

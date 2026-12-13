@@ -5,12 +5,7 @@ import { mcpMetaOutputSchema } from "@/shared/mcp-contracts";
 // z.object (the GA4 tools). The SDK accepts both; this normalization exists so
 // TS overload resolution stays simple and instrumentation receives a real
 // ZodType to validate with.
-export function objectSchema(schema: z.ZodType | z.ZodRawShape): z.ZodType;
-export function objectSchema(
-  schema: z.ZodType | z.ZodRawShape | undefined,
-): z.ZodType | undefined;
-export function objectSchema(schema: z.ZodType | z.ZodRawShape | undefined) {
-  if (!schema) return undefined;
+export function objectSchema(schema: z.ZodType | z.ZodRawShape) {
   return schema instanceof z.ZodType ? schema : z.object(schema);
 }
 

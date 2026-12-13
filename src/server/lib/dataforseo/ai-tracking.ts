@@ -119,8 +119,6 @@ export async function postAiTrackingTasks(
   >(
     `${endpoint}/task_post`,
     input.tasks.map((task) => aiTrackingTaskBody(input.engine, input, task)),
-    // A billed task_post must never be replayed on an ambiguous 5xx.
-    { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");

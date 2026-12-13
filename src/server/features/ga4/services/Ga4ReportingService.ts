@@ -273,7 +273,7 @@ async function runReport(input: Ga4ReportInput, opts: { now?: Date } = {}) {
       dateRange.resolvedDateRange,
     );
     return {
-      status: "ok",
+      status: "ok" as const,
       source: {
         provider: "google_analytics",
         propertyId: connection.propertyId,

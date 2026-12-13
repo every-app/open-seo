@@ -86,7 +86,7 @@ export async function displayWidgetResult(
   tool: McpWidgetTool,
   args: { projectId: string; resultId: string },
   auth: ResultAuth,
-): Promise<CallToolResult> {
+) {
   const key = await resultKey(tool, args.projectId, args.resultId, auth);
   const snapshot = widgetSnapshotSchema.safeParse(await getCachedStrict(key));
   if (!snapshot.success) {

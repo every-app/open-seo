@@ -8,6 +8,7 @@ import { devtools } from "@tanstack/devtools-vite";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { leanWorkerBundle } from "./vite-plugin-lean-worker-bundle.ts";
+import { standaloneBindings } from "./vite-plugin-standalone-bindings.ts";
 import { mcpWidgets } from "./vite-plugin-mcp-widgets.ts";
 
 const require = createRequire(import.meta.url);
@@ -151,6 +152,7 @@ export default defineConfig(
       plugins: [
         mcpWidgets(),
         leanWorkerBundle(),
+        standalone && standaloneBindings(),
         showDevtools
           ? devtools({
               consolePiping: {

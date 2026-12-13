@@ -6,40 +6,27 @@ import { ensureUserMiddleware } from "@/middleware/ensureUser";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
 import { sendTeamInvitation } from "./organization";
 
-const fixture = await vi.hoisted(async () => {
-  const { createClient } = await import("@libsql/client");
-  const { drizzle } = await import("drizzle-orm/libsql");
-  const { readFileSync, readdirSync } = await import("node:fs");
-  const { sort } = await import("remeda");
-  const schema = await import("@/db/d1/schema");
-  const client = createClient({ url: "file::memory:" });
-  const migrations = readdirSync("drizzle/sqlite").filter((file) =>
-    file.endsWith(".sql"),
-  );
-  for (const file of sort(migrations, (a, b) => a.localeCompare(b))) {
-    await client.executeMultiple(
-      readFileSync("drizzle/sqlite/" + file, "utf8"),
-    );
-  }
-  return {
-    client,
-    db: drizzle(client, { schema }),
-    secret: crypto.randomUUID(),
-  };
-});
 vi.mock("cloudflare:workers", () => ({
   env: {
     DATABASE_PROVIDER: "d1",
     KV: { get: vi.fn(), put: vi.fn() },
     AUTH_MODE: "hosted",
     BETTER_AUTH_URL: "http://localhost",
-    BETTER_AUTH_SECRET: fixture.secret,
+    BETTER_AUTH_SECRET: crypto.randomUUID(),
     BYPASS_EMAIL_VERIFICATION: "true",
     GOOGLE_CLIENT_ID: "synthetic",
     GOOGLE_CLIENT_SECRET: "synthetic",
   },
   waitUntil: vi.fn(),
 }));
+const fixture = await vi.hoisted(async () => {
+  const { createAiVisibilityTestDb } =
+    await import("@/server/features/ai-visibility/aiVisibilityTestDb");
+  const { drizzle } = await import("drizzle-orm/libsql");
+  const schema = await import("@/db/schema");
+  const { client } = await createAiVisibilityTestDb();
+  return { client, db: drizzle(client, { schema }) };
+});
 vi.mock("@/db/d1/client", () => ({ d1Db: fixture.db }));
 vi.mock("@/db/pg/client", () => ({ pgDb: null }));
 vi.mock("@/server/billing/billing-account", () => ({

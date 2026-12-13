@@ -366,10 +366,7 @@ export interface SerpTaskQuery extends SerpQuery {
   finalUrls?: boolean;
 }
 
-/**
- * Posts one task to a SERP task_post endpoint and returns its task id. Not
- * retried on a 5xx, which does not prove the post went unbilled.
- */
+/** Posts one SERP task and returns its task id. */
 async function postOneSerpTask(
   path: string,
   task: Record<string, unknown>,
@@ -377,7 +374,6 @@ async function postOneSerpTask(
   const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
     path,
     [task],
-    { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
@@ -548,8 +544,7 @@ export async function fetchLocalSerp(input: {
 
 /**
  * Posts one Maps task per coordinate and returns the task ids in input
- * order, null where DataForSEO rejected an entry. Not retried on a 5xx,
- * which does not prove the post went unbilled.
+ * order, null where DataForSEO rejected an entry.
  */
 export async function postLocalSerpTasks(input: {
   keyword: string;
@@ -575,7 +570,6 @@ export async function postLocalSerpTasks(input: {
       // response order.
       tag: String(index),
     })),
-    { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
@@ -630,7 +624,7 @@ export interface PostedLocalRankCheckTask {
 /**
  * Posts up to MAX_TASKS_PER_POST Google Maps searches on DataForSEO's standard
  * queue (no priority bump, half the high-priority rate) for scheduled local
- * rank checks. Not retried on a 5xx, which does not prove the post went unbilled.
+ * rank checks.
  */
 export async function postLocalRankCheckTasks(input: {
   tasks: LocalRankCheckTaskInput[];
@@ -663,7 +657,6 @@ export async function postLocalRankCheckTasks(input: {
       search_places: false,
       tag: task.tag,
     })),
-    { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");

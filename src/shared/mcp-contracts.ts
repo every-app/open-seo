@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RANK_DEVICE_OPTIONS } from "@/shared/rank-tracking-options";
 
 // A widget is a tool's structured result drawn by the shared widget bundle
 // (src/client/widgets). Each host hands it snapshots of a tool call: MCP Apps
@@ -131,7 +132,7 @@ const rankTrackerDeviceSchema = z.looseObject({
 const rankTrackerConfigSchema = z.looseObject({
   id: z.string(),
   domain: z.string(),
-  devices: z.enum(["both", "desktop", "mobile"]),
+  devices: z.enum(RANK_DEVICE_OPTIONS),
   locationName: z.string().nullable(),
   lastCheckedAt: z.string().nullable().optional(),
 });

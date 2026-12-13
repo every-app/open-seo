@@ -1,5 +1,4 @@
 /* eslint-disable max-lines -- all analytics MCP tools are intentionally kept in one module */
-import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
 import { OVERVIEW_METRICS } from "@/server/features/ga4/services/Ga4ReportDefinitions";
@@ -210,7 +209,7 @@ function errorResponse(
   args: ProjectArgs,
   context: ProjectContext,
   error: unknown,
-): CallToolResult {
+) {
   let code: string;
   let message: string;
   let retryAfterSeconds: number | null | undefined;
@@ -608,7 +607,7 @@ function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
 
 type ProviderReport = {
   text: string;
-  structuredContent: Record<string, unknown>;
+  structuredContent: z.infer<ReturnType<typeof analyticsEnvelopeSchema>>;
 };
 
 function createProviderHandler<TArgs extends ProjectArgs>(

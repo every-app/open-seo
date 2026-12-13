@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { runBatch } from "@/db/runBatch";
+import { runBatch, type BatchExecutor as Tx } from "@/db/runBatch";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import { aiTrackers, aiPrompts, projects } from "@/db/schema";
 import type { aiRuns, aiObservations } from "@/db/schema";
@@ -9,7 +9,6 @@ export type TrackerRow = typeof aiTrackers.$inferSelect;
 export type PromptRow = typeof aiPrompts.$inferSelect;
 export type RunRow = typeof aiRuns.$inferSelect;
 export type ObservationRow = typeof aiObservations.$inferSelect;
-type Tx = Parameters<Parameters<typeof runBatch>[0]>[0];
 export interface ConfigurationRows {
   tracker: TrackerRow;
   prompts: PromptRow[];

@@ -8,42 +8,29 @@ import { getAccessibleProject } from "@/server/features/projects/services/projec
 import { transferOrganizationOwnership } from "./ownership-transfer";
 import { AuthRepository } from "./repositories/AuthRepository";
 
-// Issue real pre-retirement session cookies against the same migrated SQLite
-// database as the product. Only the old issuer can create these fixtures.
-const fixture = await vi.hoisted(async () => {
-  const { createClient } = await import("@libsql/client");
-  const { drizzle } = await import("drizzle-orm/libsql");
-  const { readFileSync, readdirSync } = await import("node:fs");
-  const { sort } = await import("remeda");
-  const schema = await import("@/db/d1/schema");
-  const client = createClient({ url: "file::memory:" });
-  const migrations = readdirSync("drizzle/sqlite").filter((file) =>
-    file.endsWith(".sql"),
-  );
-  for (const file of sort(migrations, (a, b) => a.localeCompare(b))) {
-    await client.executeMultiple(
-      readFileSync("drizzle/sqlite/" + file, "utf8"),
-    );
-  }
-  return {
-    client,
-    schema,
-    db: drizzle(client, { schema }),
-    secret: crypto.randomUUID(),
-  };
-});
+const secret = vi.hoisted(() => crypto.randomUUID());
 vi.mock("cloudflare:workers", () => ({
   env: {
     DATABASE_PROVIDER: "d1",
     AUTH_MODE: "hosted",
     BETTER_AUTH_URL: "http://localhost",
-    BETTER_AUTH_SECRET: fixture.secret,
+    BETTER_AUTH_SECRET: secret,
     BYPASS_EMAIL_VERIFICATION: "true",
     GOOGLE_CLIENT_ID: "synthetic",
     GOOGLE_CLIENT_SECRET: "synthetic",
   },
   waitUntil: vi.fn(),
 }));
+// Issue real pre-retirement session cookies against the same migrated SQLite
+// database as the product. Only the old issuer can create these fixtures.
+const fixture = await vi.hoisted(async () => {
+  const { createAiVisibilityTestDb } =
+    await import("@/server/features/ai-visibility/aiVisibilityTestDb");
+  const { drizzle } = await import("drizzle-orm/libsql");
+  const schema = await import("@/db/schema");
+  const { client } = await createAiVisibilityTestDb();
+  return { client, schema, db: drizzle(client, { schema }) };
+});
 vi.mock("@/db/d1/client", () => ({ d1Db: fixture.db }));
 vi.mock("@/server/billing/billing-account", () => ({
   initializeOrganizationBilling: vi.fn(),
@@ -80,7 +67,7 @@ const legacy = betterAuth({
     database: { generateId: () => crypto.randomUUID().replaceAll("-", "") },
   },
   baseURL: "http://localhost",
-  secret: fixture.secret,
+  secret,
   database: drizzleAdapter(fixture.db, {
     provider: "sqlite",
     schema: fixture.schema,

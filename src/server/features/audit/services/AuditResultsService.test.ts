@@ -1,19 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuditResultsService } from "./AuditResultsService";
 
+vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
 const { testDb, db } = await vi.hoisted(async () => {
   const { createAiVisibilityTestDb } =
     await import("@/server/features/ai-visibility/aiVisibilityTestDb");
   const { drizzle } = await import("drizzle-orm/libsql");
-  const auditSchema = await import("@/db/audit.schema");
+  const schema = await import("@/db/schema");
   const sqlite = await createAiVisibilityTestDb();
-  // The audit schema too, for the repository's relational `db.query` reads.
   return {
     testDb: sqlite,
-    db: drizzle(sqlite.client, { schema: auditSchema }),
+    db: drizzle(sqlite.client, { schema }),
   };
 });
-vi.mock("cloudflare:workers", () => ({ env: { DATABASE_PROVIDER: "d1" } }));
 vi.mock("@/db", () => ({ db }));
 
 type PagesInput = Parameters<typeof AuditResultsService.getPages>[0];

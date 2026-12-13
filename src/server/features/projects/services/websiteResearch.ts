@@ -11,6 +11,7 @@ import {
   billResearchSpend,
   type ResearchSpend,
 } from "@/server/billing/researchSpend";
+// oxlint-disable-next-line openseo/billing-imports -- billResearchSpend settles all searches together in finally
 import { fetchLiveSerp } from "@/server/lib/dataforseo/serp";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
@@ -86,7 +87,6 @@ type ResearchedProject = {
 };
 
 /** Internal research for callers that have already checked admission credits. */
-// oxlint-disable-next-line max-lines-per-function -- the tools share per-attempt research state
 export async function researchWebsite(
   website: string,
   project: ResearchedProject,

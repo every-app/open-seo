@@ -1,4 +1,9 @@
-import type { Plugin } from "vite";
+import { fileURLToPath } from "node:url";
+import { normalizePath, type Plugin } from "vite";
+
+const appSource = normalizePath(
+  fileURLToPath(new URL("./src/", import.meta.url)),
+);
 
 /**
  * Dependencies that must never be reachable from the workers' eager startup
@@ -127,6 +132,21 @@ export function leanWorkerBundle(): Plugin {
       const environment = this.environment.name;
       let denylist: typeof EAGER_DENYLIST;
       if (environment === "client") {
+        // A shared module can transitively pull server code into a lazy route.
+        // Check every browser chunk, including the ones outside the entry graph.
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== "chunk") continue;
+          for (const id of chunk.moduleIds) {
+            if (!id.startsWith(appSource)) continue;
+            const path = id.slice(appSource.length);
+            if (
+              /^(?:server\/|db\/|(?:server|lib\/auth)\.ts(?:\?|$))/.test(path)
+            )
+              this.error(
+                `Server code src/${path} reached browser chunk ${chunk.fileName}. Move shared values to src/shared or use import type.`,
+              );
+          }
+        }
         denylist = CLIENT_ENTRY_DENYLIST;
       } else if (["ssr", "open_seo_audit"].includes(environment)) {
         denylist = EAGER_DENYLIST.filter(

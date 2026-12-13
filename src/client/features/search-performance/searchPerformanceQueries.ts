@@ -69,7 +69,7 @@ function reportQueryOptions(projectId: string, filterInput: FilterInput) {
   return queryOptions({
     queryKey: ["searchPerformance", projectId, filterInput],
     queryFn: () =>
-      getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
+      getSearchPerformanceReport({ data: { ...filterInput, projectId } }),
   });
 }
 
@@ -87,7 +87,7 @@ function opportunitiesQueryOptions(
     ],
     queryFn: () =>
       getSearchPerformanceOpportunities({
-        data: { projectId, ...filterInput, ...positionRange },
+        data: { ...filterInput, ...positionRange, projectId },
       }),
   });
 }
@@ -111,7 +111,7 @@ function tableQueryOptions(
     ],
     queryFn: () =>
       getSearchPerformanceTable({
-        data: { projectId, dimension, page, pageSize, ...filterInput },
+        data: { dimension, page, pageSize, ...filterInput, projectId },
       }),
   });
 }
@@ -125,7 +125,7 @@ export function changesQueryOptions(
     queryKey: ["searchPerformanceChanges", projectId, dimension, filterInput],
     queryFn: () =>
       getSearchPerformanceChanges({
-        data: { projectId, dimension, ...filterInput },
+        data: { dimension, ...filterInput, projectId },
       }),
   });
 }
@@ -145,7 +145,7 @@ export function detailQueryOptions(
     queryKey: ["searchPerformanceDetail", projectId, selection, filterInput],
     queryFn: () =>
       getSearchPerformanceDetail({
-        data: { projectId, ...selection, ...filterInput },
+        data: { ...selection, ...filterInput, projectId },
       }),
   });
 }

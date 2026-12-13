@@ -280,6 +280,9 @@ importers:
       knip:
         specifier: ^6.47.0
         version: 6.47.0
+      oxc-parser:
+        specifier: 0.156.0
+        version: 0.156.0
       oxlint:
         specifier: ^1.50.0
         version: 1.50.0(oxlint-tsgolint@0.15.0)
