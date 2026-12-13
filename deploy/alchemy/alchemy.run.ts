@@ -19,8 +19,7 @@ import {
 
 // Preview hostnames are `open-seo-<stage>.<WORKERS_SUBDOMAIN>` — the naming
 // lives in alchemy.access.ts, shared with the Access wildcard the security
-// boundary depends on. The shell copy in .github/workflows/pr-preview.yml
-// must be kept in sync by hand.
+// boundary depends on.
 
 // Alchemy v2 stack for SaaS deployments — previews, prod, and Cloudflare
 // self-hosting. Stage semantics, security model, and credentials are
@@ -481,8 +480,7 @@ export default Alchemy.Stack(
     const customDomain = yield* readCustomDomain(prod);
 
     // Auth needs an absolute BETTER_AUTH_URL. Prod sets it explicitly;
-    // previews always derive it from the deterministic worker name — a wrong
-    // WORKERS_SUBDOMAIN surfaces in CI's post-deploy Access verify step.
+    // previews derive it from the worker name and WORKERS_SUBDOMAIN.
     let authUrl: string;
     if (prod) {
       authUrl = yield* optionalVar("BETTER_AUTH_URL");

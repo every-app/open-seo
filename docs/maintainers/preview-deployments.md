@@ -15,13 +15,7 @@ Alchemy-managed Cloudflare Access boundary.
 - A separate persistent Alchemy stack manages the shared Access boundary. A
   failed preview deploy or teardown therefore cannot remove the gate protecting
   other previews.
-- `pnpm preview:access` deploys/reconciles the persistent Access stack —
-  one-time setup, safe to re-run. Every CI deploy then verifies the real HTTP
-  challenge (a curl check in `pr-preview.yml`, with retries for propagation
-  delays) before commenting a URL, so a missing gate fails the job. A preview
-  that answers without the challenge is public — destroy the stage
-  (`pnpm destroy:preview`); a merely unreachable one can stay, as it still
-  sits behind the wildcard application.
+- Before sharing any preview, [confirm who can open it](#before-sharing-a-preview).
 
 ## Credentials
 
@@ -38,15 +32,6 @@ in the env files.
   and CI — provision it once with `pnpm alchemy cloudflare bootstrap`. It
   mints an auth token and encryption key into the account Secrets Store;
   local runs cache credentials under `~/.alchemy/`.
-- **In GitHub Actions**, the runner's `CI` env makes alchemy read
-  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the environment
-  (repo secrets), and resolve the state-store token from the Secrets Store on
-  every run. The token needs write access to Workers Scripts, KV, D1, R2, and
-  Workflows, plus **Secrets Store Edit** and **Account Settings read** (both
-  used by alchemy's state-store login, which fetches its token through a
-  temporary edge-preview worker; Cloudflare requires Edit to bind a secret,
-  and Read fails with "Secrets store binding authorization failed"). CI never
-  touches Access — the gate is one-time local setup.
 
 ## Cloudflare Access configuration
 
@@ -61,8 +46,8 @@ Use the account's Workers subdomain shown under **Workers & Pages**, not the
 Zero Trust team domain. Set that full value in `.env.preview` as
 `WORKERS_SUBDOMAIN`. Preview URLs derive from it as
 `https://open-seo-<stage>.<WORKERS_SUBDOMAIN>` — hosted previews use that as
-`BETTER_AUTH_URL`, and CI's verify step probes it; a wrong value fails the
-check. Previews in `local_noauth` or `cloudflare_access` mode deploy without
+`BETTER_AUTH_URL`, so check the subdomain before deploying.
+Previews in `local_noauth` or `cloudflare_access` mode deploy without
 it, since nothing reads `BETTER_AUTH_URL` there; `password` stages read the
 subdomain from the account when it is unset.
 
@@ -89,32 +74,65 @@ pnpm deploy:preview --stage manual-preview --yes
 
 `deploy:preview` builds with Vite's preview mode (`--mode preview` loads
 `.env.preview` into the client bundle) and runs `alchemy deploy` against
-`.env.preview`; extra flags land on the deploy. CI runs this same command.
+`.env.preview`; extra flags land on the deploy.
 Two alchemy conventions to know: omitting `--stage` targets alchemy's default
 per-user stage (`dev_$USER`), and stage `hosted-prod` with `.env.preview` fails
 in the stack: production requires hosted auth, Postgres, and existing resource IDs.
 
-Each preview starts with an empty database: open the URL, pass the Access
-challenge, and you're in. Previews default to `AUTH_MODE=local_noauth`, so
-everyone allowed through the gate shares one auto-created admin account — set
+Each new preview starts with an empty database. Previews default to
+`AUTH_MODE=local_noauth`, so everyone allowed through the gate shares one
+auto-created admin account. Set
 `AUTH_MODE=hosted` in `.env.preview` (see the example file) to exercise the
 real sign-up flow instead.
 
-Destroy the stage (state is shared via the Cloudflare state store, so any
-machine with credentials can do this):
+### Before sharing a preview
+
+A login redirect alone cannot tell you which Access application protects
+the preview or who can open it. Before sharing the URL, independently
+verify these settings in Cloudflare Zero Trust.
+
+1. The Access application is `open-seo preview environments` in the expected
+   account. Match its application ID to the shared Access stack.
+2. The application's hostname rule covers the exact hostname in the URL you
+   plan to share.
+3. The effective policies allow only the intended testers. Compare them with
+   `ACCESS_ALLOWED_EMAILS` and check for broader allow or bypass policies.
+
+**If protection is absent or you cannot verify it, stop.** Do not share the
+URL. Arrange immediate teardown of that stage. Leave the shared Access
+application in place.
+
+### Remove a local preview
+
+Use the exact stage name from the deployment. This removes the example stage.
 
 ```sh
 pnpm destroy:preview --stage manual-preview --yes
 ```
 
-## CI
+## Pull requests
 
-`.github/workflows/pr-preview.yml` deploys stage `pr-<n>` for every
-private-repo PR (then verifies the Access challenge before commenting the
-URL) and destroys it when the PR closes, running the same commands as local
-deploys. State is shared through the Cloudflare state store, so CI runs and
-local machines see the same stages — a straggler can always be destroyed
-locally with `pnpm destroy:preview --stage pr-<n> --yes`.
+Once the target branch has this policy, opening, updating or reopening a PR
+does not create or refresh a preview. Normal CI continues. Stacked PRs
+targeting older branches may still run the previous workflow until those
+branches are updated. Check the target before pushing or closing a PR.
+An old preview link may show an outdated build.
+
+While old stages remain, closing or merging a same-repository PR to `main`
+in the private repository can remove **only** its existing `pr-<number>`
+stage. The cleanup workflow runs trusted base code on `pull_request_target`.
+It requires the old GitHub Actions bot deployment comment for that exact
+stage, newer than any teardown or reopen. It reads the PR number from
+GitHub and never uses a comment URL as input to a command. It leaves the
+comment unchanged, so a link can remain after cleanup.
+
+There is no retroactive cleanup for PRs already closed. This workflow
+also skips PRs targeting other branches. For those stages, missing markers,
+reopens without a fresh preview, or failed cleanup, confirm the stage and
+owner before arranging manual teardown as above. Reserve `pr-<number>` for
+these old stages. Keep the shared Access stack in place. Once the old stages
+are accounted for, remove `preview-cleanup.yml`, `scripts/previous-preview.mjs`
+and the cleanup tests. Keep the local preview commands.
 
 ## Public-mirror PRs
 
@@ -138,8 +156,8 @@ git worktree remove --force ../open-seo-pub-<pr>
 pnpm alchemy deploy deploy/alchemy/alchemy.run.ts --env-file .env.preview --stage pub-<pr> --yes
 ```
 
-Verify the preview redirects to the Access login before sharing its URL.
-Destroy the stage whenever the PR is done:
+[Confirm who can open the preview](#before-sharing-a-preview) before sharing
+its URL. Arrange teardown if you cannot verify protection or when the PR is done.
 
 ```sh
 pnpm destroy:preview --stage pub-<pr> --yes
@@ -162,6 +180,5 @@ Postgres/Hyperdrive), plus the Cloudflare Access application
 gating the worker (`AUTH_MODE=cloudflare_access` +
 `ACCESS_ALLOWED_EMAILS`; `resolveSelfHostAccess` in deploy/alchemy/alchemy.run.ts derives
 `TEAM_DOMAIN`/`POLICY_AUD`, or accepts them explicitly for a hand-managed
-application). The preview Access wildcard and PR workflow are
-OpenSEO-specific and not required. The walkthrough lives in
-docs/SELF_HOSTING_CLOUDFLARE.md.
+application). Self-hosters do not need the preview Access wildcard. The
+walkthrough lives in docs/SELF_HOSTING_CLOUDFLARE.md.
