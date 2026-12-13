@@ -231,6 +231,17 @@ async function timeNextSearch(page: Page, mode: "preview" | "repeat") {
       "keydown",
       (event) => {
         function check() {
+          // The data arrives in waves. Record the position before any real
+          // rows paint, even when the first response beats Playwright.
+          if (!repeat && !document.documentElement.dataset.ideasTop) {
+            const skeleton = document.querySelector(
+              ".o-panel.o-results[aria-busy] .o-skeleton",
+            );
+            if (skeleton)
+              document.documentElement.dataset.ideasTop = String(
+                skeleton.getBoundingClientRect().top + scrollY,
+              );
+          }
           const result = document.querySelector(
             repeat
               ? '[data-result="overview"] .o-v'
@@ -317,7 +328,15 @@ for (const viewport of [
     expect(first).toBeLessThan(800);
     await expect(ranks).toContainText("example.org");
     await expect(full).toHaveCount(0);
+    const ideasTop = Number(await html.getAttribute("data-ideas-top"));
+    const gridTop = () =>
+      page
+        .locator(".o-panel.o-results > .o-tbl")
+        .evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    expect(ideasTop).toBeGreaterThan(0);
+    expect(Math.abs((await gridTop()) - ideasTop)).toBeLessThanOrEqual(2);
     await expect(full).toBeVisible();
+    expect(Math.abs((await gridTop()) - ideasTop)).toBeLessThanOrEqual(2);
     expect(calls).toHaveLength(1);
     await expect(
       page.getByRole("button", { name: "Load top 100" }),

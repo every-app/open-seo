@@ -13,7 +13,7 @@ import type { BacklinksOverviewData } from "../backlinksPageTypes";
 import { LookupBar } from "./LookupBar";
 import { OverviewPanel } from "./OverviewPanel";
 import { StartPanels } from "./StartPanels";
-import { LoadingPanels, LookupError } from "./States";
+import { LoadingOverview, LookupError } from "./States";
 
 type Lookup = { target: string; scope: ResearchScope };
 
@@ -129,7 +129,14 @@ export function BacklinksLayout({
             onLookUp={onSearch}
           />
         ) : overview.pending ? (
-          (preview ?? <LoadingPanels target={target} />)
+          <>
+            <LoadingOverview
+              target={target}
+              scope={searchValues.scope}
+              preview={preview}
+            />
+            {results}
+          </>
         ) : (
           <>
             {overview.errorMessage || !overview.data ? (

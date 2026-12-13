@@ -24,7 +24,7 @@ import {
   aiTrackerQueryOptions,
   aiVisibilityKey,
 } from "./shared";
-import { GateFrame } from "@/client/features/projects/GateFrame";
+import { GateFrame, GateLoading } from "@/client/features/projects/GateFrame";
 
 /** What the page offers once set up, said before setup starts. */
 export type AiSetupIntro = { title: string; body: string };
@@ -134,7 +134,7 @@ export function AiResearchSetupGate({
     // loadSetupResults only reads projectId, which keys this gate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishing]);
-  if (setup.isPending) return null;
+  if (setup.isPending) return <GateLoading />;
   if (setup.isError)
     return (
       <AiQueryError

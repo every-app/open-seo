@@ -135,6 +135,18 @@ async function stub(page: Page, name: string, result: unknown) {
   await page.route(rpc(name), (route) => route.fulfill({ json: { result } }));
 }
 
+function backlinksOverview(target: string) {
+  return {
+    target,
+    displayTarget: target,
+    scope: "subdomains",
+    summary: { backlinks: 123, referringDomains: 45 },
+    trends: [],
+    newLostTrends: [],
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
 for (const path of ["backlinks", "search-performance"]) {
   test(`${path} paints data within budget even when the overview stalls`, async ({
     page,
@@ -144,8 +156,12 @@ for (const path of ["backlinks", "search-performance"]) {
     const links = path === "backlinks";
     if (links) {
       await stub(page, "getBacklinksRows", {
-        rows: [{ urlFrom: "https://source.example/post", rank: 46 }],
-        totalCount: 1,
+        rows: Array.from({ length: 7 }, (_, i) => ({
+          urlFrom: `https://source.example/post-${i}`,
+          rank: 46,
+          relAttributes: [],
+        })),
+        totalCount: 7,
       });
     } else {
       await stub(page, "getGscConnection", {
@@ -164,8 +180,32 @@ for (const path of ["backlinks", "search-performance"]) {
     const summary = await hold(
       page,
       links ? "getBacklinksOverview" : "getSearchPerformanceReport",
-      (route) => route.abort(),
+      (route) =>
+        links
+          ? route.fulfill({
+              json: {
+                result: {
+                  ...backlinksOverview("example.org"),
+                  trends: [
+                    {
+                      date: "2026-09-01",
+                      backlinks: 7,
+                      referringDomains: 1,
+                      rank: 46,
+                    },
+                  ],
+                  newLostTrends: [
+                    { date: "2026-09-01", newBacklinks: 4, lostBacklinks: 1 },
+                  ],
+                },
+              },
+            })
+          : route.abort(),
     );
+    const below = page.locator(links ? ".o-panel.o-results" : ".sp-moved");
+    const panelTop = () =>
+      below.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    let top = 0;
     try {
       await page.goto(
         project +
@@ -179,8 +219,17 @@ for (const path of ["backlinks", "search-performance"]) {
         .filter({ hasText: links ? "source.example" : "search example" })
         .filter({ hasText: "46" });
       await expectFirstResult(row, path);
+      // A preview used to unmount every lower panel, making the page
+      // collapse until the slow overview returned.
+      await expect(below.locator(".o-skeleton .o-row").first()).toBeVisible();
+      top = await panelTop();
     } finally {
       summary.release();
+    }
+    if (links) {
+      await expect(page.locator("#bl-ov-title")).toBeVisible();
+      await expect(below.locator(".o-skeleton")).toHaveCount(0);
+      expect(Math.abs((await panelTop()) - top)).toBeLessThanOrEqual(8);
     }
   });
 }
@@ -195,19 +244,7 @@ test("a failed Backlinks refresh keeps the last overview and offers a retry", as
     calls++;
     if (calls === 3) return route.abort();
     const target = calls === 2 ? "second.org" : "first.org";
-    return route.fulfill({
-      json: {
-        result: {
-          target,
-          displayTarget: target,
-          scope: "subdomains",
-          summary: { backlinks: 123, referringDomains: 45 },
-          trends: [],
-          newLostTrends: [],
-          fetchedAt: new Date().toISOString(),
-        },
-      },
-    });
+    return route.fulfill({ json: { result: backlinksOverview(target) } });
   });
   await page.goto(project + "/backlinks?target=first.org&scope=subdomains");
   const title = page.locator("#bl-ov-title");

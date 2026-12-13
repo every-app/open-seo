@@ -11,6 +11,7 @@ import { AUTHORITY_HELP, OpenLink } from "./shared";
 
 /** Top pages: the pages on the looked-up site that earn the most links. */
 export function PagesTable({
+  loading,
   rows,
   targetHost,
   sort,
@@ -18,6 +19,7 @@ export function PagesTable({
 }: {
   rows: TopPageRow[];
   targetHost: string;
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
 }) {
@@ -73,6 +75,7 @@ export function PagesTable({
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
       virtualize
       scrollX
       actionsWidth="72px"

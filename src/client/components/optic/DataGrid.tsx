@@ -186,24 +186,28 @@ export function DataGrid<T>({
       <div className="o-thead" role="row">
         {selection ? (
           <span className="o-cell o-cb" role="columnheader">
-            <Checkbox
-              label={allHere ? "Clear selection" : "Select all rows"}
-              checked={allHere}
-              indeterminate={selectedHere > 0 && !allHere}
-              onChange={() => {
-                const next = new Set(selection.selected);
-                for (const id of ids) {
-                  if (allHere) next.delete(id);
-                  else next.add(id);
-                }
-                selection.onChange(next);
-              }}
-            />
+            {loading !== false ? (
+              <span className="o-ghost" style={{ width: 16, height: 16 }} />
+            ) : (
+              <Checkbox
+                label={allHere ? "Clear selection" : "Select all rows"}
+                checked={allHere}
+                indeterminate={selectedHere > 0 && !allHere}
+                onChange={() => {
+                  const next = new Set(selection.selected);
+                  for (const id of ids) {
+                    if (allHere) next.delete(id);
+                    else next.add(id);
+                  }
+                  selection.onChange(next);
+                }}
+              />
+            )}
           </span>
         ) : null}
         {visible.map((column, index) => {
           const end = column.align === "end";
-          if (!column.sortable || !onSort) {
+          if (loading !== false || !column.sortable || !onSort) {
             return (
               <span key={column.id} className={pin(index)} role="columnheader">
                 <span
@@ -276,7 +280,14 @@ export function DataGrid<T>({
                   role="row"
                   aria-hidden
                 >
-                  {selection ? <span className="o-cell o-cb" /> : null}
+                  {selection ? (
+                    <span className="o-cell o-cb">
+                      <span
+                        className="o-ghost"
+                        style={{ width: 16, height: 16 }}
+                      />
+                    </span>
+                  ) : null}
                   {visible.map((column, columnIndex) => (
                     <span
                       key={column.id}

@@ -1,6 +1,5 @@
 import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useRef } from "react";
-import { cn } from "cn";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, LinkIcon, GearSixIcon } from "@phosphor-icons/react";
@@ -12,6 +11,7 @@ import {
   PageFrame,
   PageHead,
   SectionMessage,
+  SkeletonRows,
   useLozenge,
 } from "@/client/components/optic";
 import type { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
@@ -33,6 +33,7 @@ import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
+import { OverviewSkeleton, DashboardPlaceholder } from "./DashboardSkeleton";
 import { Ghost } from "./parts";
 
 type Tab = z.infer<typeof dashboardSiteTabSchema>;
@@ -360,69 +361,34 @@ function RefreshError({
   );
 }
 
-const SKELETON_CARDS = [
-  "steps",
-  "connect",
-  "connect",
-  "stats",
-  "stats",
-] as const;
-
 /** The dashboard before its data arrives; the landing redirect shows it too. */
 export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
   return (
     <div className="o-area-dashboard" aria-busy>
       <PageFrame
-        head={<PageHead title="Dashboard" />}
+        head={
+          <PageHead
+            title="Dashboard"
+            actions={<Ghost width={128} height={28} />}
+          />
+        }
         band={<ViewTabs value={tab} />}
       >
-        {/* The overview's fixed order: Get started, the two connection
-            cards, then Rankings and Site health. Each ghost keeps its card's
-            height, so nothing jumps when the page lands. */}
-        <div className="o-dash-grid" aria-hidden>
-          {SKELETON_CARDS.map((card, index) => (
-            <DashboardPlaceholder key={index} card={card} />
-          ))}
-        </div>
+        {tab === "overview" ? (
+          <OverviewSkeleton />
+        ) : (
+          <section className="o-panel o-thick o-cast">
+            <header className="o-res-head">
+              <Ghost width={140} />
+            </header>
+            <SkeletonRows
+              label={
+                tab === "keywords" ? "Loading keywords" : "Loading backlinks"
+              }
+            />
+          </section>
+        )}
       </PageFrame>
     </div>
-  );
-}
-
-function DashboardPlaceholder({
-  card,
-}: {
-  card: (typeof SKELETON_CARDS)[number];
-}) {
-  return (
-    <section
-      aria-hidden
-      className={cn(
-        "o-panel o-thick o-cast o-dash-panel o-dash-skel",
-        card === "steps" && "o-wide",
-      )}
-      data-card={card}
-    >
-      <header className="o-dash-head">
-        <Ghost width={card === "steps" ? 120 : 140} />
-      </header>
-      <div className="o-dash-body">
-        {card === "stats" ? (
-          <div className="o-dash-stats">
-            {[64, 56, 72].map((w, i) => (
-              <div key={i} className="o-stat">
-                <Ghost width={72} height={6} />
-                <Ghost width={w} height={14} className="o-dash-ghost-v" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="o-dash-ghost-lines">
-            <Ghost width={card === "steps" ? "min(100%, 360px)" : 220} />
-            <Ghost width={card === "steps" ? "min(100%, 280px)" : 160} />
-          </div>
-        )}
-      </div>
-    </section>
   );
 }

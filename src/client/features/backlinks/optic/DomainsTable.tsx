@@ -16,12 +16,14 @@ function siteUrl(domain: string) {
 
 /** Referring domains: every site that links here, one row each. */
 export function DomainsTable({
+  loading,
   rows,
   sort,
   onSort,
   onLookUp,
 }: {
   rows: ReferringDomainRow[];
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
   onLookUp: (domain: string) => void;
@@ -109,6 +111,7 @@ export function DomainsTable({
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
       virtualize
       scrollX
       actionsWidth="72px"

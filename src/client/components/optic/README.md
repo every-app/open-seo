@@ -59,6 +59,10 @@ mode at 2x first, because flaws show most there.
     as its empty message's shape (`GhostMessage` in the workspace layout).
     When a query decides whether a panel exists at all, the page waits for it
     rather than reflowing when it lands.
+    Use `PreviewSlot` to show early rows in the summary's space. Its children
+    are decorative skeletons only, with no controls. Keep adjacent panels
+    mounted while the preview is visible. Use `ChartSkeleton` for bar charts
+    and `SkeletonRows` for short lists without table headings.
     `check.mjs` measures this: nothing may move once the page has painted.
 12. **One shape for first runs and setup screens.** `Panel` +
     `SectionMessage size="page"`: an inline icon, the title, a sentence or

@@ -334,7 +334,10 @@ function PromptExplorer({
           ownBrand={ownBrand}
         />
       ) : exploreQuery.isPending && !result ? (
-        <PromptExplorerLoadingState models={urlState.models} />
+        <PromptExplorerLoadingState
+          brand={urlState.highlightBrand.trim()}
+          models={urlState.models}
+        />
       ) : result ? (
         <>
           {errorMessage ? (

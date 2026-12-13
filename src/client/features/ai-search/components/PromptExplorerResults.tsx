@@ -64,7 +64,8 @@ export function PromptExplorerResults({
     <>
       {rows.length > 1 ? (
         <Comparison
-          result={result}
+          brand={result.highlightBrand}
+          finished={result.results.length}
           rows={rows}
           current={current.model}
           onPick={setPicked}
@@ -83,20 +84,21 @@ export function PromptExplorerResults({
   );
 }
 
-function Comparison({
-  result,
+export function Comparison({
+  brand,
+  finished,
   rows,
   current,
   onPick,
   answered,
 }: {
-  result: PromptExplorerResult;
+  brand: PromptExplorerResult["highlightBrand"];
+  finished: number;
   rows: ComparisonRow[];
-  current: PromptExplorerModel;
-  onPick: (model: PromptExplorerModel) => void;
-  answered: string;
+  current?: PromptExplorerModel;
+  onPick?: (model: PromptExplorerModel) => void;
+  answered?: string;
 }) {
-  const brand = result.highlightBrand;
   const columns: GridColumn<ComparisonRow>[] = [
     {
       id: "model",
@@ -128,7 +130,9 @@ function Comparison({
             width: "minmax(100px, 200px)",
             help: `Whether the answer's text mentions ${brand}`,
             cell: (entry: ComparisonRow) =>
-              entry.status !== "success" || entry.brandMentioned == null ? (
+              entry.status === "pending" ? (
+                <span className="o-ghost" style={{ width: 44 }} aria-hidden />
+              ) : entry.status !== "success" || entry.brandMentioned == null ? (
                 <span className="o-nil">–</span>
               ) : entry.brandMentioned ? (
                 <span className="pe-yes">
@@ -147,7 +151,9 @@ function Comparison({
       width: "132px",
       hideBelow: 560,
       cell: (entry) =>
-        entry.status !== "success" ? (
+        entry.status === "pending" ? (
+          <span className="o-ghost" style={{ width: 44 }} aria-hidden />
+        ) : entry.status !== "success" ? (
           <span className="o-nil">–</span>
         ) : entry.webSearch ? (
           "Searched"
@@ -161,7 +167,9 @@ function Comparison({
       width: "80px",
       align: "end",
       cell: (entry) =>
-        entry.status !== "success" ? (
+        entry.status === "pending" ? (
+          <span className="o-ghost" style={{ width: 44 }} aria-hidden />
+        ) : entry.status !== "success" ? (
           <span className="o-nil">–</span>
         ) : entry.citations.length === 0 ? (
           <span className="o-nil">0</span>
@@ -179,11 +187,11 @@ function Comparison({
       <PanelHead
         id="answers-title"
         title="Answers"
-        count={result.results.length}
+        count={finished}
         actions={
           <span className="pe-when" role="status">
-            {rows.length > result.results.length
-              ? `${result.results.length} of ${rows.length} finished`
+            {rows.length > finished
+              ? `${finished} of ${rows.length} finished`
               : `Answered ${answered}`}
           </span>
         }
@@ -194,9 +202,13 @@ function Comparison({
         rows={rows}
         getRowId={(entry) => entry.model}
         currentRowId={current}
-        onRowOpen={(entry) => {
-          if (entry.status !== "pending") onPick(entry.model);
-        }}
+        onRowOpen={
+          onPick
+            ? (entry) => {
+                if (entry.status !== "pending") onPick(entry.model);
+              }
+            : undefined
+        }
       />
     </section>
   );

@@ -208,6 +208,7 @@ function AnchorCell({ row }: { row: BacklinksRow }) {
 
 /** Links: one row per link, or each domain's strongest link with the rest folded under it. */
 export function LinksTable({
+  loading,
   rows,
   targetHost,
   sort,
@@ -218,6 +219,7 @@ export function LinksTable({
   rows: BacklinksRow[];
   /** The looked-up host, so link targets show only their path. */
   targetHost: string;
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
   /** Present with one link per domain; null when listing all links. */
@@ -319,6 +321,7 @@ export function LinksTable({
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
       virtualize
       scrollX
       label="Links"

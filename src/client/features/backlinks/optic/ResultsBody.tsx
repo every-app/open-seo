@@ -9,7 +9,6 @@ import {
   type BacklinksTab,
 } from "@/types/schemas/backlinks";
 import { plural } from "./shared";
-import { GhostRows } from "./States";
 
 export type ResultsStatus = {
   /** No rows for this view yet: the first load of a view. */
@@ -74,7 +73,14 @@ export function ResultsBody({
     );
   }
   if (status.loading) {
-    return <GhostRows tab={tab} label={`Loading ${noun.many}`} />;
+    return (
+      <>
+        <span role="status" className="o-sr">
+          Loading {noun.many}
+        </span>
+        {children}
+      </>
+    );
   }
   const outOfCredits = getErrorCode(status.error) === "INSUFFICIENT_CREDITS";
   const actions = (

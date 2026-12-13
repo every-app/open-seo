@@ -232,6 +232,14 @@ export function SearchPerformancePage({
     : (connectionQuery.data?.property ?? null);
   const propertyTitle = connectionQuery.data?.propertyDetail ?? property;
 
+  const preview = firstRows.length ? (
+    <ResultPreview
+      label={tab === "pages" ? "Page" : "Query"}
+      metric="Clicks"
+      rows={firstRows}
+      pending={reportQuery.isPending}
+    />
+  ) : null;
   return (
     <div className="o-area-search-performance sp-root">
       <PageFrame
@@ -281,15 +289,15 @@ export function SearchPerformancePage({
         ) : null}
         {notConnected ? (
           <ConnectSearchConsole projectId={projectId} />
-        ) : firstRows.length > 0 ? (
-          <ResultPreview
-            label={tab === "pages" ? "Page" : "Query"}
-            metric="Clicks"
-            rows={firstRows}
-            pending={reportQuery.isPending}
-          />
         ) : reportQuery.isPending ? (
-          <LoadingPanels showPosition={showPosition} />
+          <LoadingPanels
+            tab={tab}
+            hasQueries={hasQueries}
+            showPosition={showPosition}
+            preview={preview}
+          />
+        ) : preview ? (
+          preview
         ) : connected ? (
           <>
             {connected.totals.impressions === 0 &&

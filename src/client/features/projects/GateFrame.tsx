@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { PageFrame } from "@/client/components/optic";
+import { PageFrame, Panel, SectionMessage } from "@/client/components/optic";
 
 const GateHeadContext = createContext<ReactNode>(null);
 
@@ -18,5 +18,28 @@ export function GateFrame({ children }: { children: ReactNode }) {
     <PageFrame head={head}>
       <div className="o-gate">{children}</div>
     </PageFrame>
+  );
+}
+
+export function GateLoading() {
+  return (
+    <GateFrame>
+      <Panel>
+        <span className="o-sr" role="status">
+          Loading project setup
+        </span>
+        <SectionMessage
+          size="page"
+          title={
+            <span
+              className="o-ghost"
+              style={{ width: 196, height: 14, marginBlock: 7 }}
+            />
+          }
+        >
+          <span className="o-ghost" style={{ width: 356, marginBlock: 6 }} />
+        </SectionMessage>
+      </Panel>
+    </GateFrame>
   );
 }

@@ -220,9 +220,9 @@
   font-variant-numeric: tabular-nums;
 }
 .o-area-search-performance .sp-tile-ghost {
-  gap: 10px;
-  padding-top: 16px;
-  padding-bottom: 16px;
+  gap: 14px;
+  padding-top: 20px;
+  padding-bottom: 21px;
   cursor: default;
 }
 .o-area-search-performance .sp-tile-ghost:hover {
@@ -375,11 +375,6 @@
   margin-top: 12px;
   border-radius: var(--o-r-ctl);
 }
-.o-area-search-performance .sp-load-inline {
-  height: 28px;
-  padding: 0;
-}
-
 /* The chart's tooltip, portalled to the body */
 .o-area-search-performance.sp-tip {
   width: 232px;
@@ -475,13 +470,6 @@
   padding: 10px var(--o-pad) 14px;
   color: var(--o-ink-2);
 }
-.o-area-search-performance .sp-moved .o-skeleton {
-  --cols: minmax(0, 1fr) 80px;
-}
-.o-area-search-performance .sp-ghost-row {
-  cursor: default;
-}
-
 /* Position before and after; the arrow says whether that was good. */
 .o-area-search-performance .sp-move {
   display: inline-flex;
@@ -578,12 +566,6 @@
   color: var(--o-bad);
   font-size: var(--o-t-xs);
   line-height: 16px;
-}
-.o-area-search-performance .sp-load-line {
-  box-shadow: inset 0 1px 0 var(--o-line);
-}
-.o-area-search-performance .sp-ghost-tbl .o-row {
-  cursor: default;
 }
 .o-area-search-performance .sp-foot-range {
   display: inline-flex;

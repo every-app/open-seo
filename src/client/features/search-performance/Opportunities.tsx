@@ -5,7 +5,6 @@ import {
   DataGrid,
   fmtInt,
   Pager,
-  Spinner,
   type GridSort,
 } from "@/client/components/optic";
 import type { getSearchPerformanceOpportunities } from "@/serverFunctions/searchPerformance";
@@ -26,7 +25,7 @@ import type { DetailSelection } from "./searchPerformanceQueries";
 import {
   ErrorStrip,
   Footer,
-  GhostRows,
+  LoadingTable,
   Message,
   nextSort,
   sortRows,
@@ -97,15 +96,7 @@ export function Opportunities({
   ) : null;
 
   if (query.isPending) {
-    return (
-      <>
-        <div className="o-load-line sp-load-line" role="status">
-          <Spinner />
-          <span>Loading opportunities from Search Console</span>
-        </div>
-        <GhostRows cols={4} />
-      </>
-    );
+    return <LoadingTable tab="striking" showPosition />;
   }
   if (query.data && !query.data.connected) return null;
   if (!data) return <div className="sp-error-only">{error}</div>;

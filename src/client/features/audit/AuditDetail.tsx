@@ -9,6 +9,7 @@ import {
   PageHead,
   SectionMessage,
   Spinner,
+  SkeletonRows,
 } from "@/client/components/optic";
 import {
   getAuditSummary,
@@ -319,10 +320,10 @@ function RerunButton({
 function OpeningPanel({ label }: { label: string }) {
   return (
     <section className="o-panel o-thick o-cast" aria-busy>
-      <div className="o-load-line" role="status">
-        <Spinner />
-        <span>{label}</span>
-      </div>
+      <header className="o-res-head" aria-hidden>
+        <span className="o-ghost" style={{ width: 180, height: 14 }} />
+      </header>
+      <SkeletonRows label={label} />
     </section>
   );
 }

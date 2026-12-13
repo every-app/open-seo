@@ -347,14 +347,19 @@
   min-height: 120px;
 }
 /* Page skeleton cards, at the heights of the cards they stand for. */
-.o-area-dashboard .o-dash-skel[data-card="steps"] {
-  min-height: 314px;
-}
-.o-area-dashboard .o-dash-skel[data-card="connect"] {
+.o-area-dashboard .o-dash-skel {
   min-height: 162px;
 }
-.o-area-dashboard .o-dash-skel[data-card="stats"] {
-  min-height: 182px;
+.o-area-dashboard .o-dash-skel[data-card="analytics"] {
+  min-height: 198px;
+}
+@media (max-width: 767px) {
+  .o-area-dashboard .o-dash-skel {
+    min-height: 178px;
+  }
+  .o-area-dashboard .o-dash-skel[data-card="analytics"] {
+    min-height: 214px;
+  }
 }
 .o-area-dashboard .o-dash-ghost-lines {
   display: grid;
@@ -990,9 +995,7 @@
 .o-area-dashboard .o-dash-quiet-cell {
   color: var(--o-ink-2);
 }
-.o-area-dashboard .o-dash-table .o-tbl .o-dash-ghost-num {
-  margin-left: auto;
-}
+
 .o-area-dashboard .o-dash-table .o-tbl .o-cell .o-dash-ext {
   display: block;
   overflow: hidden;

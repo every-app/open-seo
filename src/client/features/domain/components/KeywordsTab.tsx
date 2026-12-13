@@ -13,10 +13,7 @@ import {
 } from "@/client/components/optic";
 import { DomainKeywordsTable } from "@/client/features/domain/components/DomainKeywordsTable";
 import { DomainFilters } from "@/client/features/domain/components/DomainFilters";
-import {
-  FailedMessage,
-  TableLoading,
-} from "@/client/features/domain/components/States";
+import { FailedMessage } from "@/client/features/domain/components/States";
 import { TableFoot } from "@/client/features/domain/components/TableFoot";
 import {
   KEYWORD_FILTER_FIELDS,
@@ -206,8 +203,8 @@ export function KeywordsTab({
   );
 
   let body: ReactNode;
-  if (query.data === undefined) {
-    body = query.isError ? (
+  if (query.data === undefined && query.isError) {
+    body = (
       <FailedMessage
         error={query.error}
         title="Couldn't load keywords"
@@ -215,13 +212,8 @@ export function KeywordsTab({
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}
       />
-    ) : (
-      <TableLoading
-        variant="keywords"
-        message={`Loading the keywords ${target} ranks for`}
-      />
     );
-  } else if (rows.length === 0) {
+  } else if (query.data && rows.length === 0) {
     body = filtered ? (
       <div className="o-msg o-msg-divider">
         <span className="o-ic">
@@ -261,11 +253,17 @@ export function KeywordsTab({
             retrying={query.isFetching}
           />
         ) : null}
+        {query.isPending ? (
+          <p role="status" className="o-sr">
+            Loading the keywords {target} ranks for
+          </p>
+        ) : null}
         <div
           className="o-dom-grid"
           data-refetching={refetching ? "" : undefined}
         >
           <DomainKeywordsTable
+            loading={query.isPending}
             domain={hostname}
             rows={rows}
             money={money}
@@ -307,16 +305,18 @@ export function KeywordsTab({
             }
           />
         </div>
-        <TableFoot
-          noun={{ one: "keyword", many: "keywords" }}
-          page={routeState.page}
-          pageSize={routeState.pageSize}
-          totalCount={totalCount}
-          hasNextPage={query.data.hasMore}
-          loading={query.isFetching}
-          onPageChange={onPageChange}
-          onPageSizeChange={onPageSizeChange}
-        />
+        {query.data ? (
+          <TableFoot
+            noun={{ one: "keyword", many: "keywords" }}
+            page={routeState.page}
+            pageSize={routeState.pageSize}
+            totalCount={totalCount}
+            hasNextPage={query.data.hasMore}
+            loading={query.isFetching}
+            onPageChange={onPageChange}
+            onPageSizeChange={onPageSizeChange}
+          />
+        ) : null}
       </>
     );
   }

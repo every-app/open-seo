@@ -176,6 +176,7 @@ export function SerpColumn({
         )}
       </div>
 
+      {waiting && !hasItems ? <SerpFooterSkeleton /> : null}
       {hasItems && (totalPages > 1 || canLoadMore) ? (
         <div className="o-serp-foot">
           <span className="o-tnum">
@@ -269,18 +270,17 @@ function SerpRow({ item }: { item: SerpResultItem }) {
 }
 
 /** The site's favicon over its first letter, which shows if the icon can't load. */
-function SerpWaiting({ deep }: { deep: boolean }) {
+export function SerpWaiting({ deep }: { deep: boolean }) {
   return (
     <div role="status">
-      <div className="o-serp-wait">
-        <Spinner />
+      <div className="o-sr">
         <p>
           {deep
             ? "Fetching the top 100 results. This can take up to a minute."
             : "Fetching live search results. This can take up to a minute."}
         </p>
       </div>
-      {[64, 48, 72, 40, 56, 68, 44, 60].map((width, index) => (
+      {[64, 48, 72, 40, 56, 68, 44, 60, 50, 64].map((width, index) => (
         <div key={index} className="o-serp-ghost" aria-hidden>
           <span className="o-ghost" style={{ width: 12, marginLeft: "auto" }} />
           <span className="o-ghost" style={{ width: 16, height: 16 }} />
@@ -323,6 +323,18 @@ function SerpProblem({
           label={deepFetchFailed ? "Show top results" : undefined}
         />
       </div>
+    </div>
+  );
+}
+
+export function SerpFooterSkeleton() {
+  return (
+    <div className="o-serp-foot" aria-hidden>
+      <span className="o-ghost" style={{ width: 64 }} />
+      <span
+        className="o-ghost"
+        style={{ width: 104, height: "var(--o-h-sm)" }}
+      />
     </div>
   );
 }

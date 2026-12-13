@@ -189,6 +189,17 @@
   flex: 1;
   min-width: 0;
 }
+.o-area-backlinks .bl-scope-note .bl-note-lines {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-width: min(100%, 320px);
+  height: var(--o-h-sm);
+}
+.o-area-backlinks .bl-scope-note .bl-note-action {
+  height: var(--o-h-sm);
+  flex: 0 0 148px;
+}
 .o-area-backlinks .bl-scope-note .o-btn {
   flex: none;
 }
@@ -285,17 +296,6 @@
   margin-top: 0;
   color: var(--o-bad);
 }
-.o-area-backlinks .bl-ghost-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 3%;
-  padding: 0 2% 24px;
-}
-.o-area-backlinks .bl-ghost-chart .o-ghost {
-  flex: 1;
-  border-radius: 4px 4px 0 0;
-}
-
 /* ═══ Results ═══ */
 /* The head: views and the Filter button on the left, tools on the right, one
    row. Applied filters get their own row under it, so adding or removing a
@@ -604,6 +604,9 @@
   .o-area-backlinks .bl-updated {
     display: none;
   }
+  .o-area-backlinks .bl-scope-note .bl-note-lines {
+    height: 60px;
+  }
   .o-area-backlinks .bl-scope-note {
     flex-wrap: wrap;
   }
@@ -613,6 +616,6 @@
     font-size: 16px;
   }
 }
-.o-area-backlinks .bl-scope-note:not(:has(.o-btn)) {
+.o-area-backlinks .bl-scope-note:not(:has(.o-btn, .bl-note-action)) {
   padding: 8px 12px;
 }

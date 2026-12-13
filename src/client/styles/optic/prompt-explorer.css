@@ -415,12 +415,6 @@
 }
 
 /* ═══════════════ Loading ═══════════════ */
-.o-area-prompt-explorer .pe-ghost-grid {
-  --cols: minmax(220px, 1fr) minmax(132px, 200px) 132px 96px;
-}
-.o-area-prompt-explorer .pe-ghost-grid .o-row:first-child {
-  box-shadow: inset 0 1px 0 var(--o-line);
-}
 .o-area-prompt-explorer .pe-ghost-lines {
   display: grid;
   gap: 14px;
