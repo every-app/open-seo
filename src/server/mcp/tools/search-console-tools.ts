@@ -354,11 +354,7 @@ export const getSearchConsolePerformanceTool = {
     );
     if (blocked) return blocked;
 
-    const connectUrl = buildConnectGscUrl(
-      context.baseUrl,
-      args.projectId,
-      Boolean(context.auth.guestClaimToken),
-    );
+    const connectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
     const meta = buildProjectMeta(
       context,
       args.projectId,
@@ -616,11 +612,7 @@ export const inspectUrlsTool = {
     );
     if (blocked) return blocked;
 
-    const connectUrl = buildConnectGscUrl(
-      context.baseUrl,
-      args.projectId,
-      Boolean(context.auth.guestClaimToken),
-    );
+    const connectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
     const meta = buildProjectMeta(
       context,
       args.projectId,

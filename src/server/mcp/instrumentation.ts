@@ -16,13 +16,7 @@ import {
 } from "@/server/mcp/context";
 import { incrementSelfHostMcpToolCallCount } from "@/server/lib/self-host-telemetry";
 import { toolErrorMessage } from "@/server/mcp/tool-error-message";
-import {
-  buildGuestSignUpUrl,
-  buildPlansUrl,
-  GUEST_SIGN_UP_NOTE,
-  PlansLinkSource,
-} from "@/server/mcp/urls";
-import { BILLING_ROUTE } from "@/shared/billing";
+import { buildPlansUrl, PlansLinkSource } from "@/server/mcp/urls";
 
 type ToolHandler<TArgs> = (
   args: TArgs,
@@ -255,7 +249,7 @@ export function instrumentMcpToolHandler<TArgs>(
           ),
         );
       }
-      throw agentFacingError(error, appError, context.auth);
+      throw agentFacingError(error, appError);
     }
   };
 }
@@ -267,17 +261,13 @@ export function instrumentMcpToolHandler<TArgs>(
 // what the user's plan or credits don't cover, not to sell an upgrade. A
 // provider outage or an unknown area gets the same note as per-item tool
 // errors; every other error passes through unchanged.
-function agentFacingError(
-  error: unknown,
-  appError: AppError | null,
-  auth: Pick<ToolContext["auth"], "baseUrl" | "guestClaimToken">,
-): unknown {
+function agentFacingError(error: unknown, appError: AppError | null): unknown {
   if (
     appError?.code === "UPSTREAM_UNAVAILABLE" ||
     appError?.code === "UNKNOWN_LOCATION"
   )
     return new AppError(appError.code, toolErrorMessage(appError));
-  if (appError?.code === "PAYMENT_REQUIRED" && !auth.guestClaimToken) {
+  if (appError?.code === "PAYMENT_REQUIRED") {
     return new AppError(
       "PAYMENT_REQUIRED",
       `${asSentence(appError.message)} Retrying won't help. Plans and what they include: ${buildPlansUrl(PlansLinkSource.PaidGate)}`,
@@ -288,14 +278,6 @@ function agentFacingError(
     appError.message === appError.code
       ? ""
       : `${asSentence(appError.message)} `;
-  // A guest can't buy credits until it has a real account, so its link
-  // creates one (keeping the guest's projects) and then opens Billing.
-  if (auth.guestClaimToken) {
-    return new AppError(
-      "INSUFFICIENT_CREDITS",
-      `${detail}This guest OpenSEO account has used its free credits. Retrying won't help. To add credits, the user needs a full OpenSEO account: they can create one, or sign in to an existing one, at ${buildGuestSignUpUrl(auth.baseUrl, BILLING_ROUTE)}. ${GUEST_SIGN_UP_NOTE}`,
-    );
-  }
   // A refusal with its own message already says why, and some (a held
   // balance, a spent auto-reload budget) clear without new credits.
   return new AppError(

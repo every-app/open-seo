@@ -157,8 +157,7 @@ export const switchOrganization = createServerFn({ method: "POST" })
     return { organizationId: data.organizationId };
   });
 
-// A link to a project in another of the user's organizations (one an agent
-// set up as a guest, then claimed, or a teammate's) opens it in that
+// A link to a project in another of the user's organizations opens it in that
 // organization instead of bouncing to the active one's home page. Only when
 // the user can open the project there: a member's unpicked project would
 // otherwise reload into the same refusal.

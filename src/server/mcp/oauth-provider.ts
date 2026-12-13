@@ -26,16 +26,14 @@ import {
   OAUTH_AUTHORIZATION_PARAM_NAMES,
   resolveContextForConsent,
 } from "@/server/mcp/oauth-grant";
-import { handleOAuthGuestRequest } from "@/server/mcp/oauth-guest";
-import { checkGuestEligibility } from "@/server/auth/guest-accounts";
 import {
   createWorkersOAuthMcpProps,
+  isRetiredGrant,
   MCP_AUTH_CONTEXT_PROP,
   MCP_ROUTE,
   workersOAuthMcpPropsSchema,
 } from "@/server/mcp/context";
 import { handleOAuthError } from "@/server/mcp/oauth-errors";
-import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
 import { OAUTH_AUTHORIZATION_SERVER_PATH } from "@/shared/poppy";
 import {
   handlePoppyOAuthDiscoveryRequest,
@@ -52,7 +50,6 @@ const OAUTH_REGISTER_PATH = "/api/auth/oauth2/register";
 const OAUTH_PURGE_CURSOR_KEY = "purge-cursor";
 
 const OAUTH_CONSENT_RESPONSE_PATH = "/api/oauth/consent";
-const OAUTH_GUEST_PATH = "/api/oauth/guest";
 // Keep access tokens reasonably short-lived while allowing refresh tokens to
 // preserve MCP sessions across normal usage.
 const MCP_ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24;
@@ -89,14 +86,6 @@ function redirectToSignIn(request: Request) {
   return Response.redirect(signInUrl.toString(), 302);
 }
 
-// The /connect page runs Turnstile and posts back to OAUTH_GUEST_PATH with
-// the same authorize params.
-function redirectToGuestConnect(request: Request) {
-  const connectUrl = new URL("/connect", request.url);
-  connectUrl.search = new URL(request.url).search;
-  return Response.redirect(connectUrl.toString(), 302);
-}
-
 function authorizationErrorResponse(error: AuthorizationError) {
   if (!error.redirectTo) {
     return new Response(error.description, { status: 400 });
@@ -105,38 +94,14 @@ function authorizationErrorResponse(error: AuthorizationError) {
   return Response.redirect(error.redirectTo, 302);
 }
 
-async function getAuthorizeSessionBlocker(
-  request: Request,
-  authRequest: AuthRequest,
-) {
+async function getAuthorizeSessionBlocker(request: Request) {
   try {
     await resolveHostedContext(request.headers);
     return null;
   } catch (error) {
     const appError = asAppError(error);
     if (appError?.code === "UNAUTHENTICATED") {
-      // The person chose "Continue with ChatGPT" in ChatGPT's connect window,
-      // or connected via a Poppy/CIMD client URL: skip silent guest creation
-      // and use normal sign-in + consent.
-      if (
-        asksForChatGptSignIn(request.url) ||
-        /^https:\/\//i.test(authRequest.clientId ?? "")
-      ) {
-        return redirectToSignIn(request);
-      }
-      // No session: an eligible browser gets a guest account instead of the
-      // sign-in page (src/server/auth/guest-accounts.ts). A failed check
-      // (database, feature flag) must never block the normal sign-in.
-      const guest = await checkGuestEligibility(
-        request,
-        authRequest.redirectUri,
-      ).catch((checkError: unknown) => {
-        console.error("mcp.guest eligibility check failed", checkError);
-        return { eligible: false } as const;
-      });
-      return guest.eligible
-        ? redirectToGuestConnect(request)
-        : redirectToSignIn(request);
+      return redirectToSignIn(request);
     }
 
     if (appError?.code === "AUTH_CONFIG_MISSING") {
@@ -168,9 +133,8 @@ async function handleOAuthAuthorizeRequest(
 ) {
   const oauth = getOAuthHelpers(env);
 
-  let authRequest: AuthRequest;
   try {
-    authRequest = await oauth.parseAuthRequest(request);
+    await oauth.parseAuthRequest(request);
   } catch (error) {
     if (error instanceof AuthorizationError) {
       return authorizationErrorResponse(error);
@@ -187,7 +151,7 @@ async function handleOAuthAuthorizeRequest(
     throw error;
   }
 
-  const sessionBlocker = await getAuthorizeSessionBlocker(request, authRequest);
+  const sessionBlocker = await getAuthorizeSessionBlocker(request);
   if (sessionBlocker) return sessionBlocker;
 
   return Response.redirect(buildConsentUrl(request).toString(), 302);
@@ -332,10 +296,6 @@ function createDefaultHandler(
         return handleOAuthAuthorizeRequest(request, env);
       }
 
-      if (url.pathname === OAUTH_GUEST_PATH) {
-        return handleOAuthGuestRequest(request, getOAuthHelpers(env));
-      }
-
       if (url.pathname === OAUTH_CONSENT_RESPONSE_PATH) {
         return handleOAuthConsentResponse(request, env);
       }
@@ -374,6 +334,11 @@ function createProvider(appFetch: AppFetch, resource: string) {
       resource_name: "OpenSEO MCP",
     },
     tokenExchangeCallback: ({ props, requestedScope }) => {
+      if (isRetiredGrant(props)) {
+        throw new OAuthError("invalid_grant", {
+          description: "Sign in and reconnect OpenSEO",
+        });
+      }
       if (!requestedScope.includes(MCP_SCOPE)) {
         throw new OAuthError("invalid_scope", {
           description: "The mcp scope is required",

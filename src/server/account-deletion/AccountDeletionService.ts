@@ -203,7 +203,7 @@ async function requestDeletion(input: {
     soloOrganizationIds: soloOrganizations.map((org) => org.id),
   });
   // MCP OAuth grants live in KV, outside the batch that ended the sessions
-  // and API keys. A guest's grant the user claimed acts as the user too.
+  // and API keys. Include historical grants from before guest retirement.
   const grantOwnerIds = [
     input.userId,
     ...(await GuestAccountRepository.listClaimedGuestUserIds(input.userId)),

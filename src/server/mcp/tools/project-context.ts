@@ -74,11 +74,7 @@ export const getProjectContextTool = {
         skill: report.skill,
         updatedAt: report.updatedAt,
       }));
-      const gscConnectUrl = buildConnectGscUrl(
-        context.baseUrl,
-        args.projectId,
-        Boolean(context.auth.guestClaimToken),
-      );
+      const gscConnectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
       const ga4ConnectUrl = buildDashboardUrl(
         context.baseUrl,
         `/p/${args.projectId}/settings/integrations`,

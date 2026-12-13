@@ -10,12 +10,7 @@ import { mcpResponse } from "@/server/mcp/formatters";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
-import {
-  buildConnectGscUrl,
-  buildDashboardUrl,
-  buildGuestSignUpUrl,
-  GUEST_SIGN_UP_NOTE,
-} from "@/server/mcp/urls";
+import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
 import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import { formatGscPlatformLabel } from "@/shared/gsc";
 
@@ -111,11 +106,7 @@ export const listSearchConsoleSitesTool = {
     annotations: listAnnotations,
   },
   handler: withMcpProjectAuth(async (args: { projectId: string }, context) => {
-    const connectUrl = buildConnectGscUrl(
-      context.baseUrl,
-      args.projectId,
-      Boolean(context.auth.guestClaimToken),
-    );
+    const connectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
     const [siteList, connection] = await Promise.all([
       GscService.listSitesForUserWithGrantStatus(context.auth.userId),
       GscService.getConnection(args.projectId),
@@ -298,9 +289,7 @@ export const listGoogleAnalyticsPropertiesTool = {
     const integrationsPath = `/p/${args.projectId}/settings/integrations`;
     const text =
       accounts.length === 0
-        ? context.auth.guestClaimToken
-          ? `No Google account with Google Analytics access is connected to this OpenSEO user. Connecting one needs a full OpenSEO account, which the user can create (or sign in to) here: ${buildGuestSignUpUrl(context.baseUrl, integrationsPath)}. ${GUEST_SIGN_UP_NOTE}`
-          : `No Google account with Google Analytics access is connected to this OpenSEO user. Connect one here: ${buildDashboardUrl(context.baseUrl, integrationsPath)}`
+        ? `No Google account with Google Analytics access is connected to this OpenSEO user. Connect one here: ${buildDashboardUrl(context.baseUrl, integrationsPath)}`
         : accounts
             .map((grant) =>
               [

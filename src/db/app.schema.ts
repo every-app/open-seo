@@ -56,9 +56,7 @@ export const userSignupCampaigns = sqliteTable("user_signup_campaigns", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  // Where the sign-up started: "mcp" when an AI agent's connection drove it
-  // (straight from its connect window, or by claiming a guest account an
-  // agent made), else "app". Null on rows saved before it was recorded.
+  // Sign-up source, "mcp" or "app". Null on older rows.
   entry: text("entry"),
   // Whether an mcp sign-up used a guest account first.
   wasGuest: integer("was_guest", { mode: "boolean" }),
@@ -72,27 +70,19 @@ export const userSignupCampaigns = sqliteTable("user_signup_campaigns", {
   utmContent: text("utm_content"),
 });
 
-// A guest account created when someone connects an AI agent over MCP without
-// signing up (src/server/auth/guest-accounts.ts). The row outlives the guest
-// user on purpose: user_id is not a foreign key, so claiming or deleting the
-// guest keeps the row, and the per-IP guest limit keeps counting it. ip_hash
-// is a keyed hash of the client IP, never the raw address. Each guest takes
-// the next slot for its IP, and the unique (ip_hash, slot) index is what
-// enforces the limit: concurrent requests that all counted the same guests
-// pick the same slot, and only one insert lands.
+// Historical MCP identities. The original user ID stays retired even
+// if the user was deleted after a claim. Preserve these records.
 export const guestAccounts = sqliteTable(
   "guest_accounts",
   {
     userId: text("user_id").primaryKey(),
     ipHash: text("ip_hash").notNull(),
     slot: integer("slot").notNull().default(0),
-    // Random secret in the claim cookie that the connect page leaves in the
-    // browser, which hands the guest's organization to whoever signs in there.
+    // Historical only. No cookie can claim a workspace.
     claimToken: text("claim_token").notNull().unique(),
     // The agent that made the guest, as in user_signup_campaigns.agent.
     agent: text("agent"),
-    // The account that claimed the guest. The guest user is deleted then, so
-    // the agent's connection, still issued to the guest, acts as this user.
+    // The account that claimed the guest. Its old grants stay retired.
     claimedByUserId: text("claimed_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),

@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   captureServerEvent: vi.fn(),
   getOAuthState: vi.fn(),
   saveSignupCampaign: vi.fn(),
-  findUnclaimedGuest: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -18,10 +17,6 @@ vi.mock("@/server/lib/posthog", () => ({
 vi.mock("@/server/auth/repositories/AuthRepository", () => ({
   AuthRepository: { saveSignupCampaign: mocks.saveSignupCampaign },
 }));
-vi.mock("@/server/auth/repositories/GuestAccountRepository", () => ({
-  GuestAccountRepository: { findUnclaimedGuest: mocks.findUnclaimedGuest },
-}));
-
 const user = { id: "user_1", analyticsOptedOut: false };
 const mcpAuthorize = "/api/auth/oauth2/authorize?client_id=c&sig=s";
 
@@ -85,7 +80,6 @@ describe("captureSignUpCompleted", () => {
 describe("saveSignUpSource", () => {
   beforeEach(() => {
     mocks.getOAuthState.mockResolvedValue(null);
-    mocks.findUnclaimedGuest.mockResolvedValue(null);
   });
 
   it("saves the tags of a link from behind email verification", async () => {
@@ -126,21 +120,20 @@ describe("saveSignUpSource", () => {
     );
   });
 
-  it("credits a guest claim to the agent that made the guest", async () => {
-    mocks.findUnclaimedGuest.mockResolvedValue({ agent: "localhost" });
-
+  it("ignores retired claim cookies when attributing an app sign-up", async () => {
     await saveSignUpSource("user_1", {
       path: "/callback/google",
-      headers: new Headers({ cookie: `openseo_guest_claim=${"a".repeat(43)}` }),
+      headers: new Headers({
+        cookie: `__Host-openseo_guest_claim=${"a".repeat(43)}`,
+      }),
     });
 
-    expect(mocks.findUnclaimedGuest).toHaveBeenCalledWith("a".repeat(43));
     expect(mocks.saveSignupCampaign).toHaveBeenCalledWith(
       "user_1",
       expect.objectContaining({
-        entry: "mcp",
-        wasGuest: true,
-        agent: "localhost",
+        entry: "app",
+        wasGuest: false,
+        agent: null,
       }),
     );
   });

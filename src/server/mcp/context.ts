@@ -2,6 +2,7 @@ import type { ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { resolveClientLabel } from "@/server/mcp/client-label";
+import { isGuestEmail } from "@/shared/guest-account";
 import { buildDashboardUrl } from "@/server/mcp/urls";
 
 export type ToolAuthContext = {
@@ -26,10 +27,6 @@ export type ToolAuthContext = {
   // into `created_by`; nothing authorizes, filters or bills on it. Always set
   // on the MCP path.
   clientLabel?: string;
-  // Set only for a guest account that nobody has claimed yet
-  // (src/server/auth/guest-accounts.ts). Tools read it as "this is a guest";
-  // the value is the claim cookie's secret and never goes in a response.
-  guestClaimToken?: string;
 };
 
 export type ToolContext = {
@@ -38,6 +35,21 @@ export type ToolContext = {
 
 export const MCP_AUTH_CONTEXT_PROP = "openSeoAuth";
 export const MCP_ROUTE = "/mcp";
+
+// Inspect historical props before Zod strips fields that tools no longer use.
+const legacyGrant = z.object({
+  [MCP_AUTH_CONTEXT_PROP]: z.object({
+    guestClaimToken: z.unknown().optional(),
+    userEmail: z.string().optional(),
+  }),
+});
+
+export function isRetiredGrant(props: unknown) {
+  const context = legacyGrant.safeParse(props).data?.[MCP_AUTH_CONTEXT_PROP];
+  return (
+    context?.guestClaimToken !== undefined || isGuestEmail(context?.userEmail)
+  );
+}
 
 const applicationAuthContextSchema = z.object({
   userId: z.string().min(1),
@@ -61,8 +73,6 @@ const applicationAuthContextSchema = z.object({
   // visible on a later tools/call, and this transport never populates
   // ServerContext.http.req.
   userAgent: z.string().optional(),
-  // Baked into a guest account's grant when it is created; see ToolAuthContext.
-  guestClaimToken: z.string().min(1).optional(),
 });
 
 type ApplicationAuthContext = z.infer<typeof applicationAuthContextSchema>;

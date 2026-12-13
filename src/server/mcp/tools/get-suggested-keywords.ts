@@ -68,11 +68,7 @@ export const getSuggestedKeywordsTool = {
           "No suggested keywords: none of the project's saved topics is three words or fewer. research_keywords on the business's main products or services finds keywords to target.";
       }
       if (hasWebsite && !searchConsoleConnected) {
-        const connectUrl = buildConnectGscUrl(
-          context.baseUrl,
-          args.projectId,
-          Boolean(context.auth.guestClaimToken),
-        );
+        const connectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
         text += ` Search Console isn't connected; once the user connects it at ${connectUrl}, searches the site already ranks for are suggested too.`;
       }
       if (suggestions.length > 0)
