@@ -1,3 +1,4 @@
+import { paidSearchOptions } from "@/client/lib/paidSearchOptions";
 import { useQuery } from "@tanstack/react-query";
 import { keepSameTarget } from "./keepSameTarget";
 import { maxCpcInUsd, minCpcInUsd, type Money } from "@/client/lib/money";
@@ -72,7 +73,7 @@ export function useDomainKeywordsQuery(input: DomainKeywordsQueryInput) {
     filtersPayload,
   ];
   return useQuery({
-    enabled: input.enabled && Boolean(input.domain),
+    ...paidSearchOptions(input.enabled && Boolean(input.domain)),
     queryKey,
     queryFn: () =>
       getDomainKeywordsPage({

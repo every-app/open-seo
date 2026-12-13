@@ -1,3 +1,4 @@
+import { timeSearch } from "@/server/lib/searchTiming";
 import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
@@ -197,9 +198,22 @@ export function createGscClient(opts: {
       siteUrl: string,
       body: GscSearchAnalyticsRequest,
     ): Promise<GscSearchAnalyticsRow[]> {
-      const data = await request<{ rows?: GscSearchAnalyticsRow[] }>(
-        `${GSC_API_BASE}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
-        { method: "POST", body },
+      // Group by the report shape only. Never include a site or filter.
+      const dimensions = body.dimensions?.join(",") ?? "";
+      const operation = [
+        "date",
+        "query",
+        "page",
+        "query,page",
+        "page,query",
+      ].includes(dimensions)
+        ? `gsc.${dimensions}`
+        : "gsc.other";
+      const data = await timeSearch("provider", operation, () =>
+        request<{ rows?: GscSearchAnalyticsRow[] }>(
+          `${GSC_API_BASE}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+          { method: "POST", body },
+        ),
       );
       return data.rows ?? [];
     },

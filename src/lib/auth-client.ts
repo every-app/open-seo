@@ -5,6 +5,7 @@ import {
   inferAdditionalFields,
   organizationClient,
 } from "better-auth/client/plugins";
+import { clearKeywordResultCache } from "@/client/features/keywords/keywordResultCache";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { captureClientEvent, resetAnalyticsUser } from "@/client/lib/posthog";
 import { userAdditionalFields } from "@/lib/auth-options";
@@ -35,6 +36,7 @@ export function signOutAndRedirect() {
   // open the next account straight into the app shell, past the onboarding
   // gate in the app layout.
   clearLastProjectId();
+  void clearKeywordResultCache();
   void authClient.signOut({
     fetchOptions: {
       onSuccess: () => {

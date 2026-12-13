@@ -1,3 +1,4 @@
+import { timeSearch } from "@/server/lib/searchTiming";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { creditsForProviderUsd } from "@/shared/billing";
 import {
@@ -390,13 +391,19 @@ async function meterDataforseoCalls<T>(
     );
   }
 
-  const billingCustomer = await getOrCreateOrganizationCustomer(customer);
-  const { holds, refusedCalls } = await reserveUsageCredits({
-    customer,
-    customerId: billingCustomer.id,
-    callCredits,
+  const { holds, refusedCalls } = await timeSearch(
+    "credits",
     creditFeature,
-  });
+    async () => {
+      const billingCustomer = await getOrCreateOrganizationCustomer(customer);
+      return reserveUsageCredits({
+        customer,
+        customerId: billingCustomer.id,
+        callCredits,
+        creditFeature,
+      });
+    },
+  );
 
   const billed: Array<DataforseoApiCallCost | null> = executes.map(() => null);
   return settleAfterCalls(

@@ -1,4 +1,5 @@
-import type { KeywordResearchRow } from "@/types/keywords";
+import { AppError } from "@/server/lib/errors";
+import type { KeywordResearchRow, SerpResultItem } from "@/types/keywords";
 import type { ResolvedResearchKeywordsInput } from "@/types/schemas/keywords";
 
 const MONTHLY_SEARCHES = [
@@ -33,7 +34,10 @@ function makeRow(
   };
 }
 
-export function getKeywordResearchFixture(data: ResolvedResearchKeywordsInput) {
+export async function getKeywordResearchFixture(
+  data: ResolvedResearchKeywordsInput,
+  onPreview?: (rows: KeywordResearchRow[]) => void,
+) {
   const seedKeyword = data.keywords[0] ?? "keyword research";
   const rows = [
     makeRow(seedKeyword, 0, {
@@ -54,9 +58,42 @@ export function getKeywordResearchFixture(data: ResolvedResearchKeywordsInput) {
     makeRow(`${seedKeyword} generator`, 9),
   ];
 
+  if (data.resultLimit === 500) {
+    for (let i = rows.length; i < 500; i++)
+      rows.push(
+        makeRow(`${seedKeyword} example ${i}`, i, { searchVolume: 10000 - i }),
+      );
+  }
+
+  if (data.mode === "auto" && onPreview) {
+    // Controlled fast and slow providers. Leave enough separation that a
+    // client waiting for the final rows always misses the first-paint budget.
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    onPreview(rows.slice(0, 10));
+    await new Promise((resolve) => setTimeout(resolve, 1250));
+    if (seedKeyword === "partial failure")
+      throw new AppError("INSUFFICIENT_CREDITS");
+  }
   return {
     rows,
     source: "blended" as const,
     usedFallback: false,
   };
+}
+
+export function getRankingFixture(keyword: string, depth: number) {
+  const items: SerpResultItem[] = Array.from({ length: depth }, (_, index) => ({
+    rank: index + 1,
+    title: `Result ${index + 1} for ${keyword}`,
+    url: `https://example.org/${index + 1}`,
+    domain: "example.org",
+    description: "",
+    etv: null,
+    estimatedPaidTrafficCost: null,
+    referringDomains: null,
+    backlinks: null,
+    isNew: false,
+    rankChange: null,
+  }));
+  return { requestedKeyword: keyword, items, depth };
 }

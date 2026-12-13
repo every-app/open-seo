@@ -1,3 +1,4 @@
+import { paidSearchOptions } from "@/client/lib/paidSearchOptions";
 import {
   useCallback,
   useEffect,
@@ -29,12 +30,14 @@ import {
   promptExplorerQueryFn,
   type PromptExplorerSearch,
 } from "@/client/features/ai-search/promptExplorerQuery";
+import type { PromptExplorerResult } from "@/types/schemas/ai-search";
 import type {
   PromptSearchTabInput,
   SearchTabInput,
 } from "@/client/features/search-tabs/types";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
 import { usePromptExplorerSearchHistory } from "@/client/hooks/usePromptExplorerSearchHistory";
+import { useSearchPreview } from "@/client/hooks/useSearchPreview";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { isDefaultProjectName, ownBrandName } from "@/shared/ai-visibility";
 import { projectWebSearchCountry } from "@/shared/prompt-search-countries";
@@ -173,18 +176,20 @@ function PromptExplorer({
   });
 
   const queryKey = buildPromptExplorerQueryKey(projectId, urlState);
+  const [partial, setPartial] =
+    useSearchPreview<PromptExplorerResult>(queryKey);
   const exploreQuery = useQuery({
     queryKey,
-    queryFn: () => promptExplorerQueryFn(projectId, urlState),
+    queryFn: () => {
+      setPartial(null);
+      return promptExplorerQueryFn(projectId, urlState, setPartial);
+    },
     // Client-side gate is a UX optimization only; the paywall is enforced
     // in the shared service before any DataForSEO spend,
     // so a stale free-plan window here just yields a rejected request, not cost.
-    enabled: hasActivePrompt && planStatus === "paid",
+    ...paidSearchOptions(hasActivePrompt && planStatus === "paid"),
     staleTime: PROMPT_EXPLORER_STALE_TIME_MS,
     gcTime: PROMPT_EXPLORER_STALE_TIME_MS,
-    retry: false,
-    refetchOnReconnect: false,
-    refetchOnWindowFocus: false,
   });
 
   // Back, forward and history links replace the draft. A refresh of the
@@ -198,20 +203,20 @@ function PromptExplorer({
     resetForm();
   }, [urlKey]);
 
-  // Record a successful search once, using the same identity as its answers.
+  // The first usable answer is enough to revisit this prompt from history.
   const historyKey = JSON.stringify(queryKey);
   const lastRecorded = useRef<string | null>(null);
   useEffect(() => {
     if (
       !urlInput ||
-      !exploreQuery.isSuccess ||
+      (!partial && !exploreQuery.isSuccess) ||
       lastRecorded.current === historyKey
     )
       return;
     lastRecorded.current = historyKey;
     const { type: _type, ...search } = urlInput;
     addSearch(search);
-  }, [urlInput, exploreQuery.isSuccess, historyKey, addSearch]);
+  }, [urlInput, partial, exploreQuery.isSuccess, historyKey, addSearch]);
 
   usePageShortcuts({
     "/": () => {
@@ -263,7 +268,7 @@ function PromptExplorer({
           "We couldn't get answers for this prompt.",
         )
       : null;
-  const result = hasActivePrompt ? exploreQuery.data : undefined;
+  const result = hasActivePrompt ? (exploreQuery.data ?? partial) : undefined;
   const retry = () => void exploreQuery.refetch();
 
   return (
@@ -328,7 +333,7 @@ function PromptExplorer({
           }}
           ownBrand={ownBrand}
         />
-      ) : exploreQuery.isPending ? (
+      ) : exploreQuery.isPending && !result ? (
         <PromptExplorerLoadingState models={urlState.models} />
       ) : result ? (
         <>
@@ -336,7 +341,7 @@ function PromptExplorer({
             <SearchError
               title="The models couldn't be asked"
               error={exploreQuery.error}
-              message={`${errorMessage} Showing the earlier answers.`}
+              message={`${errorMessage} Showing the answers that arrived.`}
               onRetry={retry}
               retrying={exploreQuery.isFetching}
               inline
@@ -345,6 +350,7 @@ function PromptExplorer({
           <PromptExplorerResults
             key={`${result.fetchedAt}:${historyKey}`}
             result={result}
+            requested={exploreQuery.isPending ? urlState.models : undefined}
             projectId={projectId}
             onRetry={retry}
             retrying={exploreQuery.isFetching}

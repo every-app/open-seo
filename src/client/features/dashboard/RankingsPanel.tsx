@@ -1,3 +1,4 @@
+import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useQuery } from "@tanstack/react-query";
 import { sort } from "remeda";
 import {
@@ -10,7 +11,7 @@ import { cn } from "cn";
 import { fmtInt } from "@/client/components/optic";
 import {
   getLatestRankResults,
-  getRankTrackingConfigSummaries,
+  type getRankTrackingConfigSummaries,
 } from "@/serverFunctions/rank-tracking";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import {
@@ -113,15 +114,6 @@ function summarise(
     up: moves.filter((move) => move.change > 0).length,
     down: moves.filter((move) => move.change < 0).length,
     moves,
-  };
-}
-
-/** The project's trackers. The dashboard waits for it before showing the
- *  overview, since it decides whether this panel takes a grid cell. */
-export function rankSummariesQueryOptions(projectId: string) {
-  return {
-    queryKey: ["rankTrackingConfigSummaries", projectId],
-    queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
   };
 }
 

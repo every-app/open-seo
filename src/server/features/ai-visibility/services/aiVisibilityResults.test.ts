@@ -183,18 +183,37 @@ describe("AI visibility results", () => {
     expect(results.runId).toBe(baseline);
   });
 
-  it("gives the app a run's every answer in one read, past the MCP page size", async () => {
-    await seedRun(
-      "baseline",
-      Array.from({ length: 51 }, () => ({ markdown: "x" })),
-    );
+  it("matches the open answer and its citations across more than 100 observations", async () => {
+    const runId = await seedRun("baseline", [
+      {
+        markdown: "OpenSEO",
+        sources: ["https://openseo.so/", "https://example.com/"],
+        mentioned: ["OpenSEO"],
+      },
+      { markdown: null },
+      ...Array.from({ length: 99 }, () => ({ markdown: "x" })),
+    ]);
     // Parsed as the server function parses it, so a default page size shows.
     const input = aiPageResultsSchema.parse({
       projectId: crypto.randomUUID(),
       branded: "all",
     });
     const results = await loadAiPageResults({ ...input, projectId });
-    expect(results.rows).toHaveLength(51);
+    expect(results.rows).toHaveLength(101);
+    const answer = await loadAiAnswer({
+      projectId,
+      observationId: `${runId}:prompt-0`,
+    });
+    expect(
+      results.rows.find((row) => row.id === answer.observation.id),
+    ).toEqual(answer.observation);
+    expect(answer.observation.citationCount).toBe(2);
+    expect(
+      results.rows.find((row) => row.promptId === "prompt-1"),
+    ).toMatchObject({
+      answerStatus: "no_answer",
+      citationCount: 0,
+    });
   });
 
   it("finds competitor gaps: a competitor appears where the brand is neither named nor cited", async () => {

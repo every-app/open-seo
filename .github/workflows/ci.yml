@@ -13,13 +13,19 @@ concurrency:
 jobs:
   ci:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: checks
             run: pnpm run ci:check
+          - name: browser performance and release compatibility
+            # Playwright 1.59 has no Chromium build for Ubuntu 26.04.
+            runner: ubuntu-24.04
+            run: |
+              pnpm exec playwright install --with-deps chromium
+              pnpm run test:e2e:performance
           - name: test (1/2)
             run: pnpm run test:ci --shard=1/2
           - name: test (2/2)

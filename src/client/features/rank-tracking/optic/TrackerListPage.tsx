@@ -1,3 +1,4 @@
+import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { plural } from "./positions";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,10 +19,7 @@ import {
 } from "@/client/components/optic";
 import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import {
-  getRankTrackingConfigSummaries,
-  updateRankTrackingConfig,
-} from "@/serverFunctions/rank-tracking";
+import { updateRankTrackingConfig } from "@/serverFunctions/rank-tracking";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 import { isScheduledRankTrackingInterval } from "@/shared/rank-tracking";
 import type { RankTrackingListSearch } from "@/types/schemas/rank-tracking-search";
@@ -85,10 +83,7 @@ export function TrackerListPage({
     onSearchChange({});
   };
 
-  const summariesQuery = useQuery({
-    queryKey: ["rankTrackingConfigSummaries", projectId],
-    queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
-  });
+  const summariesQuery = useQuery(rankSummariesQueryOptions(projectId));
   const summaries = summariesQuery.data;
   const all = useMemo(() => summaries ?? [], [summaries]);
   const shown = applyDomainListFilters(all, filters);

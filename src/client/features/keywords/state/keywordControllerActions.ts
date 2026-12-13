@@ -8,10 +8,6 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { SaveKeywordsInput } from "@/types/schemas/keywords";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
-import type {
-  KeywordMode,
-  ResultLimit,
-} from "@/client/features/keywords/keywordResearchTypes";
 import type { KeywordResearchControllerInput } from "./useKeywordResearchController";
 import type { KeywordResearchDisplayRow } from "@/client/features/keywords/groupSharedVolumeRows";
 import { formatLocationLabel } from "@/shared/keyword-locations";
@@ -63,31 +59,6 @@ export function parseKeywordInput(value: string) {
     .split(/[\n,]/)
     .map((keyword) => keyword.trim())
     .filter(Boolean);
-}
-
-/**
- * Stable identity for a keyword-research request. Used to dedup the
- * URL-driven search trigger against the form-submit path so the same
- * params don't fire two requests back-to-back.
- */
-export function buildKeywordSearchKey(params: {
-  keyword: string;
-  locationCode: number | undefined;
-  locationName: string | undefined;
-  resultLimit: ResultLimit;
-  mode: KeywordMode;
-  clickstream: boolean;
-  groupKeywords: boolean;
-}) {
-  return [
-    parseKeywordInput(params.keyword).join(""),
-    params.locationCode,
-    params.locationName,
-    params.resultLimit,
-    params.mode,
-    params.clickstream ? "cs" : "",
-    params.groupKeywords ? "grouped" : "",
-  ].join("|");
 }
 
 export function getNextSortParams(

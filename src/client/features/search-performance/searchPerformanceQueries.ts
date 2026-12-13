@@ -1,10 +1,5 @@
 import { useEffect } from "react";
-import {
-  keepPreviousData,
-  queryOptions,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import {
@@ -176,7 +171,8 @@ export function useSearchPerformanceQueries({
   const connectionQuery = useQuery(googleConnectionOptions("gsc", projectId));
   const reportQuery = useQuery({
     ...reportQueryOptions(projectId, filterInput),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === projectId ? previous : undefined,
   });
   const report = reportQuery.data;
   const connected = report?.connected ? report : undefined;
@@ -200,7 +196,9 @@ export function useSearchPerformanceQueries({
 
   const tableQuery = useQuery({
     ...tableQueryOptions(projectId, dimension, page, pageSize, filterInput),
-    enabled: Boolean(connected) && !notConnected && tab !== "striking",
+    // The table checks its own connection. Its current and previous period
+    // reads need only the filters, not the overview's four Google requests.
+    enabled: !notConnected && tab !== "striking",
     // Hold the current rows while paging or filtering, but not across a tab
     // or project change: Query rows must not render under the Pages header.
     placeholderData: (previous, previousQuery) =>
@@ -225,11 +223,29 @@ export function useSearchPerformanceQueries({
     );
   }, [connected, hasQueries, projectId, filterInput, queryClient]);
 
+  // A held-over table for another page/filter isn't a result for this request.
+  function previewRows() {
+    if (connected) return [];
+    if (tab === "striking") {
+      if (!opportunitiesQuery.data?.connected) return [];
+      return opportunitiesQuery.data.rows
+        .slice(0, 6)
+        .map((row) => ({ name: row.query, value: row.clicks }));
+    }
+    if (tableQuery.isPlaceholderData || !tableQuery.data?.connected) return [];
+    return tableQuery.data.rows
+      .slice(0, 6)
+      .map((row) => ({ name: row.key, value: row.clicks }));
+  }
+
   return {
     connectionQuery,
+    firstRows: previewRows(),
     reportQuery,
     connected,
-    notConnected,
+    notConnected:
+      notConnected ||
+      (tab !== "striking" && tableQuery.data?.connected === false),
     opportunitiesQuery,
     tableQuery,
   };

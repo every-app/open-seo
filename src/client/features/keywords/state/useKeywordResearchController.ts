@@ -1,3 +1,4 @@
+import { useFirstResult } from "@/client/hooks/useFirstResult";
 import { hasKeywordWildcard } from "@/shared/keyword-wildcard";
 import {
   useCallback,
@@ -25,7 +26,6 @@ import {
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
 import {
-  buildKeywordSearchKey,
   getNextSortParams,
   useSaveAndExportActions,
 } from "./keywordControllerActions";
@@ -87,23 +87,6 @@ export function useKeywordResearchController(
   );
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const {
-    setSerpKeyword,
-    serpPage,
-    setSerpPage,
-    SERP_PAGE_SIZE,
-    serpResults,
-    activeSerpKeyword,
-    serpLoading,
-    serpLoadingMore,
-    canLoadMoreSerp,
-    deepFetchFailed,
-    retrySerp,
-    serpError,
-    serpOutOfCredits,
-    serpRetrying,
-  } = useKeywordSerpAnalysis(input.projectId, locationCode, input.locationName);
-
-  const {
     history,
     isLoaded: historyLoaded,
     addSearch,
@@ -119,6 +102,9 @@ export function useKeywordResearchController(
     researchError,
     researchMutationError,
     researchQuery,
+    searchKey,
+    rankingMarket,
+    previewRows,
     searchedKeyword,
     isLoading,
     retryResearch,
@@ -136,30 +122,51 @@ export function useKeywordResearchController(
     },
     addSearch,
   );
+  const firstResultRef = useFirstResult("keywords", searchKey);
   const setSearchParams = useKeywordSearchParams();
   const saveMutation = useKeywordSaveMutation(input.projectId);
 
-  const activeSearchKey = input.keywordInput.trim()
-    ? buildKeywordSearchKey({
-        keyword: input.keywordInput,
-        locationCode,
-        locationName: input.locationName,
-        resultLimit: input.resultLimit,
-        mode: input.keywordMode,
-        clickstream: input.clickstream,
-        groupKeywords,
-      })
-    : null;
+  // Start the billed shallow crawl as soon as we have a real match. An
+  // empty or rejected search buys nothing. A wildcard needs its final top
+  // match, which may differ from either source's first suggestion.
+  const firstMatch = rows[0] ?? previewRows?.[0];
+  const initialKeyword = hasKeywordWildcard(searchedKeyword)
+    ? (rows[0]?.keyword ?? null)
+    : firstMatch
+      ? searchedKeyword
+      : null;
+  const {
+    setSerpKeyword,
+    serpPage,
+    setSerpPage,
+    SERP_PAGE_SIZE,
+    serpResults,
+    activeSerpKeyword,
+    serpLoading,
+    serpLoadingMore,
+    canLoadMoreSerp,
+    deepFetchFailed,
+    retrySerp,
+    serpError,
+    serpOutOfCredits,
+    serpRetrying,
+  } = useKeywordSerpAnalysis({
+    projectId: input.projectId,
+    locationCode,
+    locationName: input.locationName,
+    searchKey,
+    rankingMarket,
+    initialKeyword,
+  });
 
-  const previousSearchKeyRef = useRef<string | null>(null);
-  const handledSerpSearchKeyRef = useRef<string | null>(null);
-
-  const clearActiveKeywordResult = useCallback(() => {
+  const previousSearchKeyRef = useRef(searchKey);
+  const { setSelectedKeyword } = uiState;
+  useEffect(() => {
+    if (previousSearchKeyRef.current === searchKey) return;
+    previousSearchKeyRef.current = searchKey;
     setSelectedRows(new Set());
-    uiState.setSelectedKeyword(null);
-    setSerpKeyword(null);
-    setSerpPage(0);
-  }, [setSerpKeyword, setSerpPage, uiState]);
+    setSelectedKeyword(null);
+  }, [searchKey, setSelectedKeyword]);
 
   const onFormSubmit = input.onFormSubmit;
   const controlsForm = useKeywordControlsForm(
@@ -172,38 +179,6 @@ export function useKeywordResearchController(
       onFormSubmit({ ...value, groupKeywords: preferredGroupKeywords });
     },
   );
-
-  // The URL defines keyword research queries. This effect only resets UI state
-  // around a new query key; TanStack Query owns the actual fetch, cache,
-  // dedupe, and error lifecycle.
-  useEffect(() => {
-    if (activeSearchKey === previousSearchKeyRef.current) return;
-    previousSearchKeyRef.current = activeSearchKey;
-    handledSerpSearchKeyRef.current = null;
-
-    clearActiveKeywordResult();
-  }, [activeSearchKey, clearActiveKeywordResult]);
-
-  useEffect(() => {
-    if (!activeSearchKey || !researchQuery.isSuccess) return;
-    if (handledSerpSearchKeyRef.current === activeSearchKey) return;
-
-    handledSerpSearchKeyRef.current = activeSearchKey;
-    // A wildcard pattern isn't a real query; show the top match's SERP.
-    const firstRow = rows.at(0);
-    if (!firstRow) setSerpKeyword(null);
-    else if (hasKeywordWildcard(searchedKeyword))
-      setSerpKeyword(firstRow.keyword);
-    else setSerpKeyword(searchedKeyword);
-    setSerpPage(0);
-  }, [
-    activeSearchKey,
-    researchQuery.isSuccess,
-    rows,
-    searchedKeyword,
-    setSerpKeyword,
-    setSerpPage,
-  ]);
 
   const { filteredRows, activeFilterCount } = useKeywordFiltering({
     groupKeywords,
@@ -263,10 +238,11 @@ export function useKeywordResearchController(
     captureClientEvent("keyword_research:serp_open");
     uiState.setSelectedKeyword(row);
     setSerpKeyword(row.keyword);
-    setSerpPage(0);
   };
 
   return {
+    firstResultRef,
+    previewRows,
     preferredGroupKeywords,
     setPreferredGroupKeywords,
     activeFilterCount,

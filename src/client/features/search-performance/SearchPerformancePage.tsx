@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   PageFrame,
+  ResultPreview,
   PageHead,
   usePageShortcuts,
 } from "@/client/components/optic";
@@ -162,6 +163,7 @@ export function SearchPerformancePage({
     connected,
     notConnected,
     opportunitiesQuery,
+    firstRows,
     tableQuery,
   } = useSearchPerformanceQueries({
     projectId,
@@ -225,10 +227,9 @@ export function SearchPerformancePage({
       brand: undefined,
     });
 
-  const property =
-    connected && connectionQuery.data?.property
-      ? connectionQuery.data.property
-      : null;
+  const property = notConnected
+    ? null
+    : (connectionQuery.data?.property ?? null);
   const propertyTitle = connectionQuery.data?.propertyDetail ?? property;
 
   return (
@@ -270,27 +271,27 @@ export function SearchPerformancePage({
           ) : null
         }
       >
-        {notConnected ? (
-          <ConnectSearchConsole projectId={projectId} />
-        ) : reportQuery.isPending ? (
-          <LoadingPanels showPosition={showPosition} />
-        ) : !connected ? (
+        {!notConnected && reportQuery.isError ? (
           <ReportError
             error={reportQuery.error}
             retrying={reportQuery.isFetching}
             onRetry={() => void reportQuery.refetch()}
-            inline={false}
+            inline={!!connected || firstRows.length > 0}
           />
-        ) : (
+        ) : null}
+        {notConnected ? (
+          <ConnectSearchConsole projectId={projectId} />
+        ) : firstRows.length > 0 ? (
+          <ResultPreview
+            label={tab === "pages" ? "Page" : "Query"}
+            metric="Clicks"
+            rows={firstRows}
+            pending={reportQuery.isPending}
+          />
+        ) : reportQuery.isPending ? (
+          <LoadingPanels showPosition={showPosition} />
+        ) : connected ? (
           <>
-            {reportQuery.isError ? (
-              <ReportError
-                error={reportQuery.error}
-                retrying={reportQuery.isFetching}
-                onRetry={() => void reportQuery.refetch()}
-                inline
-              />
-            ) : null}
             {connected.totals.impressions === 0 &&
             connected.prevTotals.impressions === 0 ? (
               <NoData
@@ -384,7 +385,7 @@ export function SearchPerformancePage({
               </>
             )}
           </>
-        )}
+        ) : null}
       </PageFrame>
       <DetailDrawer
         projectId={projectId}

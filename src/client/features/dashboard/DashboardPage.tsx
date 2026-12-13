@@ -1,3 +1,4 @@
+import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useRef } from "react";
 import { cn } from "cn";
 import { Link } from "@tanstack/react-router";
@@ -27,7 +28,7 @@ import {
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
 import { AnalyticsCard } from "./AnalyticsCard";
-import { RankingsPanel, rankSummariesQueryOptions } from "./RankingsPanel";
+import { RankingsPanel } from "./RankingsPanel";
 import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardKeywords } from "./DashboardKeywords";
@@ -66,6 +67,7 @@ export function DashboardPage({
   });
   const overviewQuery = useQuery({
     queryKey: ["dashboardOverview", projectId],
+    enabled: tab === "overview",
     queryFn: () => getDashboardOverview({ data: { projectId } }),
     refetchInterval: (query) =>
       query.state.data?.audit?.status === AuditStatus.Running ? 3000 : false,
@@ -107,18 +109,9 @@ export function DashboardPage({
     );
   }
 
-  // Wait for the overview too: rendering panels from `overview === undefined`
-  // flashes their empty states once the real data lands. An overview error
-  // falls through so the page still loads, with the error in the site health
-  // panel. The tracker list decides whether Rankings takes a cell, so the
-  // overview waits for it rather than reflowing when it lands.
-  if (
-    !activation ||
-    overviewQuery.isPending ||
-    (tab === "overview" && rankSummariesQuery.isPending)
-  ) {
-    return <DashboardSkeleton tab={tab} />;
-  }
+  // Activation identifies which cards can load. Leave slow tracker and site
+  // health reads in their own slots, without flashing first-run actions.
+  if (!activation) return <DashboardSkeleton tab={tab} />;
 
   const gscConnected = activation.gsc.connected;
   const analyticsProvider = activation.analytics.provider;
@@ -193,15 +186,23 @@ export function DashboardPage({
                 provider={analyticsProvider}
               />
             ) : null}
-            <RankingsPanel projectId={projectId} domain={activation.domain} />
-            <SiteHealthPanel
-              projectId={projectId}
-              domain={activation.domain}
-              audit={overview?.audit ?? null}
-              error={overviewQuery.isError ? overviewQuery.error : null}
-              retrying={overviewQuery.isFetching}
-              onRetry={() => void overviewQuery.refetch()}
-            />
+            {rankSummariesQuery.isPending ? (
+              <DashboardPlaceholder card="stats" />
+            ) : (
+              <RankingsPanel projectId={projectId} domain={activation.domain} />
+            )}
+            {overviewQuery.isPending ? (
+              <DashboardPlaceholder card="stats" />
+            ) : (
+              <SiteHealthPanel
+                projectId={projectId}
+                domain={activation.domain}
+                audit={overview?.audit ?? null}
+                error={overviewQuery.isError ? overviewQuery.error : null}
+                retrying={overviewQuery.isFetching}
+                onRetry={() => void overviewQuery.refetch()}
+              />
+            )}
             {activation.domain ? (
               <DashboardLinkActivity
                 projectId={projectId}
@@ -380,42 +381,48 @@ export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
             height, so nothing jumps when the page lands. */}
         <div className="o-dash-grid" aria-hidden>
           {SKELETON_CARDS.map((card, index) => (
-            <section
-              key={index}
-              className={cn(
-                "o-panel o-thick o-cast o-dash-panel o-dash-skel",
-                card === "steps" && "o-wide",
-              )}
-              data-card={card}
-            >
-              <header className="o-dash-head">
-                <Ghost width={card === "steps" ? 120 : 140} />
-              </header>
-              <div className="o-dash-body">
-                {card === "stats" ? (
-                  <div className="o-dash-stats">
-                    {[64, 56, 72].map((w, i) => (
-                      <div key={i} className="o-stat">
-                        <Ghost width={72} height={6} />
-                        <Ghost
-                          width={w}
-                          height={14}
-                          className="o-dash-ghost-v"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="o-dash-ghost-lines">
-                    <Ghost width={card === "steps" ? 360 : 220} />
-                    <Ghost width={card === "steps" ? 280 : 160} />
-                  </div>
-                )}
-              </div>
-            </section>
+            <DashboardPlaceholder key={index} card={card} />
           ))}
         </div>
       </PageFrame>
     </div>
+  );
+}
+
+function DashboardPlaceholder({
+  card,
+}: {
+  card: (typeof SKELETON_CARDS)[number];
+}) {
+  return (
+    <section
+      aria-hidden
+      className={cn(
+        "o-panel o-thick o-cast o-dash-panel o-dash-skel",
+        card === "steps" && "o-wide",
+      )}
+      data-card={card}
+    >
+      <header className="o-dash-head">
+        <Ghost width={card === "steps" ? 120 : 140} />
+      </header>
+      <div className="o-dash-body">
+        {card === "stats" ? (
+          <div className="o-dash-stats">
+            {[64, 56, 72].map((w, i) => (
+              <div key={i} className="o-stat">
+                <Ghost width={72} height={6} />
+                <Ghost width={w} height={14} className="o-dash-ghost-v" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="o-dash-ghost-lines">
+            <Ghost width={card === "steps" ? "min(100%, 360px)" : 220} />
+            <Ghost width={card === "steps" ? "min(100%, 280px)" : 160} />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

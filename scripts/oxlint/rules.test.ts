@@ -26,6 +26,13 @@ tester.run("project-query-key", plugin.rules["project-query-key"], {
       "{ ...input.filters, projectId: input.projectId }",
     ),
     trend('["trend", input]'),
+    `
+      import { keywordResearchQueryFn as search, buildKeywordResearchQueryKey as key } from "@/client/features/keywords/hooks/useKeywordResearchData";
+      const options = request => ({
+        queryKey: key(request),
+        queryFn: () => search(request),
+      });
+    `,
   ],
   invalid: [
     {
@@ -75,7 +82,9 @@ tester.run("project-query-key", plugin.rules["project-query-key"], {
           return {queryKey: key(request), queryFn};
         };
       `,
-      errors: 1,
+      errors: [
+        { message: /Include the project ID passed to researchKeywords/ },
+      ],
     },
   ],
 });

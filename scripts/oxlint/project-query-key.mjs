@@ -33,6 +33,13 @@ function mappedInput(fn) {
     return call.callee.object;
 }
 
+function* constants(fn) {
+  if (fn.body.type !== "BlockStatement") return;
+  for (const statement of fn.body.body) {
+    if (statement.kind === "const") yield* statement.declarations;
+  }
+}
+
 // A wrapper may rename the request or the ID. Bind its parameters to the
 // caller's expressions, so the two sides of the query compare in one scope.
 function bind(def, values) {
@@ -55,12 +62,11 @@ function bind(def, values) {
     }
   }
   // Oxlint only has bindings for the file being linted. In an imported
-  // wrapper, returned() has already limited the body to consts and a return.
+  // wrapper, follow only immutable bindings in its outer scope.
   const locals = new Map();
-  if (def.imports && def.fn.body.type === "BlockStatement") {
-    for (const statement of def.fn.body.body)
-      for (const { id, init } of statement.declarations ?? [])
-        if (id.type === "Identifier") locals.set(id.name, init);
+  if (def.imports) {
+    for (const { id, init } of constants(def.fn))
+      if (id.type === "Identifier") locals.set(id.name, init);
   }
   return { imports: def.imports, args, locals };
 }
@@ -200,7 +206,7 @@ export const projectQueryKey = {
       return { project: path(input, scope, [key], depth + 1) };
     }
 
-    function request(call, direct) {
+    function* requests(call, direct) {
       // A provider picked at runtime has no static definition. A query
       // returning provider.read(projectId) still depends on that argument.
       const arg = unwrap(call.arguments[0]);
@@ -211,20 +217,30 @@ export const projectQueryKey = {
           (arg.name === "projectId" ||
             propertyName(arg) === "projectId" ||
             project.endsWith(".projectId"))
-        )
-          return { project, name: propertyName(call.callee) ?? "the query" };
+        ) {
+          yield { project, name: propertyName(call.callee) ?? "the query" };
+          return;
+        }
       }
-      let def = definition(call.callee);
-      let scope;
-      if (!def?.middleware) {
-        if (!isFunction(def?.fn)) return;
-        const inner = returned(def.fn);
-        if (inner?.type !== "CallExpression") return;
-        scope = bind(def, call.arguments);
-        def = definition(inner.callee, scope);
-        call = inner;
+      const def = definition(call.callee);
+      if (def?.middleware) {
+        yield serverRead(def, call);
+        return;
       }
-      if (!def?.middleware) return;
+      if (!isFunction(def?.fn)) return;
+      const scope = bind(def, call.arguments);
+      // Streaming wrappers await a server response before deciding which
+      // result to return. Check those reads too, without entering callbacks.
+      const calls = new Set([returned(def.fn)]);
+      for (const { init } of constants(def.fn)) calls.add(unwrap(init));
+      for (const inner of calls) {
+        if (inner?.type !== "CallExpression") continue;
+        const server = definition(inner.callee, scope);
+        if (server?.middleware) yield serverRead(server, inner, scope);
+      }
+    }
+
+    function serverRead(def, call, scope) {
       const resolve = (value) => resolveInput(value, scope);
       const input = resolve(call.arguments[0]);
       const data = prop(input, "data", resolve);
@@ -324,20 +340,22 @@ export const projectQueryKey = {
     function inspect(node, key, result) {
       if (!node || (isFunction(node) && !mappedInput(node))) return;
       if (node.type === "CallExpression") {
-        const read = request(
+        const reads = requests(
           node,
           node === result || node.parent?.type === "ReturnStatement",
         );
-        if (read?.overridden)
-          context.report({
-            node,
-            message: `Set projectId after any spreads or computed fields in the request to ${read.name}. Otherwise the request can use a different project than the cache key.`,
-          });
-        else if (read && !covers(key, read.project))
-          context.report({
-            node: key,
-            message: `Include the project ID passed to ${read.name} in this query key. If a helper hides it, add it separately so projects cannot share cached results.`,
-          });
+        for (const read of reads) {
+          if (read?.overridden)
+            context.report({
+              node,
+              message: `Set projectId after any spreads or computed fields in the request to ${read.name}. Otherwise the request can use a different project than the cache key.`,
+            });
+          else if (read && !covers(key, read.project))
+            context.report({
+              node: key,
+              message: `Include the project ID passed to ${read.name} in this query key. If a helper hides it, add it separately so projects cannot share cached results.`,
+            });
+        }
       }
       for (const field of context.sourceCode.visitorKeys[node.type] ?? []) {
         const value = node[field];

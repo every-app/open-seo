@@ -2,6 +2,8 @@ import { identity, sortBy } from "remeda";
 import { explorePrompt } from "@/serverFunctions/ai-search";
 import type {
   PromptExplorerModel,
+  PromptExplorerResult,
+  PromptExplorerModelResult,
   WebSearchCountrySelection,
 } from "@/types/schemas/ai-search";
 
@@ -33,12 +35,14 @@ export function buildPromptExplorerQueryKey(
   ];
 }
 
-export function promptExplorerQueryFn(
+export async function promptExplorerQueryFn(
   projectId: string,
   search: PromptExplorerSearch,
-) {
-  return explorePrompt({
+  onAnswer?: (preview: PromptExplorerResult) => void,
+): Promise<PromptExplorerResult> {
+  const response = await explorePrompt({
     data: {
+      progressive: !!onAnswer,
       projectId,
       prompt: search.prompt.trim(),
       models: search.models,
@@ -50,4 +54,23 @@ export function promptExplorerQueryFn(
           : search.webSearchCountryCode,
     },
   });
+  if ("results" in response) return response;
+  const { answers, ...info } = response;
+  const results: PromptExplorerModelResult[] = [];
+  // Keep model order stable even when the last model answers first. Wait
+  // for all outcomes before surfacing an account-level failure or retrying.
+  const settled = await Promise.allSettled(
+    answers.map(async (answer, index) => {
+      const entry = await answer;
+      results[index] = entry;
+      if (
+        entry.status === "success" ||
+        results.some((r) => r.status === "success")
+      )
+        onAnswer?.({ ...info, results: results.filter(Boolean) });
+    }),
+  );
+  for (const answer of settled)
+    if (answer.status === "rejected") throw answer.reason;
+  return { ...info, results };
 }

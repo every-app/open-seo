@@ -158,6 +158,7 @@ export function DimensionTable({
     <>
       {error}
       <DataGrid
+        virtualize
         label={dimension === "query" ? "Queries" : "Pages"}
         columns={columns}
         rows={rows}

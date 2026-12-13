@@ -1252,6 +1252,7 @@ button.o-switcher[data-popup-open] {
   display: flex;
   align-items: center;
   flex: none;
+  max-width: 100%;
   height: var(--o-h-md);
   border-radius: var(--o-r-ctl);
   color: var(--o-ink-2);
@@ -1269,6 +1270,7 @@ button.o-switcher[data-popup-open] {
 }
 .o-tab > button:first-child {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   height: 100%;
@@ -1288,6 +1290,7 @@ button.o-switcher[data-popup-open] {
 }
 .o-tab .o-tab-status {
   display: grid;
+  flex: none;
   place-items: center;
   width: 12px;
   height: 12px;
@@ -1295,6 +1298,7 @@ button.o-switcher[data-popup-open] {
 }
 .o-tab .o-x {
   display: grid;
+  flex: none;
   place-items: center;
   width: 22px;
   height: 22px;
@@ -2410,6 +2414,16 @@ a.o-serp-row:focus-visible .o-ext {
   color: var(--o-ink);
   font-weight: 500;
 }
+/* Two lines fit in a preview's 40px row. Keep the part that distinguishes
+   suggestions with a common prefix visible on a narrow screen. */
+.o-kw > .o-preview-label:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .o-kw mark {
   background: none;
   color: var(--o-accent-text);
@@ -2558,6 +2572,14 @@ a.o-serp-row:focus-visible .o-ext {
   flex: 1;
   min-width: 0;
 }
+@media (max-width: 520px) {
+  .o-error-strip:has(> .o-btn + .o-btn) {
+    flex-wrap: wrap;
+  }
+  .o-error-strip:has(> .o-btn + .o-btn) > span {
+    flex-basis: calc(100% - 26px);
+  }
+}
 
 /* Column fit: the table drops its least important columns as the panel narrows. */
 @container (max-width: 940px) {
@@ -2587,6 +2609,16 @@ a.o-serp-row:focus-visible .o-ext {
   .o-res-foot {
     flex-wrap: wrap;
     padding: 8px var(--o-pad);
+  }
+  .o-res-foot .o-right {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 8px;
+  }
+}
+@container (max-width: 400px) {
+  .o-res-foot .o-rows-label {
+    display: none;
   }
 }
 

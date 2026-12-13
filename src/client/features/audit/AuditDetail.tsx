@@ -1,7 +1,7 @@
 import { ConfigureAuditSchedule } from "./AuditScheduleDialog";
 import { AuditTrigger } from "@/shared/audit-schedule";
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import {
@@ -10,7 +10,11 @@ import {
   SectionMessage,
   Spinner,
 } from "@/client/components/optic";
-import { getAuditSummary, getAuditStatus } from "@/serverFunctions/audit";
+import {
+  getAuditSummary,
+  getAuditStatus,
+  type getAuditHistory,
+} from "@/serverFunctions/audit";
 import { RunningView } from "@/client/features/audit/RunningView";
 import { ResultsView } from "@/client/features/audit/results/ResultsView";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
@@ -53,6 +57,7 @@ export function AuditDetail({
   onTabChange: (tab: AuditTab) => void;
   onIssueChange: (issue: string | undefined) => void;
 }) {
+  const queryClient = useQueryClient();
   const statusQuery = useQuery({
     queryKey: ["audit-status", projectId, auditId],
     queryFn: () => getAuditStatus({ data: { projectId, auditId } }),
@@ -65,6 +70,18 @@ export function AuditDetail({
   const isFailed = statusQuery.data?.status === AuditStatus.Failed;
   const isRunning = statusQuery.data?.status === AuditStatus.Running;
   const isFinished = statusQuery.data !== undefined && !isRunning;
+  // Terminal runs never restart. Opening one from history can load the
+  // report in parallel with its current status. A new or running crawl must
+  // still finish before we cache its summary. Both reads check the project.
+  const finishedInHistory =
+    statusQuery.isPending &&
+    queryClient
+      .getQueryData<
+        Awaited<ReturnType<typeof getAuditHistory>>
+      >(["audit-history", projectId])
+      ?.some(
+        (audit) => audit.id === auditId && audit.status !== AuditStatus.Running,
+      );
 
   // Failed audits keep whatever pages were crawled before the failure
   // (persistence is per-batch), so fetch results for them too and show the
@@ -72,11 +89,11 @@ export function AuditDetail({
   const resultsQuery = useQuery({
     queryKey: ["audit-results", projectId, auditId],
     queryFn: () => getAuditSummary({ data: { projectId, auditId } }),
-    enabled: isFinished,
+    enabled: isFinished || !!finishedInHistory,
   });
 
   const status = statusQuery.data;
-  const results = resultsQuery.data;
+  const results = isFinished ? resultsQuery.data : undefined;
   const head = (
     <PageHead
       parent={

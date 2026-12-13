@@ -3,7 +3,7 @@ import { refreshSavedKeywordMetrics } from "./refresh-metrics";
 
 const mocks = vi.hoisted(() => ({
   listSavedKeywordsByProject: vi.fn(),
-  upsertKeywordMetric: vi.fn(),
+  upsertKeywordMetrics: vi.fn(),
   fetchKeywordMetricsForList: vi.fn(),
 }));
 
@@ -12,7 +12,7 @@ vi.mock(
   () => ({
     KeywordResearchRepository: {
       listSavedKeywordsByProject: mocks.listSavedKeywordsByProject,
-      upsertKeywordMetric: mocks.upsertKeywordMetric,
+      upsertKeywordMetrics: mocks.upsertKeywordMetrics,
     },
   }),
 );

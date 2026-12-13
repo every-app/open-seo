@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useGridRows } from "@/client/components/optic/useGridRows";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownIcon,
   CaretLeftIcon,
@@ -80,6 +75,7 @@ export function DataGrid<T>({
   isChildRow,
   loading = false,
   scrollX = false,
+  virtualize = false,
 }: {
   label: string;
   columns: GridColumn<T>[];
@@ -102,12 +98,21 @@ export function DataGrid<T>({
   loading?: boolean | number;
   /** Scroll sideways instead of hiding columns; the first column stays put. */
   scrollX?: boolean;
+  /** Fixed-height rows in a PageFrame. */
+  virtualize?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
+
   const anchor = useRef<string | null>(null);
   const [width, setWidth] = useState(1200);
-  const [focusIndex, setFocusIndex] = useState(0);
+  const {
+    bodyRef,
+    focusIndex,
+    setFocusIndex,
+    onFocus,
+    navigateRows,
+    renderRows,
+  } = useGridRows(rows, virtualize && loading === false);
   const [scrolled, setScrolled] = useState(false);
 
   useLayoutEffect(() => {
@@ -122,10 +127,6 @@ export function DataGrid<T>({
     resize.observe(el);
     return () => resize.disconnect();
   }, []);
-
-  useEffect(() => {
-    setFocusIndex(0);
-  }, [rows]);
 
   const visible = scrollX
     ? columns
@@ -164,20 +165,13 @@ export function DataGrid<T>({
     selection.onChange(next);
   };
 
-  const focusRow = (index: number) => {
-    const clamped = Math.max(0, Math.min(rows.length - 1, index));
-    setFocusIndex(clamped);
-    bodyRef.current
-      ?.querySelector<HTMLElement>(`[data-row-index="${clamped}"]`)
-      ?.focus();
-  };
-
   return (
     <div
       ref={boxRef}
       className={cn("o-tbl", loading !== false && "o-skeleton")}
       role="table"
       aria-label={label}
+      aria-rowcount={loading === false ? rows.length + 1 : undefined}
       aria-busy={loading !== false || undefined}
       data-actions={actionsVisible ? "always" : undefined}
       data-scroll-x={scrollX ? "" : undefined}
@@ -254,6 +248,7 @@ export function DataGrid<T>({
         ref={bodyRef}
         className="o-tbody"
         role="rowgroup"
+        onFocus={onFocus}
         onKeyDown={(event) => {
           if (
             event.target instanceof HTMLButtonElement ||
@@ -261,20 +256,14 @@ export function DataGrid<T>({
           )
             return;
           const row = rows[focusIndex];
-          if (event.key === "ArrowDown" || event.key === "j") {
-            event.preventDefault();
-            focusRow(focusIndex + 1);
-          } else if (event.key === "ArrowUp" || event.key === "k") {
-            event.preventDefault();
-            focusRow(focusIndex - 1);
-          } else if (event.key === " " && row && selection) {
+          if (event.key === " " && row && selection) {
             event.preventDefault();
             const id = getRowId(row);
             toggle(id, !selection.selected.has(id), event.shiftKey);
           } else if (event.key === "Enter" && row && onRowOpen) {
             event.preventDefault();
             onRowOpen(row);
-          }
+          } else navigateRows(event);
         }}
       >
         {loading !== false
@@ -309,18 +298,19 @@ export function DataGrid<T>({
           : null}
         {loading !== false
           ? null
-          : rows.map((row, index) => {
+          : renderRows((row, index) => {
               const id = getRowId(row);
               const checked = selection?.selected.has(id) ?? false;
               const current = currentRowId === id;
               const child = isChildRow?.(row) ?? false;
               return (
                 <div
-                  key={id}
+                  key={`row-${id}`}
                   className={cn("o-row", !onRowOpen && "o-row-static")}
                   role="row"
                   tabIndex={index === focusIndex ? 0 : -1}
                   data-row-index={index}
+                  aria-rowindex={index + 2}
                   data-child={child ? "" : undefined}
                   aria-current={current ? "true" : undefined}
                   aria-selected={selection ? checked : undefined}

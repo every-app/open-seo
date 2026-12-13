@@ -54,11 +54,10 @@ export const startInstance = createStart(() => ({
     fetch: async (input, init) => {
       const response = await fetch(input, init);
       const build = response.headers.get(BUILD_HEADER);
-      if (
-        build !== null &&
-        build !== import.meta.env.BUILD_ID &&
-        reloadForNewDeploy()
-      ) {
+      if (build !== null && build !== import.meta.env.BUILD_ID) {
+        if (!reloadForNewDeploy()) {
+          throw new Error("This page is out of date. Reload to continue.");
+        }
         // Never settle, so this build's code doesn't run on the other
         // build's answer while the page reloads.
         return new Promise<never>(() => {});

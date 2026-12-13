@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
         requests: Array<{ query: Record<string, unknown> }>,
       ) => Promise<unknown>
     >(),
-  getCached: vi.fn(),
+  getCachedStrict: vi.fn(),
   setCached: vi.fn(async () => {}),
 }));
 
@@ -19,7 +19,7 @@ vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
 
 vi.mock("@/server/lib/r2-cache", () => ({
   buildCacheKey: mocks.buildCacheKey,
-  getCached: mocks.getCached,
+  getCachedStrict: mocks.getCachedStrict,
   setCached: mocks.setCached,
 }));
 
@@ -87,7 +87,7 @@ function mockSerp() {
 
 describe("getSerpAnalysis cache depth", () => {
   it("keeps a good snapshot when the deeper crawl comes back empty", async () => {
-    mocks.getCached.mockResolvedValue(cachedSnapshot(10));
+    mocks.getCachedStrict.mockResolvedValue(cachedSnapshot(10));
     mocks.readSerps.mockResolvedValue([{ status: "completed", items: [] }]);
 
     const result = await getSerpAnalysis(
@@ -102,7 +102,7 @@ describe("getSerpAnalysis cache depth", () => {
   });
 
   it("serves a depth-100 snapshot for a depth-10 request", async () => {
-    mocks.getCached.mockResolvedValue(cachedSnapshot(100));
+    mocks.getCachedStrict.mockResolvedValue(cachedSnapshot(100));
 
     const result = await getSerpAnalysis(
       { ...input, depth: 10 },
@@ -115,7 +115,7 @@ describe("getSerpAnalysis cache depth", () => {
   });
 
   it("refetches at depth 100 when only a page 1 snapshot is cached", async () => {
-    mocks.getCached.mockResolvedValue(cachedSnapshot(10));
+    mocks.getCachedStrict.mockResolvedValue(cachedSnapshot(10));
     mockSerp();
 
     const result = await getSerpAnalysis(
@@ -140,7 +140,7 @@ describe("getSerpAnalysis cache depth", () => {
   });
 
   it("fetches and caches the SERP for the selected area", async () => {
-    mocks.getCached.mockResolvedValue(null);
+    mocks.getCachedStrict.mockResolvedValue(null);
     mockSerp();
     const locationName = "Austin,Texas,United States";
 
@@ -164,7 +164,7 @@ describe("getSerpAnalysis cache depth", () => {
   });
 
   it("says to retry, and caches nothing, while the search is still running", async () => {
-    mocks.getCached.mockResolvedValue(null);
+    mocks.getCachedStrict.mockResolvedValue(null);
     mocks.readSerps.mockResolvedValue([{ status: "processing" }]);
 
     await expect(
@@ -173,4 +173,12 @@ describe("getSerpAnalysis cache depth", () => {
 
     expect(mocks.setCached).not.toHaveBeenCalled();
   });
+});
+
+it("does not buy new rankings when the saved snapshot cannot be read", async () => {
+  mocks.getCachedStrict.mockRejectedValueOnce(new Error("cache unreachable"));
+  await expect(
+    getSerpAnalysis({ ...input, depth: 10 }, billingCustomer),
+  ).rejects.toThrow("cache unreachable");
+  expect(mocks.readSerps).not.toHaveBeenCalled();
 });

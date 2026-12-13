@@ -92,6 +92,7 @@ export function DomainPagesTable({
 
   return (
     <DataGrid
+      virtualize
       label="Top pages"
       columns={columns}
       rows={rows}

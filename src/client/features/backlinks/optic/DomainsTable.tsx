@@ -109,6 +109,7 @@ export function DomainsTable({
 
   return (
     <DataGrid
+      virtualize
       scrollX
       actionsWidth="72px"
       label="Referring domains"

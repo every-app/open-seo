@@ -1,7 +1,7 @@
-import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { getErrorCode } from "@/client/lib/error-messages";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
-import { cssVars, Spinner } from "@/client/components/optic";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
+import { cssVars } from "@/client/components/optic";
 import type { BacklinksTab } from "@/types/schemas/backlinks";
 
 const GHOST_WIDTHS = [62, 48, 70, 40, 56, 66, 44, 58, 50, 64];
@@ -155,23 +155,11 @@ export function LookupError({
         </h3>
         <p>{message}</p>
         <div className="o-actions">
-          {outOfCredits ? (
-            <GetCreditsButton />
-          ) : (
-            <button
-              type="button"
-              className="o-btn o-btn-secondary o-sm"
-              disabled={retrying}
-              onClick={onRetry}
-            >
-              {retrying ? (
-                <Spinner size="xs" />
-              ) : (
-                <ArrowClockwiseIcon aria-hidden />
-              )}
-              Try again
-            </button>
-          )}
+          <PaidSearchActions
+            outOfCredits={outOfCredits}
+            onRetry={onRetry}
+            retrying={retrying}
+          />
         </div>
       </div>
     </section>

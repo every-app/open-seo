@@ -56,6 +56,7 @@
     "test:e2e:mcp-isolation": "playwright test -c tests/playwright.mcp-isolation.config.ts",
     "test:e2e:domain": "playwright test -c tests/playwright.config.ts tests/domain-overview-filters.spec.ts",
     "test:e2e:domain:perf": "playwright test -c tests/playwright.config.ts tests/domain-overview-filters.perf.spec.ts",
+    "test:e2e:performance": "playwright test -c tests/playwright.perf.config.ts",
     "test:e2e:keywords": "playwright test -c tests/playwright.config.ts tests/keyword-research-navigation.spec.ts",
     "billing:backlinks": "tsx scripts/backlinks-cost-profile.ts",
     "billing:usage": "tsx scripts/dataforseo-account-usage.ts",

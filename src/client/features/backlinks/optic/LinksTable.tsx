@@ -319,6 +319,7 @@ export function LinksTable({
 
   return (
     <DataGrid
+      virtualize
       scrollX
       label="Links"
       actionsWidth="72px"

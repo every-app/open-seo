@@ -14,7 +14,7 @@ import {
   serpSnapshotItemSchema,
   type QueuedSerpOutcome,
 } from "@/server/lib/dataforseo/serp";
-import { AppError } from "@/server/lib/errors";
+import { AppError, asAppError } from "@/server/lib/errors";
 import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
 
 // Polling stops 40 s into the call so it answers inside the 60 s many MCP
@@ -69,7 +69,11 @@ async function pollSearch<T>(
       taskId,
       AbortSignal.timeout(Math.max(deadline - Date.now(), READ_POLL_MIN_MS)),
     ).catch((error: unknown) => {
-      console.warn(`serp-reads.poll failed for ${taskId}:`, error);
+      // The task ID is a receipt and the provider can echo the query.
+      console.warn(
+        "serp-reads.poll failed",
+        asAppError(error)?.code ?? "INTERNAL_ERROR",
+      );
       return { status: "pending" as const };
     });
     if (
@@ -97,8 +101,8 @@ async function collectSearch<T>(
       receiptKey,
       { items: outcome.items },
       READ_RECEIPT_TTL_SECONDS,
-    ).catch((error) => {
-      console.error("serp-reads.result-write failed:", error);
+    ).catch(() => {
+      console.error("serp-reads.result-write failed");
     });
     return outcome;
   }
@@ -106,8 +110,8 @@ async function collectSearch<T>(
   // Forget the receipt so a retry posts a fresh search instead of replaying
   // this for the rest of the window: DataForSEO also reports "no results"
   // transiently.
-  await setCached(receiptKey, null, 0).catch((error) => {
-    console.error("serp-reads.receipt-reset failed:", error);
+  await setCached(receiptKey, null, 0).catch(() => {
+    console.error("serp-reads.receipt-reset failed");
   });
   if (outcome.status === "failed") {
     return {
@@ -184,8 +188,8 @@ async function readQueuedSerps<Q, T>(
         request.receiptKey,
         { taskId: outcome.value },
         READ_RECEIPT_TTL_SECONDS,
-      ).catch((error) => {
-        console.error("serp-reads.receipt-write failed:", error);
+      ).catch(() => {
+        console.error("serp-reads.receipt-write failed");
       });
       if (endpoint.collectsOnRepeat?.(request.query)) {
         return { status: "processing" };

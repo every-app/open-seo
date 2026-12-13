@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { GridSort } from "@/client/components/optic";
+import { ResultPreview, type GridSort } from "@/client/components/optic";
 import { BacklinksLayout } from "./optic/BacklinksLayout";
 import { ResultsPanel } from "./optic/ResultsPanel";
 import { hostOf } from "./optic/cells";
@@ -141,6 +141,14 @@ export function BacklinksPage({
         navigateToTab(null);
       }}
       start={{ history, historyLoaded, onRemove: removeHistoryItem }}
+      preview={
+        data.overviewQuery.isPending &&
+        hasRows &&
+        !data.activeTabQuery.isPlaceholderData &&
+        activeTabPage.rows.length ? (
+          <BacklinksPreview tab={tab} rows={tabRows} />
+        ) : null
+      }
       overview={{
         // isPending (not isLoading) also covers a fetch paused while offline,
         // which would otherwise fall through to the error with no error.
@@ -241,6 +249,45 @@ export function BacklinksPage({
           }
         />
       }
+    />
+  );
+}
+
+function BacklinksPreview({
+  tab,
+  rows,
+}: {
+  tab: BacklinksSearchState["tab"];
+  rows: BacklinksTabRows;
+}) {
+  if (tab === "domains")
+    return (
+      <ResultPreview
+        label="Referring domain"
+        metric="Backlinks"
+        rows={rows.referringDomains
+          .slice(0, 7)
+          .map((row) => ({ name: row.domain, value: row.backlinks }))}
+      />
+    );
+  if (tab === "pages")
+    return (
+      <ResultPreview
+        label="Page"
+        metric="Backlinks"
+        rows={rows.topPages
+          .slice(0, 7)
+          .map((row) => ({ name: row.page, value: row.backlinks }))}
+      />
+    );
+  return (
+    <ResultPreview
+      label="Linking page"
+      metric="Link authority"
+      rows={rows.backlinks.slice(0, 7).map((row) => ({
+        name: row.urlFrom ?? row.domainFrom,
+        value: row.rank,
+      }))}
     />
   );
 }

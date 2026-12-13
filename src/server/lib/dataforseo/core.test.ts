@@ -7,13 +7,50 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: vi.fn(async () => "encoded-credentials"),
 }));
 
-import { dataforseoPost } from "@/server/lib/dataforseo/core";
+import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("DataForSEO transport", () => {
+  it("times failed provider requests without logging task ids or input", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new Error("private search")),
+    );
+    await expect(
+      dataforseoGet(
+        "/v3/serp/google/organic/task_get/advanced/private-id?query=private",
+      ),
+    ).rejects.toThrow("private search");
+    expect(info.mock.calls[0]?.[1]).toMatchObject({
+      event: "search.timing",
+      stage: "provider",
+      operation: "/v3/serp/google/organic/task_get",
+      outcome: "threw",
+    });
+    expect(JSON.stringify(info.mock.calls)).not.toContain("private");
+    info.mockRestore();
+  });
+
+  it("logs the failing operation without the receipt, query or provider message", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const envelope = { status_code: 50000, status_message: "private query" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(Response.json(envelope)),
+    );
+
+    const path = "/v3/serp/google/organic/task_get";
+    await expect(
+      dataforseoGet(`${path}/advanced/private-id?query=private`),
+    ).resolves.toEqual(envelope);
+    const event = "dataforseo.upstream-response-failed";
+    expect(warn.mock.calls).toEqual([[event, { event, path, status: 50000 }]]);
+  });
+
   it("retries a transient 5xx on idempotent reads and returns the parsed envelope", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

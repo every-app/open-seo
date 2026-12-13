@@ -474,6 +474,9 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 767px) {
+  .o-area-prompt-explorer .pe-chip-empty > svg:first-child {
+    display: none;
+  }
   .o-area-prompt-explorer .pe-chip .pe-chip-text {
     max-width: 96px;
   }

@@ -86,6 +86,22 @@ describe("SearchOpportunityService", () => {
     mocks.runGa4Report.mockResolvedValue(ga4Result);
   });
 
+  it("loads landing pages before Search Console has answered", async () => {
+    let finish!: () => void;
+    mocks.getPerformance.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () =>
+          resolve({ siteUrl: "https://example.com/", request: {}, rows: [] });
+      }),
+    );
+    const pending = SearchOpportunityService.getOpportunities({
+      projectId: "project_1",
+    });
+    await vi.waitFor(() => expect(mocks.runGa4Report).toHaveBeenCalledOnce());
+    finish();
+    expect((await pending).totalCandidateRows).toBe(0);
+  });
+
   it("normalizes URLs, scores joined candidates, and leaves unmatched pages unscored", async () => {
     mocks.getPerformance.mockResolvedValue({
       siteUrl: "https://example.com/",

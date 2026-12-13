@@ -123,7 +123,10 @@ export function StartPanels({
                     q: item.keyword,
                     loc: item.locationCode,
                     locName: item.localLocationName,
-                    grp: group,
+                    grp: item.grp ?? group,
+                    mode: item.mode,
+                    kLimit: item.kLimit,
+                    cs: item.cs,
                   }}
                   replace
                 >

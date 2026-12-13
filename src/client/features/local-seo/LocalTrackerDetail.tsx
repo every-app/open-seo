@@ -1,3 +1,4 @@
+import { localTrackerQueryOptions } from "./queries";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -8,7 +9,7 @@ import {
   PlayIcon,
   MagnifyingGlassMinusIcon,
 } from "@phosphor-icons/react";
-import { getLocalTracker } from "@/serverFunctions/local-seo";
+import type { getLocalTracker } from "@/serverFunctions/local-seo";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -55,11 +56,7 @@ export function LocalTrackerDetail({
   onSearchChange: (search: LocalSeoSearch) => void;
 }) {
   const query = useQuery({
-    queryKey: ["localSeo", projectId, "tracker", trackerId],
-    queryFn: () => getLocalTracker({ data: { projectId, trackerId } }),
-    // A business that isn't in this project won't appear on a retry.
-    retry: (failures, error) =>
-      getErrorCode(error) !== "VALIDATION_ERROR" && failures < 3,
+    ...localTrackerQueryOptions(projectId, trackerId),
     refetchInterval: (state) =>
       state.state.data?.checks.some((check) => isLocalScanActive(check.status))
         ? 4000

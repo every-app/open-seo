@@ -31,6 +31,7 @@ export function BacklinksLayout({
   onShowRecent,
   start,
   overview,
+  preview,
   results,
 }: {
   projectId: string;
@@ -59,7 +60,7 @@ export function BacklinksLayout({
     retrying: boolean;
     onShowBroken: () => void;
   };
-  /** The results panel, once the overview is in. */
+  preview: ReactNode;
   results: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -128,21 +129,28 @@ export function BacklinksLayout({
             onLookUp={onSearch}
           />
         ) : overview.pending ? (
-          <LoadingPanels target={target} />
-        ) : !overview.data ? (
-          <LookupError
-            error={overview.error}
-            message={overview.errorMessage ?? "Please try again in a moment."}
-            onRetry={overview.onRetry}
-            retrying={overview.retrying}
-          />
+          (preview ?? <LoadingPanels target={target} />)
         ) : (
           <>
-            <OverviewPanel
-              data={overview.data}
-              onLookUpSite={(site, scope) => onSearch({ target: site, scope })}
-              onShowBroken={overview.onShowBroken}
-            />
+            {overview.errorMessage || !overview.data ? (
+              <LookupError
+                error={overview.error}
+                message={
+                  overview.errorMessage ?? "Please try again in a moment."
+                }
+                onRetry={overview.onRetry}
+                retrying={overview.retrying}
+              />
+            ) : null}
+            {overview.data ? (
+              <OverviewPanel
+                data={overview.data}
+                onLookUpSite={(site, scope) =>
+                  onSearch({ target: site, scope })
+                }
+                onShowBroken={overview.onShowBroken}
+              />
+            ) : null}
             {results}
           </>
         )}

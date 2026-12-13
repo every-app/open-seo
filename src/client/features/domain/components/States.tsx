@@ -1,7 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
-import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { cssVars, Spinner } from "@/client/components/optic";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import type { CSSProperties } from "react";
+import { WarningIcon } from "@phosphor-icons/react";
+import { cssVars } from "@/client/components/optic";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -13,42 +13,27 @@ function Ghost({ style }: { style: CSSProperties }) {
   return <span className="o-ghost" style={style} />;
 }
 
-/**
- * While a lookup starts: the summary and the table keep their shape, and one
- * line says what is being fetched.
- */
-export function LoadingPanels({
-  target,
-  tabs,
-}: {
-  target: string;
-  tabs: ReactNode;
-}) {
+export function LoadingSummary() {
   return (
-    <>
-      <section className="o-panel o-thick o-cast o-dom-summary" aria-hidden>
-        <div className="o-ov-head">
-          <Ghost style={{ width: 16, height: 16 }} />
-          <Ghost style={{ width: 180, height: 14 }} />
-        </div>
-        <div className="o-metrics">
-          {[96, 64].map((width) => (
-            <div key={width} className="o-metric">
-              <Ghost style={{ width: 92, height: 6, marginTop: 5 }} />
-              <Ghost style={{ width, height: 16, marginTop: 17 }} />
-            </div>
-          ))}
-        </div>
-      </section>
-      <section
-        className="o-panel o-results o-thick o-cast"
-        aria-busy
-        aria-label="Top keywords"
-      >
-        <header className="o-res-head">{tabs}</header>
-        <TableLoading message={`Looking up “${target}”`} variant="keywords" />
-      </section>
-    </>
+    <section className="o-panel o-thick o-cast o-dom-summary" aria-hidden>
+      <div className="o-ov-head">
+        <Ghost style={{ width: 20, height: 20 }} />
+        <Ghost style={{ width: 180, height: 14, marginBlock: 7 }} />
+        <span className="o-dom-tags">
+          <Ghost style={{ width: 150, marginBlock: 6 }} />
+        </span>
+      </div>
+      <div className="o-metrics">
+        {[96, 64].map((width) => (
+          <div key={width} className="o-metric">
+            <Ghost style={{ width: 92, height: 6, marginTop: 5 }} />
+            <Ghost
+              style={{ width, height: 16, marginTop: 17, marginBottom: 8 }}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -110,8 +95,7 @@ const GHOST_NUMBERS = {
 };
 
 /**
- * A failed lookup or table. Out of credits, a retry can't help, so it offers
- * credits instead. `inline` keeps loaded rows on screen under a strip.
+ * A failed lookup or table. After a top-up, the user can retry. `inline` keeps loaded rows on screen under a strip.
  */
 export function FailedMessage({
   error,
@@ -133,18 +117,12 @@ export function FailedMessage({
 }) {
   const outOfCredits = getErrorCode(error) === "INSUFFICIENT_CREDITS";
   const message = getStandardErrorMessage(error, fallback);
-  const action = outOfCredits ? (
-    <GetCreditsButton />
-  ) : (
-    <button
-      type="button"
-      className="o-btn o-btn-secondary o-sm"
-      onClick={onRetry}
-      disabled={retrying}
-    >
-      {retrying ? <Spinner size="xs" /> : <ArrowClockwiseIcon aria-hidden />}
-      Try again
-    </button>
+  const action = (
+    <PaidSearchActions
+      outOfCredits={outOfCredits}
+      onRetry={onRetry}
+      retrying={retrying}
+    />
   );
 
   if (inline) {

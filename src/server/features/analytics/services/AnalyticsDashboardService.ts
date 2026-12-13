@@ -1,3 +1,4 @@
+import { timeSearch } from "@/server/lib/searchTiming";
 import { shiftDate } from "@/server/features/analytics/analyticsDates";
 import { ANALYTICS_PROVIDER_ADAPTERS } from "@/server/features/analytics/analyticsProviderAdapters";
 import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
@@ -43,7 +44,11 @@ async function getDashboardReport(projectId: string) {
     await AnalyticsConnectionService.getProjectAnalytics(projectId);
   if (!analytics) return null;
   const adapter = ANALYTICS_PROVIDER_ADAPTERS[analytics.provider];
-  const overview = await adapter.readDashboardOverview(projectId);
+  const overview = await timeSearch(
+    "provider",
+    `${analytics.provider}.dashboard`,
+    () => adapter.readDashboardOverview(projectId),
+  );
   return {
     provider: analytics.provider,
     siteName: overview.siteName,

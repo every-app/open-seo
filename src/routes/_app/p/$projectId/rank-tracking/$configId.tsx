@@ -1,3 +1,5 @@
+import { queryClient as appQueryClient } from "@/client/tanstack-db/queryClient";
+import { rankConfigsQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +15,6 @@ import {
   Spinner,
 } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { getRankTrackingConfigs } from "@/serverFunctions/rank-tracking";
 import {
   TrackerHeadShell,
   TrackerLoading,
@@ -26,6 +27,11 @@ export const Route = createFileRoute(
   "/_app/p/$projectId/rank-tracking/$configId",
 )({
   validateSearch: rankTrackingDetailSearchSchema,
+  loader: ({ params }) => {
+    void appQueryClient.prefetchQuery(
+      rankConfigsQueryOptions(params.projectId),
+    );
+  },
   component: RankTrackingConfigRoute,
 });
 
@@ -39,10 +45,7 @@ function RankTrackingConfigRoute() {
     null,
   );
 
-  const configsQuery = useQuery({
-    queryKey: ["rankTrackingConfigs", projectId],
-    queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
-  });
+  const configsQuery = useQuery(rankConfigsQueryOptions(projectId));
   const configs = configsQuery.data;
   const config = configs?.find((c) => c.id === configId) ?? null;
 

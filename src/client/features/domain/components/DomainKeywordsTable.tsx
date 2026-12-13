@@ -119,6 +119,7 @@ export function DomainKeywordsTable({
 
   return (
     <DataGrid
+      virtualize
       label="Top keywords"
       columns={columns}
       rows={rows}

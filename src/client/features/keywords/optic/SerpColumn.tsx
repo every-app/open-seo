@@ -16,7 +16,7 @@ import {
 } from "@/client/components/ui/dropdown-menu";
 import { exportRows } from "@/client/lib/exportRows";
 import { safeHttpUrl } from "@/shared/safe-url";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import type { SerpResultItem } from "@/types/keywords";
 import type { KeywordResearchControllerState } from "@/client/features/keywords/page/types";
 import { Spinner, Favicon } from "@/client/components/optic";
@@ -316,18 +316,12 @@ function SerpProblem({
       </h3>
       <p>{error}</p>
       <div className="o-actions">
-        {outOfCredits ? <GetCreditsButton /> : null}
-        {deepFetchFailed || !outOfCredits ? (
-          <button
-            type="button"
-            className="o-btn o-btn-secondary o-sm"
-            onClick={onRetry}
-            disabled={retrying}
-          >
-            {retrying ? <Spinner size="xs" /> : null}
-            {deepFetchFailed ? "Show top results" : "Try again"}
-          </button>
-        ) : null}
+        <PaidSearchActions
+          outOfCredits={outOfCredits}
+          onRetry={onRetry}
+          retrying={retrying}
+          label={deepFetchFailed ? "Show top results" : undefined}
+        />
       </div>
     </div>
   );

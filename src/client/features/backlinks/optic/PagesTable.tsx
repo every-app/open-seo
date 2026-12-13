@@ -73,6 +73,7 @@ export function PagesTable({
 
   return (
     <DataGrid
+      virtualize
       scrollX
       actionsWidth="72px"
       label="Top pages"

@@ -1,3 +1,4 @@
+import { localTrackersQueryOptions } from "./queries";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -21,7 +22,7 @@ import {
 } from "@/client/components/optic";
 import {
   deleteLocalTracker,
-  listLocalTrackers,
+  type listLocalTrackers,
 } from "@/serverFunctions/local-seo";
 import { formatNextCheck } from "@/client/features/rank-tracking/scheduleTime";
 import { localAreaLabel } from "@/shared/local-seo";
@@ -47,10 +48,7 @@ export function LocalTrackerList({
   projectId: string;
   onAdd: () => void;
 }) {
-  const query = useQuery({
-    queryKey: ["localSeo", projectId, "trackers"],
-    queryFn: () => listLocalTrackers({ data: { projectId } }),
-  });
+  const query = useQuery(localTrackersQueryOptions(projectId));
   const [deleteTarget, setDeleteTarget] = useState<Tracker | null>(null);
   const firstVisit = query.isSuccess && query.data.length === 0;
   const trackers = query.data ?? [];

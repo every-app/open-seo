@@ -68,7 +68,7 @@ export function ResultsPanel({ controller, onResearch }: Props) {
             <div className="o-right">
               {filteredRows.length > KEYWORD_RESEARCH_PAGE_SIZES[0] ? (
                 <>
-                  <span>Rows</span>
+                  <span className="o-rows-label">Rows</span>
                   <Seg
                     size="sm"
                     label="Rows per page"

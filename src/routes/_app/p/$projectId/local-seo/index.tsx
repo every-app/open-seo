@@ -1,3 +1,5 @@
+import { queryClient as appQueryClient } from "@/client/tanstack-db/queryClient";
+import { localTrackersQueryOptions } from "@/client/features/local-seo/queries";
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LocalTrackerList } from "@/client/features/local-seo/LocalTrackerList";
@@ -5,6 +7,11 @@ import { LocalTrackerDialog } from "@/client/features/local-seo/LocalTrackerDial
 
 export const Route = createFileRoute("/_app/p/$projectId/local-seo/")({
   remountDeps: ({ params }) => params.projectId,
+  loader: ({ params }) => {
+    void appQueryClient.prefetchQuery(
+      localTrackersQueryOptions(params.projectId),
+    );
+  },
   component: LocalSeoIndex,
 });
 function LocalSeoIndex() {

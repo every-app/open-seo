@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSerpResultsTool } from "./get-serp-results";
 import { makeToolContext, textContent } from "./tool-test-support";
 import { serpSchema } from "@/shared/mcp-contracts";
+import { AppError } from "@/server/lib/errors";
 import type * as r2CacheModule from "@/server/lib/r2-cache";
 
 const mocks = vi.hoisted(() => ({
@@ -191,6 +192,27 @@ describe("get_serp_results", () => {
 
     expect(textContent(repeat)).toContain("still running");
     expect(mocks.fetchSerpTaskResult).toHaveBeenCalledTimes(polls + 1);
+  });
+
+  it("keeps the paid search after a failed poll without logging its task or response", async () => {
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { post } = mockSearch(completed(organic(1, "a.com")));
+    const request = { ...args, finalUrls: true };
+    await getSerpResultsTool.handler(request, toolContext);
+    mocks.fetchSerpTaskResult.mockRejectedValueOnce(
+      new AppError("DATAFORSEO_AUTH_FAILED", "provider diagnostic", {
+        responseBody: "private query",
+      }),
+    );
+
+    const waiting = await getSerpResultsTool.handler(request, toolContext);
+    expect(textContent(waiting)).toContain("2-3 minutes");
+    expect(log.mock.calls).toEqual([
+      ["serp-reads.poll failed", "DATAFORSEO_AUTH_FAILED"],
+    ]);
+    const result = await getSerpResultsTool.handler(request, toolContext);
+    expect(itemsOf(result)).toHaveLength(1);
+    expect(post).toHaveBeenCalledOnce();
   });
 
   it("posts a mobile SERP separately from a desktop one", async () => {

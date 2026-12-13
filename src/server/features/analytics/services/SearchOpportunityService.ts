@@ -1,3 +1,4 @@
+import { timeSearch } from "@/server/lib/searchTiming";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { GscNotConnectedError } from "@/server/lib/gscErrors";
 import {
@@ -138,18 +139,24 @@ async function getOpportunities(
 
   const now = opts.now ?? new Date();
   const dates = resolveCombinedDates(input, analytics.timeZone, now);
-  const gsc = await GscService.getPerformance({
-    projectId: input.projectId,
-    dimensions: ["page"],
-    startDate: dates.startDate,
-    endDate: dates.endDate,
-    rowLimit: 1_000,
-    startRow: 0,
-    type: "web",
-    dataState: "final",
-  });
   const adapter = ANALYTICS_PROVIDER_ADAPTERS[analytics.provider];
-  const landing = await adapter.readOrganicLandingPages(input.projectId, dates);
+  // Both connections and their common date range are known. Neither read
+  // takes any input from the other until we join pages below.
+  const [gsc, landing] = await Promise.all([
+    GscService.getPerformance({
+      projectId: input.projectId,
+      dimensions: ["page"],
+      startDate: dates.startDate,
+      endDate: dates.endDate,
+      rowLimit: 1_000,
+      startRow: 0,
+      type: "web",
+      dataState: "final",
+    }),
+    timeSearch("provider", `${analytics.provider}.landing_pages`, () =>
+      adapter.readOrganicLandingPages(input.projectId, dates),
+    ),
+  ]);
 
   const analyticsByPage = new Map<string, LandingRow>();
   let invalidAnalyticsRows = 0;

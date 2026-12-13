@@ -1,4 +1,3 @@
-import { noop } from "@tanstack/react-query";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { createFileRoute } from "@tanstack/react-router";
@@ -19,7 +18,7 @@ export const Route = createFileRoute(
 )({
   // A setup dialog can hold an unsaved API key or a pending disconnect.
   remountDeps: ({ params }) => params.projectId,
-  loader: async ({ params }) => {
+  loader: ({ params }) => {
     // Start the connection checks on link intent without holding up navigation.
     void queryClient.prefetchQuery(
       googleConnectionOptions("gsc", params.projectId),
@@ -32,11 +31,9 @@ export const Route = createFileRoute(
     void queryClient.prefetchQuery(
       plausibleConnectionOptions(params.projectId),
     );
-    // Wait for the list to size the section. AnalyticsSettings handles a
-    // failed query locally so the other integrations stay available.
-    await queryClient
-      .query(analyticsSourcesOptions(params.projectId))
-      .catch(noop);
+    // AnalyticsSettings reserves its own rows. A slow list must not
+    // block the Search Console card or the independent IndexNow check.
+    void queryClient.prefetchQuery(analyticsSourcesOptions(params.projectId));
   },
   component: ProjectIntegrationsRoute,
 });

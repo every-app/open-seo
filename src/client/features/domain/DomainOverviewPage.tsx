@@ -40,7 +40,7 @@ import { ResultTabs } from "@/client/features/domain/components/ResultTabs";
 import { StartPanels } from "@/client/features/domain/components/StartPanels";
 import {
   FailedMessage,
-  LoadingPanels,
+  LoadingSummary,
 } from "@/client/features/domain/components/States";
 import type { SearchTabInput } from "@/client/features/search-tabs/types";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
@@ -263,7 +263,6 @@ function useDomainOverviewState({
     locationCode: routeState.sentLocationCode,
   });
   const overview = overviewQuery.data ?? null;
-  const isLoading = routeState.domain.trim() !== "" && overviewQuery.isLoading;
 
   const controlsForm = useForm({
     defaultValues: {
@@ -417,7 +416,6 @@ function useDomainOverviewState({
 
   return {
     controlsForm,
-    isLoading,
     overviewQuery,
     overview,
     canSaveKeywords,
@@ -520,7 +518,7 @@ export function DomainOverviewPage({
   });
 
   // The selection belongs to one lookup: another site or market starts empty.
-  const lookupKey = `${routeState.domain}|${routeState.scope}|${routeState.sentLocationCode}`;
+  const lookupKey = `${projectId}|${routeState.domain}|${routeState.scope}|${routeState.sentLocationCode}`;
   const [selection, setSelection] = useState({
     key: lookupKey,
     rows: NO_SELECTION,
@@ -567,38 +565,25 @@ export function DomainOverviewPage({
         onLookUp={state.lookUpDomain}
       />
     );
-  } else if (state.isLoading) {
-    content = (
-      <LoadingPanels target={routeState.domain} tabs={resultTabs(null)} />
-    );
-  } else if (overview === null) {
-    // The error stays until the query for this lookup succeeds; editing the
-    // form doesn't clear it.
-    content = overviewQuery.isError ? (
-      <section className="o-panel o-thick o-cast">
-        <FailedMessage
-          divider={false}
-          error={overviewQuery.error}
-          title="This lookup didn't go through"
-          fallback="Lookup failed."
-          onRetry={() => void overviewQuery.refetch()}
-          retrying={overviewQuery.isFetching}
-        />
-      </section>
-    ) : null;
   } else {
-    const tableProps = {
-      projectId,
-      target: overview.displayTarget,
-      hostname: overview.domain,
-      scope: overview.scope,
-      routeState,
-      tabs: resultTabs,
-      setSearchParams: state.setSearchParams,
-      onSortClick: state.handleSortColumnClick,
-      onPageChange: state.goToPage,
-      onPageSizeChange: state.setPageSize,
-    };
+    // A valid target fully identifies both requests. Start only the selected
+    // table, independently of the domain-wide totals. Each endpoint checks
+    // access and credits, and either result remains useful if the other fails.
+    const parsed = parseResearchTarget(routeState.domain, routeState.scope);
+    const tableProps = parsed.ok
+      ? {
+          projectId,
+          target: parsed.target.display,
+          hostname: parsed.target.hostname,
+          scope: parsed.target.scope,
+          routeState,
+          tabs: resultTabs,
+          setSearchParams: state.setSearchParams,
+          onSortClick: state.handleSortColumnClick,
+          onPageChange: state.goToPage,
+          onPageSizeChange: state.setPageSize,
+        }
+      : null;
     content = (
       <>
         {overviewQuery.isError ? (
@@ -613,18 +598,26 @@ export function DomainOverviewPage({
             />
           </div>
         ) : null}
-        <DomainSummary
-          overview={overview}
-          locationCode={routeState.locationCode}
-        />
-        {routeState.tab === "pages" ? (
+        {overview ? (
+          <DomainSummary
+            overview={overview}
+            locationCode={routeState.locationCode}
+          />
+        ) : overviewQuery.isPending ? (
+          <LoadingSummary />
+        ) : null}
+        {/* Remount the filter preferences with the target. Carrying the
+            previous site's filters even for one render buys a second page. */}
+        {!tableProps ? null : routeState.tab === "pages" ? (
           <PagesTab
+            key={lookupKey}
             {...tableProps}
-            siteTraffic={overview.hasData ? overview.organicTraffic : null}
+            siteTraffic={overview?.hasData ? overview.organicTraffic : null}
             onLookUpPage={state.lookUpPage}
           />
         ) : (
           <KeywordsTab
+            key={lookupKey}
             {...tableProps}
             selected={selected}
             onSelectedChange={setSelected}

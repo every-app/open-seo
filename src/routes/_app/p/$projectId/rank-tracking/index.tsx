@@ -1,3 +1,5 @@
+import { queryClient as appQueryClient } from "@/client/tanstack-db/queryClient";
+import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useState } from "react";
 import {
   createFileRoute,
@@ -15,6 +17,11 @@ export const Route = createFileRoute("/_app/p/$projectId/rank-tracking/")({
   remountDeps: ({ params }) => params.projectId,
   search: {
     middlewares: [stripSearchParams({ q: "" })],
+  },
+  loader: ({ params }) => {
+    void appQueryClient.prefetchQuery(
+      rankSummariesQueryOptions(params.projectId),
+    );
   },
   component: RankTrackingIndex,
 });
