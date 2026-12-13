@@ -418,7 +418,7 @@ a.o-btn {
   }
 }
 
-/* Numbered steps (help pages, IndexNow, the Every App move) */
+/* Numbered steps (help pages, IndexNow, sharing) */
 .o-ws-steps {
   display: flex;
   flex-direction: column;

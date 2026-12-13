@@ -33,7 +33,7 @@ Plausible reports are Stats API v2 queries filtered to its `Organic Search` chan
 - An organization-wide credentials table shared by many projects: one PostHog key per project is what setup asks for today, and the shared table only pays off once several providers reuse one credential.
 - One analytics source per project, where connecting one disconnects the other: simpler, but switching back meant setting a provider up again, and teams moving between tools want both kept.
 - A single generic connection table with provider-specific JSON: it hides each provider's relationships in text and loses foreign keys. The shared API-key table has typed columns only, because every API-key provider studied (PostHog, Umami, Plausible, Matomo) needs the same ones.
-- A mapping table per API-key provider: each new provider would need its own migration, repository, and entries in member removal, account erasure, workspace merge and Every App transfer, for columns that barely differ.
+- A mapping table per API-key provider: each new provider would need its own migration, repository, and entries in member removal, account erasure and workspace merge, for columns that barely differ.
 - Merging several providers' numbers on the dashboard: the providers count sessions differently, so a sum or average would be no one's number.
 - PostHog sign-in (OAuth) instead of an API key: smoother setup on PostHog Cloud, but it needs token refresh and a sign-in callback, does not cover self-hosted PostHog, and the Every App gateway already holds a PostHog key.
 - Mapping PostHog metrics onto GA4 names (bounce rate as engagement rate, custom events as key events): it reads as data PostHog never reported.
