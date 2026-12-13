@@ -33,9 +33,9 @@ Google's [announcement](https://developers.google.com/search/blog/2026/12/search
 - Google reports AI Overviews and AI Mode together under Search results. You can't separate them.
 - You can break the data down by page, device and date. You can't see individual queries.
 - Google is rolling out query groups in the Insights report instead of queries. Each group shows impressions and an impression share range, meaning how often the AI answers for that group linked to your site. Not every account has it yet.
-- The Search Console API doesn't return this data yet.
+- The Search Console API returns the same data, by page, device, country and date. It leaves out queries and average position.
 
-Because the API doesn't return it, any comparison with your regular Search data means putting two reports side by side yourself, or having an agent do it.
+In OpenSEO, the AI search toggle in GSC Insights switches the same report between all search and AI search, so you can compare the two without exporting anything.
 
 ## How many clicks come from AI Overviews and AI Mode?
 
@@ -121,14 +121,12 @@ Search Console doesn't show which questions produced the AI answer. To see that 
 
 ## Ask your agent for the AI click ratio
 
-The Generative AI report isn't in the Search Console API, so start by copying its Pages table for your date range. Then, with [OpenSEO MCP](/docs/mcp) connected, your agent can pull the matching [Search Console data](/google-search-console-mcp) by page with no credits. Paste this into Claude, ChatGPT or any MCP client, with the table below it:
+With [OpenSEO MCP](/docs/mcp) connected, your agent can pull both your AI search data and your regular [Search Console data](/google-search-console-mcp) by page, with no credits. Paste this into Claude, ChatGPT or any MCP client:
 
 ```text
-Below is the Pages table from my Search Console Generative AI
-report for the last 3 months (page, AI clicks, AI impressions).
-
-1. Use OpenSEO to pull Search Console clicks and impressions by
-   page for the same dates.
+1. Use OpenSEO to pull my Search Console clicks and impressions
+   by page for the last 3 months, once for AI search and once
+   for all search.
 2. For each page, calculate AI clicks divided by Search clicks,
    and the AI click-through rate.
 3. Group pages into money pages (product, service, pricing,
