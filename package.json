@@ -128,7 +128,6 @@
     "react-dom": "^19.0.0",
     "react-leaflet": "^5.0.0",
     "react-markdown": "^10.1.0",
-    "recharts": "^3.8.0",
     "remark-gfm": "^4.0.1",
     "remeda": "^2.33.6",
     "robots-parser": "^3.0.1",

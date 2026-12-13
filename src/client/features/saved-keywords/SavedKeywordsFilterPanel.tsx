@@ -1,12 +1,6 @@
 import { useMemo } from "react";
-import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import {
-  fmtCompact,
-  fmtInt,
-  RangeFilter,
-  Spinner,
-} from "@/client/components/optic";
-import { cpcRangeFormat, fromUsd } from "@/client/lib/money";
+import { FilterActions, WordFilter, Spinner } from "@/client/components/optic";
+import { KeywordMetricFilters } from "@/client/components/KeywordMetricFilters";
 import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow } from "@/types/keywords";
 import {
@@ -16,12 +10,6 @@ import {
   matchesSavedKeywordFilters,
   type SavedKeywordsFilterValues,
 } from "./savedKeywordsFilterTypes";
-
-const VOLUME_STOPS = [
-  0, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000,
-];
-const CPC_STOPS = [0, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 35, 50];
-const KD_STOPS = Array.from({ length: 21 }, (_, index) => index * 5);
 
 /**
  * The filter sheet's body. It edits a draft; the apply button counts what the
@@ -74,111 +62,34 @@ export function SavedKeywordsFilterPanel({
               </button>
             ) : null}
           </div>
-          <div className="o-terms">
-            <label>
-              <span>Include</span>
-              <span className="o-field">
-                <MagnifyingGlassIcon aria-hidden />
-                <input
-                  value={values.include}
-                  placeholder="audit, checker"
-                  aria-label="Include words, separated by commas"
-                  onChange={(event) =>
-                    onChange({ include: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-            <label>
-              <span>Exclude</span>
-              <span className="o-field">
-                <MinusIcon aria-hidden />
-                <input
-                  value={values.exclude}
-                  placeholder="jobs, free"
-                  aria-label="Exclude words, separated by commas"
-                  onChange={(event) =>
-                    onChange({ exclude: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-          </div>
+          <WordFilter values={values} onChange={onChange} shortLabels />
         </div>
-        <RangeFilter
-          title="Search volume"
-          stops={VOLUME_STOPS}
-          openEnded
-          data={loaded.map((row) => row.searchVolume)}
-          min={values.minVol}
-          max={values.maxVol}
-          format={(n) => fmtCompact(n)}
-          onChange={(min, max) => onChange({ minVol: min, maxVol: max })}
-          presets={[
-            { label: "Under 1K", min: "", max: "999" },
-            { label: "100+", min: "100", max: "" },
-            { label: "1K+", min: "1000", max: "" },
-            { label: "10K+", min: "10000", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title="Keyword difficulty"
-          stops={KD_STOPS}
-          data={loaded.map((row) => row.keywordDifficulty)}
-          min={values.minKd}
-          max={values.maxKd}
-          format={(n) => String(n)}
-          onChange={(min, max) => onChange({ minKd: min, maxKd: max })}
-          presets={[
-            { label: "Easy", min: "", max: "29" },
-            { label: "Medium", min: "30", max: "49" },
-            { label: "Hard", min: "50", max: "69" },
-            { label: "Very hard", min: "70", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title="Cost per click"
-          {...cpcRangeFormat(money)}
-          stops={CPC_STOPS}
-          openEnded
-          step="0.01"
-          data={loaded.map((row) =>
-            row.cpc == null ? null : fromUsd(row.cpc, money),
-          )}
-          min={values.minCpc}
-          max={values.maxCpc}
-          onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
+        <KeywordMetricFilters
+          rows={loaded}
+          money={money}
+          volume={{
+            min: values.minVol,
+            max: values.maxVol,
+            onChange: (minVol, maxVol) => onChange({ minVol, maxVol }),
+          }}
+          values={values}
+          onChange={onChange}
         />
       </div>
-      <div className="o-filter-foot">
-        <button
-          type="button"
-          className="o-btn o-btn-quiet o-sm"
-          disabled={!hasAny}
-          onClick={() => onChange(EMPTY_SAVED_KEYWORDS_FILTERS)}
-        >
-          Clear all
-        </button>
-        <button
-          type="button"
-          className="o-btn o-btn-primary o-sm"
-          aria-live="polite"
-          onClick={onApply}
-        >
-          {shown == null ? (
-            <>
-              <Spinner size="xs" />
-              Counting keywords
-            </>
-          ) : shown === 0 ? (
-            "No keywords match"
-          ) : shown === loaded.length ? (
-            `Show all ${fmtInt(shown)} keywords`
-          ) : (
-            `Show ${fmtInt(shown)} of ${fmtInt(loaded.length)} keywords`
-          )}
-        </button>
-      </div>
+      <FilterActions
+        active={hasAny}
+        onClear={() => onChange(EMPTY_SAVED_KEYWORDS_FILTERS)}
+        onApply={onApply}
+        shown={shown}
+        total={loaded.length}
+        noun="keywords"
+        pendingLabel={
+          <>
+            <Spinner size="xs" />
+            Counting keywords
+          </>
+        }
+      />
     </>
   );
 }
