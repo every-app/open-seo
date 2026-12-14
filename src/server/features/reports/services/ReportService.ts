@@ -1,3 +1,4 @@
+import { parseReportGrids } from "@/server/features/reports/reportGridData";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 import { sharesEnabled } from "@/server/features/reports/shareAccess";
 import { AppError } from "@/server/lib/errors";
@@ -102,6 +103,13 @@ async function saveReport(params: SaveReportParams): Promise<{
     throw new AppError(
       "VALIDATION_ERROR",
       "The HTML has no closing </html>; the model stopped early. On Codex, escape backticks and ${.",
+    );
+  }
+
+  if (parseReportGrids(html)?.html !== html) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Use valid JSON in rank grids. Replace each < in the serialized JSON with \\u003c before saving.",
     );
   }
 

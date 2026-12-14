@@ -67,6 +67,26 @@ beforeEach(() => {
 });
 
 describe("handleSharedReportRequest", () => {
+  it("withholds a stored report when a label cut short its JSON block", async () => {
+    mocks.getReportHtml.mockResolvedValueOnce(
+      '<html><figure data-widget="rank-grid"><script type="application/json">{"label":"Sample </script> label"}</script></figure></html>',
+    );
+    const response = await handleSharedReportRequest(TOKEN, framed());
+    expect(response.status).toBe(422);
+    expect(response.headers.get("Content-Type")).toContain("text/plain");
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(await response.text()).not.toContain("Sample");
+  });
+
+  it("serves older grids without changing surrounding text or static graphics", async () => {
+    const html =
+      '<html><figure data-widget="rank-grid"><script type="application/json">{"keywords":[{"keyword":"A < B","points":[]}]}</script><svg></svg></figure><p>A &lt; B</p></html>';
+    mocks.getReportHtml.mockResolvedValueOnce(html);
+    const response = await handleSharedReportRequest(TOKEN, framed());
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(html.replace("A < B", "A \\u003c B"));
+  });
+
   it("serves the stored document to the frame with the sandbox headers", async () => {
     const response = await handleSharedReportRequest(TOKEN, framed());
 

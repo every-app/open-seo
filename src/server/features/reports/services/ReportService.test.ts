@@ -49,6 +49,11 @@ const save = (
     ...overrides,
   });
 
+const grid = (label: string) =>
+  `<figure data-widget="rank-grid"><script type="application/json">{"keywords":[{"keyword":"${label}","points":[]}]}</script></figure>`;
+const gridReport = (label: string) =>
+  `<html>${grid("First")}${grid(label)}</html>`;
+
 const storedReport = {
   id: "report_1",
   projectId: "project_1",
@@ -70,6 +75,27 @@ describe("saveReport", () => {
     mocks.countReports.mockResolvedValue(0);
     mocks.sumReportBytesForOrganization.mockResolvedValue(0);
     mocks.getReport.mockResolvedValue(storedReport);
+  });
+
+  it("rejects a truncated grid before inserting a report", async () => {
+    const truncated =
+      '<html><figure data-widget="rank-grid"><script type="application/json">{"keywords":[</script></figure></html>';
+    await expect(save({ html: truncated })).rejects.toThrow("valid JSON");
+    expect(mocks.insertReport).not.toHaveBeenCalled();
+  });
+
+  it("keeps the previous copy until all grid labels are safely serialized", async () => {
+    for (const label of ["Sample </ScRiPt> label", "Sample < 5"]) {
+      await expect(
+        save({ reportId: "report_1", html: gridReport(label) }),
+      ).rejects.toThrow("valid JSON");
+    }
+    expect(mocks.updateReportContent).not.toHaveBeenCalled();
+    const escaped = gridReport("Sample \\u003c/script> label");
+    await save({ reportId: "report_1", html: escaped });
+    expect(mocks.updateReportContent).toHaveBeenCalledWith(
+      expect.objectContaining({ html: escaped }),
+    );
   });
 
   it("updates in place, keeping the stored skill and attribution", async () => {

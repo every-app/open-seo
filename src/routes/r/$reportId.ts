@@ -6,10 +6,11 @@ import { ProjectRepository } from "@/server/features/projects/repositories/Proje
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 import { asAppError } from "@/server/lib/errors";
+import { parseReportGrids } from "@/server/features/reports/reportGridData";
 import { createReportMapGrants } from "@/server/features/reports/reportMapGrant";
 import { reportDocumentResponse, textResponse } from "@/shared/report-sandbox";
 
-// The report viewer: the stored document, served byte for byte from the app's
+// The report viewer: the stored document, served from the app's
 // own origin and locked down by REPORT_CSP. A raw-Response route, so no React
 // and no `_authenticated` guard runs — this handler does its own auth.
 
@@ -82,16 +83,22 @@ async function handleReportRequest(
 
   const html = await ReportRepository.getReportHtml(projectId, reportId);
   if (html === null) return reportNotFound();
+  const document = parseReportGrids(html);
+  if (!document)
+    return textResponse(
+      "This report has invalid rank grid data. Ask the author to correct it and save again.",
+      422,
+    );
 
   // Print mode. "Export" in the app opens `/r/<id>?print=1`, and the appended
   // script is the only thing that makes that a one-click path: the tab opens
   // the browser's print dialog itself.
   const print = new URL(request.url).searchParams.get("print") === "1";
 
-  return reportDocumentResponse(html, {
+  return reportDocumentResponse(document.html, {
     print,
     cacheControl: "private, no-store",
-    mapGrants: await createReportMapGrants(html),
+    mapGrants: await createReportMapGrants(document.blocks),
   });
 }
 
