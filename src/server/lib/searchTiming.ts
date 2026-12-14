@@ -11,6 +11,7 @@ const providerFields = new Map([
   ["/v3/keywords_data/google_ads/search_volume/live", "local_volume"],
   ["/v3/keywords_data/google_ads/keywords_for_keywords/live", "ads_ideas"],
   ["/v3/serp/google/organic/live/advanced", "rankings_live"],
+  ["/v1/monitor/google", "rankings_live"],
   ["/v3/serp/google/organic/task_post", "rankings_submit"],
   ["/v3/serp/google/organic/task_get", "rankings_poll"],
 ]);

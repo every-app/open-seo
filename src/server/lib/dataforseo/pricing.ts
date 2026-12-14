@@ -28,8 +28,8 @@ import {
   fetchAdsKeywordIdeas,
   fetchAdsSearchVolume,
 } from "@/server/lib/dataforseo/google-ads";
+import { clampSerpDepth } from "@/server/lib/serp-results";
 import {
-  clampSerpDepth,
   fetchLocalSerp,
   postLocalRankCheckTasks,
   postLocalSerpTasks,

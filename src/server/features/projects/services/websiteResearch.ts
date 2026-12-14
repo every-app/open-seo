@@ -11,9 +11,11 @@ import {
   billResearchSpend,
   type ResearchSpend,
 } from "@/server/billing/researchSpend";
+import { fetchCloroLiveSerp } from "@/server/lib/cloro/serp";
 // oxlint-disable-next-line openseo/billing-imports -- billResearchSpend settles all searches together in finally
 import { fetchLiveSerp } from "@/server/lib/dataforseo/serp";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
+import { chooseSerpProvider } from "@/server/lib/serp-provider";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
 import {
@@ -46,8 +48,7 @@ import { AiVisibilityRepository } from "@/server/features/ai-visibility/reposito
 const SEARCH_RETRIES = 3;
 const OUTPUT_RETRIES = 2;
 
-// DataForSEO's own search backend failing (e.g. 40101), not a problem with our
-// request or account.
+// Research can finish without competitors during a search outage.
 function isSearchOutage(error: unknown): error is AppError {
   return error instanceof AppError && error.code === "UPSTREAM_UNAVAILABLE";
 }
@@ -259,28 +260,37 @@ export async function researchWebsite(
                   searched = true;
                   const results = await Promise.allSettled(
                     queries.map(async (keyword) => {
-                      // Searches belong to the already-admitted research task; collect
-                      // actual cost instead of reserving credits and interrupting it.
+                      const provider = await chooseSerpProvider(market);
+                      const search =
+                        provider === "cloro"
+                          ? fetchCloroLiveSerp
+                          : fetchLiveSerp;
+                      const recordSpend = (costUsd: number) => {
+                        if (costUsd > 0)
+                          spend.push({
+                            provider,
+                            creditFeature: "keyword_research",
+                            operation: "project_website_research",
+                            costUsd,
+                          });
+                      };
                       let response;
                       for (let attempt = 0; ; attempt++) {
                         try {
-                          response = await fetchLiveSerp({
+                          response = await search({
                             keyword,
                             ...market,
                             depth: 10,
                           });
+                          recordSpend(response.billing.costUsd);
                           break;
                         } catch (error) {
                           if (error instanceof DataforseoChargedTaskError)
-                            spend.push({
-                              provider: "dataforseo",
-                              creditFeature: "keyword_research",
-                              operation: "project_website_research",
-                              costUsd: error.billing.costUsd,
-                            });
-                          // DataForSEO's search engine errors (40101) usually clear
-                          // within seconds. Timeouts already used their whole budget.
+                            recordSpend(error.billing.costUsd);
+                          // Retry transient DataForSEO outages. Replaying a Cloro
+                          // monitor POST could charge for the same search twice.
                           if (
+                            provider === "cloro" ||
                             attempt === SEARCH_RETRIES ||
                             !isSearchOutage(error) ||
                             error.name === "DataForSEOTimeoutError"
@@ -291,12 +301,6 @@ export async function researchWebsite(
                           setTimeout(resolve, 1000 * 2 ** attempt),
                         );
                       }
-                      spend.push({
-                        provider: "dataforseo",
-                        creditFeature: "keyword_research",
-                        operation: "project_website_research",
-                        costUsd: response.billing.costUsd,
-                      });
                       return {
                         keyword,
                         items: response.data

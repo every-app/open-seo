@@ -452,6 +452,8 @@ export async function reserveUsageCredits(args: {
   customerId: string;
   callCredits: number[];
   creditFeature?: CreditFeature;
+  /** Provider name recorded on the hold (defaults to "dataforseo"). */
+  provider?: string;
   /** How long an unsettled hold keeps its credits; see holdCredits. */
   ttlMs?: number;
 }): Promise<{ holds: UsageCreditHold[]; refusedCalls: number[] }> {
@@ -463,7 +465,7 @@ export async function reserveUsageCredits(args: {
     creditFeature: args.creditFeature,
     // The billing page groups usage by project on this.
     projectId: args.customer.projectId,
-    provider: "dataforseo",
+    provider: args.provider ?? "dataforseo",
     estimatedCredits: creditsFor(allCalls),
   };
   // Holds `featureId` for the calls, in order, that fit `remaining`; null
@@ -677,6 +679,8 @@ export async function settleUsageCredits(args: {
   hold: UsageCreditHold;
   /** Resolved from the billed path by the caller; unknown for an unbilled call. */
   creditFeature?: CreditFeature;
+  /** Provider name recorded on the settlement (defaults to "dataforseo"). */
+  provider?: string;
   /** Billed provider calls under this hold; empty when none was charged. */
   costs: Array<{ costUsd: number; path: string[] }>;
 }): Promise<void> {
@@ -692,7 +696,7 @@ export async function settleUsageCredits(args: {
   const { landed, error } = await finalizeHold(hold, actualCredits, {
     creditFeature,
     projectId: customer.projectId,
-    provider: "dataforseo",
+    provider: args.provider ?? "dataforseo",
     paths,
     totalCostUsd,
     estimatedCredits: hold.estimatedCredits,

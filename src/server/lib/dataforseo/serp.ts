@@ -17,6 +17,10 @@ import {
   failedResponseError,
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
+import {
+  buildRankCheckResult,
+  clampSerpDepth,
+} from "@/server/lib/serp-results";
 
 // Default depth for a single SERP. DataForSEO crawls (and bills) one Google
 // page of 10 results at a time, so depth is a lever on both latency and cost.
@@ -27,11 +31,6 @@ export const SERP_ANALYSIS_DEPTH = 10;
 
 /** High priority finishes in ~10-40 s; the normal queue takes minutes. */
 const TASK_PRIORITY_HIGH = 2;
-
-/** DataForSEO bills SERPs in pages of 10; depth outside 10-100 is rejected. */
-export function clampSerpDepth(depth: number): number {
-  return Math.min(100, Math.max(10, depth));
-}
 
 // Kept as a hand-written schema: the SDK's BaseSerpApiElementItem type omits
 // etv / estimated_paid_traffic_cost / backlinks_info / rank_changes, which we
@@ -97,7 +96,7 @@ function breadcrumbHost(breadcrumb: string | null | undefined): string | null {
 
 export type SerpLiveItem = z.infer<typeof serpSnapshotItemSchema>;
 
-interface SerpQuery {
+export interface SerpQuery {
   keyword: string;
   locationCode: number;
   languageCode: string;
@@ -150,31 +149,6 @@ export interface RankCheckResult {
   serpFeatures: string[];
 }
 
-function buildRankCheckResult(
-  input: { keywordId: string; keyword: string; targetDomain: string },
-  items: SerpLiveItem[],
-): RankCheckResult {
-  const target = input.targetDomain.toLowerCase();
-  const organicMatch = items.find((item) => {
-    if (item.type !== "organic" || item.domain == null) return false;
-    const domain = item.domain.toLowerCase();
-    return domain === target || domain.endsWith(`.${target}`);
-  });
-
-  return {
-    keywordId: input.keywordId,
-    keyword: input.keyword,
-    // rank_group = position among organic results only (what users count as
-    // "my ranking"). rank_absolute would also count SERP features (local
-    // pack, PAA, AI overviews) and reads as worse than what users see.
-    position: organicMatch
-      ? (organicMatch.rank_group ?? organicMatch.rank_absolute ?? null)
-      : null,
-    url: organicMatch?.url ?? null,
-    serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Task-queue rank checks. DataForSEO's standard queue costs ~30% of the live
 // endpoint, resolves google.com/goto results, and tasks complete in ~5 minutes
@@ -190,6 +164,10 @@ export interface RankCheckTaskInput {
 
 export interface PostedRankCheckTask extends RankCheckTaskInput {
   taskId: string;
+  /** Absent on tasks persisted before multi-provider SERP support (DataForSEO). */
+  provider?: "dataforseo" | "cloro";
+  /** Open Autumn hold lockId covering this Cloro task until terminal poll. */
+  holdLockId?: string;
 }
 
 export async function postRankCheckTasks(input: {

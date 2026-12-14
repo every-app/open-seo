@@ -2,13 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkflowStep } from "cloudflare:workers";
 import type { RankCheckTaskInput } from "@/server/lib/dataforseo";
 import { retryRankChecks } from "./rankCheckRetries";
+import { runQueuedCheck, type CheckContext } from "./rankCheckPaths";
 
 const mocks = vi.hoisted(() => ({
   getSnapshotsForRun: vi.fn(),
   getBestPositionsForKeywords: vi.fn(),
+  insertSnapshots: vi.fn(),
   upsertSnapshots: vi.fn(),
+  updateRun: vi.fn(),
   deleteNotFoundSnapshots: vi.fn(),
   fetchRankCheckTaskResult: vi.fn(),
+  fetchCloroRankCheckTaskResult: vi.fn(),
+  postCloroRankCheckTasks:
+    vi.fn<NonNullable<CheckContext["postCloroRankCheckTasks"]>>(),
   rankCheckTaskPost:
     vi.fn<(input: { tasks: RankCheckTaskInput[] }) => Promise<unknown>>(),
 }));
@@ -20,6 +26,9 @@ vi.mock(
 vi.mock("@/server/lib/dataforseo", () => ({
   fetchRankCheckTaskResult: mocks.fetchRankCheckTaskResult,
   MAX_TASKS_PER_POST: 100,
+}));
+vi.mock("@/server/lib/cloro/serp", () => ({
+  fetchCloroRankCheckTaskResult: mocks.fetchCloroRankCheckTaskResult,
 }));
 vi.mock("@/server/workflows/pgStep", () => ({
   pgStep: (
@@ -67,7 +76,7 @@ function queuedResults(...positions: Array<number | null>) {
 }
 
 function retry(
-  ctx: ReturnType<typeof checkContext>,
+  ctx: CheckContext,
   readsEndAt = Infinity,
   firstReadStragglers: Array<RankCheckTaskInput & { taskId: string }> = [],
 ) {
@@ -217,5 +226,152 @@ describe("retryRankChecks", () => {
     expect(vi.mocked(step.sleep).mock.calls).toEqual([
       ["read-2-wait-0", "4 minutes"],
     ]);
+  });
+
+  it("posts and polls Cloro tasks, updating the workflow ledger even if snapshot save later throws", async () => {
+    mocks.getSnapshotsForRun.mockResolvedValue([]);
+    const hold = {
+      hold: {
+        lockId: "lock_rc_1",
+        featureId: "usage_credits" as const,
+        estimatedCredits: 4,
+        callIndexes: [0],
+      },
+      path: ["cloro", "v1", "async", "task", "batch"],
+      creditFeature: "rank_tracking" as const,
+    };
+    mocks.postCloroRankCheckTasks.mockImplementation(async ({ tasks }) => ({
+      tasks: tasks.map((task) => ({
+        ...task,
+        taskId: `cloro_${task.keywordId}`,
+        provider: "cloro" as const,
+        holdLockId: hold.hold.lockId,
+      })),
+      hold,
+    }));
+    mocks.fetchCloroRankCheckTaskResult
+      .mockResolvedValueOnce({
+        status: "completed",
+        costUsd: 0.0012,
+        result: {
+          keywordId: "kw_0",
+          keyword: "keyword kw_0",
+          position: 4,
+          url: "https://openseo.so/blog",
+          serpFeatures: ["organic"],
+        },
+      })
+      .mockResolvedValueOnce({
+        status: "failed",
+        message: "upstream failure",
+        costUsd: 0,
+      });
+    mocks.upsertSnapshots.mockRejectedValueOnce(new Error("db write failed"));
+
+    const cloroLedger = {
+      openHolds: [],
+      chargedByHold: {} as Record<string, number>,
+    };
+    await expect(
+      retry({
+        ...checkContext(["kw_0", "kw_never"]),
+        serpProvider: "cloro" as const,
+        postCloroRankCheckTasks: mocks.postCloroRankCheckTasks,
+        cloroLedger,
+      }),
+    ).rejects.toThrow("db write failed");
+
+    expect(mocks.rankCheckTaskPost).not.toHaveBeenCalled();
+    expect(mocks.fetchRankCheckTaskResult).not.toHaveBeenCalled();
+    expect(vi.mocked(step.sleep).mock.calls).toEqual([
+      ["read-2-wait-0", "30 seconds"],
+    ]);
+    expect(cloroLedger).toEqual({
+      openHolds: [hold],
+      chargedByHold: { lock_rc_1: 0.0012 },
+    });
+  });
+
+  it("keeps polling remaining Cloro tasks after a first-read save failure so all billed costs are recorded", async () => {
+    const hold = {
+      hold: {
+        lockId: "lock_first_1",
+        featureId: "usage_credits" as const,
+        estimatedCredits: 4,
+        callIndexes: [0],
+      },
+      path: ["cloro", "v1", "async", "task", "batch"],
+      creditFeature: "rank_tracking" as const,
+    };
+    mocks.postCloroRankCheckTasks.mockResolvedValue({
+      tasks: [
+        {
+          keyword: "keyword kw_0",
+          keywordId: "kw_0",
+          device: "desktop",
+          taskId: "cloro_first_0",
+          provider: "cloro",
+          holdLockId: hold.hold.lockId,
+        },
+        {
+          keyword: "keyword kw_1",
+          keywordId: "kw_1",
+          device: "desktop",
+          taskId: "cloro_first_1",
+          provider: "cloro",
+          holdLockId: hold.hold.lockId,
+        },
+      ],
+      hold,
+    });
+    // Round 0: kw_0 completes, kw_1 stays pending. Round 1: kw_1 completes.
+    mocks.fetchCloroRankCheckTaskResult
+      .mockResolvedValueOnce({
+        status: "completed",
+        costUsd: 0.0012,
+        result: {
+          keywordId: "kw_0",
+          keyword: "keyword kw_0",
+          position: 3,
+          url: "https://openseo.so",
+          serpFeatures: ["organic"],
+        },
+      })
+      .mockResolvedValueOnce({ status: "pending" })
+      .mockResolvedValueOnce({
+        status: "completed",
+        costUsd: 0.0012,
+        result: {
+          keywordId: "kw_1",
+          keyword: "keyword kw_1",
+          position: 5,
+          url: "https://openseo.so/docs",
+          serpFeatures: ["organic"],
+        },
+      });
+    mocks.insertSnapshots.mockRejectedValueOnce(
+      new Error("first-read db down"),
+    );
+    mocks.getSnapshotsForRun.mockResolvedValue([]);
+
+    const cloroLedger = {
+      openHolds: [],
+      chargedByHold: {} as Record<string, number>,
+    };
+    await expect(
+      runQueuedCheck(
+        step,
+        {
+          ...checkContext(["kw_0", "kw_1"]),
+          serpProvider: "cloro",
+          postCloroRankCheckTasks: mocks.postCloroRankCheckTasks,
+          cloroLedger,
+        },
+        Date.now() + 60_000,
+      ),
+    ).rejects.toThrow("first-read db down");
+
+    expect(cloroLedger.openHolds).toEqual([hold]);
+    expect(cloroLedger.chargedByHold.lock_first_1).toBeCloseTo(0.0024, 10);
   });
 });

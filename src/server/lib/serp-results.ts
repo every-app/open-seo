@@ -1,0 +1,34 @@
+import type {
+  RankCheckResult,
+  SerpLiveItem,
+} from "@/server/lib/dataforseo/serp";
+
+// Both providers page Google results in tens, up to ten pages.
+export function clampSerpDepth(depth: number): number {
+  return Math.min(100, Math.max(10, depth));
+}
+
+export function buildRankCheckResult(
+  input: { keywordId: string; keyword: string; targetDomain: string },
+  items: SerpLiveItem[],
+): RankCheckResult {
+  const target = input.targetDomain.toLowerCase();
+  const organicMatch = items.find((item) => {
+    if (item.type !== "organic" || item.domain == null) return false;
+    const domain = item.domain.toLowerCase();
+    return domain === target || domain.endsWith(`.${target}`);
+  });
+
+  return {
+    keywordId: input.keywordId,
+    keyword: input.keyword,
+    // rank_group = position among organic results only (what users count as
+    // "my ranking"). rank_absolute would also count SERP features (local
+    // pack, PAA, AI overviews) and reads as worse than what users see.
+    position: organicMatch
+      ? (organicMatch.rank_group ?? organicMatch.rank_absolute ?? null)
+      : null,
+    url: organicMatch?.url ?? null,
+    serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
+  };
+}

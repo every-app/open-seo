@@ -14,7 +14,7 @@ import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 
 export type ResearchSpend = {
-  provider: "openrouter" | "dataforseo" | "context";
+  provider: "openrouter" | "dataforseo" | "context" | "cloro";
   creditFeature: CreditFeature;
   operation: string;
   costUsd: number;
