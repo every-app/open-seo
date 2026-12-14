@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { revalidateLogic } from "@tanstack/react-form";
 import {
@@ -14,7 +15,10 @@ import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocat
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { lookupLocalBusiness } from "@/serverFunctions/local-seo";
-import { getIsoCountryCode } from "@/shared/keyword-locations";
+import {
+  getIsoCountryCode,
+  LOCATION_OPTIONS,
+} from "@/shared/keyword-locations";
 import { CityField, FieldBlock } from "./LocalFields";
 import { LocalListingChoices, type Listing } from "./LocalListingChoices";
 
@@ -31,6 +35,10 @@ export function ListingLookup({
 }) {
   const market = useProjectMarket(projectId);
   const countryCode = market ? getIsoCountryCode(market.locationCode) : "us";
+  // The city search only covers the project's country, so say which one.
+  const countryLabel = LOCATION_OPTIONS.find(
+    (option) => option.code === market?.locationCode,
+  )?.label;
   usePrewarmSerpLocations(countryCode, Boolean(market));
   const [selected, setSelected] = useState(0);
   const lookup = useMutation({
@@ -173,6 +181,20 @@ export function ListingLookup({
                 value={field.state.value || undefined}
                 onChange={(next) => field.handleChange(next ?? "")}
                 countryCode={countryCode}
+                description={
+                  countryLabel ? (
+                    <>
+                      Cities in {countryLabel}, this project's country.{" "}
+                      <Link
+                        to="/p/$projectId/settings"
+                        params={{ projectId }}
+                        className="o-ls-link"
+                      >
+                        Change
+                      </Link>
+                    </>
+                  ) : undefined
+                }
                 error={field.state.meta.errors[0]?.message}
               />
             )}
