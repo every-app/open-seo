@@ -5,7 +5,7 @@ import { getCloroFetch } from "@/server/lib/provider-access";
 import { timeSearch } from "@/server/lib/searchTiming";
 
 const CLORO_API_BASE = "https://api.cloro.dev";
-// Sync Google SERP calls can take tens of seconds; match DataForSEO's ceiling.
+// Default for async task requests and time-limited website research.
 const CLORO_REQUEST_TIMEOUT_MS = 60_000;
 // Bounded read before JSON.parse so an unexpected payload can't exhaust memory.
 const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;

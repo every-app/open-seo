@@ -48,7 +48,31 @@ beforeEach(() => {
   mocks.settleUsageCredits.mockResolvedValue(undefined);
 });
 
-describe("cloro hosted hold-and-settle metering", () => {
+describe("cloro SERP metering", () => {
+  it.each([true, false])(
+    "allows five minutes for an interactive Google search (hosted: %s)",
+    async (hosted) => {
+      mocks.isHostedServerAuthMode.mockResolvedValue(hosted);
+      if (hosted) {
+        mocks.reserveUsageCredits.mockResolvedValueOnce({
+          holds: [{ lockId: "live" }],
+          refusedCalls: [],
+        });
+      }
+      const timeout = vi.spyOn(AbortSignal, "timeout");
+      vi.stubGlobal("fetch", async () =>
+        Response.json({ success: true, result: { organicResults: [] } }),
+      );
+
+      const [result] = await fetchCloroLiveSerpsBatch(customer, [
+        { keyword: "seo", locationCode: 2840, languageCode: "en" },
+      ]);
+
+      expect(result.status).toBe("fulfilled");
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(300_000);
+    },
+  );
+
   it("settles each live SERP call independently as it finishes and releases failed holds", async () => {
     mocks.reserveUsageCredits
       .mockResolvedValueOnce({

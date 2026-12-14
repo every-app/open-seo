@@ -32,6 +32,11 @@ import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { timeSearch } from "@/server/lib/searchTiming";
 import { creditsForProviderUsd } from "@/shared/billing";
 
+// Cloro retries synchronous searches internally for up to five minutes.
+// Closing the connection earlier can lose a result we're still billed for.
+// https://cloro.com/docs/guides/error-handling#retries-and-cancellation
+const INTERACTIVE_SERP_TIMEOUT_MS = 300_000;
+
 /**
  * Open Autumn hold for a Cloro rank-check batch. Cloro charges credits only
  * when a task reaches COMPLETED (0 on FAILED), so the hold stays open from
@@ -103,7 +108,10 @@ async function fetchMeteredCloroLiveSerp(
     return settleAfterCalls(
       (async () => {
         try {
-          const response = await fetchCloroLiveSerp(query);
+          const response = await fetchCloroLiveSerp(
+            query,
+            INTERACTIVE_SERP_TIMEOUT_MS,
+          );
           billed = response.billing;
           return response.data;
         } catch (error) {
@@ -140,7 +148,10 @@ export async function fetchCloroLiveSerpsBatch(
   if (!(await isHostedServerAuthMode())) {
     return Promise.allSettled(
       queries.map(async (query) =>
-        inDataforseoSlot(async () => (await fetchCloroLiveSerp(query)).data),
+        inDataforseoSlot(
+          async () =>
+            (await fetchCloroLiveSerp(query, INTERACTIVE_SERP_TIMEOUT_MS)).data,
+        ),
       ),
     );
   }

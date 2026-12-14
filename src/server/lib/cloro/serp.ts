@@ -118,11 +118,13 @@ const syncMonitorResponseSchema = z.object({
 
 export async function fetchCloroLiveSerp(
   input: SerpQuery,
+  timeoutMs?: number,
 ): Promise<DataforseoApiResponse<SerpLiveItem[]>> {
   const depth = input.depth ?? SERP_ANALYSIS_DEPTH;
   const response = await cloroPost(
     "/v1/monitor/google",
     buildCloroGooglePayload(input),
+    { timeoutMs },
   );
   // Only treat an invalid/failed response as billable when Cloro explicitly
   // reports a positive charge in X-Credits-Charged.
