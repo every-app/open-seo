@@ -191,6 +191,43 @@ describe("MCP tool text output (service-backed tools)", () => {
     expect(out).toContain("seo tools | 3 | 5 | 7 | —");
   });
 
+  it("get_rank_tracker says a late scheduled check is queued", async () => {
+    const config = {
+      id: "tracker_1",
+      domain: "example.com",
+      isActive: true,
+      scheduleInterval: "weekly",
+      nextCheckAt: "2026-01-05T07:38:00.000Z",
+      lastSkipReason: null,
+    };
+    mocks.getTracker.mockResolvedValue({
+      config,
+      results: { run: null, rows: [] },
+    });
+    mocks.getConfigs.mockResolvedValue([
+      { ...config, scheduledCheckQueued: true },
+    ]);
+
+    const detail = await getRankTrackerTool.handler(
+      { projectId: "project_1", trackerId: "tracker_1" },
+      toolContext,
+    );
+    const list = await getRankTrackerTool.handler(
+      { projectId: "project_1" },
+      toolContext,
+    );
+
+    expect(textContent(detail)).toContain(
+      "Scheduled check: queued since 2026-01-05T07:38:00.000Z. It will start on its own when we have capacity.",
+    );
+    expect(detail.structuredContent).toMatchObject({
+      config: { scheduledCheckQueued: true },
+    });
+    expect(textContent(list)).toContain(
+      "weekly | queued since 2026-01-05T07:38:00.000Z",
+    );
+  });
+
   it("get_rank_tracker pages through every removal id in a large tracker", async () => {
     const rows = Array.from({ length: 230 }, (_, index) => ({
       keyword: `keyword ${String(index).padStart(3, "0")}`,

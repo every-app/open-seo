@@ -135,6 +135,7 @@ export function ControlBar({
   comparing,
   run,
   isRunning,
+  queued,
   lastCheckedAt,
   loading,
   canCheck,
@@ -150,6 +151,8 @@ export function ControlBar({
   comparing: boolean;
   run: ReturnType<typeof useRankRunPolling>;
   isRunning: boolean;
+  /** The scheduled check is past its time and hasn't started. */
+  queued: boolean;
   lastCheckedAt: string | null;
   /** Rankings still loading: no status to state yet. */
   loading: boolean;
@@ -233,7 +236,8 @@ export function ControlBar({
             </span>
             {config.scheduleInterval !== "manual" && config.nextCheckAt ? (
               <span className="rt-run-next">
-                · next {formatNextCheck(config.nextCheckAt)}
+                · {queued ? "queued since" : "next"}{" "}
+                {formatNextCheck(config.nextCheckAt)}
               </span>
             ) : null}
           </>

@@ -33,6 +33,14 @@ export function useRankRunPolling(projectId: string, configId: string) {
         void queryClient.invalidateQueries({
           queryKey: ["rankKeywordHistory", projectId, configId],
         });
+        // A scheduled check moved the tracker's next check time when it
+        // started, so the old one would read as a queued check.
+        void queryClient.invalidateQueries({
+          queryKey: ["rankTrackingConfigs", projectId],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["rankTrackingConfigSummaries", projectId],
+        });
       }
 
       // A stale run stays active until the next start fails it (no cron
