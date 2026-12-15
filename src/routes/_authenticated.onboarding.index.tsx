@@ -42,14 +42,17 @@ export const Route = createFileRoute("/_authenticated/onboarding/")({
           : undefined,
     };
   },
-  // Send users who already finished onboarding home before rendering. Running
-  // this in beforeLoad (not a component effect) means it can't race with the
-  // navigation we trigger after the final step.
-  beforeLoad: async () => {
+  beforeLoad: async ({ search, location }) => {
     const data = await queryClient.ensureQueryData(
       onboardingAnswersQueryOptions(),
     );
-    if (data.completedAt) {
+    // OAuth can finish in another tab. A reload of this visit should still
+    // show the first task, while a fresh visit goes home as usual.
+    const resumingAgentStep =
+      search.step === ONBOARDING_LAST_STEP &&
+      "onboardingAgentVisit" in location.state &&
+      location.state.onboardingAgentVisit === true;
+    if (data.completedAt && !resumingAgentStep) {
       throw redirect({ to: "/", replace: true });
     }
   },
@@ -62,15 +65,26 @@ function OnboardingPage() {
   const { step, domain, redirect: returnTo } = Route.useSearch();
 
   const saveMutation = useMutation({
-    mutationFn: (extra: { completed?: boolean }) =>
-      saveOnboardingAnswers({
-        data: extra,
-      }),
+    mutationFn: async () => {
+      await saveOnboardingAnswers({ data: { completed: true } });
+      // Refresh the route guard's inactive query before leaving the wizard.
+      await queryClient.invalidateQueries(
+        { queryKey: ["onboardingAnswers"], refetchType: "all" },
+        { throwOnError: true },
+      );
+    },
   });
 
   // Pageviews drop the query string, `?step=` included, so each step reports
   // itself.
   useEffect(() => {
+    // The dashboard exit replaces this history entry, clearing the marker.
+    if (step === ONBOARDING_LAST_STEP) {
+      window.history.replaceState(
+        { ...window.history.state, onboardingAgentVisit: true },
+        "",
+      );
+    }
     captureClientEvent("onboarding:step_viewed", {
       step,
       step_name: ONBOARDING_STEPS[step],
@@ -94,20 +108,9 @@ function OnboardingPage() {
   };
 
   const handleFinish = async () => {
-    // Agent setup also finishes on its own once the agent connects, so this
-    // can run again while a click's save is still pending.
     if (saveMutation.isPending) return;
     try {
-      await saveMutation.mutateAsync({ completed: true });
-      // The route guard fetched this query without a mounted observer. Refetch
-      // inactive queries too, before the dashboard reads the cached completion.
-      await queryClient.invalidateQueries(
-        {
-          queryKey: ["onboardingAnswers"],
-          refetchType: "all",
-        },
-        { throwOnError: true },
-      );
+      if (!saveMutation.isSuccess) await saveMutation.mutateAsync();
     } catch {
       // Keep the user here to retry; an unsaved completion would redirect back.
       return;
@@ -144,9 +147,13 @@ function OnboardingPage() {
       onBack={() => goToStep(step - 1)}
       onStepChange={goToStep}
       onSkip={handleSkip}
+      onConnected={() => {
+        if (saveMutation.isIdle) saveMutation.mutate();
+      }}
       onFinish={handleFinish}
       suggestedDomain={domain}
       isSaving={saveMutation.isPending}
+      isComplete={saveMutation.isSuccess}
       accountMenu={<PlanPageAccountMenu email={session?.user?.email} />}
     />
   );
