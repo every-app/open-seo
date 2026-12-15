@@ -1,4 +1,5 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { runBatch } from "@/db/runBatch";
 import { db } from "@/db";
 import { gscConnections } from "@/db/schema";
 import { connectorIsMember } from "@/server/features/google/connectorIsMember";
@@ -35,29 +36,41 @@ async function upsert(input: {
 }): Promise<GscConnection> {
   const platform = input.platform ?? null;
   const platformHandle = input.platformHandle ?? null;
-  const [row] = await db
-    .insert(gscConnections)
-    .values({ id: crypto.randomUUID(), ...input, platform, platformHandle })
-    .onConflictDoUpdate({
-      target: gscConnections.projectId,
-      set: {
-        siteUrl: input.siteUrl,
-        platform,
-        platformHandle,
-        organizationId: input.organizationId,
-        connectedByUserId: input.connectedByUserId,
-        gscAccountId: input.gscAccountId,
-        connectedAccountEmail: sql`case
+  // Give a different property a fresh identity. The old comparison state
+  // and notifications cascade away, including during an in-place switch.
+  await runBatch((tx) => [
+    tx
+      .delete(gscConnections)
+      .where(
+        and(
+          eq(gscConnections.projectId, input.projectId),
+          ne(gscConnections.siteUrl, input.siteUrl),
+        ),
+      ),
+    tx
+      .insert(gscConnections)
+      .values({ id: crypto.randomUUID(), ...input, platform, platformHandle })
+      .onConflictDoUpdate({
+        target: gscConnections.projectId,
+        set: {
+          platform,
+          platformHandle,
+          organizationId: input.organizationId,
+          connectedByUserId: input.connectedByUserId,
+          gscAccountId: input.gscAccountId,
+          connectedAccountEmail: sql`case
           when ${gscConnections.connectedByUserId} = ${input.connectedByUserId}
             and ${gscConnections.gscAccountId} = ${input.gscAccountId}
           then coalesce(${input.connectedAccountEmail}, ${gscConnections.connectedAccountEmail})
           else ${input.connectedAccountEmail}
         end`,
-        updatedAt: sql`(current_timestamp)`,
-      },
-    })
-    .returning();
-  if (!row) {
+          updatedAt: sql`(current_timestamp)`,
+        },
+        setWhere: eq(gscConnections.siteUrl, input.siteUrl),
+      }),
+  ]);
+  const row = await getByProjectId(input.projectId);
+  if (!row || row.siteUrl !== input.siteUrl) {
     throw new Error("Failed to upsert gsc_connection");
   }
   return row;

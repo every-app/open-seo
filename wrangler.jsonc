@@ -49,6 +49,11 @@
       "class_name": "LocalRankWorkflow",
     },
     {
+      "name": "search-notifications-workflow",
+      "binding": "SEARCH_NOTIFICATIONS_WORKFLOW",
+      "class_name": "SearchNotificationsWorkflow",
+    },
+    {
       "name": "weekly-report-workflow",
       "binding": "WEEKLY_REPORT_WORKFLOW",
       "class_name": "WeeklyReportWorkflow",

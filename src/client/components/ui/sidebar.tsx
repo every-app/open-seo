@@ -183,6 +183,7 @@ function Sidebar({
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
           dir={dir}
+          showCloseButton={false}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"

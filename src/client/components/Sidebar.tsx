@@ -5,6 +5,7 @@ import { useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Wordmark } from "@/client/components/Wordmark";
+import { NotificationBell } from "@/client/features/notifications/NotificationBell";
 import {
   ArrowsLeftRightIcon,
   CheckIcon,
@@ -14,6 +15,7 @@ import {
   SignOutIcon,
   GearSixIcon,
   UserIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { switchOrganization } from "@/serverFunctions/organization";
@@ -32,6 +34,7 @@ import {
 } from "@/lib/auth-mode";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { BILLING_ROUTE } from "@/shared/billing";
+import { SheetClose } from "@/client/components/ui/sheet";
 import {
   Sidebar as UiSidebar,
   SidebarContent,
@@ -134,21 +137,31 @@ export function Sidebar({
     projectId !== null || navPlaceholder
       ? getProjectNavGroups(projectId ?? "")
       : [connectNavGroup];
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, isMobile } = useSidebar();
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
-      <SidebarHeader
-        className={cn("gap-0 px-2 pb-1", everyApp ? "pt-2" : "pt-3")}
-      >
+      <SidebarHeader className={cn("gap-0 pb-1", !everyApp && "md:pt-3")}>
         {everyApp ? <EveryAppLink /> : null}
-        <Link
-          to="/"
-          onClick={() => setOpenMobile(false)}
-          className="o-brand o-brand-sm px-2 pb-3 pt-0.5"
-        >
-          <Wordmark />
-        </Link>
+        <div className="flex items-center justify-between pb-2">
+          <Link
+            to="/"
+            onClick={() => setOpenMobile(false)}
+            className="o-brand o-brand-sm px-2"
+          >
+            <Wordmark />
+          </Link>
+          {isMobile ? (
+            <SheetClose
+              aria-label="Close sidebar"
+              className="o-btn o-btn-quiet o-icon-btn"
+            >
+              <XIcon aria-hidden />
+            </SheetClose>
+          ) : (
+            ready && <NotificationBell mobile={false} />
+          )}
+        </div>
         <ProjectSwitcher
           activeProjectId={projectId}
           ready={ready}

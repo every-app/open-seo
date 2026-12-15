@@ -214,6 +214,7 @@ export { RankCheckWorkflow } from "./server/workflows/RankCheckWorkflow";
 export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";
 export { LocalRankWorkflow } from "./server/workflows/LocalRankWorkflow";
 export { WeeklyReportWorkflow } from "./server/workflows/WeeklyReportWorkflow";
+export { SearchNotificationsWorkflow } from "./server/workflows/SearchNotificationsWorkflow";
 export { RetiredChatStorage as SamChatAgent } from "./server/account-deletion/RetiredChatStorage";
 
 // Daily OAuth KV garbage collection; must match a trigger in wrangler.jsonc.
@@ -313,6 +314,10 @@ export default {
         await runScheduledAiVisibility();
       }),
       withPgClient(() => sendFirstAuditEmails()),
+      import("@/server/features/notifications/searchNotifications").then(
+        ({ enqueueSearchNotifications }) =>
+          enqueueSearchNotifications(env, new Date(controller.scheduledTime)),
+      ),
       withPgClient(async () => {
         const { enqueueWeeklyReportWorkflow } =
           await import("@/server/features/weekly-report/sendWeeklyReports");

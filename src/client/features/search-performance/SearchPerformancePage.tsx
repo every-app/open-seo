@@ -27,7 +27,7 @@ import { formatPeriod } from "./chartMath";
 import { Results } from "./Results";
 import { filterCount, RANGE_LABELS, ScopeBar } from "./ScopeBar";
 import {
-  buildFilterInput,
+  useReportFilters,
   useSearchPerformanceQueries,
   type DetailSelection,
 } from "./searchPerformanceQueries";
@@ -93,36 +93,8 @@ export function SearchPerformancePage({
     : "pages";
   const page = search.page ?? 1;
   const pageSize = search.size ?? SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE;
-  const { range, device, country, brand } = search;
-  const { pageText, pageMatch, queryText, queryMatch } = search;
   const { minPos, maxPos } = search;
-  const filterInput = useMemo(
-    () =>
-      buildFilterInput({
-        type,
-        scope,
-        range,
-        device,
-        country,
-        brand,
-        pageText,
-        pageMatch,
-        queryText,
-        queryMatch,
-      }),
-    [
-      type,
-      scope,
-      range,
-      device,
-      country,
-      brand,
-      pageText,
-      pageMatch,
-      queryText,
-      queryMatch,
-    ],
-  );
+  const filterInput = useReportFilters(search);
   const positionRange = useMemo(
     () =>
       resolveOpportunityPositionRange({
@@ -326,6 +298,7 @@ export function SearchPerformancePage({
                     : () =>
                         onSearchChange({
                           range: "last_3_months",
+                          through: undefined,
                           page: undefined,
                         })
                 }
@@ -401,7 +374,11 @@ export function SearchPerformancePage({
         filterInput={filterInput}
         hasQueries={hasQueries}
         showPosition={showPosition}
-        periodLabel={`Last ${RANGE_LABELS[search.range ?? "last_28_days"]}`}
+        periodLabel={
+          filterInput.through
+            ? `7 days ending ${filterInput.through}`
+            : `Last ${RANGE_LABELS[search.range ?? "last_28_days"]}`
+        }
         onClose={() => setDetail(null)}
       />
     </div>

@@ -143,6 +143,12 @@ declare namespace Cloudflare {
         import("./server").LocalRankWorkflow["run"]
       >[0]["payload"]
     >;
+    SEARCH_NOTIFICATIONS_WORKFLOW: Workflow<
+      Parameters<
+        // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
+        import("./server").SearchNotificationsWorkflow["run"]
+      >[0]["payload"]
+    >;
     WEEKLY_REPORT_WORKFLOW?: Workflow<
       Parameters<
         // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation

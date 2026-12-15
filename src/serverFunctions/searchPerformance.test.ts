@@ -60,6 +60,22 @@ const filters = [
 describe("Search Performance combined filters", () => {
   beforeEach(() => getPerformance.mockResolvedValue({ rows: [] }));
 
+  it("keeps both weeks of a notification fixed across month boundaries", async () => {
+    await getSearchPerformanceReport({
+      data: { ...data, dateRange: "last_7_days", through: "2026-03-03" },
+    });
+    expect(
+      getPerformance.mock.calls.map(([{ startDate, endDate }]) => [
+        startDate,
+        endDate,
+      ]),
+    ).toEqual([
+      ["2026-02-25", "2026-03-03"],
+      ["2026-02-18", "2026-02-24"],
+      ["2026-02-25", "2026-03-03"],
+    ]);
+  });
+
   it("applies the same filters to both totals periods, keeping country options available", async () => {
     await getSearchPerformanceReport({ data });
     expect(getPerformance).toHaveBeenCalledTimes(3);

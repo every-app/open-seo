@@ -16,6 +16,7 @@ export {
   RankCheckWorkflow,
   SamChatAgent,
   WeeklyReportWorkflow,
+  SearchNotificationsWorkflow,
   default,
 } from "./server";
 export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";

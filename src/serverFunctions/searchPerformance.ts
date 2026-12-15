@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { AppError } from "@/server/lib/errors";
+import { shiftSearchDate } from "@/shared/notifications";
+import type { SearchPerformanceDateRange } from "@/types/schemas/search-performance";
 import {
   GscNotConnectedError,
   GscService,
@@ -35,6 +37,18 @@ import {
   searchPerformanceOpportunitiesInputSchema,
   searchPerformanceTableInputSchema,
 } from "@/types/schemas/search-performance";
+
+function reportRange({
+  dateRange,
+  through,
+}: {
+  dateRange: SearchPerformanceDateRange;
+  through?: string;
+}) {
+  return through && dateRange === "last_7_days"
+    ? { startDate: shiftSearchDate(through, -6), endDate: through }
+    : resolveDateRange({ dateRange });
+}
 
 // dimensions:["date"] returns one row per day; the longest range is ~92 days.
 const DAILY_ROW_LIMIT = 200;
@@ -135,9 +149,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceInputSchema)
   .handler(async ({ data, context }) => {
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { startDate, endDate } = reportRange(data);
     const prev = previousPeriod(startDate, endDate);
     const projectId = context.projectId;
     const type = data.searchType;
@@ -227,9 +239,7 @@ export const getSearchPerformanceOpportunities = createServerFn({
       "query",
       searchSupportsQueries(data.searchType, scope),
     );
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { startDate, endDate } = reportRange(data);
     const filters = buildGscFilters(data);
 
     return withGscConnection(async () => {
@@ -268,9 +278,7 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
       data.dimension,
       searchSupportsQueries(data.searchType, scope),
     );
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { startDate, endDate } = reportRange(data);
     const prev = previousPeriod(startDate, endDate);
     const filters = buildGscFilters(data);
     const offset = (data.page - 1) * data.pageSize;
@@ -338,9 +346,7 @@ export const exportSearchPerformanceTable = createServerFn({ method: "POST" })
       data.dimension,
       searchSupportsQueries(data.searchType, scope),
     );
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { startDate, endDate } = reportRange(data);
     const filters = buildGscFilters(data);
 
     const result = await GscService.getPerformance({
@@ -373,9 +379,7 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
       data.dimension,
       searchSupportsQueries(data.searchType, scope),
     );
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { startDate, endDate } = reportRange(data);
     const prev = previousPeriod(startDate, endDate);
     const filters = buildGscFilters(data);
     const dimension = {
@@ -416,9 +420,7 @@ export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
     const scope = effectiveSearchScope(data.searchType, data.searchScope);
     const hasQueries = searchSupportsQueries(data.searchType, scope);
     assertSupportedDimension(data.dimension, hasQueries);
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
+    const { startDate, endDate } = reportRange(data);
     const prev = previousPeriod(startDate, endDate);
     // The row's own key replaces any text filter on its dimension.
     const key = { operator: "equals" as const, expression: data.key };

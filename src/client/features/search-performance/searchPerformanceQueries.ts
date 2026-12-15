@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
@@ -26,7 +26,42 @@ export type FilterInput = Omit<
   "projectId"
 >;
 
-export function buildFilterInput(search: SearchPerformanceSearch): FilterInput {
+export function useReportFilters(search: SearchPerformanceSearch) {
+  const { type, scope } = search;
+  const { range, through, device, country, brand } = search;
+  const { pageText, pageMatch, queryText, queryMatch } = search;
+  return useMemo(
+    () =>
+      buildFilterInput({
+        type,
+        scope,
+        range,
+        through,
+        device,
+        country,
+        brand,
+        pageText,
+        pageMatch,
+        queryText,
+        queryMatch,
+      }),
+    [
+      type,
+      scope,
+      range,
+      through,
+      device,
+      country,
+      brand,
+      pageText,
+      pageMatch,
+      queryText,
+      queryMatch,
+    ],
+  );
+}
+
+function buildFilterInput(search: SearchPerformanceSearch): FilterInput {
   const type = search.type ?? "web";
   const scope = effectiveSearchScope(type, search.scope);
   const hasQueries = searchSupportsQueries(type, scope);
@@ -38,6 +73,7 @@ export function buildFilterInput(search: SearchPerformanceSearch): FilterInput {
     searchType: type,
     searchScope: scope,
     dateRange: search.range ?? "last_28_days",
+    through: search.range === "last_7_days" ? search.through : undefined,
     ...(device ? { device } : {}),
     ...(search.country ? { country: search.country } : {}),
     ...(brand ? { brand } : {}),
