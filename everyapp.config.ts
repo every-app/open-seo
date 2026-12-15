@@ -161,6 +161,23 @@ export default {
       ],
       capabilities: ["context"],
     },
+    // Without a key Local SEO maps say Google Maps is not configured and
+    // reports draw the grid without a basemap
+    // (src/server/features/local-seo/services/GoogleMapsService.ts).
+    maps: {
+      name: "Google Maps",
+      why: "Draws the Google basemap behind Local SEO rank grids and in their reports.",
+      steps: [
+        "Enable billing and the Map Tiles API: https://console.cloud.google.com/apis/library/tile.googleapis.com",
+        "Create an API key restricted to the Map Tiles API: https://console.cloud.google.com/apis/credentials",
+      ],
+      secrets: [
+        {
+          name: "GOOGLE_MAPS_API_KEY",
+          how: "The Map Tiles API key from Google Cloud: https://console.cloud.google.com/apis/credentials",
+        },
+      ],
+    },
     // Without a Google client the Google cards say so.
     google: {
       name: "Search Console and GA4",

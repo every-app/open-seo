@@ -58,7 +58,7 @@ Scheduled work keeps the previous one-hour pause after the last activity. Jobs r
 
 ## Settings
 
-`everyapp.config.ts` declares what OpenSEO needs set, with a `why` for whoever sets it. What OpenSEO opens without is grouped into optional features (`dataforseo`, `treg`, `rendering`, `google`, `posthog`, `umami`, `plausible`, `model`), each with its setup steps and all or nothing. The provider keys are the gateway's, set once for every app from your Every App checkout; `pnpm everyapp configure openseo` asks for each and walks the features, or set one alone: `CRAWLER_ACCESS_SECRET` (the deploy generates it) and `OPENROUTER_MODEL` are OpenSEO's own, on its Workers. The gateway's app list shows OpenSEO as needing setup, with the command, until the required ones are set, and `pnpm everyapp status` shows each setting's state.
+`everyapp.config.ts` declares what OpenSEO needs set, with a `why` for whoever sets it. What OpenSEO opens without is grouped into optional features (`dataforseo`, `treg`, `rendering`, `maps`, `google`, `posthog`, `umami`, `plausible`, `model`), each with its setup steps and all or nothing. The provider keys are the gateway's, set once for every app from your Every App checkout; `pnpm everyapp configure openseo` asks for each and walks the features, or set one alone: `CRAWLER_ACCESS_SECRET` (the deploy generates it), `GOOGLE_MAPS_API_KEY` and `OPENROUTER_MODEL` are OpenSEO's own, on its Workers. The gateway's app list shows OpenSEO as needing setup, with the command, until the required ones are set, and `pnpm everyapp status` shows each setting's state.
 
 | Setting                                                        | Held by | Need                    | Used for                                                                                                                                     |
 | -------------------------------------------------------------- | ------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,6 +67,7 @@ Scheduled work keeps the previous one-hour pause after the last activity. Jobs r
 | `TREG_API_TOKEN`                                               | gateway | optional (`treg`)       | The same data bought per call from a treg balance, used when the gateway has no `DATAFORSEO_API_KEY`                                         |
 | `CONTEXT_API_KEY`                                              | gateway | optional (`rendering`)  | Rendering JavaScript-heavy pages when a site audit asks for it                                                                               |
 | `CRAWLER_ACCESS_SECRET`                                        | OpenSEO | generated               | Encrypting the Shopify crawler-access signatures audits of protected stores send (32+ chars)                                                 |
+| `GOOGLE_MAPS_API_KEY`                                          | OpenSEO | optional (`maps`)       | The Google basemap behind Local SEO rank grids and in their reports (Map Tiles API)                                                          |
 | `OPENROUTER_MODEL`                                             | OpenSEO | optional (`model`)      | The OpenRouter model for prompt suggestions and website research (default `openai/gpt-5.6-luna`)                                             |
 | `GOOGLE_WORKSPACE_CLIENT_ID`, `GOOGLE_WORKSPACE_CLIENT_SECRET` | gateway | optional (`google`)     | Search Console and GA4 reads for your sites, with the Google account a member connects in OpenSEO                                            |
 | `POSTHOG_PERSONAL_API_KEY`                                     | gateway | optional (`posthog`)    | PostHog analytics reads for every project that connects a PostHog project (scopes project:read, query:read)                                  |
@@ -78,12 +79,13 @@ pnpm everyapp secret set OPENROUTER_API_KEY
 pnpm everyapp secret set DATAFORSEO_API_KEY # or TREG_API_TOKEN
 pnpm everyapp secret set CONTEXT_API_KEY # optional
 pnpm everyapp secret set CRAWLER_ACCESS_SECRET --app openseo # generated; only to replace it
+pnpm everyapp secret set GOOGLE_MAPS_API_KEY --app openseo   # optional
 pnpm everyapp secret set OPENROUTER_MODEL --app openseo      # optional
 ```
 
-`--app openseo` sets a value on OpenSEO's Workers from any directory; from this directory the name alone is enough, since the manifest lists both under `secrets`. That is how openseo.everyapp.team takes them too, being deployed with `everyapp deploy`.
+`--app openseo` sets a value on OpenSEO's Workers from any directory; from this directory the name alone is enough, since the manifest lists them under `secrets`. That is how openseo.everyapp.team takes them too, being deployed with `everyapp deploy`.
 
-Without `CONTEXT_API_KEY`, audits run unrendered: the "Render JavaScript" option is off and says an admin sets it (`src/server/lib/audit/rendering-policy.ts`), and a rendered audit asked for through MCP is refused with the same sentence. The deploy generates `CRAWLER_ACCESS_SECRET` when it is unset; without it, the crawler-access form (Settings → Shopify, and the bot-protection advice on an audit) says an admin sets it instead of offering to save a signature; audits of unprotected sites are unaffected. Without `OPENROUTER_MODEL`, the AI features run on the default model in `src/server/lib/openrouter.ts`.
+Without `CONTEXT_API_KEY`, audits run unrendered: the "Render JavaScript" option is off and says an admin sets it (`src/server/lib/audit/rendering-policy.ts`), and a rendered audit asked for through MCP is refused with the same sentence. The deploy generates `CRAWLER_ACCESS_SECRET` when it is unset; without it, the crawler-access form (Settings → Shopify, and the bot-protection advice on an audit) says an admin sets it instead of offering to save a signature; audits of unprotected sites are unaffected. Without `GOOGLE_MAPS_API_KEY`, Local SEO maps say Google Maps is not configured (the Points view still works) and reports draw the grid without a basemap. Without `OPENROUTER_MODEL`, the AI features run on the default model in `src/server/lib/openrouter.ts`.
 
 ## Run it locally
 
@@ -102,7 +104,7 @@ pnpm dev:everyapp        # everyapp dev, with AUTH_MODE=everyapp
 
 Onto an organization's own Gateway: `pnpm everyapp install https://github.com/every-app/open-seo` from an [Every App](https://github.com/every-app/every-app) checkout. It installs the latest release, whose `everyapp-release.tar.gz` this repository's Release workflow attaches when `pnpm release:publish` publishes a version, and the same command updates it later. To deploy uncommitted changes, run that checkout's CLI from this directory (`node ../every-app/packages/cli/bin/everyapp.js deploy`); the CLI installed here runs `dev`, `db migrate` and `release`, not `deploy`, since a deploy also updates the Gateway.
 
-`everyapp install` and `everyapp deploy` always send `EVERY_APP_ORG_ID` (the installing organization), which is what pins the install to it. The deploy provisions the database and KV, builds both Workers, checks them against the gateway's app policy, applies migrations, and uploads the audit Worker before the app's. The gateway holds the provider keys for every app that uses them, and OpenSEO's own settings are the optional `CRAWLER_ACCESS_SECRET` and `OPENROUTER_MODEL` (the settings above).
+`everyapp install` and `everyapp deploy` always send `EVERY_APP_ORG_ID` (the installing organization), which is what pins the install to it. The deploy provisions the database and KV, builds both Workers, checks them against the gateway's app policy, applies migrations, and uploads the audit Worker before the app's. The gateway holds the provider keys for every app that uses them, and OpenSEO's own settings are the optional `CRAWLER_ACCESS_SECRET`, `GOOGLE_MAPS_API_KEY` and `OPENROUTER_MODEL` (the settings above).
 
 ## What isn't done
 
