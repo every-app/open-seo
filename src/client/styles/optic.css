@@ -1723,6 +1723,13 @@ button.o-switcher[data-popup-open] {
   flex: none;
   color: var(--o-warn);
 }
+.o-notice.o-notice-info {
+  margin-top: 0;
+  background: var(--o-info-tint);
+}
+.o-notice-info svg {
+  color: var(--o-info);
+}
 .o-metrics {
   display: flex;
   flex-wrap: wrap;

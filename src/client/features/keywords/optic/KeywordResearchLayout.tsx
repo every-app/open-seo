@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { ClockCounterClockwiseIcon, InfoIcon } from "@phosphor-icons/react";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import type { KeywordResearchControllerState } from "@/client/features/keywords/page/types";
 import type { SearchTab } from "@/client/features/search-tabs/types";
@@ -152,6 +152,12 @@ function Results({
           keyword={controller.overviewKeyword}
           onResearch={onResearch}
         />
+      ) : null}
+      {controller.partialResults ? (
+        <p className="o-notice o-notice-info" role="status">
+          <InfoIcon aria-hidden />
+          Results may be partial since a keyword source timed out.
+        </p>
       ) : null}
       <ResultsPanel controller={controller} onResearch={onResearch} />
     </>

@@ -36,6 +36,7 @@ import {
 import {
   MIN_NON_SEED_FOR_AUTO,
   countNonSeedKeywords,
+  partialResult,
   type KeywordMode,
   type KeywordSource,
   type ResearchSource,
@@ -45,9 +46,8 @@ type ResearchResult = {
   rows: KeywordResearchRow[];
   source: ResearchSource;
   usedFallback: boolean;
+  partial?: boolean;
 };
-
-type CachedResult = ResearchResult;
 
 async function fetchRowsFromSource(
   source: KeywordSource,
@@ -117,10 +117,12 @@ async function fetchAutoRows(
   if (suggestions.status === "rejected") {
     if (ideas.status === "rejected") {
       console.warn("keywords.research.ideas-leg failed");
+      throw suggestions.reason;
     }
-    throw suggestions.reason;
+    return partialResult(suggestions.reason, "ideas", ideas.value);
   }
-  if (ideas.status === "rejected") throw ideas.reason;
+  if (ideas.status === "rejected")
+    return partialResult(ideas.reason, "suggestions", suggestions.value);
   const blended = interleaveRows(
     suggestions.value,
     ideas.value,
@@ -336,7 +338,7 @@ async function loadResearch(
     getCachedStrict(cacheKey),
   );
   const cachedResult = keywordResultSchema.safeParse(cachedRaw);
-  const cached: CachedResult | null = cachedResult.success
+  const cached: ResearchResult | null = cachedResult.success
     ? cachedResult.data
     : null;
 
