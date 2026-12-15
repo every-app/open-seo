@@ -26,7 +26,9 @@ vi.mock("@/server/billing/autumn", async (importOriginal) => ({
   },
 }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerError: captureMock }));
+vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
 
+import { waitUntil } from "cloudflare:workers";
 import { AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
 import {
   previewOrganizationPlanUpgrade,
@@ -151,9 +153,11 @@ describe("plan upgrades", () => {
     expect(attachMock).not.toHaveBeenCalled();
   });
 
-  it("reports the upgrade as done when moving the credits' expiry fails after the charge", async () => {
+  it("reports the upgrade as done when moving the credits' expiry fails after the charge, without waiting for the error report", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     updateBalanceMock.mockRejectedValue(new Error("Autumn 500"));
+    const neverFinishingReport = new Promise(() => {});
+    captureMock.mockReturnValueOnce(neverFinishingReport);
 
     await expect(
       upgradeOrganizationPlan(owner, {
@@ -161,6 +165,7 @@ describe("plan upgrades", () => {
         origin,
       }),
     ).resolves.toEqual({ paymentUrl: null });
-    expect(captureMock).toHaveBeenCalled();
+    expect(captureMock).toHaveBeenCalledOnce();
+    expect(vi.mocked(waitUntil).mock.calls[0]?.[0]).toBe(neverFinishingReport);
   });
 });

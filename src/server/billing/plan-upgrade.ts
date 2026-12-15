@@ -2,6 +2,7 @@ import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
 import { isNoAnswerError } from "@/server/billing/autumnOutage";
+import { runAfterResponse } from "@/server/lib/background";
 import { AppError } from "@/server/lib/errors";
 import { captureServerError } from "@/server/lib/posthog";
 import {
@@ -169,10 +170,12 @@ async function keepCarriedCreditsUntilRenewal(customerId: string) {
       customerId,
       error,
     });
-    await captureServerError(
-      error,
-      { source: "plan_upgrade", customer_id: customerId },
-      customerId,
+    await runAfterResponse(
+      captureServerError(
+        error,
+        { source: "plan_upgrade", customer_id: customerId },
+        customerId,
+      ),
     );
   }
 }
