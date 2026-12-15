@@ -269,6 +269,21 @@
 .o-auth-perms svg {
   color: var(--o-accent-text);
 }
+.o-consent-prompt {
+  max-width: 400px;
+  text-align: left;
+}
+.o-consent-prompt .o-btn-quiet {
+  margin-right: -10px;
+  color: var(--o-accent-text);
+}
+.o-consent-prompt p {
+  margin-top: 4px;
+  color: var(--o-ink);
+  font-size: var(--o-t-md);
+  line-height: 22px;
+  text-wrap: balance;
+}
 .o-auth-avatar {
   display: flex;
   align-items: center;

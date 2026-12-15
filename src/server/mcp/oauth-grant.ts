@@ -161,9 +161,5 @@ export function getGrantedMcpScopes(requestedScopes: string[]) {
   const requested = new Set(requestedScopes);
   const granted = MCP_OAUTH_SCOPES.filter((scope) => requested.has(scope));
 
-  if (!granted.includes(MCP_SCOPE)) {
-    throw new Error("The mcp scope is required");
-  }
-
-  return granted;
+  return granted.includes(MCP_SCOPE) ? granted : null;
 }

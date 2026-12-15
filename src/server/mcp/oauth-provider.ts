@@ -221,14 +221,10 @@ async function handleOAuthConsentResponse(
     return jsonResponse({ error: "Sign in required" }, { status: 401 });
   }
 
-  let scopes: string[];
-  try {
-    scopes = getGrantedMcpScopes(authRequest.scope);
-  } catch (error) {
+  const scopes = getGrantedMcpScopes(authRequest.scope);
+  if (!scopes) {
     return jsonResponse(
-      {
-        error: error instanceof Error ? error.message : "Invalid OAuth scopes",
-      },
+      { error: "The mcp scope is required" },
       { status: 400 },
     );
   }
@@ -281,6 +277,7 @@ export async function getConsentRequest(request: Request, query: string) {
     // Self-reported, and optional when a client registers.
     clientName: client?.clientName,
     redirectUri: authRequest.redirectUri,
+    hasMcpScope: getGrantedMcpScopes(authRequest.scope) !== null,
   };
 }
 

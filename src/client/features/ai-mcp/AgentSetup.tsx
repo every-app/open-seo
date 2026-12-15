@@ -4,6 +4,7 @@ import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { AgentSetupPanel } from "./AgentSetupPanel";
 import { ONE_CLICK_INSTALLS } from "./agentInstalls";
 import { getAgentSetupPrompt } from "./agentSetupPrompt";
+import { getAgentStarterPrompt } from "./agentStarterPrompt";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
 import { Btn, btnClass, CopyButton } from "@/client/components/optic";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -66,8 +67,7 @@ function FirstTask({
   domain,
 }: NonNullable<Awaited<ReturnType<typeof getOnboardingAgent>>>) {
   const chat = ONE_CLICK_INSTALLS.find(({ agent }) => agent === webChat);
-  const question = `What’s the most impactful SEO change I can make to ${domain ?? "my site"}?`;
-  const prompt = `${question}\n\nUse my OpenSEO data and, if available, the SEO Coach skill.`;
+  const { question, prompt } = getAgentStarterPrompt(domain);
 
   return (
     <>

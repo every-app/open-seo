@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { getConsentPromptExperiment } from "@/server/features/activation/mcpActivation";
 import {
   McpConnectionsService,
   revokeMcpConnectionSchema,
@@ -12,6 +13,11 @@ export const getMcpConsentRequest = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .validator(z.object({ query: z.string() }))
   .handler(({ data }) => getConsentRequest(getRequest(), data.query));
+
+// The optional prompt must never delay the permission decision.
+export const getMcpConsentPrompt = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(({ context }) => getConsentPromptExperiment(context.userId));
 
 export const listMcpConnections = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
