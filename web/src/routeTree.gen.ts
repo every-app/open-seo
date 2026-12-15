@@ -102,6 +102,7 @@ import { Route as MarketingLibraryKeywordResearchIntentBeyondGoogleRouteImport }
 import { Route as MarketingLibraryKeywordResearchLongTailQuestionMiningRouteImport } from './routes/_marketing/library/keyword-research/long-tail-question-mining'
 import { Route as MarketingLibraryKeywordResearchOpportunitySizingForecastingRouteImport } from './routes/_marketing/library/keyword-research/opportunity-sizing-forecasting'
 import { Route as MarketingLibraryKeywordResearchPositioningToDemandRouteImport } from './routes/_marketing/library/keyword-research/positioning-to-demand'
+import { Route as MarketingLibraryKeywordResearchSearchConsoleRegexRouteImport } from './routes/_marketing/library/keyword-research/search-console-regex'
 import { Route as MarketingLibraryKeywordResearchSearchIntentMappingRouteImport } from './routes/_marketing/library/keyword-research/search-intent-mapping'
 import { Route as MarketingLibraryKeywordResearchSeedFromConversationRouteImport } from './routes/_marketing/library/keyword-research/seed-from-conversation'
 import { Route as MarketingLibraryLinkBuildingIndexRouteImport } from './routes/_marketing/library/link-building/index'
@@ -633,6 +634,12 @@ const MarketingLibraryKeywordResearchPositioningToDemandRoute =
     path: '/library/keyword-research/positioning-to-demand',
     getParentRoute: () => MarketingRoute,
   } as any)
+const MarketingLibraryKeywordResearchSearchConsoleRegexRoute =
+  MarketingLibraryKeywordResearchSearchConsoleRegexRouteImport.update({
+    id: '/library/keyword-research/search-console-regex',
+    path: '/library/keyword-research/search-console-regex',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingLibraryKeywordResearchSearchIntentMappingRoute =
   MarketingLibraryKeywordResearchSearchIntentMappingRouteImport.update({
     id: '/library/keyword-research/search-intent-mapping',
@@ -818,6 +825,7 @@ export interface FileRoutesByFullPath {
   '/library/keyword-research/long-tail-question-mining': typeof MarketingLibraryKeywordResearchLongTailQuestionMiningRoute
   '/library/keyword-research/opportunity-sizing-forecasting': typeof MarketingLibraryKeywordResearchOpportunitySizingForecastingRoute
   '/library/keyword-research/positioning-to-demand': typeof MarketingLibraryKeywordResearchPositioningToDemandRoute
+  '/library/keyword-research/search-console-regex': typeof MarketingLibraryKeywordResearchSearchConsoleRegexRoute
   '/library/keyword-research/search-intent-mapping': typeof MarketingLibraryKeywordResearchSearchIntentMappingRoute
   '/library/keyword-research/seed-from-conversation': typeof MarketingLibraryKeywordResearchSeedFromConversationRoute
   '/library/link-building/backlink-audit': typeof MarketingLibraryLinkBuildingBacklinkAuditRoute
@@ -926,6 +934,7 @@ export interface FileRoutesByTo {
   '/library/keyword-research/long-tail-question-mining': typeof MarketingLibraryKeywordResearchLongTailQuestionMiningRoute
   '/library/keyword-research/opportunity-sizing-forecasting': typeof MarketingLibraryKeywordResearchOpportunitySizingForecastingRoute
   '/library/keyword-research/positioning-to-demand': typeof MarketingLibraryKeywordResearchPositioningToDemandRoute
+  '/library/keyword-research/search-console-regex': typeof MarketingLibraryKeywordResearchSearchConsoleRegexRoute
   '/library/keyword-research/search-intent-mapping': typeof MarketingLibraryKeywordResearchSearchIntentMappingRoute
   '/library/keyword-research/seed-from-conversation': typeof MarketingLibraryKeywordResearchSeedFromConversationRoute
   '/library/link-building/backlink-audit': typeof MarketingLibraryLinkBuildingBacklinkAuditRoute
@@ -1038,6 +1047,7 @@ export interface FileRoutesById {
   '/_marketing/library/keyword-research/long-tail-question-mining': typeof MarketingLibraryKeywordResearchLongTailQuestionMiningRoute
   '/_marketing/library/keyword-research/opportunity-sizing-forecasting': typeof MarketingLibraryKeywordResearchOpportunitySizingForecastingRoute
   '/_marketing/library/keyword-research/positioning-to-demand': typeof MarketingLibraryKeywordResearchPositioningToDemandRoute
+  '/_marketing/library/keyword-research/search-console-regex': typeof MarketingLibraryKeywordResearchSearchConsoleRegexRoute
   '/_marketing/library/keyword-research/search-intent-mapping': typeof MarketingLibraryKeywordResearchSearchIntentMappingRoute
   '/_marketing/library/keyword-research/seed-from-conversation': typeof MarketingLibraryKeywordResearchSeedFromConversationRoute
   '/_marketing/library/link-building/backlink-audit': typeof MarketingLibraryLinkBuildingBacklinkAuditRoute
@@ -1149,6 +1159,7 @@ export interface FileRouteTypes {
     | '/library/keyword-research/long-tail-question-mining'
     | '/library/keyword-research/opportunity-sizing-forecasting'
     | '/library/keyword-research/positioning-to-demand'
+    | '/library/keyword-research/search-console-regex'
     | '/library/keyword-research/search-intent-mapping'
     | '/library/keyword-research/seed-from-conversation'
     | '/library/link-building/backlink-audit'
@@ -1257,6 +1268,7 @@ export interface FileRouteTypes {
     | '/library/keyword-research/long-tail-question-mining'
     | '/library/keyword-research/opportunity-sizing-forecasting'
     | '/library/keyword-research/positioning-to-demand'
+    | '/library/keyword-research/search-console-regex'
     | '/library/keyword-research/search-intent-mapping'
     | '/library/keyword-research/seed-from-conversation'
     | '/library/link-building/backlink-audit'
@@ -1368,6 +1380,7 @@ export interface FileRouteTypes {
     | '/_marketing/library/keyword-research/long-tail-question-mining'
     | '/_marketing/library/keyword-research/opportunity-sizing-forecasting'
     | '/_marketing/library/keyword-research/positioning-to-demand'
+    | '/_marketing/library/keyword-research/search-console-regex'
     | '/_marketing/library/keyword-research/search-intent-mapping'
     | '/_marketing/library/keyword-research/seed-from-conversation'
     | '/_marketing/library/link-building/backlink-audit'
@@ -2073,6 +2086,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingLibraryKeywordResearchPositioningToDemandRouteImport
       parentRoute: typeof MarketingRoute
     }
+    '/_marketing/library/keyword-research/search-console-regex': {
+      id: '/_marketing/library/keyword-research/search-console-regex'
+      path: '/library/keyword-research/search-console-regex'
+      fullPath: '/library/keyword-research/search-console-regex'
+      preLoaderRoute: typeof MarketingLibraryKeywordResearchSearchConsoleRegexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
     '/_marketing/library/keyword-research/search-intent-mapping': {
       id: '/_marketing/library/keyword-research/search-intent-mapping'
       path: '/library/keyword-research/search-intent-mapping'
@@ -2262,6 +2282,7 @@ interface MarketingRouteChildren {
   MarketingLibraryKeywordResearchLongTailQuestionMiningRoute: typeof MarketingLibraryKeywordResearchLongTailQuestionMiningRoute
   MarketingLibraryKeywordResearchOpportunitySizingForecastingRoute: typeof MarketingLibraryKeywordResearchOpportunitySizingForecastingRoute
   MarketingLibraryKeywordResearchPositioningToDemandRoute: typeof MarketingLibraryKeywordResearchPositioningToDemandRoute
+  MarketingLibraryKeywordResearchSearchConsoleRegexRoute: typeof MarketingLibraryKeywordResearchSearchConsoleRegexRoute
   MarketingLibraryKeywordResearchSearchIntentMappingRoute: typeof MarketingLibraryKeywordResearchSearchIntentMappingRoute
   MarketingLibraryKeywordResearchSeedFromConversationRoute: typeof MarketingLibraryKeywordResearchSeedFromConversationRoute
   MarketingLibraryLinkBuildingBacklinkAuditRoute: typeof MarketingLibraryLinkBuildingBacklinkAuditRoute
@@ -2359,6 +2380,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
     MarketingLibraryKeywordResearchOpportunitySizingForecastingRoute,
   MarketingLibraryKeywordResearchPositioningToDemandRoute:
     MarketingLibraryKeywordResearchPositioningToDemandRoute,
+  MarketingLibraryKeywordResearchSearchConsoleRegexRoute:
+    MarketingLibraryKeywordResearchSearchConsoleRegexRoute,
   MarketingLibraryKeywordResearchSearchIntentMappingRoute:
     MarketingLibraryKeywordResearchSearchIntentMappingRoute,
   MarketingLibraryKeywordResearchSeedFromConversationRoute:
