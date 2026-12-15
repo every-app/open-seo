@@ -9,7 +9,7 @@ const CLORO_API_BASE = "https://api.cloro.dev";
 const CLORO_REQUEST_TIMEOUT_MS = 60_000;
 // Bounded read before JSON.parse so an unexpected payload can't exhaust memory.
 const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;
-// Retry idempotent GETs on transient 5xx. Never retry billable POSTs.
+// Retry idempotent GETs on transient 5xx. Never replay an ambiguous POST.
 const CLORO_GET_MAX_RETRIES = 2;
 const CLORO_RETRY_BACKOFF_MS = 250;
 
@@ -31,6 +31,7 @@ export type CloroResponse = {
 type CloroRequestOptions = {
   signal?: AbortSignal;
   timeoutMs?: number;
+  retryConcurrency?: boolean;
 };
 
 function parseCreditsHeader(response: Response): number | null {
@@ -182,6 +183,20 @@ async function requestCloro(
     }
 
     if (!response.ok) {
+      // A concurrency refusal explicitly did not start a task. Keep the
+      // same timeout and hold, and never retry a transport or server error.
+      if (
+        options.retryConcurrency &&
+        response.status === 429 &&
+        attempt < 3 &&
+        cloroErrorSchema.safeParse(json).data?.error?.code ===
+          "CONCURRENCY_LIMIT_EXCEEDED"
+      ) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1000 * 2 ** attempt),
+        );
+        continue;
+      }
       throw classifyHttpError(response.status, operation, json);
     }
 
@@ -192,8 +207,10 @@ async function requestCloro(
   }
 }
 
+export type CloroMonitor = "google" | "chatgpt" | "gemini" | "aimode";
+
 export function cloroPost(
-  path: "/v1/monitor/google" | "/v1/async/task/batch",
+  path: `/v1/monitor/${CloroMonitor}` | "/v1/async/task/batch",
   body: unknown,
   options?: CloroRequestOptions,
 ): Promise<CloroResponse> {

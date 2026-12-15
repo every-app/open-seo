@@ -52,6 +52,10 @@ vi.mock("@/server/lib/dataforseo/llm-models", () => ({
 
 const runId = "run";
 const market = { locationCode: 2840, languageCode: "en" };
+const tasks = [
+  { tag: "answer-0", prompt: "Which SEO tools?" },
+  { tag: "answer-1", prompt: "Best rank tracker?" },
+];
 const pendingTask = {
   tag: "answer-0",
   taskId: "task",
@@ -110,6 +114,12 @@ beforeEach(async () => {
 });
 
 describe("AI answer collection", () => {
+  it("gives each self-hosted Cloro answer its own live step", async () => {
+    const plan = await prepareAiRun(runId, "cloro");
+    if (!plan.live) throw new Error("Expected a live run");
+    expect(plan.batches.map((batch) => batch.length)).toEqual([1, 1]);
+  });
+
   it("saves an answer with its citations and each brand's mention and citation", async () => {
     dataforseo.fetchTaskResult.mockResolvedValue({
       status: "completed",
@@ -166,10 +176,7 @@ describe("AI answer collection", () => {
 
     const { pending } = await postAiBatch(runId, customer, market, {
       engine: "chatgpt",
-      tasks: [
-        { tag: "answer-0", prompt: "Which SEO tools?" },
-        { tag: "answer-1", prompt: "Best rank tracker?" },
-      ],
+      tasks,
     });
 
     expect(pending).toEqual([pendingTask]);
@@ -231,10 +238,7 @@ describe("AI answer collection", () => {
 
     void collectAiModelBatch(runId, customer, market, {
       engine: "claude",
-      tasks: [
-        { tag: "answer-0", prompt: "Which SEO tools?" },
-        { tag: "answer-1", prompt: "Best rank tracker?" },
-      ],
+      tasks,
     });
 
     await vi.waitFor(async () =>
@@ -271,10 +275,7 @@ describe("AI answer collection", () => {
 
     await collectAiModelBatch(runId, customer, market, {
       engine: "claude",
-      tasks: [
-        { tag: "answer-0", prompt: "Which SEO tools?" },
-        { tag: "answer-1", prompt: "Best rank tracker?" },
-      ],
+      tasks,
     });
 
     expect(dataforseo.llmResponse).toHaveBeenCalledWith(
@@ -314,10 +315,7 @@ describe("AI answer collection", () => {
 
     const collecting = collectAiModelBatch(runId, customer, market, {
       engine: "claude",
-      tasks: [
-        { tag: "answer-0", prompt: "Which SEO tools?" },
-        { tag: "answer-1", prompt: "Best rank tracker?" },
-      ],
+      tasks,
     });
     await vi.runAllTimersAsync();
     await collecting;
@@ -424,7 +422,7 @@ describe("AI answer collection", () => {
     await finalizeAiRun(runId);
 
     const late = { ...pendingTask, tag: "answer-1" };
-    expect(await collectLateAiAnswers(runId, [late])).toEqual([]);
+    expect(await collectLateAiAnswers(runId, [late])).toEqual({ pending: [] });
 
     expect(await repo.getObservation("answer-1")).toMatchObject({
       status: "completed",

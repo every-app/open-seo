@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  CLORO_USD_PER_CREDIT,
-  estimateCloroRankCheckCredits,
-} from "@/server/lib/cloro/serp";
+import { CLORO_USD_PER_CREDIT } from "./pricing";
+import { estimateCloroRankCheckCredits } from "@/server/lib/cloro/serp";
 import {
   fetchCloroLiveSerpsBatch,
   postCloroRankCheckTasksOnHold,

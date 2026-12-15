@@ -2,23 +2,32 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aiObservations, aiRuns } from "@/db/schema";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
-import { runCheck } from "./aiVisibilityRuns";
+import { estimateCost } from "./aiVisibilityCost";
+import { runCheck, startRun } from "./aiVisibilityRuns";
+import { setSchedule } from "./aiVisibilitySchedule";
 import { saveTracker } from "./aiVisibilitySetup";
 import { getTracker } from "./aiVisibilityState";
 import { configuration, customer } from "./aiVisibilityTestFixtures";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
 
-const { testDb, workflow, hosted, credits } = await vi.hoisted(async () => {
-  const { createAiVisibilityTestDb } = await import("../aiVisibilityTestDb");
-  return {
-    testDb: await createAiVisibilityTestDb(),
-    workflow: { create: vi.fn(), get: vi.fn() },
-    hosted: vi.fn(),
-    credits: vi.fn(),
-  };
-});
+const { testDb, workflow, hosted, credits, getNumberValue } = await vi.hoisted(
+  async () => {
+    const { createAiVisibilityTestDb } = await import("../aiVisibilityTestDb");
+    return {
+      testDb: await createAiVisibilityTestDb(),
+      workflow: { create: vi.fn(), get: vi.fn() },
+      hosted: vi.fn(),
+      getNumberValue: vi.fn(),
+      credits: vi.fn(),
+    };
+  },
+);
 vi.mock("cloudflare:workers", () => ({
-  env: { DATABASE_PROVIDER: "d1", AI_VISIBILITY_WORKFLOW: workflow },
+  env: {
+    DATABASE_PROVIDER: "d1",
+    AI_VISIBILITY_WORKFLOW: workflow,
+    FLAGS: { getNumberValue },
+  },
 }));
 vi.mock("@/db", () => ({ db: testDb.db }));
 vi.mock("@/db/runBatch", () => ({ runBatch: testDb.runBatch }));
@@ -48,6 +57,7 @@ beforeEach(async () => {
   );
   workflowStatus("running");
   hosted.mockResolvedValue(false);
+  getNumberValue.mockResolvedValue(0);
   credits.mockResolvedValue({ monthlyRemaining: 0, topupRemaining: 0 });
 });
 
@@ -63,6 +73,152 @@ describe("AI visibility checks", () => {
       runCheck({ projectId, maxCostUsd: 1 }, customer),
     ).rejects.toMatchObject({ reason: "RUN_IN_PROGRESS", runId: run.id });
     expect(workflow.create).toHaveBeenCalledOnce();
+  });
+
+  it("pins live checks to Cloro at its approved price independently of scheduled and SERP traffic", async () => {
+    hosted.mockResolvedValue(true);
+    credits.mockResolvedValue({ monthlyRemaining: 6, topupRemaining: 0 });
+    getNumberValue.mockImplementation(async (key: string) =>
+      key === "cloro-ai-live-traffic-percent" ? 100 : 0,
+    );
+    const run = await runCheck({ projectId, maxCostUsd: 0.006 }, customer);
+    expect(workflow.create.mock.calls[0][0]).toMatchObject({
+      params: { runId: run.id, provider: "cloro" },
+    });
+    expect(getNumberValue).toHaveBeenCalledExactlyOnceWith(
+      "cloro-ai-live-traffic-percent",
+      0,
+    );
+  });
+
+  it("quotes the same provider it starts during a partial rollout", async () => {
+    hosted.mockResolvedValue(true);
+    credits.mockResolvedValue({ monthlyRemaining: 6, topupRemaining: 0 });
+    // This project's first live draw is 68%.
+    getNumberValue.mockResolvedValue(75);
+    const quote = await estimateCost({ projectId });
+    expect(quote).toMatchObject({
+      runNowCostCredits: 6,
+      providerCostUsd: 0.0031,
+    });
+    await runCheck({ projectId, maxCostUsd: quote.runNowCostUsd }, customer);
+    expect(workflow.create.mock.calls[0][0]).toMatchObject({
+      params: { provider: "cloro" },
+    });
+  });
+
+  it("respects the quoted maximum if Cloro is turned off before approval", async () => {
+    hosted.mockResolvedValue(true);
+    getNumberValue.mockResolvedValue(75);
+    const quote = await estimateCost({ projectId });
+    getNumberValue.mockResolvedValue(0);
+    await expect(
+      runCheck({ projectId, maxCostUsd: quote.runNowCostUsd }, customer),
+    ).rejects.toMatchObject({ reason: "COST_LIMIT_EXCEEDED" });
+    expect(workflow.create).not.toHaveBeenCalled();
+  });
+
+  it("prices the first live check separately and refuses a higher price before enabling", async () => {
+    hosted.mockResolvedValue(true);
+    credits.mockResolvedValue({ monthlyRemaining: 20, topupRemaining: 0 });
+    await setSchedule({ projectId, enabled: false }, customer);
+    getNumberValue.mockImplementation(async (key: string) =>
+      key === "cloro-ai-live-traffic-percent" ? 100 : 0,
+    );
+    const quote = await estimateCost({ projectId });
+    expect(quote).toMatchObject({ costUsd: 0.004, baselineCostUsd: 0.006 });
+    const enable = {
+      projectId,
+      enabled: true,
+      maxBaselineCostUsd: quote.baselineCostUsd ?? 0,
+    };
+    getNumberValue.mockResolvedValueOnce(0);
+    await expect(setSchedule(enable, customer)).rejects.toMatchObject({
+      reason: "COST_LIMIT_EXCEEDED",
+    });
+    expect((await getTracker({ projectId })).tracker?.enabled).toBe(false);
+    expect(workflow.create).not.toHaveBeenCalled();
+
+    const { run } = await setSchedule(enable, customer);
+    expect(run?.trigger).toBe("baseline");
+    expect(workflow.create.mock.calls[0][0]).toMatchObject({
+      params: { provider: "cloro" },
+    });
+    expect((await estimateCost({ projectId })).baselineCostUsd).toBeNull();
+  });
+
+  it("requires a live quote when editing an enabled schedule before its first check", async () => {
+    const update = {
+      projectId,
+      enabled: true,
+      scheduleInterval: "daily",
+    } as const;
+    await expect(setSchedule(update, customer)).rejects.toMatchObject({
+      reason: "COST_LIMIT_EXCEEDED",
+    });
+    expect((await getTracker({ projectId })).tracker).toMatchObject({
+      enabled: true,
+      scheduleInterval: "weekly",
+    });
+    expect(workflow.create).not.toHaveBeenCalled();
+
+    const { baselineCostUsd } = await estimateCost({
+      projectId,
+      scheduleInterval: "daily",
+    });
+    const { run } = await setSchedule(
+      { ...update, maxBaselineCostUsd: baselineCostUsd ?? 0 },
+      customer,
+    );
+    expect(run?.trigger).toBe("baseline");
+    const later = await setSchedule(
+      { ...update, scheduleInterval: "monthly" },
+      customer,
+    );
+    expect(later.run).toBeNull();
+    expect(later.state.tracker?.scheduleInterval).toBe("monthly");
+  });
+
+  it.each([
+    // Only the 0% rollout rules out Cloro's higher scheduled rate.
+    [0, 19, 0.0144, 72],
+    [1, 24, 0.0186, 72],
+    [75, 24, 0.0186, 36],
+    [100, 24, 0.0186, 36],
+  ])(
+    "quotes the scheduled ceiling and selected live price at %i%%",
+    async (percent, scheduled, raw, live) => {
+      hosted.mockResolvedValue(true);
+      getNumberValue.mockResolvedValue(percent);
+      const quote = await estimateCost({
+        projectId,
+        scheduleInterval: "weekly",
+        patch: {
+          prompts: Array.from({ length: 10 }, (_, i) => ({
+            text: `Which SEO tool for team ${i}?`,
+          })),
+        },
+      });
+      expect(quote).toMatchObject({
+        promptCount: 12,
+        costCredits: scheduled,
+        providerCostUsd: raw,
+        monthlyCostUsd: (scheduled * 4) / 1000,
+        runNowCostCredits: live,
+      });
+    },
+  );
+
+  it("selects Cloro for a scheduled run using the scheduled flag", async () => {
+    getNumberValue.mockImplementation(async (key: string) =>
+      key === "cloro-ai-scheduled-traffic-percent" ? 100 : 0,
+    );
+    const config = await repo.getConfiguration(projectId);
+    if (!config) throw new Error("Expected saved configuration");
+    await startRun(config, "scheduled", customer);
+    expect(workflow.create.mock.calls[0][0]).toMatchObject({
+      params: { provider: "cloro" },
+    });
   });
 
   it("collects Google AI Mode once a saved tracker turns it on", async () => {

@@ -30,7 +30,7 @@ import { describeError } from "@/server/lib/errors";
 // One binding serves answer collection runs and the one-time research setup,
 // so setup needs no new workflow infrastructure.
 type AiVisibilityPayload = (
-  | { runId: string }
+  | { runId: string; provider?: "cloro" }
   | { setupProjectId: string; runSeededTracking?: boolean }
 ) & {
   customer: BillingCustomerContext;
@@ -56,8 +56,7 @@ const COLLECT_STEP = {
   timeout: "5 minutes" as const,
 };
 // Live answers are billed per call, so a live step runs once too. It waits for
-// up to 6 answers, each up to 160 seconds, and asks a failed answer up to 3
-// times.
+// up to 6 answers in parallel. Cloro retries internally for up to 5 minutes.
 const LIVE_STEP = { ...SINGLE_ATTEMPT, timeout: "10 minutes" as const };
 // Standard-queue answers usually arrive within minutes. Cumulative waits are
 // 2 / 4 / 7 / 10 / 14 / 18 / 22 / 26 / 30 minutes; anything still missing then
@@ -75,7 +74,7 @@ const POLL_INTERVALS = [
   "4 minutes",
   "4 minutes",
 ] as const;
-// After the run finishes, answers DataForSEO has not returned yet are read
+// After the run finishes, answers the provider has not returned yet are read
 // every 30 minutes, so a provider delay fills the run in late without holding
 // up the tracker. Reads stop an hour before the credit hold expires, which
 // leaves time to settle it; the hold starts after the workflow does.
@@ -110,6 +109,9 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
     // Each posted batch holds credits until settle charges the answers that
     // arrived, once late reads end or the run fails.
     const holds: AiPostedHold[] = [];
+    // Cloro quotes each task at submission, then reports the final charge
+    // when it completes. Replay the charges from regular and late reads.
+    const cloroCosts: Record<string, number> = {};
     // A run in flight across the deploy that added holds replays an older
     // post output, the bare task list, which was charged when posted.
     const queue = (posted: Awaited<ReturnType<typeof postAiBatch>>) => {
@@ -123,7 +125,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       try {
         // Safe to retry: Autumn settles a hold once, then forgets its lock.
         await pgStep(step, "settle", FREE_STEP, () =>
-          settleAiRun(runId, customer, posted),
+          settleAiRun(runId, customer, posted, cloroCosts),
         );
       } catch (error) {
         // A hold left open expires at its TTL without charging.
@@ -167,6 +169,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
         return;
       }
       pending = round.pending;
+      Object.assign(cloroCosts, round.cloroCosts);
       for (const [index, batch] of round.retry.entries()) {
         try {
           queue(
@@ -184,7 +187,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
     };
     try {
       plan = await pgStep(step, "prepare", FREE_STEP, () =>
-        prepareAiRun(runId),
+        prepareAiRun(runId, payload.provider),
       );
     } catch (error) {
       return failRun(error);
@@ -269,9 +272,15 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       // settling here would charge before late answers arrive.
       await step.sleepUntil(`late-wait-${round}`, wakeAt);
       try {
-        pending = await pgStep(step, `late-${round}`, COLLECT_STEP, () =>
+        const late = await pgStep(step, `late-${round}`, COLLECT_STEP, () =>
           collectLateAiAnswers(runId, pending),
         );
+        // Earlier workflow checkpoints contain just the remaining tasks.
+        if (Array.isArray(late)) pending = late;
+        else {
+          pending = late.pending;
+          Object.assign(cloroCosts, late.cloroCosts);
+        }
       } catch (error) {
         // Read again next round.
         console.warn(

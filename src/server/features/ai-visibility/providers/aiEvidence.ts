@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { cloroGoogleResultSchema } from "@/server/lib/cloro/serp-mapper";
+import { isGoogleRedirect } from "@/shared/google-serp-url";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { AiEngine } from "@/shared/ai-visibility";
 import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
@@ -92,13 +94,76 @@ export function parseDataforseoAnswer(
     markdown = result.markdown ?? null;
     sources = result.sources ?? [];
   }
+  return normalizeAnswer(markdown, sources, dateOrNull(result.datetime));
+}
+
+const cloroAnswer = z.object({
+  markdown: optionalMarkdown,
+  text: optionalMarkdown,
+  sources: sourceList,
+  shoppingCards: z
+    .array(z.object({ title: z.string(), store: z.string().nullish() }))
+    .max(500)
+    .nullish(),
+});
+const cloroSource = z.object({
+  url: z.string(),
+  label: z.string().nullish(),
+  footnote: z.boolean().optional(),
+});
+
+/** A Google page without an overview is a successful check with no answer. */
+export function parseCloroAnswer(
+  raw: unknown,
+  engine: AiEngine,
+): ParsedAiAnswer | null {
+  if (engine === "google_ai_overview") {
+    const page = cloroGoogleResultSchema.safeParse(raw);
+    if (!page.success) return null;
+    if (!page.data.aioverview) return normalizeAnswer(null, [], null);
+    raw = page.data.aioverview;
+  }
+  const answer = cloroAnswer.safeParse(raw);
+  if (!answer.success) return null;
+  const result = answer.data;
+  let markdown = result.markdown || result.text;
+  if (engine === "google_ai_mode" && result.shoppingCards?.length) {
+    const products = result.shoppingCards.map(({ title, store }) =>
+      store ? `${title} · ${store}` : title,
+    );
+    markdown = [markdown, ...products].filter(Boolean).join("\n\n");
+  }
+  if (markdown == null) return null;
+  const sources = (result.sources ?? []).flatMap((item) => {
+    const source = cloroSource.safeParse(item);
+    // ChatGPT footnotes include pages found by search but never cited.
+    if (
+      !source.success ||
+      source.data.footnote ||
+      isGoogleRedirect(source.data.url)
+    )
+      return [];
+    return [{ url: source.data.url, title: source.data.label }];
+  });
+  return normalizeAnswer(
+    markdown,
+    [...sources, ...linkedPages(markdown)],
+    null,
+  );
+}
+
+function normalizeAnswer(
+  markdown: string | null,
+  sources: unknown[],
+  collectedAt: string | null,
+): ParsedAiAnswer {
   if (markdown) markdown = withoutNul(markdown);
   const answerText = markdown ? markdownToText(markdown) : "";
   return {
     answerMarkdown: answerText.trim() ? markdown : null,
     answerText: answerText.trim() ? answerText : "",
     citations: citationsFrom(sources),
-    collectedAt: dateOrNull(result.datetime),
+    collectedAt,
   };
 }
 

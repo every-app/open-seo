@@ -1,12 +1,7 @@
-import { z } from "zod";
-import { cloroPost, getCloroTask } from "@/server/lib/cloro/client";
+import { CLORO_USD_PER_CREDIT } from "./pricing";
+import { fetchCloroTaskResult, monitorCloro, postCloroTasks } from "./tasks";
 import { mapCloroGoogleResultToSerpItems } from "@/server/lib/cloro/serp-mapper";
-import {
-  DataforseoChargedTaskError,
-  isRecord,
-  type DataforseoApiCallCost,
-  type DataforseoApiResponse,
-} from "@/server/lib/dataforseo/envelope";
+import type { DataforseoApiResponse } from "@/server/lib/dataforseo/envelope";
 import {
   buildRankCheckResult,
   clampSerpDepth,
@@ -35,12 +30,6 @@ import {
   MAX_TASKS_PER_POST,
 } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
-
-// Cloro Enterprise 5K plan rate: $0.31 per 1,000 credits ($5,000/mo for ~16.39M
-// credits; actual ~$0.305/1k, rounded up to Cloro's listed $0.31/1k rate).
-export const CLORO_USD_PER_CREDIT = 0.00031;
-
-const BACKGROUND_ASYNC_PRIORITY = 2;
 
 function pagesForDepth(depth: number): number {
   return Math.ceil(clampSerpDepth(depth) / 10);
@@ -111,119 +100,19 @@ function buildCloroGooglePayload(input: SerpQuery) {
 // Sync live Google SERP (interactive SERP reads + websiteResearch)
 // ---------------------------------------------------------------------------
 
-const syncMonitorResponseSchema = z.object({
-  success: z.literal(true),
-  result: z.unknown(),
-});
-
 export async function fetchCloroLiveSerp(
   input: SerpQuery,
   timeoutMs?: number,
 ): Promise<DataforseoApiResponse<SerpLiveItem[]>> {
   const depth = input.depth ?? SERP_ANALYSIS_DEPTH;
-  const response = await cloroPost(
-    "/v1/monitor/google",
+  return monitorCloro(
+    "google",
     buildCloroGooglePayload(input),
+    cloroGoogleSyncUsd(depth),
+    mapCloroGoogleResultToSerpItems,
     { timeoutMs },
   );
-  // Only treat an invalid/failed response as billable when Cloro explicitly
-  // reports a positive charge in X-Credits-Charged.
-  const reportedCredits = response.creditsCharged;
-  const explicitBilling: DataforseoApiCallCost | null =
-    reportedCredits != null && reportedCredits > 0
-      ? {
-          path: ["cloro", "v1", "monitor", "google"],
-          costUsd: reportedCredits * CLORO_USD_PER_CREDIT,
-        }
-      : null;
-
-  const envelope = syncMonitorResponseSchema.safeParse(response.json);
-  if (!envelope.success) {
-    if (explicitBilling) {
-      throw new DataforseoChargedTaskError(
-        "Cloro returned an invalid monitor response",
-        explicitBilling,
-      );
-    }
-    throw new AppError(
-      "INTERNAL_ERROR",
-      "Cloro returned an invalid monitor response",
-    );
-  }
-  try {
-    const data = mapCloroGoogleResultToSerpItems(envelope.data.result);
-    const credits = reportedCredits ?? cloroGoogleSyncCredits(depth);
-    return {
-      data,
-      billing: {
-        path: ["cloro", "v1", "monitor", "google"],
-        costUsd: credits * CLORO_USD_PER_CREDIT,
-      },
-    };
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to parse Cloro SERP";
-    if (explicitBilling) {
-      throw new DataforseoChargedTaskError(message, explicitBilling);
-    }
-    throw error instanceof AppError
-      ? error
-      : new AppError("INTERNAL_ERROR", message);
-  }
 }
-
-// ---------------------------------------------------------------------------
-// Async batch tasks (bulk rank checks inside durable RankCheckWorkflow)
-// ---------------------------------------------------------------------------
-
-const batchTaskResultSchema = z.discriminatedUnion("success", [
-  z.object({
-    success: z.literal(true),
-    index: z.number().int().nonnegative(),
-    task: z.object({ id: z.string().min(1) }).passthrough(),
-    credits: z.object({ creditsToCharge: z.number().nonnegative() }),
-  }),
-  z.object({
-    success: z.literal(false),
-    index: z.number().int().nonnegative(),
-    error: z
-      .object({
-        code: z.string().optional(),
-        message: z.string().optional(),
-      })
-      .optional(),
-  }),
-]);
-
-const batchTaskResponseSchema = z.object({
-  success: z.literal(true),
-  results: z.array(batchTaskResultSchema),
-});
-
-const taskStatusResponseSchema = z.object({
-  task: z
-    .object({
-      id: z.string(),
-      status: z.enum(["QUEUED", "PROCESSING", "COMPLETED", "FAILED"]),
-    })
-    .passthrough(),
-  credits: z
-    .object({
-      creditsToCharge: z.number().nonnegative().optional(),
-      creditsCharged: z.number().nonnegative().nullable().optional(),
-    })
-    .optional(),
-  response: z.unknown().optional(),
-});
-
-const failedTaskPayloadSchema = z.object({
-  error: z
-    .object({
-      code: z.string().optional(),
-      message: z.string().optional(),
-    })
-    .optional(),
-});
 
 export type CloroRankCheckTaskOutcome =
   | { status: "pending" }
@@ -237,18 +126,10 @@ export async function postCloroRankCheckTasks(input: {
   locationName?: string;
   depth: number;
 }): Promise<DataforseoApiResponse<PostedRankCheckTask[]>> {
-  if (input.tasks.length === 0 || input.tasks.length > MAX_TASKS_PER_POST) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      `Cloro batch accepts 1-${MAX_TASKS_PER_POST} tasks, got ${input.tasks.length}`,
-    );
-  }
-  const response = await cloroPost(
-    "/v1/async/task/batch",
-    input.tasks.map((task) => ({
-      taskType: "GOOGLE",
-      priority: BACKGROUND_ASYNC_PRIORITY,
-      payload: buildCloroGooglePayload({
+  const { data, billing } = await postCloroTasks(
+    "google",
+    input.tasks.map((task) =>
+      buildCloroGooglePayload({
         keyword: task.keyword,
         locationCode: input.locationCode,
         languageCode: input.languageCode,
@@ -256,44 +137,15 @@ export async function postCloroRankCheckTasks(input: {
         device: task.device,
         depth: input.depth,
       }),
-    })),
+    ),
   );
-  const parsed = batchTaskResponseSchema.safeParse(response.json);
-  if (!parsed.success) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      "Cloro returned an invalid batch task response",
-    );
-  }
-
-  const posted: PostedRankCheckTask[] = [];
-  const seenIndexes = new Set<number>();
-  const seenTaskIds = new Set<string>();
-  let costUsd = 0;
-  for (const entry of parsed.data.results) {
-    const task = input.tasks[entry.index];
-    if (!entry.success || !task) {
-      if (!entry.success) {
-        console.warn("cloro.batch.rejected-entry", entry.error?.code);
-      }
-      continue;
-    }
-    if (seenIndexes.has(entry.index) || seenTaskIds.has(entry.task.id)) {
-      console.warn("cloro.batch.duplicate-entry", entry.index);
-      continue;
-    }
-    seenIndexes.add(entry.index);
-    seenTaskIds.add(entry.task.id);
-    costUsd += entry.credits.creditsToCharge * CLORO_USD_PER_CREDIT;
-    posted.push({ ...task, taskId: entry.task.id, provider: "cloro" });
-  }
-
   return {
-    data: posted,
-    billing: {
-      path: ["cloro", "v1", "async", "task", "batch"],
-      costUsd,
-    },
+    data: data.map(({ index, taskId }) => ({
+      ...input.tasks[index],
+      taskId,
+      provider: "cloro",
+    })),
+    billing,
   };
 }
 
@@ -304,40 +156,9 @@ export async function fetchCloroRankCheckTaskResult(input: {
   keyword: string;
   targetDomain: string;
 }): Promise<CloroRankCheckTaskOutcome> {
-  const response = await getCloroTask(input.taskId);
-  const parsed = taskStatusResponseSchema.safeParse(response.json);
-  if (!parsed.success) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      "Cloro returned an invalid async task status response",
-    );
-  }
-
-  const { status } = parsed.data.task;
-  if (status === "QUEUED" || status === "PROCESSING") {
-    return { status: "pending" };
-  }
-  if (status === "FAILED") {
-    const errorBody = failedTaskPayloadSchema.safeParse(parsed.data.response);
-    const message =
-      (errorBody.success && errorBody.data.error?.message) ||
-      "Cloro task failed";
-    // Cloro charges 0 for failed tasks; honor creditsCharged if ever non-zero.
-    const costUsd =
-      (parsed.data.credits?.creditsCharged ?? 0) * CLORO_USD_PER_CREDIT;
-    return { status: "failed", message, costUsd };
-  }
-
-  const chargedCredits =
-    parsed.data.credits?.creditsCharged ??
-    parsed.data.credits?.creditsToCharge ??
-    0;
-  const costUsd = chargedCredits * CLORO_USD_PER_CREDIT;
-  const rawResponse = parsed.data.response;
-  const googleResult =
-    isRecord(rawResponse) && isRecord(rawResponse.result)
-      ? rawResponse.result
-      : rawResponse;
+  const outcome = await fetchCloroTaskResult(input.taskId);
+  if (outcome.status !== "completed") return outcome;
+  const { result: googleResult, costUsd } = outcome;
   try {
     const items = mapCloroGoogleResultToSerpItems(googleResult);
     return {

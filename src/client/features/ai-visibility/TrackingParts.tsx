@@ -1,3 +1,4 @@
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { WarningIcon, PlayIcon } from "@phosphor-icons/react";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import { JobMeter, PageFrame, PageHead } from "@/client/components/optic";
@@ -90,7 +91,7 @@ export function StatusLine({
     return (
       <span className="av-status" role="status">
         <span>Collecting answers</span>
-        {run.trigger === "manual" ? (
+        {run.trigger === "manual" && isHostedClientAuthMode() ? (
           <span className="av-status-dim av-then">
             ready in {aiLiveRunDuration(left)}
           </span>

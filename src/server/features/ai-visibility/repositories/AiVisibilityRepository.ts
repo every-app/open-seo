@@ -246,6 +246,17 @@ export const AiVisibilityRepository = {
   getRunInternal,
   listRuns,
   getActiveRun,
+  latestLiveRunId: async (projectId: string) => {
+    const [last] = await db
+      .select({ id: aiRuns.id })
+      .from(aiRuns)
+      .where(
+        and(eq(aiRuns.projectId, projectId), ne(aiRuns.trigger, "scheduled")),
+      )
+      .orderBy(desc(aiRuns.createdAt), desc(aiRuns.id))
+      .limit(1);
+    return last?.id;
+  },
   getLatestScheduledRun: async (projectId: string) =>
     (
       await db

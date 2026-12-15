@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { serpSnapshotItemSchema } from "@/server/lib/dataforseo/serp";
 import { AppError } from "@/server/lib/errors";
+import { CLORO_USD_PER_CREDIT } from "./pricing";
 import {
-  CLORO_USD_PER_CREDIT,
   fetchCloroLiveSerp,
   fetchCloroRankCheckTaskResult,
   postCloroRankCheckTasks,

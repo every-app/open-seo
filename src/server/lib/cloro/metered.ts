@@ -15,6 +15,7 @@ import { AI_TRACKING_HOLD_TTL_MS } from "@/server/lib/dataforseo/ai-tracking-bil
 import {
   DataforseoChargedTaskError,
   type DataforseoApiCallCost,
+  type DataforseoApiResponse,
 } from "@/server/lib/dataforseo/envelope";
 import {
   inDataforseoSlot,
@@ -35,10 +36,10 @@ import { creditsForProviderUsd } from "@/shared/billing";
 // Cloro retries synchronous searches internally for up to five minutes.
 // Closing the connection earlier can lose a result we're still billed for.
 // https://cloro.com/docs/guides/error-handling#retries-and-cancellation
-const INTERACTIVE_SERP_TIMEOUT_MS = 300_000;
+const INTERACTIVE_TIMEOUT_MS = 300_000;
 
 /**
- * Open Autumn hold for a Cloro rank-check batch. Cloro charges credits only
+ * Open Autumn hold for a Cloro batch. Cloro charges credits only
  * when a task reaches COMPLETED (0 on FAILED), so the hold stays open from
  * submission until workflow collection finishes and settles on terminal
  * `creditsCharged`.
@@ -46,7 +47,7 @@ const INTERACTIVE_SERP_TIMEOUT_MS = 300_000;
 export interface CloroCreditHold {
   hold: UsageCreditHold;
   path: string[];
-  creditFeature: "rank_tracking";
+  creditFeature: "rank_tracking" | "ai_prompt_responses";
 }
 
 /**
@@ -70,105 +71,103 @@ export function settleCloroHold(
   });
 }
 
-/**
- * Runs one interactive Cloro live SERP call inside the shared Worker outbound
- * connection slot, holding estimated credits and settling THAT call's hold as
- * soon as it completes via `settleAfterCalls` (matching `meterDataforseoCall`).
- * Settling per call prevents a slow sibling query from delaying settlement of
- * calls that already returned billed results, and capping concurrency keeps
- * Worker connections free for Autumn and R2.
- */
-async function fetchMeteredCloroLiveSerp(
-  customer: BillingCustomerContext,
-  billingCustomerId: string,
-  query: SerpQuery,
-): Promise<SerpLiveItem[]> {
-  return inDataforseoSlot(async () => {
-    const estimatedCredits = creditsForProviderUsd(
-      cloroGoogleSyncUsd(query.depth ?? SERP_ANALYSIS_DEPTH),
-    );
-    const { holds, refusedCalls } = await timeSearch(
-      "credits",
-      "keyword_research",
-      () =>
-        reserveUsageCredits({
-          customer,
-          customerId: billingCustomerId,
-          callCredits: [estimatedCredits],
-          creditFeature: "keyword_research",
-          provider: "cloro",
-        }),
-    );
-    const hold = holds[0];
-    if (!hold || refusedCalls.includes(0)) {
-      throw new AppError("INSUFFICIENT_CREDITS");
-    }
-
-    let billed: DataforseoApiCallCost | null = null;
-    return settleAfterCalls(
-      (async () => {
-        try {
-          const response = await fetchCloroLiveSerp(
-            query,
-            INTERACTIVE_SERP_TIMEOUT_MS,
-          );
-          billed = response.billing;
-          return response.data;
-        } catch (error) {
-          if (
-            error instanceof DataforseoChargedTaskError &&
-            error.billing.costUsd > 0
-          ) {
-            billed = error.billing;
-          }
-          throw error;
-        }
-      })(),
-      () =>
-        settleUsageCredits({
-          customer,
-          hold,
-          creditFeature: "keyword_research",
-          provider: "cloro",
-          costs: billed ? [billed] : [],
-        }),
-    );
-  });
+interface LiveCall<T> {
+  estimatedUsd: number;
+  fetch: (timeoutMs: number) => Promise<DataforseoApiResponse<T>>;
 }
 
-/**
- * Runs a batch of interactive Cloro live SERP searches, settling each call's
- * Autumn hold independently as soon as that call completes.
- */
-export async function fetchCloroLiveSerpsBatch(
+/** Settle each paid answer independently, even when a sibling call stalls. */
+export async function fetchCloroLiveBatch<T>(
   customer: BillingCustomerContext,
-  queries: SerpQuery[],
-): Promise<PromiseSettledResult<SerpLiveItem[]>[]> {
-  if (queries.length === 0) return [];
-  if (!(await isHostedServerAuthMode())) {
-    return Promise.allSettled(
-      queries.map(async (query) =>
-        inDataforseoSlot(
-          async () =>
-            (await fetchCloroLiveSerp(query, INTERACTIVE_SERP_TIMEOUT_MS)).data,
-        ),
-      ),
-    );
-  }
-
-  const billingCustomer = await getOrCreateOrganizationCustomer(customer);
+  creditFeature: "keyword_research" | "ai_prompt_responses",
+  calls: LiveCall<T>[],
+): Promise<PromiseSettledResult<T>[]> {
+  if (!calls.length) return [];
+  const billingCustomer = (await isHostedServerAuthMode())
+    ? await getOrCreateOrganizationCustomer(customer)
+    : null;
   return Promise.allSettled(
-    queries.map((query) =>
-      fetchMeteredCloroLiveSerp(customer, billingCustomer.id, query),
+    calls.map((call) =>
+      inDataforseoSlot(async () => {
+        if (!billingCustomer)
+          return (await call.fetch(INTERACTIVE_TIMEOUT_MS)).data;
+        return fetchMeteredCloroCall(
+          customer,
+          billingCustomer.id,
+          creditFeature,
+          call,
+        );
+      }),
     ),
   );
 }
 
-/**
- * Posts one batch of Cloro rank check tasks on an open Autumn hold (mirroring
- * postAiTrackingTasksOnHold). The workflow settles the hold once collection
- * finishes using the completed tasks' reported `creditsCharged`.
- */
+async function fetchMeteredCloroCall<T>(
+  customer: BillingCustomerContext,
+  customerId: string,
+  creditFeature: "keyword_research" | "ai_prompt_responses",
+  call: LiveCall<T>,
+) {
+  const estimatedCredits = creditsForProviderUsd(call.estimatedUsd);
+  const { holds, refusedCalls } = await timeSearch(
+    "credits",
+    creditFeature,
+    () =>
+      reserveUsageCredits({
+        customer,
+        customerId,
+        callCredits: [estimatedCredits],
+        creditFeature,
+        provider: "cloro",
+      }),
+  );
+  const hold = holds[0];
+  if (!hold || refusedCalls.includes(0)) {
+    throw new AppError("INSUFFICIENT_CREDITS");
+  }
+
+  let billed: DataforseoApiCallCost | null = null;
+  return settleAfterCalls(
+    (async () => {
+      try {
+        const response = await call.fetch(INTERACTIVE_TIMEOUT_MS);
+        billed = response.billing;
+        return response.data;
+      } catch (error) {
+        if (
+          error instanceof DataforseoChargedTaskError &&
+          error.billing.costUsd > 0
+        ) {
+          billed = error.billing;
+        }
+        throw error;
+      }
+    })(),
+    () =>
+      settleUsageCredits({
+        customer,
+        hold,
+        creditFeature,
+        provider: "cloro",
+        costs: billed ? [billed] : [],
+      }),
+  );
+}
+
+export async function fetchCloroLiveSerpsBatch(
+  customer: BillingCustomerContext,
+  queries: SerpQuery[],
+): Promise<PromiseSettledResult<SerpLiveItem[]>[]> {
+  return fetchCloroLiveBatch(
+    customer,
+    "keyword_research",
+    queries.map((query) => ({
+      estimatedUsd: cloroGoogleSyncUsd(query.depth ?? SERP_ANALYSIS_DEPTH),
+      fetch: (timeoutMs) => fetchCloroLiveSerp(query, timeoutMs),
+    })),
+  );
+}
+
 export async function postCloroRankCheckTasksOnHold(
   customer: BillingCustomerContext,
   input: {
@@ -179,23 +178,37 @@ export async function postCloroRankCheckTasksOnHold(
     depth: number;
   },
 ): Promise<{ tasks: PostedRankCheckTask[]; hold: CloroCreditHold | null }> {
-  if (!(await isHostedServerAuthMode())) {
-    return {
-      tasks: (await inDataforseoSlot(() => postCloroRankCheckTasks(input)))
-        .data,
-      hold: null,
-    };
-  }
+  const { tasks, hold } = await postCloroOnHold(
+    customer,
+    "rank_tracking",
+    input.tasks.length * cloroGoogleAsyncUsd(input.depth),
+    () => postCloroRankCheckTasks(input),
+  );
+  return {
+    tasks: hold
+      ? tasks.map((task) => ({ ...task, holdLockId: hold.hold.lockId }))
+      : tasks,
+    hold,
+  };
+}
+
+/** Hold one batch until the workflow knows which tasks actually completed. */
+export async function postCloroOnHold<T>(
+  customer: BillingCustomerContext,
+  creditFeature: CloroCreditHold["creditFeature"],
+  estimatedUsd: number,
+  post: () => Promise<DataforseoApiResponse<T[]>>,
+): Promise<{ tasks: T[]; hold: CloroCreditHold | null }> {
+  if (!(await isHostedServerAuthMode()))
+    return { tasks: (await inDataforseoSlot(post)).data, hold: null };
 
   const billingCustomer = await getOrCreateOrganizationCustomer(customer);
-  const estimatedCredits = creditsForProviderUsd(
-    input.tasks.length * cloroGoogleAsyncUsd(input.depth),
-  );
+  const estimatedCredits = creditsForProviderUsd(estimatedUsd);
   const { holds, refusedCalls } = await reserveUsageCredits({
     customer,
     customerId: billingCustomer.id,
     callCredits: [estimatedCredits],
-    creditFeature: "rank_tracking",
+    creditFeature,
     provider: "cloro",
     ttlMs: AI_TRACKING_HOLD_TTL_MS,
   });
@@ -205,35 +218,30 @@ export async function postCloroRankCheckTasksOnHold(
   }
 
   try {
-    const response = await inDataforseoSlot(() =>
-      postCloroRankCheckTasks(input),
-    );
+    const response = await inDataforseoSlot(post);
     if (response.data.length === 0) {
       await settleUsageCredits({
         customer,
         hold,
-        creditFeature: "rank_tracking",
+        creditFeature,
         provider: "cloro",
         costs: [],
       });
       return { tasks: [], hold: null };
     }
     return {
-      tasks: response.data.map((task) => ({
-        ...task,
-        holdLockId: hold.lockId,
-      })),
+      tasks: response.data,
       hold: {
         hold,
         path: response.billing.path,
-        creditFeature: "rank_tracking",
+        creditFeature,
       },
     };
   } catch (error) {
     await settleUsageCredits({
       customer,
       hold,
-      creditFeature: "rank_tracking",
+      creditFeature,
       provider: "cloro",
       costs: [],
     });

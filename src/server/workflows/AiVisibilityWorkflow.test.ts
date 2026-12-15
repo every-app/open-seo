@@ -90,7 +90,7 @@ beforeEach(() => {
   });
   mocks.post.mockResolvedValue({ pending: [task], hold });
   mocks.collect.mockResolvedValue({ pending: [], retry: [] });
-  mocks.late.mockResolvedValue([]);
+  mocks.late.mockResolvedValue({ pending: [] });
 });
 
 describe("AI visibility workflow", () => {
@@ -107,10 +107,12 @@ describe("AI visibility workflow", () => {
       true,
     );
     expect(mocks.sleep).toHaveBeenCalledOnce();
-    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith("run", customer, [
-      hold,
-      hold,
-    ]);
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [hold, hold],
+      {},
+    );
     expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith("run");
   });
 
@@ -166,9 +168,27 @@ describe("AI visibility workflow", () => {
     );
   });
 
+  it("keeps final Cloro charges from both normal and late checkpoints", async () => {
+    mocks.collect
+      .mockResolvedValueOnce({
+        pending: [task],
+        retry: [],
+        cloroCosts: { first: 0.00155 },
+      })
+      .mockResolvedValue({ pending: [task], retry: [] });
+    mocks.late.mockResolvedValue({ pending: [], cloroCosts: { answer: 0 } });
+    await execute();
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [hold, hold],
+      { first: 0.00155, answer: 0 },
+    );
+  });
+
   it("stops reading late answers before the credit hold expires, then settles", async () => {
     mocks.collect.mockResolvedValue({ pending: [task], retry: [] });
-    mocks.late.mockResolvedValue([task]);
+    mocks.late.mockResolvedValue({ pending: [task] });
     await execute();
     // Every 30 minutes for the 23 hours before the 24-hour hold expires.
     expect(mocks.late).toHaveBeenCalledTimes(45);
@@ -238,10 +258,12 @@ describe("AI visibility workflow", () => {
     await expect(execute()).rejects.toThrow(error);
     expect(consoleError).not.toHaveBeenCalled();
     // The answers that arrived before the failure are still charged.
-    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith("run", customer, [
-      hold,
-      hold,
-    ]);
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [hold, hold],
+      {},
+    );
     expect(mocks.markFailed).toHaveBeenCalledExactlyOnceWith("run");
   });
 });

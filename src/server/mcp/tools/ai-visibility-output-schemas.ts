@@ -72,6 +72,7 @@ export const aiCostOutput = z.looseObject({
   costUsd: money,
   costCredits: money,
   runNowCostUsd: money,
+  baselineCostUsd: money.nullable(),
   runNowCostCredits: money,
   scheduleInterval: text,
   checksPerMonth: count,

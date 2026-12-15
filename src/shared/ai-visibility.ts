@@ -164,6 +164,15 @@ export interface AiPromptResearchResult {
   /** Most common questions first. */
   prompts: AiResearchedPrompt[];
 }
+/** Preserve fractional cents on provider and OpenSEO quotes. */
+export function aiMoney(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 6,
+  }).format(value);
+}
+
 export interface AiCostEstimate {
   promptCount: number;
   engineCount: number;
@@ -174,6 +183,8 @@ export interface AiCostEstimate {
   /** A one-off Run now check collects live answers, at the live price. */
   runNowCostUsd: number;
   runNowCostCredits: number;
+  /** Live check triggered immediately by enabling this tracker's first schedule. */
+  baselineCostUsd: number | null;
   scheduleInterval: AiScheduleInterval;
   checksPerMonth: number;
   monthlyCostUsd: number;

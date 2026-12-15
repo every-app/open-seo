@@ -32,6 +32,8 @@ export enum NumericFeatureFlag {
   // Percentage (0-100) of hosted SERP requests routed to cloro.dev instead of
   // DataForSEO. 0 (the default) sends all traffic to DataForSEO.
   CloroSerpTrafficPercent = "cloro-serp-traffic-percent",
+  CloroAiLiveTrafficPercent = "cloro-ai-live-traffic-percent",
+  CloroAiScheduledTrafficPercent = "cloro-ai-scheduled-traffic-percent",
 }
 
 type FlagshipBinding = Pick<Flagship, "getBooleanValue" | "getNumberValue">;

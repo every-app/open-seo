@@ -18,7 +18,12 @@ import {
   getAiVisibilityResults,
   listAiResearchKeywords,
 } from "@/serverFunctions/ai-visibility";
-import type { AiRun, AiTrackerState } from "@/shared/ai-visibility";
+import {
+  aiMoney,
+  type AiCostEstimate,
+  type AiRun,
+  type AiTrackerState,
+} from "@/shared/ai-visibility";
 
 export const aiVisibilityKey = (projectId: string) => [
   "aiVisibility",
@@ -301,11 +306,32 @@ export function aiDay(value: string | number) {
   return day.format(new Date(value));
 }
 
-export function aiMoney(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
-  }).format(value);
+export function ScheduledCheckCost({
+  estimate,
+  startWeekly,
+}: {
+  estimate: AiCostEstimate;
+  startWeekly?: boolean;
+}) {
+  return (
+    <div className="av-review-box space-y-1">
+      <p>
+        Each scheduled check collects <strong>{estimate.observations}</strong>{" "}
+        {estimate.observations === 1 ? "answer" : "answers"} for up to{" "}
+        <strong>{aiMoney(estimate.costUsd)}</strong>.
+      </p>
+      <p>
+        The monthly estimate of{" "}
+        <strong>{aiMoney(estimate.monthlyCostUsd)}</strong> assumes{" "}
+        {estimate.checksPerMonth} {estimate.scheduleInterval}{" "}
+        {estimate.checksPerMonth === 1 ? "check" : "checks"}.
+      </p>
+      {startWeekly && estimate.baselineCostUsd != null && (
+        <p>
+          Starting weekly tracking also runs a live check now for{" "}
+          <strong>{aiMoney(estimate.baselineCostUsd)}</strong>.
+        </p>
+      )}
+    </div>
+  );
 }

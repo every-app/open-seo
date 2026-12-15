@@ -89,6 +89,13 @@ export const estimateAiCostSchema = aiProjectSchema.extend({
 });
 export const setAiScheduleSchema = aiProjectSchema.extend({
   enabled: z.boolean(),
+  maxBaselineCostUsd: z
+    .number()
+    .nonnegative()
+    .optional()
+    .describe(
+      "Required if enabling or changing the schedule starts a live check. Pass the approved baselineCostUsd from estimate_ai_visibility_cost. Defaults to 0.",
+    ),
   scheduleInterval: scheduleIntervalSchema
     .optional()
     .describe(

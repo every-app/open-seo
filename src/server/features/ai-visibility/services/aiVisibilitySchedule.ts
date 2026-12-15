@@ -46,16 +46,25 @@ export async function setSchedule(
     !tracker.nextCheckAt
       ? computeNextCheckAt(scheduleInterval, null, input.scheduleTime)
       : tracker.nextCheckAt;
-  await repo.updateTracker(tracker.id, {
-    enabled: true,
-    scheduleInterval,
-    nextCheckAt,
-    lastSkipReason: null,
-  });
+  const saveSchedule = async () => {
+    await repo.updateTracker(tracker.id, {
+      enabled: true,
+      scheduleInterval,
+      nextCheckAt,
+      lastSkipReason: null,
+    });
+  };
   let run: AiRun | null = null;
-  if (!(await repo.getLatestScheduledRun(input.projectId))) {
+  if (await repo.getLatestScheduledRun(input.projectId)) {
+    await saveSchedule();
+  } else {
     try {
-      run = await startRun(config, "baseline", billing);
+      // Check the live price before enabling recurring charges. A credit
+      // shortfall after approval still leaves the schedule in place.
+      run = await startRun(config, "baseline", billing, {
+        maxCostUsd: input.maxBaselineCostUsd ?? 0,
+        onApproved: saveSchedule,
+      });
     } catch (error) {
       // A check already running stands in for the baseline. Without credits
       // the schedule still saves, and the tracker says why no check ran.

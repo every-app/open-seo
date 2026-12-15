@@ -22,7 +22,7 @@ import {
   type RunRow,
 } from "../repositories/AiVisibilityRepository";
 import type { ObservationWithPrompt } from "../repositories/AiVisibilityRepository";
-import { markdownToText } from "../providers/dataforseoEvidence";
+import { markdownToText } from "../providers/aiEvidence";
 import { AiVisibilityError, publicAiAnswerError } from "./aiVisibilityErrors";
 import {
   aiBrandNames,
