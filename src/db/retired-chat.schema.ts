@@ -1,14 +1,11 @@
+import { sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
-import { index, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "./better-auth-schema";
 import { projects } from "./app.schema";
 
-// See src/db/pg/app.schema.ts for why timestamps are ISO-8601 UTC text.
-const isoNow = sql`to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
-
 // Retained for account and project erasure. The session id names the
 // Durable Object that holds the transcript, including archived chats.
-export const samSessions = pgTable(
+export const retiredChats = sqliteTable(
   "sam_sessions",
   {
     id: text("id").primaryKey(),
@@ -19,8 +16,12 @@ export const samSessions = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     title: text("title").notNull().default("New chat"),
-    createdAt: text("created_at").notNull().default(isoNow),
-    updatedAt: text("updated_at").notNull().default(isoNow),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
     archivedAt: text("archived_at"),
   },
   (table) => [

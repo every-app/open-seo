@@ -286,8 +286,6 @@ screen done.
   the start panel holds the one primary and the head drops them, so on phones
   the page moves up once. Accepted: lists with rows are the common case.
   `check.mjs` reports it as a warning.
-- **Sam is a name** (2026-12-08, Ben). The in-app agent is "Sam" everywhere:
-  screens, help pages, billing labels and the agent's own prompt. Never "SAM".
 - **Cost lines don't guess a size** (2026-12-08). Until there is an estimate
   before a run, AI setup says "Research and a first run of your prompts use
   usage credits." instead of "a small amount", which promised a size it

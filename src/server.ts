@@ -171,10 +171,6 @@ async function handleAppRequest(
     );
   }
 
-  if (pathname.startsWith("/agents/")) {
-    return new Response("Sam has been retired.", { status: 410 });
-  }
-
   if (isHostedAuthMode(authMode) && pathname === AUTUMN_WEBHOOK_PATH) {
     return handleAutumnWebhookRequest(publicRequest);
   }
@@ -218,7 +214,7 @@ export { RankCheckWorkflow } from "./server/workflows/RankCheckWorkflow";
 export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";
 export { LocalRankWorkflow } from "./server/workflows/LocalRankWorkflow";
 export { WeeklyReportWorkflow } from "./server/workflows/WeeklyReportWorkflow";
-export { SamChatAgent } from "./server/account-deletion/SamChatAgent";
+export { RetiredChatStorage as SamChatAgent } from "./server/account-deletion/RetiredChatStorage";
 
 // Daily OAuth KV garbage collection; must match a trigger in wrangler.jsonc.
 const MCP_OAUTH_PURGE_CRON = "17 3 * * *";

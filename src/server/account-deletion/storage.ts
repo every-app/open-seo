@@ -22,7 +22,7 @@ type StorageErasureInput = {
   organizationIds: string[];
   /** Every project of the erased organizations. */
   projectIds: string[];
-  samSessionIds: string[];
+  retiredChatIds: string[];
   auditIds: string[];
   activeAuditWorkflowIds: string[];
   activeRankWorkflowIds: string[];
@@ -157,7 +157,7 @@ export async function eraseAccountStorage(
     googleRevocations.push(await revokeGoogleAccount(payload.userId, account));
   }
 
-  for (const sessionId of payload.samSessionIds) {
+  for (const sessionId of payload.retiredChatIds) {
     await env.SAM_CHAT.getByName(sessionId).destroyForErasure();
   }
   for (const auditId of payload.auditIds) {
@@ -212,7 +212,7 @@ export async function eraseAccountStorage(
       localRankTerminated: localRankWorkflowsTerminated,
     },
     durableObjects: {
-      sam: payload.samSessionIds.length,
+      retiredChats: payload.retiredChatIds.length,
       auditScratchpads: payload.auditIds.length,
     },
     kv: {

@@ -18,18 +18,18 @@ export async function deleteArchivedProject(
   input: ArchivedProjectInput,
 ) {
   const projectId = input.archivedProjectId;
-  const samSessionIds = await ProjectRepository.deleteArchivedProject(
+  const retiredChatIds = await ProjectRepository.deleteArchivedProject(
     projectId,
     organizationId,
   );
-  if (!samSessionIds) throw new AppError("NOT_FOUND");
+  if (!retiredChatIds) throw new AppError("NOT_FOUND");
 
   const cleanups: Promise<unknown>[] = [
     deleteR2Prefix(env.R2, `site-audit/${projectId}/`),
     deleteProjectAiObjects(env.R2, projectId),
     DashboardCacheService.deleteGscCache(projectId),
   ];
-  for (const sessionId of samSessionIds) {
+  for (const sessionId of retiredChatIds) {
     cleanups.push(env.SAM_CHAT.getByName(sessionId).destroyForErasure());
   }
   const results = await Promise.allSettled(cleanups);

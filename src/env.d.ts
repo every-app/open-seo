@@ -14,8 +14,10 @@ declare namespace Cloudflare {
     OAUTH_KV: KVNamespace;
 
     // Legacy transcripts can only be erased.
-    // oxlint-disable-next-line typescript-eslint/consistent-type-imports
-    SAM_CHAT: DurableObjectNamespace<import("./server").SamChatAgent>;
+    SAM_CHAT: DurableObjectNamespace<
+      // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+      import("./server/account-deletion/RetiredChatStorage").RetiredChatStorage
+    >;
 
     // Durable Object holding per-audit crawl scratch state (frontier, link
     // edges, page mirror). Bound ONLY in the open-seo-audit aux worker;

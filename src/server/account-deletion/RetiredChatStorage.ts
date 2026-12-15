@@ -1,8 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
-// Keep the existing class name so account and project deletion can still
-// erase transcripts created before Sam retired. No chat or history endpoint.
-export class SamChatAgent extends DurableObject {
+// Erasure only. The exported Worker class name identifies the existing storage.
+export class RetiredChatStorage extends DurableObject {
   async destroyForErasure(): Promise<void> {
     for (const socket of this.ctx.getWebSockets()) {
       socket.close(1000, "Session closed");

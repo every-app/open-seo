@@ -1,3 +1,4 @@
+import { contextAuthorColumn } from "@/db/legacy-context";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { runD1ImportBatch } from "@/db/runBatch";
@@ -112,6 +113,13 @@ export async function handleImport(request: Request): Promise<Response> {
     input.rows.some((row) => row.length !== input.columns.length)
   )
     return new Response("Schema mismatch", { status: 400 });
+  const authorColumn = contextAuthorColumn(input.table);
+  if (authorColumn) {
+    const index = input.columns.indexOf(authorColumn);
+    for (const row of input.rows) {
+      if (row[index] === "sam") row[index] = "agent";
+    }
+  }
   const insert = `INSERT INTO "${input.table}" (${input.columns.map((name) => `"${name}"`).join(",")}) VALUES (${input.columns.map(() => "?").join(",")}) ON CONFLICT DO NOTHING`;
   await runD1ImportBatch(
     input.rows.map((row) => env.DB.prepare(insert).bind(...row)),

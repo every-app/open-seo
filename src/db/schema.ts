@@ -53,7 +53,7 @@ export const {
   auditPages,
   auditIssues,
   auditLighthouseResults,
-  samSessions,
+  retiredChats,
   user,
   session,
   account,

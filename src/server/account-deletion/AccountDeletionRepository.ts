@@ -33,7 +33,7 @@ import {
   rankCheckRuns,
   reportTemplates,
   reports,
-  samSessions,
+  retiredChats,
   session,
   user,
   verification,
@@ -182,14 +182,14 @@ async function buildInventory(userId: string, organizationIds: string[]) {
 
   // Either foreign key can remove the last pointer to a transcript. A
   // deleted project can still hold chats written by former members.
-  const samSessionIds = (
+  const retiredChatIds = (
     await db
-      .select({ id: samSessions.id })
-      .from(samSessions)
+      .select({ id: retiredChats.id })
+      .from(retiredChats)
       .where(
         or(
-          eq(samSessions.userId, userId),
-          inArray(samSessions.projectId, deletedProjects),
+          eq(retiredChats.userId, userId),
+          inArray(retiredChats.projectId, deletedProjects),
         ),
       )
   ).map((row) => row.id);
@@ -334,7 +334,7 @@ async function buildInventory(userId: string, organizationIds: string[]) {
 
   return {
     projectIds,
-    samSessionIds,
+    retiredChatIds,
     auditIds,
     r2Keys,
     googleAccounts,

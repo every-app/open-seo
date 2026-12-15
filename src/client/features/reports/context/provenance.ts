@@ -3,7 +3,7 @@ import type { ContextAuthor } from "@/types/schemas/projectContext";
 
 const AUTHOR_LABELS: Record<ContextAuthor, string> = {
   user: "you",
-  sam: "Sam", // Attribution on entries saved before retirement.
+  agent: "the agent",
   mcp: "your AI client",
 };
 

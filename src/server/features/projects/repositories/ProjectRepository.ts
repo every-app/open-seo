@@ -9,7 +9,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { member, memberProjects, projects, samSessions } from "@/db/schema";
+import { member, memberProjects, projects, retiredChats } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 import type { AnalyticsProvider } from "@/shared/analytics";
 
@@ -317,9 +317,9 @@ async function deleteArchivedProject(
   organizationId: string,
 ) {
   const sessions = await db
-    .select({ id: samSessions.id })
-    .from(samSessions)
-    .where(eq(samSessions.projectId, projectId));
+    .select({ id: retiredChats.id })
+    .from(retiredChats)
+    .where(eq(retiredChats.projectId, projectId));
   const [row] = await db
     .delete(projects)
     .where(

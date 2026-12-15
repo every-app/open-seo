@@ -111,12 +111,12 @@ describe("account erasure", () => {
     `);
 
     // The workspace list can go stale if someone joins before erasure.
-    const { samSessionIds } = await AccountDeletionRepository.buildInventory(
+    const { retiredChatIds } = await AccountDeletionRepository.buildInventory(
       "alice",
       ["org-solo", "org-shared"],
     );
 
-    expect(new Set(samSessionIds)).toEqual(new Set(["former-member", "own"]));
+    expect(new Set(retiredChatIds)).toEqual(new Set(["former-member", "own"]));
   });
 
   it("doesn't revoke a Google account another user also connected", async () => {
