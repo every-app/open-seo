@@ -30,7 +30,7 @@ export {
   fetchRankCheckTaskResult,
   fetchSerpTaskResult,
 } from "@/server/lib/dataforseo/serp";
-export { MAX_GOTO_URLS_PER_REQUEST } from "@/server/lib/dataforseo/appendix";
+export { MAX_GOTO_URLS_PER_REQUEST } from "@/shared/rank-tracking";
 export {
   fetchAiTrackingTaskResult,
   type AiTrackingAnswer,

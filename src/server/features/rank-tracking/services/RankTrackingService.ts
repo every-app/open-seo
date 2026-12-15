@@ -4,6 +4,10 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { assertSerpLocationNameAccepted } from "@/server/lib/dataforseo/serp-location-validate";
 import { AppError } from "@/server/lib/errors";
+import {
+  resolveRankCheckSerpPlan,
+  type SerpProvider,
+} from "@/server/lib/serp-provider";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,
@@ -14,7 +18,6 @@ import {
   reconcileActiveRankCheckRun,
 } from "./rankCheckRunGuards";
 import {
-  estimateRankCheckCredits,
   isRankCheckDelayed,
   isScheduledCheckQueued,
   MAX_CONFIGS_PER_PROJECT,
@@ -274,18 +277,20 @@ async function triggerCheck(input: {
     );
   }
 
+  let serpProvider: SerpProvider | undefined;
   if (input.maxCostCredits != null) {
-    const { costCredits } = estimateRankCheckCredits(
+    const plan = await resolveRankCheckSerpPlan(
+      config,
       keywords.map((kw) => kw.keyword),
-      config.devices,
-      config.serpDepth,
+      input.maxCostCredits,
     );
-    if (costCredits > input.maxCostCredits) {
+    if (plan.costCredits > input.maxCostCredits) {
       throw new AppError(
         "VALIDATION_ERROR",
-        rankCheckCostApprovalError(costCredits, input.maxCostCredits),
+        rankCheckCostApprovalError(plan.costCredits, input.maxCostCredits),
       );
     }
+    serpProvider = plan.serpProvider;
   }
 
   return beginRankCheckRun({
@@ -300,6 +305,7 @@ async function triggerCheck(input: {
     },
     keywordsTotal: input.keywordIds ? input.keywordIds.length : keywords.length,
     keywordIds: input.keywordIds,
+    serpProvider,
     maxCostCredits: input.maxCostCredits,
     trigger: "manual",
     workflowStartErrorMessage: "Failed to start rank check workflow",

@@ -20,6 +20,7 @@ import {
   getLatestResultsSchema,
   getLatestRunSchema,
   estimateCostSchema,
+  previewRankCostSchema,
   addKeywordsSchema,
   removeKeywordsSchema,
   setKeywordsPinnedSchema,
@@ -180,6 +181,7 @@ export const triggerRankCheck = createServerFn({ method: "POST" })
       projectId: context.projectId,
       billingCustomer: context,
       keywordIds: data.keywordIds,
+      maxCostCredits: data.maxCostCredits,
     });
 
     if (result.ok) {
@@ -217,6 +219,16 @@ export const getLatestRankRun = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     return RankTrackingService.getLatestRun(data.configId, context.projectId);
   });
+
+export const previewRankCheckCost = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(previewRankCostSchema)
+  .handler(({ data, context }) =>
+    RankTrackingKeywordService.previewCost({
+      ...data,
+      projectId: context.projectId,
+    }),
+  );
 
 export const estimateRankCheckCost = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

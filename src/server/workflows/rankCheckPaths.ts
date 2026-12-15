@@ -14,6 +14,7 @@ import type {
 } from "@/server/lib/dataforseo";
 import { asAppError } from "@/server/lib/errors";
 import type { SerpProvider } from "@/server/lib/serp-provider";
+import { STRAGGLER_SHARE } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { pgStep } from "@/server/workflows/pgStep";
 
@@ -165,13 +166,6 @@ const TASK_GET_BATCH_MS = 1000;
 
 /** Max task_get calls per collect step. A poll round runs one step per chunk. */
 const TASK_GETS_PER_COLLECT = 500;
-
-// DataForSEO finishes nearly all of a read's tasks within minutes of each
-// other and a few much later. A first read that waited for those would hold up
-// a large tracker's second reads, so once this share or less of its tasks is
-// still queued the second read starts and those tasks are collected alongside
-// it. Below 50 tasks the share rounds to none.
-const STRAGGLER_SHARE = 0.02;
 
 // Collect steps may issue hundreds of task_get calls, so they get 5 minutes
 // too. Unlike the metered steps, retrying is safe and free: task_get isn't

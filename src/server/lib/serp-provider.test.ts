@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chooseSerpProvider,
+  quoteRankCheck,
   resolveRankCheckSerpPlan,
 } from "@/server/lib/serp-provider";
 
@@ -99,28 +100,56 @@ describe("chooseSerpProvider", () => {
     await expect(chooseSerpProvider()).resolves.toBe("dataforseo");
   });
 
-  it("falls back to DataForSEO in rank check plan when Cloro's deeper-page cost exceeds an approved maxCostCredits", async () => {
+  it.each([
+    // DataForSEO costs more at depth 10, Cloro at depth 50.
+    [0, 50, 35, 35],
+    [50, 10, 13, 17],
+    [5, 50, 35, 39],
+    [100, 10, 13, 13],
+    [100, 50, 39, 39],
+  ])(
+    "prices the selected provider and eligible maximum at %i%% Cloro and depth %i",
+    async (percent, serpDepth, next, scheduled) => {
+      mocks.envValues.CLORO_API_KEY = "cloro-key";
+      mocks.flags = { getNumberValue: vi.fn(async () => percent) };
+      const config = {
+        id: "config_1",
+        lastCheckedAt: null,
+        locationCode: 2840,
+        devices: "both" as const,
+        serpDepth,
+      };
+      const keywords = ["seo", "audit"];
+      const plan = await resolveRankCheckSerpPlan(config, keywords);
+      expect(plan).toMatchObject({ costCredits: next, costUsd: next / 1000 });
+      expect(quoteRankCheck(plan.pricing, keywords, config).costCredits).toBe(
+        scheduled,
+      );
+    },
+  );
+
+  it("uses the same draw until the tracker runs, and honors an approved ceiling", async () => {
     mocks.envValues.CLORO_API_KEY = "cloro-key";
-    mocks.envValues.SERP_PROVIDER = "cloro";
-
-    // Depth 50, 1 keyword: DataForSEO worst case = 8 credits, Cloro = 10 credits.
+    mocks.flags = { getNumberValue: vi.fn(async () => 50) };
+    const config = {
+      id: "config_1",
+      lastCheckedAt: null,
+      locationCode: 2840,
+      devices: "desktop" as const,
+      serpDepth: 50,
+    };
+    const first = await resolveRankCheckSerpPlan(config, ["seo"]);
+    expect(first).toMatchObject({ serpProvider: "cloro", costCredits: 12 });
     await expect(
-      resolveRankCheckSerpPlan({
-        keywords: ["seo"],
-        locationCode: 2840,
-        devices: "desktop",
-        serpDepth: 50,
-        maxCostCredits: 8,
-      }),
-    ).resolves.toEqual({ serpProvider: "dataforseo", costCredits: 8 });
-
+      resolveRankCheckSerpPlan(config, ["seo"], 12),
+    ).resolves.toEqual(first);
     await expect(
-      resolveRankCheckSerpPlan({
-        keywords: ["seo"],
-        locationCode: 2840,
-        devices: "desktop",
-        serpDepth: 50,
-      }),
-    ).resolves.toEqual({ serpProvider: "cloro", costCredits: 10 });
+      resolveRankCheckSerpPlan(config, ["seo"], 10),
+    ).resolves.toMatchObject({ serpProvider: "dataforseo", costCredits: 10 });
+    await expect(
+      resolveRankCheckSerpPlan({ ...config, lastCheckedAt: "2026-12-12" }, [
+        "seo",
+      ]),
+    ).resolves.toMatchObject({ serpProvider: "dataforseo", costCredits: 10 });
   });
 });

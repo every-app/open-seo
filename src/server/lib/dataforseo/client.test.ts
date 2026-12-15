@@ -444,7 +444,12 @@ describe("taskPostBatch", () => {
       .mockResolvedValueOnce(billed);
 
     const client = createDataforseoClient(billingCustomer);
-    const settled = await client.serp.taskPostBatch([input, input, input]);
+    const onBilled = vi.fn();
+    const settled = await client.serp.taskPostBatch(
+      [input, input, input],
+      onBilled,
+    );
+    expect(onBilled.mock.calls).toEqual([[0.001], [0.001]]);
 
     expect(settled.map((outcome) => outcome.status)).toEqual([
       "fulfilled",

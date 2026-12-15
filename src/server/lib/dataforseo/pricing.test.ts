@@ -243,9 +243,14 @@ describe("dataforseoPricing", () => {
       ...location,
       depth: 20,
     });
-    // The estimate is the worst case: two reads.
-    expect(2 * creditsForProviderUsd(estimateUsd)).toBe(
-      estimateRankCheckCredits(keywords, "desktop", 20).costCredits,
+    // Two reads, one extra credit if retries split, then one URL conversion.
+    const converterUsd = dataforseoPricing.serp.gotoUrls({
+      gotoUrls: ["https://google.com/goto?url=1"],
+    });
+    expect(estimateRankCheckCredits(keywords, "desktop", 20).costCredits).toBe(
+      2 * creditsForProviderUsd(estimateUsd) +
+        1 +
+        creditsForProviderUsd(converterUsd),
     );
   });
 });

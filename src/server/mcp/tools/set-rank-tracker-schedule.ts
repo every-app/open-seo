@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  isScheduledRankTrackingInterval,
-  scheduledChecksPerMonth,
-} from "@/shared/rank-tracking";
+import { isScheduledRankTrackingInterval } from "@/shared/rank-tracking";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { getValidatedConfig } from "@/server/features/rank-tracking/services/RankTrackingKeywordService";
@@ -47,22 +44,16 @@ async function scheduledEstimateFor(
   organizationId: string,
   scheduleInterval: "daily" | "weekly" | "monthly",
 ) {
-  const { costUsd, costCredits, keywordCount } =
+  const { scheduledEstimate, keywordCount } =
     await RankTrackingService.estimateCost(
       args.trackerId,
       args.projectId,
       organizationId,
+      [],
+      scheduleInterval,
     );
-  const checksPerMonth = scheduledChecksPerMonth(scheduleInterval);
-  const estimate = {
-    scheduleInterval,
-    keywordCount,
-    costUsd,
-    costCredits,
-    checksPerMonth,
-    monthlyCostUsd: costUsd * checksPerMonth,
-    monthlyCostCredits: costCredits * checksPerMonth,
-  };
+  if (!scheduledEstimate) throw new AppError("INTERNAL_ERROR");
+  const { costCredits, costUsd } = scheduledEstimate;
   if (
     keywordCount > 0 &&
     (args.maxEstimatedScheduledCheckCredits == null ||
@@ -70,10 +61,10 @@ async function scheduledEstimateFor(
   ) {
     throw new AppError(
       "VALIDATION_ERROR",
-      `Each ${scheduleInterval} check of this tracker's ${keywordCount} keyword${keywordCount === 1 ? "" : "s"} costs up to ${costCredits} credits including retries (~$${costUsd.toFixed(4)} per check; up to ~${estimate.monthlyCostCredits} credits/month). The schedule was not changed. Show this recurring cost to the user, then retry with maxEstimatedScheduledCheckCredits set to the approved per-check estimate.`,
+      `Each ${scheduleInterval} check of this tracker's ${keywordCount} keyword${keywordCount === 1 ? "" : "s"} costs up to ${costCredits} credits including retries (~$${costUsd.toFixed(4)} per check; up to ~${scheduledEstimate.monthlyCostCredits} credits/month). The schedule was not changed. Show this recurring cost to the user, then retry with maxEstimatedScheduledCheckCredits set to the approved per-check estimate.`,
     );
   }
-  return estimate;
+  return { ...scheduledEstimate, keywordCount };
 }
 
 export const setRankTrackerScheduleTool = {

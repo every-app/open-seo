@@ -74,6 +74,7 @@ export function settleCloroHold(
 interface LiveCall<T> {
   estimatedUsd: number;
   fetch: (timeoutMs: number) => Promise<DataforseoApiResponse<T>>;
+  onBilled?: (costUsd: number) => void;
 }
 
 /** Settle each paid answer independently, even when a sibling call stalls. */
@@ -141,6 +142,8 @@ async function fetchMeteredCloroCall<T>(
           billed = error.billing;
         }
         throw error;
+      } finally {
+        if (billed) call.onBilled?.(billed.costUsd);
       }
     })(),
     () =>
@@ -157,6 +160,7 @@ async function fetchMeteredCloroCall<T>(
 export async function fetchCloroLiveSerpsBatch(
   customer: BillingCustomerContext,
   queries: SerpQuery[],
+  onBilled?: (costUsd: number) => void,
 ): Promise<PromiseSettledResult<SerpLiveItem[]>[]> {
   return fetchCloroLiveBatch(
     customer,
@@ -164,6 +168,7 @@ export async function fetchCloroLiveSerpsBatch(
     queries.map((query) => ({
       estimatedUsd: cloroGoogleSyncUsd(query.depth ?? SERP_ANALYSIS_DEPTH),
       fetch: (timeoutMs) => fetchCloroLiveSerp(query, timeoutMs),
+      onBilled,
     })),
   );
 }

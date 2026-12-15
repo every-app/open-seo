@@ -1,11 +1,10 @@
 import {
-  applyBillingMarkupUsd,
+  autumnSeoDataCreditsToUsd,
   AUTUMN_MAX_ANNUAL_PLAN_ID,
   AUTUMN_MAX_PLAN_ID,
   AUTUMN_PRO_ANNUAL_PLAN_ID,
   AUTUMN_PRO_PLAN_ID,
   creditsForProviderUsd,
-  roundUsdForBilling,
 } from "./billing";
 import type {
   RankCheckScheduleTime,
@@ -27,6 +26,9 @@ const QUEUED_EXTRA_PAGE_COST_USD = 0.00045;
  * the first got no page back or missed a keyword that ranked before.
  */
 export const MAX_READS_PER_CHECK = 2;
+
+/** First reads still queued when retries can start. Below 50 tasks this rounds to zero. */
+export const STRAGGLER_SHARE = 0.02;
 
 /** How long a check takes, shown before and during one. */
 export const RANK_CHECK_DURATION_COPY =
@@ -125,11 +127,20 @@ export const MAX_CONFIGS_PER_PROJECT = 500;
 /** Maximum queued rank-check tasks DataForSEO accepts in one task_post. */
 export const MAX_TASKS_PER_POST = 100;
 
+/** DataForSEO bills each request to unwrap up to 100 Google redirects. */
+export const MAX_GOTO_URLS_PER_REQUEST = 100;
+export const GOTO_URL_CONVERTER_USD = 0.001;
+
+/** A single credit is a tenth of a cent. Never round a quoted ceiling down. */
+export function formatRankCheckCost(usd: number) {
+  return `$${usd.toFixed(3).replace(/0$/, "")}`;
+}
+
 export const rankCheckCostApprovalError = (
   costCredits: number,
   maxCostCredits: number,
 ) => {
-  return `The current rank check costs ${costCredits} credits, above the approved maximum of ${maxCostCredits}. Call estimate_rank_tracker_cost again and ask the user to approve the updated amount.`;
+  return `This check now costs up to ${costCredits} credits, above the approved maximum of ${maxCostCredits}. Review the updated estimate before starting a check.`;
 };
 
 // ---------------------------------------------------------------------------
@@ -161,49 +172,52 @@ export function serpKeywordCostMultiplier(keyword: string) {
   return SERP_OPERATOR_KEYWORD.test(keyword) ? 5 : 1;
 }
 
-/**
- * The most one rank check can cost: MAX_READS_PER_CHECK queued reads of every
- * keyword/device pair.
- */
 export function estimateRankCheckCredits(
   keywords: readonly string[],
   devices: RankTrackingConfig["devices"],
   depth: number,
 ) {
-  // One entry per keyword/device pair, keyword-major like the workflow's
-  // task list, so queued chunks group the same pairs the real posts do.
-  const checkMultipliers = keywords.flatMap((keyword) =>
-    Array<number>(devicesCount(devices)).fill(
-      serpKeywordCostMultiplier(keyword),
-    ),
+  const price = costPerSerpRead(depth);
+  return rankCheckEstimate(
+    keywords.map((keyword) => price * serpKeywordCostMultiplier(keyword)),
+    devices,
   );
-  const read = meteredCost(checkMultipliers, depth);
-  return {
-    costUsd: roundUsdForBilling(MAX_READS_PER_CHECK * read.costUsd),
-    costCredits: MAX_READS_PER_CHECK * read.costCredits,
-  };
 }
 
-function meteredCost(checkMultipliers: number[], depth: number) {
-  let costUsd = 0;
-  let costCredits = 0;
-
-  // Metering rounds and ceilings each provider call independently, and a read
-  // posts up to MAX_TASKS_PER_POST pairs per call. Summing one aggregate and
-  // rounding once can therefore understate the credits actually charged.
-  for (
-    let offset = 0;
-    offset < checkMultipliers.length;
-    offset += MAX_TASKS_PER_POST
-  ) {
-    const callMultiplier = checkMultipliers
+/** Both providers post a batch per 100 pairs and round each bill separately. */
+export function rankCheckEstimate(
+  keywordUsd: readonly number[],
+  devices: RankTrackingConfig["devices"],
+) {
+  // Match the workflow's keyword-major order for the first read.
+  const tasks =
+    devices === "both" ? keywordUsd.flatMap((usd) => [usd, usd]) : keywordUsd;
+  let firstRead = 0;
+  let totalUsd = 0;
+  for (let offset = 0; offset < tasks.length; offset += MAX_TASKS_PER_POST) {
+    const batchUsd = tasks
       .slice(offset, offset + MAX_TASKS_PER_POST)
-      .reduce((sum, multiplier) => sum + multiplier, 0);
-    const callRawUsd = callMultiplier * costPerSerpRead(depth);
-    costUsd += applyBillingMarkupUsd(callRawUsd);
-    costCredits += creditsForProviderUsd(callRawUsd);
+      .reduce((sum, usd) => sum + usd, 0);
+    firstRead += creditsForProviderUsd(batchUsd);
+    totalUsd += batchUsd;
   }
-  return { costUsd, costCredits };
+
+  // Each extra post can add one credit of rounding. Late first results can
+  // start a second retry batch, and a hit can trigger a retry on the other device.
+  const posts = Math.ceil(tasks.length / MAX_TASKS_PER_POST);
+  const extraPosts =
+    Number(tasks.length * STRAGGLER_SHARE >= 1) + Number(devices === "both");
+  const retryPosts = Math.min(tasks.length, posts + extraPosts);
+  const retryCredits =
+    creditsForProviderUsd(totalUsd) + Math.max(0, retryPosts - 1);
+
+  // The workflow unwraps saved ranking URLs once after all reads.
+  const conversions = Math.ceil(tasks.length / MAX_GOTO_URLS_PER_REQUEST);
+  const costCredits =
+    firstRead +
+    (MAX_READS_PER_CHECK - 1) * retryCredits +
+    conversions * creditsForProviderUsd(GOTO_URL_CONVERTER_USD);
+  return { costCredits, costUsd: autumnSeoDataCreditsToUsd(costCredits) };
 }
 
 // ---------------------------------------------------------------------------
@@ -252,23 +266,16 @@ export function isScheduledCheckQueued(
 }
 
 export function estimateScheduledRankCheckCredits(
-  keywords: readonly string[],
-  devices: RankTrackingConfig["devices"],
-  depth: number,
+  { costUsd, costCredits }: ReturnType<typeof estimateRankCheckCredits>,
   scheduleInterval: ScheduledRankTrackingInterval,
 ) {
-  const { costUsd, costCredits } = estimateRankCheckCredits(
-    keywords,
-    devices,
-    depth,
-  );
   const checksPerMonth = scheduledChecksPerMonth(scheduleInterval);
   return {
     scheduleInterval,
     costUsd,
     costCredits,
     checksPerMonth,
-    monthlyCostUsd: costUsd * checksPerMonth,
+    monthlyCostUsd: autumnSeoDataCreditsToUsd(costCredits * checksPerMonth),
     monthlyCostCredits: costCredits * checksPerMonth,
   };
 }

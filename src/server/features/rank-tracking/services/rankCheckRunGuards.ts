@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import type { SerpProvider } from "@/server/lib/serp-provider";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import type {
@@ -118,6 +119,7 @@ export async function beginRankCheckRun(input: {
   billingCustomer: BillingCustomerContext;
   keywordsTotal: number;
   keywordIds?: string[];
+  serpProvider?: SerpProvider;
   maxCostCredits?: number;
   trigger: "manual" | "scheduled";
   workflowStartErrorMessage: string;
@@ -152,6 +154,7 @@ export async function beginRankCheckRun(input: {
               serpDepth: input.config.serpDepth,
               trigger: input.trigger,
               keywordIds: input.keywordIds,
+              serpProvider: input.serpProvider,
               maxCostCredits: input.maxCostCredits,
             },
           },

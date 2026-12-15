@@ -89,13 +89,17 @@ function meter<I, T>(
   estimateRawUsd: (input: I) => number,
   defaultFeature: CreditFeature,
 ): (input: I & { creditFeature?: CreditFeature }) => Promise<T> {
-  return (input) =>
-    meterDataforseoCall(
+  return async function meterDataforseoCall(input) {
+    // Leave a connection for settles. Batch calls have their own concurrency limits.
+    const [result] = await meterDataforseoCalls(
       customer,
-      () => fetcher(input),
-      creditsForProviderUsd(estimateRawUsd(input)),
+      [() => inDataforseoSlot(() => fetcher(input))],
+      [creditsForProviderUsd(estimateRawUsd(input))],
       input.creditFeature ?? defaultFeature,
     );
+    if (result.status === "rejected") throw result.reason;
+    return result.value;
+  };
 }
 
 export function createDataforseoClient(customer: BillingCustomerContext) {
@@ -224,7 +228,10 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       // query is placed and refused as its own hold would be (see
       // meterDataforseoCalls). DataForSEO bills task_post, collection is free.
       // Resolves per query, in order.
-      taskPostBatch: (inputs: SerpTaskQuery[]) =>
+      taskPostBatch: (
+        inputs: SerpTaskQuery[],
+        onBilled?: (costUsd: number) => void,
+      ) =>
         meterDataforseoCalls(
           customer,
           inputs.map((input) => () => postSerpTask(input)),
@@ -232,6 +239,7 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
             creditsForProviderUsd(dataforseoPricing.serp.taskPost(input)),
           ),
           "keyword_research",
+          onBilled,
         ),
       // Posts one Google Jobs search; DataForSEO bills task_post, collection
       // is free.
@@ -381,6 +389,7 @@ async function meterDataforseoCalls<T>(
   executes: Array<() => Promise<DataforseoApiResponse<T>>>,
   callCredits: number[],
   creditFeature: CreditFeature,
+  onBilled?: (costUsd: number) => void,
 ): Promise<PromiseSettledResult<T>[]> {
   if (executes.length === 0) return [];
   const isHostedMode = await isHostedServerAuthMode();
@@ -436,6 +445,8 @@ async function meterDataforseoCalls<T>(
           }
           billed[index] = error.billing;
           throw error;
+        } finally {
+          if (billed[index]) onBilled?.(billed[index].costUsd);
         }
       }),
     ),
@@ -456,23 +467,4 @@ async function meterDataforseoCalls<T>(
       );
     },
   );
-}
-
-async function meterDataforseoCall<T>(
-  customer: BillingCustomerContext,
-  execute: () => Promise<DataforseoApiResponse<T>>,
-  estimatedCredits: number,
-  creditFeature: CreditFeature,
-): Promise<T> {
-  // Cap how many single calls run at once per request (request-slots.ts), so
-  // a settle always has a connection. Batches skip the cap: the live ones run
-  // only in Workflows, and the batch a request makes posts quick tasks.
-  const [result] = await meterDataforseoCalls(
-    customer,
-    [() => inDataforseoSlot(execute)],
-    [estimatedCredits],
-    creditFeature,
-  );
-  if (result.status === "rejected") throw result.reason;
-  return result.value;
 }

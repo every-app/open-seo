@@ -233,19 +233,21 @@ async function runBatch<Q, T>(
 export async function readSerps(
   billing: BillingCustomerContext,
   requests: Array<SerpReadRequest<SerpTaskQuery>>,
+  onBilled?: (costUsd: number) => void,
 ): Promise<SerpReadOutcome<SerpLiveItem>[]> {
   if (requests.length === 0) return [];
   const provider = await chooseSerpProvider();
   return readQueuedSerps<SerpTaskQuery, SerpLiveItem>(
     {
       post: (queries) =>
-        createDataforseoClient(billing).serp.taskPostBatch(queries),
+        createDataforseoClient(billing).serp.taskPostBatch(queries, onBilled),
       live:
         provider === "cloro"
           ? {
               supports: (query) =>
                 !query.finalUrls && isSupportedLocationCode(query.locationCode),
-              fetch: (queries) => fetchCloroLiveSerpsBatch(billing, queries),
+              fetch: (queries) =>
+                fetchCloroLiveSerpsBatch(billing, queries, onBilled),
             }
           : undefined,
       collect: fetchSerpTaskResult,

@@ -10,6 +10,11 @@ import {
   fetchKeywordMetricsForList,
 } from "@/server/lib/dataforseo";
 import { AppError } from "@/server/lib/errors";
+import {
+  getSerpPricing,
+  quoteRankCheck,
+  resolveRankCheckSerpPlan,
+} from "@/server/lib/serp-provider";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
   getKeywordDataCountryCode,
@@ -18,7 +23,6 @@ import {
 import {
   BASE_KEYWORDS_PER_CONFIG,
   devicesCount,
-  estimateRankCheckCredits,
   estimateScheduledRankCheckCredits,
   isScheduledRankTrackingInterval,
   keywordsPerConfigForPlan,
@@ -104,11 +108,17 @@ async function addKeywords(
   let scheduledEstimate:
     | ReturnType<typeof estimateScheduledRankCheckCredits>
     | undefined;
-  if (rows.length > 0 && scheduleInterval) {
+  const pricing =
+    rows.length > 0 && scheduleInterval
+      ? await getSerpPricing(config.locationCode)
+      : null;
+  if (pricing && scheduleInterval) {
     scheduledEstimate = estimateScheduledRankCheckCredits(
-      [...existing, ...rows].map((kw) => kw.keyword),
-      config.devices,
-      config.serpDepth,
+      quoteRankCheck(
+        pricing,
+        [...existing, ...rows].map((kw) => kw.keyword),
+        config,
+      ),
       scheduleInterval,
     );
     if (
@@ -127,7 +137,7 @@ async function addKeywords(
       : [];
 
   if (
-    scheduledEstimate &&
+    pricing &&
     scheduleInterval &&
     addedIds.length > 0 &&
     approval.kind === "credit_ceiling"
@@ -135,9 +145,11 @@ async function addKeywords(
     const persisted =
       await RankTrackingRepository.getKeywordsForConfig(configId);
     scheduledEstimate = estimateScheduledRankCheckCredits(
-      persisted.map((kw) => kw.keyword),
-      config.devices,
-      config.serpDepth,
+      quoteRankCheck(
+        pricing,
+        persisted.map((kw) => kw.keyword),
+        config,
+      ),
       scheduleInterval,
     );
     if (
@@ -186,6 +198,7 @@ async function estimateCost(
   projectId: string,
   organizationId: string,
   additionalKeywords: readonly string[] = [],
+  requestedSchedule?: "daily" | "weekly" | "monthly",
 ) {
   const config = await getValidatedConfig(configId, projectId);
   const existing = await RankTrackingRepository.getKeywordsForConfig(configId);
@@ -199,16 +212,11 @@ async function estimateCost(
     ...additionalKeywords,
   ].slice(0, Math.max(existingKeywordCount, limit));
   const keywordCount = keywords.length;
-  const { costUsd, costCredits } = estimateRankCheckCredits(
+  const { costUsd, costCredits, pricing } = await resolveRankCheckSerpPlan(
+    config,
     keywords,
-    config.devices,
-    config.serpDepth,
   );
-  const scheduleInterval = isScheduledRankTrackingInterval(
-    config.scheduleInterval,
-  )
-    ? config.scheduleInterval
-    : null;
+  const scheduleInterval = requestedSchedule ?? config.scheduleInterval;
   return {
     costUsd,
     costCredits,
@@ -217,14 +225,50 @@ async function estimateCost(
     totalChecks: keywordCount * devicesCount(config.devices),
     existingKeywordCount,
     additionalKeywordCount: keywordCount - existingKeywordCount,
-    scheduledEstimate: scheduleInterval
+    scheduledEstimate: isScheduledRankTrackingInterval(scheduleInterval)
       ? estimateScheduledRankCheckCredits(
-          keywords,
-          config.devices,
-          config.serpDepth,
+          quoteRankCheck(pricing, keywords, config),
           scheduleInterval,
         )
       : undefined,
+  };
+}
+
+async function previewCost(input: {
+  projectId: string;
+  configId?: string;
+  locationCode: number;
+  devices: "desktop" | "mobile" | "both";
+  serpDepth: number;
+}) {
+  const pricing = await getSerpPricing(input.locationCode);
+  if (input.configId) {
+    await getValidatedConfig(input.configId, input.projectId);
+    const rows = await RankTrackingRepository.getKeywordsForConfig(
+      input.configId,
+    );
+    if (rows.length) {
+      const cost = quoteRankCheck(
+        pricing,
+        rows.map((row) => row.keyword),
+        input,
+      );
+      return {
+        keywordCount: rows.length,
+        perCheck: cost.costUsd,
+        perScheduledCheck: cost.costUsd,
+      };
+    }
+  }
+  // The form shows a single plain keyword and a 50-keyword monthly example.
+  return {
+    keywordCount: 0,
+    perCheck: quoteRankCheck(pricing, [""], input).costUsd,
+    perScheduledCheck: quoteRankCheck(
+      pricing,
+      Array<string>(50).fill(""),
+      input,
+    ).costUsd,
   };
 }
 
@@ -389,6 +433,7 @@ async function refreshKeywordMetrics(
 }
 
 export const RankTrackingKeywordService = {
+  previewCost,
   addKeywords,
   prepareCopiedKeywords,
   removeKeywords,

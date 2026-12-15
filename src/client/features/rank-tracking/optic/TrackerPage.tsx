@@ -11,7 +11,6 @@ import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useMoney } from "@/client/lib/useMoney";
 import {
-  estimateRankCheckCost,
   getLatestRankResults,
   getRankPositionMatrix,
 } from "@/serverFunctions/rank-tracking";
@@ -84,7 +83,6 @@ export function TrackerPage({
   const [addOpen, setAddOpen] = useState(false);
   const [historyRow, setHistoryRow] = useState<RankTrackingRow | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
-  const [checkOpen, setCheckOpen] = useState(false);
 
   const comparePeriod =
     search.compare ?? defaultComparePeriod(config.scheduleInterval);
@@ -118,21 +116,16 @@ export function TrackerPage({
       }),
   });
   const historyAvailable = countMatrixRuns(matrixCells ?? []) >= 2;
-  const { data: costEstimate } = useQuery({
-    queryKey: ["rankTrackingCostEstimate", projectId, config.id],
-    queryFn: () =>
-      estimateRankCheckCost({ data: { projectId, configId: config.id } }),
-  });
-
   const isRunning =
     (latestRun?.status === "pending" || latestRun?.status === "running") &&
     !latestRun?.maybeStale;
   const queued = isScheduledCheckQueued(config, isRunning, Date.now());
-  const { startCheck, isBusy, isPending } = useRankCheckTrigger({
-    configId: config.id,
+  const check = useRankCheckTrigger({
+    config,
     isRunning,
+    resultsCount: resultsQuery.data?.rows.length,
+    resultsUpdatedAt: resultsQuery.dataUpdatedAt,
     projectId,
-    onSuccess: () => setCheckOpen(false),
   });
   const { refresh: refreshMetrics, isRefreshing: metricsRefreshing } =
     useMetricsRefresh(projectId, config.id);
@@ -141,7 +134,6 @@ export function TrackerPage({
   const resultsData = resultsQuery.data;
   const allRows = useMemo(() => resultsData?.rows ?? [], [resultsData]);
   const run = resultsData?.run;
-  const trackedKeywordCount = costEstimate?.keywordCount ?? allRows.length;
   const canCheck = planStatus === "paid";
 
   const view = useKeywordView({ allRows, search, onSearchChange, device });
@@ -197,8 +189,8 @@ export function TrackerPage({
             configs={configs}
             projectId={projectId}
             search={search}
-            onEdit={() => onEdit(trackedKeywordCount)}
-            onAddLocation={() => onAddLocation(trackedKeywordCount)}
+            onEdit={() => onEdit(check.keywordCount)}
+            onAddLocation={() => onAddLocation(check.keywordCount)}
             // An empty tracker's table offers the same action as its primary.
             onAdd={
               status === "ready" && allRows.length === 0
@@ -230,11 +222,9 @@ export function TrackerPage({
             lastCheckedAt={run?.lastCheckedAt ?? null}
             loading={status !== "ready"}
             canCheck={canCheck}
-            checkBusy={isBusy}
-            onCheck={() => {
-              if (trackedKeywordCount > 0 && !isBusy) setCheckOpen(true);
-            }}
-            hasKeywords={trackedKeywordCount > 0}
+            checkBusy={check.isBusy}
+            onCheck={check.requestCheck}
+            hasKeywords={check.keywordCount > 0}
           />
         }
         dock={
@@ -299,7 +289,7 @@ export function TrackerPage({
                 rows={allRows}
                 device={device}
                 since={since}
-                costUsd={costEstimate?.costUsd}
+                costUsd={check.costEstimate?.costUsd}
                 hasHistory={historyAvailable}
                 queued={queued}
                 onOpenKeyword={setHistoryRow}
@@ -378,16 +368,9 @@ export function TrackerPage({
         }
         onClose={() => setRemoveOpen(false)}
       />
-      <CheckDialog
-        open={checkOpen}
-        keywordCount={trackedKeywordCount}
-        devices={config.devices}
-        costUsd={costEstimate?.costUsd}
-        isScheduled={isScheduledRankTrackingInterval(config.scheduleInterval)}
-        pending={isPending}
-        onConfirm={() => startCheck({})}
-        onClose={() => setCheckOpen(false)}
-      />
+      {check.dialogOpen && (
+        <CheckDialog check={check} config={config} rows={allRows} />
+      )}
     </>
   );
 }

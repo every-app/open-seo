@@ -30,7 +30,8 @@ import {
   settleCloroHold,
 } from "@/server/lib/cloro/metered";
 import {
-  resolveRankCheckSerpPlan,
+  chooseSerpProvider,
+  quoteRankCheck,
   type SerpProvider,
 } from "@/server/lib/serp-provider";
 import { captureServerEvent } from "@/server/lib/posthog";
@@ -66,20 +67,11 @@ interface RankCheckParams {
   serpDepth: number;
   trigger: "manual" | "scheduled";
   keywordIds?: string[];
+  serpProvider?: SerpProvider;
   maxCostCredits?: number;
 }
 
-async function prepareRankCheckKeywords(input: {
-  runId: string;
-  configId: string;
-  billingCustomer: BillingCustomerContext;
-  locationCode: number;
-  devices: RankCheckParams["devices"];
-  serpDepth: number;
-  trigger: RankCheckParams["trigger"];
-  keywordIds?: string[];
-  maxCostCredits?: number;
-}) {
+async function prepareRankCheckKeywords(input: RankCheckParams) {
   // If stale-cleanup marked our run failed before we got here, bail out
   // rather than resurrecting a superseded run.
   const started = await RankTrackingRepository.updateRun(input.runId, {
@@ -104,13 +96,13 @@ async function prepareRankCheckKeywords(input: {
     throw new NonRetryableError("No keywords to track");
   }
 
-  const { serpProvider, costCredits } = await resolveRankCheckSerpPlan({
-    keywords: trackingKeywords.map((kw) => kw.keyword),
-    locationCode: input.locationCode,
-    devices: input.devices,
-    serpDepth: input.serpDepth,
-    maxCostCredits: input.maxCostCredits,
-  });
+  // A manual approval already selected its provider. Unquoted runs route here.
+  const serpProvider = input.serpProvider ?? (await chooseSerpProvider(input));
+  const { costCredits } = quoteRankCheck(
+    serpProvider,
+    trackingKeywords.map((kw) => kw.keyword),
+    input,
+  );
   if (input.maxCostCredits != null && costCredits > input.maxCostCredits) {
     throw new NonRetryableError(
       rankCheckCostApprovalError(costCredits, input.maxCostCredits),
@@ -356,8 +348,6 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
       devices,
       serpDepth,
       trigger,
-      keywordIds,
-      maxCostCredits,
     } = event.payload;
 
     try {
@@ -389,18 +379,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
         step,
         "prepare",
         FREE_STEP_CONFIG,
-        async () =>
-          prepareRankCheckKeywords({
-            runId,
-            configId,
-            billingCustomer,
-            locationCode,
-            devices,
-            serpDepth,
-            trigger,
-            keywordIds,
-            maxCostCredits,
-          }),
+        () => prepareRankCheckKeywords(event.payload),
       );
 
       const keywords = prepareResult.keywords;

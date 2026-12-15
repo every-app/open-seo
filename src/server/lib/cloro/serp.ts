@@ -16,19 +16,10 @@ import {
 } from "@/server/lib/dataforseo/serp";
 import { AppError } from "@/server/lib/errors";
 import {
-  applyBillingMarkupUsd,
-  creditsForProviderUsd,
-  roundUsdForBilling,
-} from "@/shared/billing";
-import {
   getIsoCountryCode,
   isSupportedLocationCode,
 } from "@/shared/keyword-locations";
-import {
-  devicesCount,
-  MAX_READS_PER_CHECK,
-  MAX_TASKS_PER_POST,
-} from "@/shared/rank-tracking";
+import { rankCheckEstimate } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
 function pagesForDepth(depth: number): number {
@@ -53,29 +44,16 @@ export function cloroGoogleSyncUsd(depth: number): number {
   return cloroGoogleSyncCredits(depth) * CLORO_USD_PER_CREDIT;
 }
 
-/**
- * Worst-case rank check credits when routed to Cloro: mirrors
- * estimateRankCheckCredits' per-batch rounding and MAX_READS_PER_CHECK cap.
- */
+/** Use the Enterprise rate for the asynchronous tasks a rank check posts. */
 export function estimateCloroRankCheckCredits(
   keywordCount: number,
   devices: RankTrackingConfig["devices"],
   depth: number,
 ) {
-  const totalTasks = keywordCount * devicesCount(devices);
-  const taskRawUsd = cloroGoogleAsyncUsd(depth);
-  let costUsd = 0;
-  let costCredits = 0;
-  for (let offset = 0; offset < totalTasks; offset += MAX_TASKS_PER_POST) {
-    const chunkSize = Math.min(MAX_TASKS_PER_POST, totalTasks - offset);
-    const callRawUsd = chunkSize * taskRawUsd;
-    costUsd += applyBillingMarkupUsd(callRawUsd);
-    costCredits += creditsForProviderUsd(callRawUsd);
-  }
-  return {
-    costUsd: roundUsdForBilling(MAX_READS_PER_CHECK * costUsd),
-    costCredits: MAX_READS_PER_CHECK * costCredits,
-  };
+  return rankCheckEstimate(
+    Array<number>(keywordCount).fill(cloroGoogleAsyncUsd(depth)),
+    devices,
+  );
 }
 
 function buildCloroGooglePayload(input: SerpQuery) {

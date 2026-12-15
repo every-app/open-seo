@@ -118,6 +118,7 @@ export const updateConfigSchema = z.object({
 export const triggerCheckSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
+  maxCostCredits: z.number().int().positive().optional(),
   keywordIds: z
     .array(z.string().uuid())
     .max(MAX_KEYWORDS_PER_CONFIG)
@@ -139,6 +140,17 @@ export const estimateCostSchema = z.object({
   projectId: z.string().uuid(),
   configId: z.string().uuid(),
 });
+
+export const previewRankCostSchema = updateConfigSchema
+  .pick({
+    projectId: true,
+    configId: true,
+    devices: true,
+    locationCode: true,
+    serpDepth: true,
+  })
+  .required()
+  .partial({ configId: true });
 
 export const addKeywordsSchema = z.object({
   projectId: z.string().uuid(),

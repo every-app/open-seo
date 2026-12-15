@@ -1,5 +1,5 @@
 import { formatNextCheck } from "../scheduleTime";
-import { scheduleLabel } from "@/shared/rank-tracking";
+import { formatRankCheckCost, scheduleLabel } from "@/shared/rank-tracking";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, ClockIcon, TrendUpIcon } from "@phosphor-icons/react";
@@ -203,7 +203,11 @@ function TrackerMeta({
     <span key="depth">Top {config.serpDepth} results</span>,
   ];
   if (costUsd != null && costUsd > 0) {
-    items.push(<span key="cost">Up to ${costUsd.toFixed(2)} a check</span>);
+    items.push(
+      <span key="cost">
+        Up to {formatRankCheckCost(costUsd)} for the next manual check
+      </span>,
+    );
   }
   return <p className="rt-meta">{items}</p>;
 }

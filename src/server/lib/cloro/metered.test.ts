@@ -122,11 +122,21 @@ describe("cloro SERP metering", () => {
       .mockReturnValueOnce(slowResponse);
     vi.stubGlobal("fetch", fetchMock);
 
-    const batchPromise = fetchCloroLiveSerpsBatch(customer, [
-      { keyword: "fast", locationCode: 2840, languageCode: "en", depth: 10 },
-      { keyword: "slow", locationCode: 2840, languageCode: "en", depth: 10 },
-      { keyword: "refused", locationCode: 2840, languageCode: "en", depth: 10 },
-    ]);
+    const onBilled = vi.fn();
+    const batchPromise = fetchCloroLiveSerpsBatch(
+      customer,
+      [
+        { keyword: "fast", locationCode: 2840, languageCode: "en", depth: 10 },
+        { keyword: "slow", locationCode: 2840, languageCode: "en", depth: 10 },
+        {
+          keyword: "refused",
+          locationCode: 2840,
+          languageCode: "en",
+          depth: 10,
+        },
+      ],
+      onBilled,
+    );
 
     // Fast call settles immediately even while the slow sibling is still in flight.
     await vi.waitFor(() => {
@@ -146,6 +156,7 @@ describe("cloro SERP metering", () => {
 
     resolveSlow(new Response("boom", { status: 500 }));
     const settled = await batchPromise;
+    expect(onBilled.mock.calls).toEqual([[5 * CLORO_USD_PER_CREDIT]]);
 
     expect(settled[0]).toEqual({
       status: "fulfilled",
@@ -236,10 +247,17 @@ describe("cloro SERP metering", () => {
     );
   });
 
-  it("estimates rank check credits matching per-batch rounding and MAX_READS_PER_CHECK", () => {
-    expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(4);
+  it("covers a late first result that splits retries into 49 tasks and one", () => {
+    // 60 OpenSEO credits for 50 tasks, 59 and 2 for the retries, 2 for URLs.
+    expect(estimateCloroRankCheckCredits(50, "desktop", 10).costCredits).toBe(
+      123,
+    );
+  });
+
+  it("allows two reads and one URL conversion after rounding each batch", () => {
+    expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(6);
     expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(
-      10,
+      12,
     );
   });
 });
