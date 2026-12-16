@@ -10,6 +10,7 @@ const CURRENCY_OPTIONS = [
   { value: Currency.Usd, label: "USD" },
   { value: Currency.Eur, label: "EUR" },
   { value: Currency.Gbp, label: "GBP" },
+  { value: Currency.Aud, label: "AUD" },
 ];
 
 export function CurrencySetting() {

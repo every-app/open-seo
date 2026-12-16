@@ -11,6 +11,8 @@ async function perUsd(currency: Currency) {
       return (await getRatesPerUsd()).EUR;
     case Currency.Gbp:
       return (await getRatesPerUsd()).GBP;
+    case Currency.Aud:
+      return (await getRatesPerUsd()).AUD;
   }
 }
 
