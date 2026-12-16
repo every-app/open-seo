@@ -17,7 +17,7 @@ Not sure which keywords to track, or how many? The [rank tracking strategies](/l
    - **Search Targeting:** **National** for the whole country, or **Local** to search for a city, county or region in that country.
    - **Devices:** **Mobile only** (the default), **Desktop only** or **Desktop + Mobile**. Tracking both devices costs twice as much.
    - **Schedule:** see below.
-   - **Search Depth:** how many results to look through, from the top 10 to the top 100. The default is the top 40. A ranking below that depth isn't found.
+   - **Search Depth:** how many results to look through, the top 10, 20 or 30. The default is the top 30. A ranking below that depth isn't found. Google now asks for a sign-in from page 4 on, so no check can look past the top 30. Trackers set deeper than that check the top 30.
 4. Click **Add Domain**.
 5. OpenSEO suggests keywords the domain already ranks for, with the top 20 by traffic selected. Click **Save Keywords**, or **Skip** to add your own.
 
@@ -41,12 +41,11 @@ The most a check costs per keyword:
 
 | Search depth     | One device | Desktop + Mobile |
 | ---------------- | ---------- | ---------------- |
-| Top 10           | $0.0046    | $0.0092          |
-| Top 20           | $0.0080    | $0.0161          |
-| Top 40 (default) | $0.0150    | $0.0299          |
-| Top 100          | $0.0357    | $0.0714          |
+| Top 10           | $0.0031    | $0.0061          |
+| Top 20           | $0.0042    | $0.0084          |
+| Top 30 (default) | $0.0054    | $0.0108          |
 
-For example, 100 keywords on mobile at the default depth cost up to $1.50 a check. Checked weekly, that's up to $6 a month; checked daily, up to about $45. A keyword that contains a search operator such as `site:` or `intitle:` costs 5 times as much.
+For example, 100 keywords on mobile at the default depth cost up to $0.54 a check. Checked weekly, that's up to about $2.15 a month; checked daily, up to about $16. A keyword that contains a search operator such as `site:` or `intitle:` costs 5 times as much.
 
 A check starts only if you have enough credits to cover its maximum. If you don't, it doesn't run, and a scheduled check is skipped until you add credits.
 
@@ -77,7 +76,7 @@ A keyword that wasn't checked hasn't lost its ranking. Before you report gains a
 
 ## Use your assistant
 
-With [OpenSEO MCP](/docs/mcp) connected, your agent can create trackers, add and remove keywords, pin keywords, estimate a check's cost for free, run checks and read positions and history. Trackers it creates are manual, mobile and top 40 unless you ask for something else. Adding keywords through the agent doesn't start a check; it asks you to approve the cost before running one. Changing a schedule or archiving a tracker happens in the app.
+With [OpenSEO MCP](/docs/mcp) connected, your agent can create trackers, add and remove keywords, pin keywords, estimate a check's cost for free, run checks and read positions and history. Trackers it creates are manual, mobile and top 30 unless you ask for something else. Adding keywords through the agent doesn't start a check; it asks you to approve the cost before running one. Changing a schedule or archiving a tracker happens in the app.
 
 For a ranking report template, see [Keyword ranking report](/library/rank-tracking/keyword-ranking-report).
 

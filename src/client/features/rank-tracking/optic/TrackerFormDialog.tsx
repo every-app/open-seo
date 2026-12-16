@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import { MAX_SERP_DEPTH } from "@/shared/serp-depth";
 import type { ProjectMarket } from "@/client/features/projects/types";
 import { getLanguageCode } from "@/client/features/keywords/locations";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -365,7 +366,7 @@ function TrackerForm({
                       items={DEPTH_ITEMS}
                       value={field.state.value}
                       onChange={field.handleChange}
-                      hint="Ten pages cost about 8× as much as one."
+                      hint={`Google shows no more than the top ${MAX_SERP_DEPTH} without signing in.`}
                     />
                   )}
                 </form.Field>

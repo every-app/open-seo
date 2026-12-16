@@ -8,6 +8,7 @@ import {
   projects,
 } from "@/db/schema";
 import { runBatch } from "@/db/runBatch";
+import { MAX_SERP_DEPTH } from "@/shared/serp-depth";
 import type { RankTrackingSkipReason } from "@/shared/rank-tracking";
 import {
   keywordInsertStatements,
@@ -48,8 +49,13 @@ import {
 // Config CRUD
 // ---------------------------------------------------------------------------
 
+/** Caps a tracker saved with a deeper setting than a search can return now. */
+function withReachableDepth<T extends { serpDepth: number }>(config: T): T {
+  return { ...config, serpDepth: Math.min(config.serpDepth, MAX_SERP_DEPTH) };
+}
+
 async function getConfigsForProject(projectId: string) {
-  return db
+  const rows = await db
     .select()
     .from(rankTrackingConfigs)
     .where(
@@ -59,6 +65,7 @@ async function getConfigsForProject(projectId: string) {
       ),
     )
     .orderBy(rankTrackingConfigs.createdAt);
+  return rows.map(withReachableDepth);
 }
 
 async function getConfigById({
@@ -78,7 +85,7 @@ async function getConfigById({
       ),
     )
     .limit(1);
-  return rows[0] ?? null;
+  return rows[0] ? withReachableDepth(rows[0]) : null;
 }
 
 async function getConfigByProjectDomainMarket(
@@ -106,7 +113,7 @@ async function getConfigByProjectDomainMarket(
       ),
     )
     .limit(1);
-  return rows[0] ?? null;
+  return rows[0] ? withReachableDepth(rows[0]) : null;
 }
 
 async function createConfig(
@@ -167,42 +174,38 @@ async function reactivateConfigWithKeywords(
 const DUE_CONFIGS_PER_TICK = 500;
 
 async function getDueConfigsWithOrganization(nowIso: string) {
-  return (
-    db
-      .select({
-        id: rankTrackingConfigs.id,
-        projectId: rankTrackingConfigs.projectId,
-        domain: rankTrackingConfigs.domain,
-        locationCode: rankTrackingConfigs.locationCode,
-        languageCode: rankTrackingConfigs.languageCode,
-        locationName: rankTrackingConfigs.locationName,
-        devices: rankTrackingConfigs.devices,
-        serpDepth: rankTrackingConfigs.serpDepth,
-        scheduleInterval: rankTrackingConfigs.scheduleInterval,
-        nextCheckAt: rankTrackingConfigs.nextCheckAt,
-        organizationId: projects.organizationId,
-      })
-      .from(rankTrackingConfigs)
-      .innerJoin(projects, eq(rankTrackingConfigs.projectId, projects.id))
-      .where(
-        and(
-          eq(rankTrackingConfigs.isActive, true),
-          // A manual config can keep a stale non-null next_check_at; without this
-          // it would be selected every tick and never advanced.
-          ne(rankTrackingConfigs.scheduleInterval, "manual"),
-          lte(rankTrackingConfigs.nextCheckAt, nowIso),
-          isNull(projects.archivedAt),
-        ),
-      )
-      // Oldest first so a large backlog drains in order instead of the same
-      // arbitrary rows filling every batch. `lte` already excludes NULL, so both
-      // ordering columns are non-null and SQLite/Postgres agree.
-      .orderBy(
-        asc(rankTrackingConfigs.nextCheckAt),
-        asc(rankTrackingConfigs.id),
-      )
-      .limit(DUE_CONFIGS_PER_TICK)
-  );
+  const rows = await db
+    .select({
+      id: rankTrackingConfigs.id,
+      projectId: rankTrackingConfigs.projectId,
+      domain: rankTrackingConfigs.domain,
+      locationCode: rankTrackingConfigs.locationCode,
+      languageCode: rankTrackingConfigs.languageCode,
+      locationName: rankTrackingConfigs.locationName,
+      devices: rankTrackingConfigs.devices,
+      serpDepth: rankTrackingConfigs.serpDepth,
+      scheduleInterval: rankTrackingConfigs.scheduleInterval,
+      nextCheckAt: rankTrackingConfigs.nextCheckAt,
+      organizationId: projects.organizationId,
+    })
+    .from(rankTrackingConfigs)
+    .innerJoin(projects, eq(rankTrackingConfigs.projectId, projects.id))
+    .where(
+      and(
+        eq(rankTrackingConfigs.isActive, true),
+        // A manual config can keep a stale non-null next_check_at; without this
+        // it would be selected every tick and never advanced.
+        ne(rankTrackingConfigs.scheduleInterval, "manual"),
+        lte(rankTrackingConfigs.nextCheckAt, nowIso),
+        isNull(projects.archivedAt),
+      ),
+    )
+    // Oldest first so a large backlog drains in order instead of the same
+    // arbitrary rows filling every batch. `lte` already excludes NULL, so both
+    // ordering columns are non-null and SQLite/Postgres agree.
+    .orderBy(asc(rankTrackingConfigs.nextCheckAt), asc(rankTrackingConfigs.id))
+    .limit(DUE_CONFIGS_PER_TICK);
+  return rows.map(withReachableDepth);
 }
 
 /**

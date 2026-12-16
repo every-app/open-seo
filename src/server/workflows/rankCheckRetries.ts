@@ -114,16 +114,22 @@ async function loadFirstReads(
   });
 }
 
-/** Whether each task's keyword ranked in a completed earlier check. */
+/**
+ * Whether each task's keyword ranked within this check's depth in a completed
+ * earlier check. One only ever found deeper is expected to be missed.
+ */
 async function loadRankedEarlier(
   configId: string,
   tasks: RankCheckTaskInput[],
+  depth: number,
 ): Promise<boolean[]> {
   // The run is still active, so completed runs are all earlier checks.
   const earlier =
     await RankTrackingRepository.getBestPositionsForKeywords(configId);
   const ranked = new Set(
-    earlier.flatMap((s) => (s.position === null ? [] : [s.trackingKeywordId])),
+    earlier.flatMap((s) =>
+      s.position !== null && s.position <= depth ? [s.trackingKeywordId] : [],
+    ),
   );
   return tasks.map((task) => ranked.has(task.keywordId));
 }
@@ -233,7 +239,7 @@ export async function retryRankChecks(
     step,
     "find-ranked-earlier",
     COLLECT_STEP_CONFIG,
-    () => loadRankedEarlier(configId, tasks),
+    () => loadRankedEarlier(configId, tasks, ctx.serpDepth),
   );
 
   for (let read = 2; ; ) {

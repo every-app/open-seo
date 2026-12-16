@@ -31,7 +31,7 @@ const MARKUP = 1.28; // OpenSEO's flat 28% premium over raw DataForSEO cost
 const CREDIT_USD = 0.001; // $ value of a single credit
 const BASE_PRICE_USD = 10; // Base Plan / month
 const BASE_INCLUDED_CREDIT_USD = 10; // $10 of usage credits included, reset monthly
-const DEFAULT_RANK_DEPTH = 40;
+const DEFAULT_RANK_DEPTH = 30;
 const DEFAULT_LOCAL_SERP_DEPTH = 20;
 const BACKLINK_HISTORY_DAYS = 365;
 const RANK_CHECK_OPTIONS = [0, 1, 7] as const;
@@ -50,7 +50,7 @@ const RANK_CHECKS_PER_MONTH: Record<number, number> = { 0: 0, 1: 4, 7: 30 };
 // Raw DataForSEO per-call cost in USD (NOT including OpenSEO's markup).
 const RAW_COST_USD = {
   // Rank checks use the queued API. The app defaults to one device and the top
-  // 40 results: $0.0006 for page one + $0.00045 per extra page, per read, plus
+  // 30 results: $0.0006 for page one + $0.00045 per extra page, per read, plus
   // $0.0006 for resolve_poisoned_results.
   rankCheck: 0.0006 + (DEFAULT_RANK_DEPTH / 10 - 1) * 0.00045 + 0.0006,
   // Labs live costs $0.012/task + $0.00012/row (measured Sep 2026). Auto mode

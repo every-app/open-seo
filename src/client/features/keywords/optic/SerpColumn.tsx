@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
 import { exportRows } from "@/client/lib/exportRows";
+import { MAX_SERP_DEPTH } from "@/shared/serp-depth";
 import { safeHttpUrl } from "@/shared/safe-url";
 import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import type { SerpResultItem } from "@/types/keywords";
@@ -211,10 +212,10 @@ export function SerpColumn({
                 className="o-btn o-btn-secondary o-sm"
                 disabled={loadingMore}
                 onClick={() => setSerpPage(page + 1)}
-                title="Fetches the top 100 results: a new, larger request that uses more credits."
+                title={`Fetches the top ${MAX_SERP_DEPTH} results: a new, larger request that uses more credits.`}
               >
                 {loadingMore ? <Spinner size="xs" /> : null}
-                Load top 100
+                Load top {MAX_SERP_DEPTH}
               </button>
             ) : (
               <button
@@ -276,7 +277,7 @@ export function SerpWaiting({ deep }: { deep: boolean }) {
       <div className="o-sr">
         <p>
           {deep
-            ? "Fetching the top 100 results. This can take up to a minute."
+            ? `Fetching the top ${MAX_SERP_DEPTH} results. This can take up to a minute.`
             : "Fetching live search results. This can take up to a minute."}
         </p>
       </div>

@@ -116,6 +116,9 @@ export function keywordLimitMessage(limit: number): string {
   return reached;
 }
 
+/** Search depth a new tracker starts with. */
+export const DEFAULT_TRACKER_DEPTH = 30;
+
 /** Maximum length of a single tracked keyword */
 export const MAX_TRACKED_KEYWORD_LENGTH = 200;
 
