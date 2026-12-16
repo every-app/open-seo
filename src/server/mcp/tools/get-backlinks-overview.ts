@@ -136,6 +136,8 @@ function formatOverview({
       s.newReferringDomains,
       s.lostReferringDomains,
     ),
+    ...metricLine("nofollow referring domains", s.referringDomainsNofollow),
+    ...metricLine("nofollow main domains", s.referringMainDomainsNofollow),
     ...(pages
       ? metricLine("linking pages", s.referringPages)
       : metricLine("backlinks", s.backlinks, s.newBacklinks, s.lostBacklinks)),
