@@ -15,6 +15,46 @@ import {
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 
+// Finish before the owner can change the setting. Bound both calls together
+// so a slow Autumn request can't hold signup for the SDK's full timeout.
+export async function initializeOrganizationBilling({
+  organization,
+  user,
+}: {
+  organization: { id: string };
+  user: { email: string };
+}) {
+  const customerId = organization.id;
+  const options = {
+    signal: AbortSignal.timeout(2_000),
+    retries: { strategy: "none" as const },
+  };
+  try {
+    // Autumn can replay getOrCreate after a transient failure, even after
+    // the owner opts out. Keep the preference out of every such request.
+    await autumn.customers.getOrCreate(
+      { customerId, email: user.email },
+      options,
+    );
+    const customer = await autumn.customers.update(
+      { customerId, sendEmailReceipts: true },
+      options,
+    );
+    if (!customer.sendEmailReceipts) {
+      console.warn("billing.signup: receipts not enabled", {
+        organizationId: organization.id,
+      });
+    }
+  } catch (error) {
+    // An Autumn outage must not prevent signing up. A later billing read
+    // can still create the customer, but cannot safely replay the default.
+    console.error("billing.signup: receipt setup failed", {
+      organizationId: organization.id,
+      error: error instanceof Error ? error.name : typeof error,
+    });
+  }
+}
+
 /** The organization's plan and credits, as the billing screens show them. */
 type BillingAccount = {
   planStatus: PlanStatus;

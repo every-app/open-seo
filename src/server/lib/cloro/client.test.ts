@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cloroPost, getCloroTask } from "@/server/lib/cloro/client";
+import { AppError } from "@/server/lib/errors";
+
+const mocks = vi.hoisted(() => ({
+  getOptionalEnvValue: vi.fn<(name: string) => Promise<string | undefined>>(),
+}));
+
+vi.mock("@/server/lib/runtime-env", () => ({
+  getOptionalEnvValue: mocks.getOptionalEnvValue,
+}));
+
+beforeEach(() => {
+  mocks.getOptionalEnvValue.mockImplementation(async (name) =>
+    name === "CLORO_API_KEY" ? "cloro-test-key" : undefined,
+  );
+});
+
+describe("cloro HTTP client", () => {
+  it("retries GET on transient 5xx but never retries POST on 5xx", async () => {
+    const getMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("bad gateway", { status: 502 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    vi.stubGlobal("fetch", getMock);
+
+    await expect(getCloroTask("t1")).resolves.toMatchObject({
+      json: { ok: true },
+    });
+    expect(getMock).toHaveBeenCalledTimes(2);
+
+    const postMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("server error", { status: 500 }));
+    vi.stubGlobal("fetch", postMock);
+
+    await expect(cloroPost("/v1/monitor/google", {})).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+    });
+    expect(postMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("classifies 400 validation, 403 account error without leaking Cloro copy, 429 rate limit, and timeouts", async () => {
+    const reply = (res: Response) =>
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(res));
+
+    reply(
+      Response.json(
+        { error: { code: "VALIDATION_ERROR", message: "Unsupported country" } },
+        { status: 400 },
+      ),
+    );
+    await expect(cloroPost("/v1/monitor/google", {})).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "Unsupported country",
+    });
+
+    reply(
+      Response.json(
+        { error: { code: "INSUFFICIENT_CREDITS", message: "Top up Cloro" } },
+        { status: 403 },
+      ),
+    );
+    const forbidden = await cloroPost("/v1/monitor/google", {}).catch(
+      (error: unknown) => error,
+    );
+    expect(forbidden).toBeInstanceOf(AppError);
+    expect(forbidden).toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(
+      forbidden instanceof AppError ? forbidden.message : "",
+    ).not.toContain("Cloro");
+
+    reply(new Response("", { status: 429 }));
+    await expect(getCloroTask("t1")).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockRejectedValue(
+          Object.assign(new Error("aborted"), { name: "TimeoutError" }),
+        ),
+    );
+    await expect(getCloroTask("t1")).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      name: "CloroTimeoutError",
+    });
+  });
+});

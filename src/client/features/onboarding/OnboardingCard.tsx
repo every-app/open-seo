@@ -28,7 +28,7 @@ export function OnboardingCard({
               type="button"
               aria-current={index === step - 1 ? "step" : undefined}
               data-done={index < step - 1 ? "" : undefined}
-              disabled={disabled}
+              disabled={disabled || index === step - 1}
               onClick={() => onStepChange(index)}
             >
               <span className="o-ob-bar" />

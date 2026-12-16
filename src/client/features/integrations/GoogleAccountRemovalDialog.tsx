@@ -40,15 +40,18 @@ export function GoogleAccountRemovalDialog({
               "gscSites",
               "gscGrantStatus",
               "searchPerformance",
+              "searchPerformanceOpportunities",
               "searchPerformanceTable",
               "dashboardGscReport",
+              "dashboardGscOpportunities",
               "dashboardActivation",
               "seoWrapped",
             ]
           : [
               "ga4Connection",
               "ga4Properties",
-              "dashboardGa4Report",
+              "analyticsSources",
+              "dashboardAnalyticsReport",
               "dashboardActivation",
             ];
       await Promise.all(

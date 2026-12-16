@@ -85,7 +85,11 @@ export function OverviewPanel({
               </span>
             </p>
           ) : null}
-          <dl className="o-metrics">
+          <dl
+            className="o-metrics"
+            ref={controller.firstResultRef}
+            data-result="overview"
+          >
             <Metric
               label={area ? `Monthly volume in ${area}` : "Monthly volume"}
             >

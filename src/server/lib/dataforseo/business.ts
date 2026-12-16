@@ -18,10 +18,6 @@ import { AppError } from "@/server/lib/errors";
 // untyped record.
 type BusinessListingItem = Record<string, unknown>;
 
-// task_post creates a billed task. A 5xx does not prove the provider skipped
-// the charge, so those posts must never be replayed.
-const NO_RETRY = { maxServerErrorRetries: 0 } as const;
-
 /**
  * Location + language for the Google business_data endpoints. They accept
  * either a coordinate ("lat,lng,radius" in meters) or a location code, never
@@ -214,7 +210,6 @@ export async function postGoogleReviewsTask(
             priority: TASK_PRIORITY_HIGH,
           },
         ],
-        NO_RETRY,
       ),
     );
   }
@@ -233,7 +228,6 @@ export async function postGoogleReviewsTask(
           priority: TASK_PRIORITY_HIGH,
         },
       ],
-      NO_RETRY,
     ),
   );
 }
@@ -253,7 +247,6 @@ export async function postMyBusinessUpdatesTask(
           priority: TASK_PRIORITY_HIGH,
         },
       ],
-      NO_RETRY,
     ),
   );
 }

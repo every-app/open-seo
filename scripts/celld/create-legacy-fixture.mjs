@@ -14,23 +14,9 @@ const mf = new Miniflare(
     name: "open-seo",
     modules: true,
     compatibilityDate: "2025-09-02",
-    script: `import {DurableObject} from 'cloudflare:workers';
- export class SamChatAgent extends DurableObject {
-  seed() {
-   this.ctx.storage.sql.exec("CREATE TABLE assistant_messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL DEFAULT '', parent_id TEXT, role TEXT NOT NULL, content TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
-   this.ctx.storage.sql.exec("INSERT INTO assistant_messages(id, role, content) VALUES (?, ?, ?)",'legacy-message','user',JSON.stringify({id:'legacy-message',role:'user',parts:[{type:'text',text:'Preserved migration conversation'}]}));
-  }
- }
- export default {fetch(){return new Response('fixture')}};`,
+    script: "export default { fetch() { return new Response('fixture'); } };",
     d1Databases: { DB: "37bee90a-e1aa-404f-b01e-b0d1d479bda1" },
     r2Buckets: { R2: "open-seo" },
-    durableObjects: {
-      SAM_CHAT: {
-        className: "SamChatAgent",
-        useSQLite: true,
-        unsafeUniqueKey: "open-seo-SamChatAgent",
-      },
-    },
     resourcePersistencePath: directory,
   }),
 );
@@ -85,10 +71,8 @@ try {
     .prepare(
       "INSERT INTO sam_sessions (id,project_id,user_id,title) VALUES (?,?,?,?)",
     )
-    .bind("legacy-session", "legacy-project", "local-admin", "Preserved chat")
+    .bind("legacy-session", "legacy-project", "local-admin", "Retired chat")
     .run();
-  const namespace = await mf.getDurableObjectNamespace("SAM_CHAT");
-  await namespace.get(namespace.idFromName("legacy-session")).seed();
   const bucket = await mf.getR2Bucket("R2");
   await bucket.put("fixture/report.html", "<h1>Preserved report</h1>", {
     httpMetadata: { contentType: "text/html" },

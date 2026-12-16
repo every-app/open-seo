@@ -1,0 +1,142 @@
+/* /r/<slug> link gate. Uses the landing page's .itc tokens and buttons. */
+
+html:has(.link-gate),
+body:has(.link-gate) {
+  background: var(--color-surface);
+}
+
+.link-gate {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+}
+
+.link-gate-title {
+  margin: 0;
+  font-size: clamp(28px, 8vw, 36px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.link-gate-description {
+  margin: 10px 0 0;
+  color: var(--ink-muted);
+  font-size: 16px;
+  text-wrap: pretty;
+}
+
+.link-gate-card {
+  margin-top: 24px;
+  padding: 20px 18px 18px;
+}
+
+.link-gate-card h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.link-gate-lead {
+  margin: 6px 0 0;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.link-gate-steps {
+  counter-reset: step;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 1px solid var(--hairline-soft);
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+.link-gate-steps li {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.link-gate-steps li + li {
+  border-top: 1px solid var(--hairline-soft);
+}
+
+.link-gate-steps li::before {
+  content: counter(step);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+}
+
+.link-gate-share {
+  width: 16px;
+  height: 16px;
+  margin-left: -6px;
+}
+
+.link-gate-paste {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.link-gate-paste:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.link-gate-hint,
+.link-gate-error {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.link-gate-hint {
+  color: var(--ink-muted);
+}
+
+.link-gate-error {
+  color: #b42318;
+  font-weight: 500;
+}
+
+.link-gate-input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.link-gate-input::placeholder {
+  color: var(--ink-tertiary);
+}
+
+.link-gate-input:focus {
+  border-color: var(--ink);
+}

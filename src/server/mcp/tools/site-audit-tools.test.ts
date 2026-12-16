@@ -4,6 +4,7 @@ const {
   hasPaidPlanMock,
   workflowCreateMock,
   captureEventMock,
+  auditUsageMock,
   latestAuditMock,
   auditMock,
   pageCountsMock,
@@ -21,6 +22,7 @@ const {
     >(),
   captureEventMock:
     vi.fn<(event: { properties: Record<string, unknown> }) => Promise<void>>(),
+  auditUsageMock: vi.fn(),
   latestAuditMock: vi.fn(),
   auditMock: vi.fn(),
   pageCountsMock: vi.fn(),
@@ -55,9 +57,8 @@ vi.mock("@/server/features/projects/services/ProjectService", () => ({
 vi.mock("@/server/features/audit/repositories/AuditRepository", () => ({
   AuditRepository: {
     createAudit: vi.fn(),
-    getAuditUsageForOrganization: vi
-      .fn()
-      .mockResolvedValue({ runningCount: 1, capacityUnits: 0 }),
+    getAuditUsageForOrganization: auditUsageMock,
+    deleteAuditForProject: vi.fn(),
     getLatestAuditForProject: latestAuditMock,
     getAuditForProject: auditMock,
     countPagesByFetchClass: pageCountsMock,
@@ -124,6 +125,8 @@ function runAudit(maxPages: number) {
 
 describe("run_site_audit page budget", () => {
   beforeEach(() => {
+    hasPaidPlanMock.mockResolvedValue(false);
+    auditUsageMock.mockResolvedValue({ runningCount: 1, capacityUnits: 0 });
     // The start URL check resolves the host over DNS-over-HTTPS.
     vi.stubGlobal(
       "fetch",
@@ -137,16 +140,37 @@ describe("run_site_audit page budget", () => {
     vi.unstubAllGlobals();
   });
 
-  it("runs a free plan's oversized audit at the plan limit and says so", async () => {
-    hasPaidPlanMock.mockResolvedValue(false);
+  // The SDK validates the actual response even when no new audit exists.
+  it.each([
+    [{ capacityUnits: 2_001 }, "Audit capacity reached"],
+    [{ scheduledAuditId: "audit-1" }, "Scheduled audit audit-1 is running"],
+  ] as const)(
+    "returns a schema-valid refusal for %j",
+    async (usage, reason) => {
+      auditUsageMock.mockResolvedValueOnce(usage);
 
+      const result = await runAudit(50);
+
+      expect(textContent(result)).toContain(reason);
+      expect(
+        await runSiteAuditTool.config.outputSchema.parseAsync(
+          result.structuredContent,
+        ),
+      ).toMatchObject({ meta: { projectId: "project-1" } });
+      expect(workflowCreateMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("runs a free plan's oversized audit at the plan limit and says so", async () => {
     const result = await runAudit(500);
 
     expect(workflowCreateMock.mock.calls[0][0].params.config.maxPages).toBe(50);
     expect(textContent(result)).toContain(
       "Free plan audits are limited to 50 pages",
     );
-    expect(textContent(result)).toContain("https://open-seo.test/billing");
+    expect(textContent(result)).toContain(
+      "https://openseo.so/pricing?utm_content=audit_cap",
+    );
     expect(captureEventMock.mock.calls[0][0].properties).toMatchObject({
       max_pages: 50,
       requested_max_pages: 500,

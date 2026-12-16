@@ -1,100 +1,145 @@
-import {
-  WarningIcon,
-  GlobeIcon,
-  ArrowClockwiseIcon,
-} from "@phosphor-icons/react";
+import { KeywordHeaderSkeleton } from "./KeywordTable";
+import { WarningIcon, GlobeIcon } from "@phosphor-icons/react";
 import { getErrorCode } from "@/client/lib/error-messages";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import { LOCATIONS } from "@/client/features/keywords/utils";
 import type { KeywordResearchControllerState } from "@/client/features/keywords/page/types";
-import { Spinner } from "@/client/components/optic";
+import { SerpColumn, SerpWaiting, SerpFooterSkeleton } from "./SerpColumn";
+import {
+  PreviewSlot,
+  ChartSkeleton,
+  DataGrid,
+  Difficulty,
+  fmtInt,
+} from "@/client/components/optic";
 
 const GHOST_WIDTHS = [62, 48, 70, 40, 56, 66, 44, 58, 50, 64];
 
-/**
- * While keyword ideas load: both panels keep their shape, and one line says
- * what is being fetched and roughly how long it takes.
- */
-export function LoadingPanels({ keyword }: { keyword: string }) {
+/** Replace the chart skeleton in place. Even a short phone viewport should
+ * show useful matches while the slower source or local volumes arrive. */
+export function LoadingPanels({
+  controller,
+}: {
+  controller: KeywordResearchControllerState;
+}) {
+  const { previewRows, searchedKeyword, researchError, locationName } =
+    controller;
+  const preview = previewRows?.length ? (
+    <div className="o-ov-main o-results">
+      <header className="o-res-head">
+        <h2 className="o-panel-title">First matches</h2>
+        <span className="o-hint" role="status">
+          {researchError
+            ? "Partial results"
+            : locationName
+              ? "Checking local volume…"
+              : "Finding more ideas…"}
+        </span>
+      </header>
+      <DataGrid
+        label="First keyword matches"
+        rows={previewRows.slice(0, 7)}
+        getRowId={(row) => row.keyword}
+        columns={[
+          {
+            id: "keyword",
+            header: "Keyword",
+            width: "minmax(0, 1fr)",
+            cell: (row) => (
+              <span
+                className="o-kw"
+                ref={
+                  row === previewRows[0] ? controller.firstResultRef : undefined
+                }
+                data-result="matches"
+              >
+                <span className="o-preview-label" title={row.keyword}>
+                  {row.keyword}
+                </span>
+              </span>
+            ),
+          },
+          {
+            id: "volume",
+            header: "Volume",
+            width: "96px",
+            align: "end",
+            cell: (row) => fmtInt(row.searchVolume),
+          },
+          {
+            id: "difficulty",
+            header: "Difficulty",
+            width: "124px",
+            align: "end",
+            hideBelow: 480,
+            cell: (row) => <Difficulty value={row.keywordDifficulty} />,
+          },
+        ]}
+      />
+    </div>
+  ) : null;
+  const rankings = controller.activeSerpKeyword ? (
+    <SerpColumn controller={controller} />
+  ) : null;
+  if (researchError)
+    return (
+      <section className="o-panel o-overview o-thick o-cast">
+        {preview}
+        {rankings}
+      </section>
+    );
   return (
     <>
-      <section className="o-panel o-overview o-thick o-cast" aria-hidden>
-        <div className="o-ov-main">
+      <section className="o-panel o-overview o-thick o-cast">
+        <PreviewSlot preview={preview}>
           <div className="o-ov-top">
             <div className="o-ov-head">
               <span className="o-ghost" style={{ width: 220, height: 14 }} />
             </div>
             <div className="o-metrics">
               {[72, 56, 64, 52].map((width, index) => (
-                <div key={index} className="o-metric">
+                <div
+                  key={index}
+                  className="o-metric"
+                  style={{ paddingBlock: "5px 8px" }}
+                >
                   <span className="o-ghost" style={{ width: 84, height: 6 }} />
                   <span
                     className="o-ghost"
-                    style={{ width, height: 14, marginTop: 14 }}
+                    style={{ width, height: 16, marginTop: 17 }}
                   />
                 </div>
               ))}
             </div>
           </div>
           <div className="o-trend-wrap">
-            <div className="o-sub-head">
+            <div className="o-sub-head o-trend-ghost-head">
               <span className="o-ghost" style={{ width: 140 }} />
             </div>
-            <div
-              className="o-chart"
-              style={{
-                display: "flex",
-                alignItems: "flex-end",
-                gap: "4%",
-                padding: "0 2% 24px",
-              }}
-            >
-              {[40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40].map(
-                (height, index) => (
-                  <span
-                    key={index}
-                    className="o-ghost"
-                    style={{
-                      flex: 1,
-                      height: `${height}%`,
-                      borderRadius: "4px 4px 0 0",
-                    }}
-                  />
-                ),
-              )}
+            <ChartSkeleton />
+          </div>
+        </PreviewSlot>
+        {rankings ?? (
+          <div className="o-serp" aria-hidden>
+            <div className="o-sub-head">
+              <h3 className="o-sub-title">Top results</h3>
             </div>
+            <div className="o-serp-body">
+              <SerpWaiting deep={false} />
+            </div>
+            <SerpFooterSkeleton />
           </div>
-        </div>
-        <div className="o-serp">
-          <div className="o-sub-head">
-            <span className="o-ghost" style={{ width: 96 }} />
-          </div>
-          <div className="o-serp-body">
-            {GHOST_WIDTHS.slice(0, 8).map((width, index) => (
-              <div
-                key={index}
-                className="o-serp-ghost"
-                style={index === 0 ? { boxShadow: "none" } : undefined}
-              >
-                <span
-                  className="o-ghost"
-                  style={{ width: 12, marginLeft: "auto" }}
-                />
-                <span className="o-ghost" style={{ width: 16, height: 16 }} />
-                <span className="o-ghost" style={{ width: `${width}%` }} />
-              </div>
-            ))}
-          </div>
-        </div>
+        )}
       </section>
       <section className="o-panel o-results o-thick o-cast" aria-busy>
         <header className="o-res-head">
           <h2 className="o-panel-title">Keyword ideas</h2>
         </header>
         <p className="o-sr o-load-sr" role="status">
-          Finding keyword ideas for “{keyword}”
+          Finding keyword ideas for “{searchedKeyword}”
         </p>
         <div className="o-tbl o-skeleton" aria-hidden>
+          <KeywordHeaderSkeleton />
           {GHOST_WIDTHS.map((width, index) => (
             <div key={index} className="o-row">
               <span className="o-cell o-cb">
@@ -152,22 +197,13 @@ export function ResearchError({
 }) {
   const code = getErrorCode(controller.researchMutationError);
   const outOfCredits = code === "INSUFFICIENT_CREDITS";
-  const canRetry = !outOfCredits && code !== "UNKNOWN_LOCATION";
-  const retry = canRetry ? (
-    <button
-      type="button"
-      className="o-btn o-btn-secondary o-sm"
-      onClick={controller.retrySearch}
-      disabled={controller.researchRetrying}
-    >
-      {controller.researchRetrying ? (
-        <Spinner size="xs" />
-      ) : (
-        <ArrowClockwiseIcon aria-hidden />
-      )}
-      Try again
-    </button>
-  ) : null;
+  const action = (
+    <PaidSearchActions
+      outOfCredits={outOfCredits}
+      onRetry={code === "UNKNOWN_LOCATION" ? undefined : controller.retrySearch}
+      retrying={controller.researchRetrying}
+    />
+  );
 
   if (inline) {
     return (
@@ -179,7 +215,7 @@ export function ResearchError({
         <div className="o-error-strip">
           <WarningIcon aria-hidden />
           <span>{message}</span>
-          {outOfCredits ? <GetCreditsButton /> : retry}
+          {action}
         </div>
       </div>
     );
@@ -197,9 +233,7 @@ export function ResearchError({
             : "This search didn't go through"}
         </h3>
         <p>{message}</p>
-        <div className="o-actions">
-          {outOfCredits ? <GetCreditsButton /> : retry}
-        </div>
+        <div className="o-actions">{action}</div>
       </div>
     </section>
   );

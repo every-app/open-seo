@@ -31,8 +31,39 @@ import { CONTEXT_USD_PER_CREDIT } from "@/shared/audit-rendering";
 
 const errorSchema = z.object({
   error_code: z.string().optional(),
-  message: z.string().optional(),
+  // A sentence, or the list of rejected fields on INPUT_VALIDATION_ERROR. An
+  // unexpected shape must not hide the error code.
+  message: z
+    .union([
+      z.string(),
+      z.array(
+        z.object({
+          message: z.string(),
+          path: z.array(z.union([z.string(), z.number()])).optional(),
+        }),
+      ),
+    ])
+    .optional()
+    .catch(undefined),
 });
+
+const MAX_REJECTION_CHARS = 500;
+
+/** Context's validation message as one line, each issue led by its field. */
+function rejectionReason(message: z.infer<typeof errorSchema>["message"]) {
+  if (!message) return undefined;
+  const text =
+    typeof message === "string"
+      ? message
+      : message
+          .map((issue) =>
+            issue.path?.length
+              ? `${issue.path.join(".")}: ${issue.message}`
+              : issue.message,
+          )
+          .join("; ");
+  return clip(text, MAX_REJECTION_CHARS).text || undefined;
+}
 
 const rateLimitSchema = z.object({
   error_data: z
@@ -64,6 +95,10 @@ export const WEB_RESEARCH_ERROR = {
   workEmailRequired:
     "Pass a work email address; personal or disposable email providers aren't supported.",
   siteBlocked: "The site blocked the request or could not be reached.",
+  pdfImagesOnly:
+    "The page is a PDF made only of images, so there is no text to read.",
+  unsupportedContent:
+    "That URL is a file type that can't be read. Pass a web page or a PDF.",
   gatewayNotSetUp:
     "Web research isn't set up on your Every App gateway yet. An owner or admin sets it with pnpm everyapp secret set CONTEXT_API_KEY.",
   notSetUp:
@@ -127,10 +162,21 @@ export function contextError(
       WEB_RESEARCH_ERROR.workEmailRequired,
     );
   }
-  if (code === "INPUT_VALIDATION_ERROR" && parsed.data?.message) {
+  // Per-page failures inside a 200 from /web/scrape.
+  if (code === "PDF_IMAGES_ONLY") {
+    return new AppError("VALIDATION_ERROR", WEB_RESEARCH_ERROR.pdfImagesOnly);
+  }
+  if (code === "UNSUPPORTED_CONTENT") {
     return new AppError(
       "VALIDATION_ERROR",
-      `The request was rejected: ${parsed.data.message}`,
+      WEB_RESEARCH_ERROR.unsupportedContent,
+    );
+  }
+  const reason = rejectionReason(parsed.data?.message);
+  if (code === "INPUT_VALIDATION_ERROR" && reason) {
+    return new AppError(
+      "VALIDATION_ERROR",
+      `The request was rejected: ${reason}`,
     );
   }
   // Our account's balance (402), key (401/403) or an outage: nothing the

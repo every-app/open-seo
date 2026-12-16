@@ -6,7 +6,7 @@ Accepted. Shipped in PR #570. Report templates (`specs/0013-report-templates.md`
 
 ## What it does
 
-- When an agent finishes a workflow such as `seo-audit`, it writes the result as one self-contained HTML page and saves it to the project with the free MCP tool `save_report`. `list_reports` and `get_report` read them back. SAM, the in-app agent, does not get them.
+- When an agent finishes a workflow such as `seo-audit`, it writes the result as one self-contained HTML page and saves it to the project with the free MCP tool `save_report`. `list_reports` and `get_report` read them back.
 - The project's Reports page lists them. A report page renders the document in a locked-down viewer, with Export (the browser's print dialog), full screen, open in a new tab, and delete.
 - Saving with an existing report id replaces the content in place. There is no version history.
 - A report can be up to 500 KB. Storage stops at 10,000 reports per project and 5 GB per organization, runaway guards rather than product limits.

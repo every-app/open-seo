@@ -28,11 +28,8 @@
 .o-area-workspace .o-ws-top > .o-page-head {
   padding-bottom: 0;
 }
-/* The section tabs' labels start on the title's text edge: the pad, less the
-   well's 3px and a link's 14px. */
 .o-area-workspace .o-ws-top > .o-ws-nav {
   margin-top: 20px;
-  margin-left: calc(var(--o-pad) - 17px);
 }
 .o-area-workspace .o-ws-top > .o-trail-head + .o-ws-nav {
   margin-top: 4px;
@@ -421,7 +418,7 @@ a.o-btn {
   }
 }
 
-/* Numbered steps (help pages, IndexNow, the Every App move) */
+/* Numbered steps (help pages, IndexNow, sharing) */
 .o-ws-steps {
   display: flex;
   flex-direction: column;
@@ -805,6 +802,10 @@ a.o-btn {
   gap: 16px;
   padding: 0 var(--o-pad) var(--o-pad);
 }
+/* In a dialog, which gives the title and its own padding. */
+.o-ws-gcard-bare .o-ws-gcard-body {
+  padding: 0;
+}
 .o-ws-gcard-wait {
   display: flex;
   flex-direction: column;
@@ -917,6 +918,87 @@ a.o-btn {
   text-underline-offset: 3px;
 }
 
+/* ═══════════════ Analytics providers ═══════════════ */
+/* The setup forms render in the dashboard's card and in a dialog, so they
+   carry their own root. */
+.o-an-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.o-an-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.o-an-provider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.o-an-provider-logo {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.o-an-provider-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-an-provider-name,
+.o-an-provider-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-an-provider-name {
+  font-weight: 500;
+}
+.o-an-provider-detail {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-an-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.o-an-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-raised);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.o-an-choice:hover {
+  background: var(--o-fill);
+}
+.o-an-choice:focus-visible {
+  outline: 2px solid var(--o-accent);
+  outline-offset: 2px;
+}
+.o-an-choice-caret {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--o-ink-3);
+}
+
 /* ═══════════════ Integrations ═══════════════ */
 .o-area-workspace .o-ws-anchor {
   display: flex;
@@ -924,6 +1006,23 @@ a.o-btn {
 }
 .o-area-workspace .o-ws-anchor > .o-ws-gcard {
   flex: 1;
+}
+.o-area-workspace .o-ws-sec-wrap:has(> .o-ws-analytics) {
+  scroll-margin-top: 24px;
+}
+/* Provider rows hold a name and what it reads: rows grow to fit, as the
+   team list's do, and the last one keeps a gap above the panel's edge. */
+.o-area-workspace .o-ws-analytics .o-tbody .o-row {
+  height: auto;
+  min-height: 56px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.o-area-workspace .o-ws-analytics .o-tbl {
+  padding-bottom: 8px;
+}
+.o-area-workspace .o-ws-analytics .o-cell.o-act .o-btn:not([data-popup-open]) {
+  color: var(--o-ink-3);
 }
 .o-area-workspace .o-ws-embed {
   display: flex;
@@ -1428,10 +1527,15 @@ a.o-btn {
   width: 100%;
   border-radius: 3px 3px 0 0;
   background: var(--o-bar);
-  transition: background-color 100ms;
+  transition:
+    background-color 100ms,
+    box-shadow 100ms;
 }
 .o-area-workspace .o-ws-bar[data-on] i {
   background: var(--o-bar-on);
+  box-shadow:
+    0 0 12px 1px var(--o-bar-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .o-area-workspace .o-ws-bars-axis {
   display: flex;

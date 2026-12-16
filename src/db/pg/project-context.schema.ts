@@ -14,8 +14,8 @@ import { projects } from "./app.schema";
 const isoNow = sql`to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
 // ============================================================================
-// Project memory: the shared AI context every surface (Sam, MCP, settings UI)
-// reads and writes. Prose lives in the sections table; list-shaped knowledge is
+// Project memory: the shared AI context the app and MCP clients
+// read and write. Prose lives in the sections table; list-shaped knowledge is
 // normalized so it stays joinable instead of buried in markdown.
 // ============================================================================
 
@@ -33,7 +33,7 @@ export const projectContextSections = pgTable(
     title: text("title"),
     content: text("content").notNull(),
     updatedAt: text("updated_at").notNull().default(isoNow),
-    updatedBy: text("updated_by", { enum: ["user", "sam", "mcp"] }).notNull(),
+    updatedBy: text("updated_by", { enum: ["user", "agent", "mcp"] }).notNull(),
   },
   // The composite PK is project-leading, so it also serves the "load every
   // section for this project" read.
@@ -53,7 +53,7 @@ export const projectCompetitors = pgTable(
     name: text("name"),
     notes: text("notes"),
     updatedAt: text("updated_at").notNull().default(isoNow),
-    updatedBy: text("updated_by", { enum: ["user", "sam", "mcp"] }).notNull(),
+    updatedBy: text("updated_by", { enum: ["user", "agent", "mcp"] }).notNull(),
   },
   (table) => [
     uniqueIndex("project_competitors_project_domain_idx").on(
@@ -77,7 +77,7 @@ export const projectKeyPages = pgTable(
     topic: text("topic"),
     notes: text("notes"),
     updatedAt: text("updated_at").notNull().default(isoNow),
-    updatedBy: text("updated_by", { enum: ["user", "sam", "mcp"] }).notNull(),
+    updatedBy: text("updated_by", { enum: ["user", "agent", "mcp"] }).notNull(),
   },
   (table) => [
     uniqueIndex("project_key_pages_project_url_idx").on(
@@ -87,8 +87,8 @@ export const projectKeyPages = pgTable(
   ],
 );
 
-// What research has already been bought and what it concluded, so Sam and
-// Claude Code stop re-buying the same paid research. Pruned to 90 days on
+// What research has already been bought and what it concluded, so agents
+// can reuse recent results. Pruned to 90 days on
 // append; the date is server-stamped, never supplied by the caller.
 export const projectResearchLog = pgTable(
   "project_research_log",
@@ -99,7 +99,7 @@ export const projectResearchLog = pgTable(
       .references(() => projects.id, { onDelete: "cascade" }),
     entryDate: text("entry_date").notNull(),
     summary: text("summary").notNull(),
-    createdBy: text("created_by", { enum: ["user", "sam", "mcp"] }).notNull(),
+    createdBy: text("created_by", { enum: ["user", "agent", "mcp"] }).notNull(),
     // entry_date is a day stamp, so recency needs its own column — same-day
     // entries would otherwise tie-break on a random uuid.
     createdAt: text("created_at").notNull().default(isoNow),

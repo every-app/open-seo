@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
+import { DEFAULT_COUNTRY_CODE } from "@/lib/free-tools/countries";
 import { reportsOpen, type SeoReportEnv } from "./config";
 import {
   REPORTS_PER_NETWORK_PER_DAY,
@@ -35,6 +36,7 @@ enum RunStatus {
 
 const storedReportSchema = z.object({
   site: z.string(),
+  locationCode: z.number().int().default(DEFAULT_COUNTRY_CODE),
   title: z.string().min(1),
   headline: z.string(),
   // A report written before the plan had fields (2026-11-20) has none of
@@ -52,6 +54,7 @@ export type StoredReport = z.infer<typeof storedReportSchema>;
 /** One request, after its cheap checks. Only `email` is an address; the rest are hashes or public names. */
 export interface Ask {
   site: string;
+  locationCode: number;
   email: string;
   /** Where the form was: openseo.so/seo-report, or a partner's hostname. */
   source: string;
@@ -105,6 +108,12 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
         PRIMARY KEY (run, email)
       );
     `);
+    // Existing reports and queued runs all used US data.
+    const columns = this.rows<{ name: string }>("PRAGMA table_info(runs)");
+    if (!columns.some(({ name }) => name === "location_code"))
+      ctx.storage.sql.exec(
+        `ALTER TABLE runs ADD COLUMN location_code INTEGER NOT NULL DEFAULT ${DEFAULT_COUNTRY_CODE}`,
+      );
   }
 
   private rows<T extends Record<string, SqlStorageValue>>(
@@ -183,15 +192,17 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
       return { status: SeoReportRefusal.DayFull };
 
     const [fresh] = this.rows<{ id: string }>(
-      `SELECT id FROM runs WHERE site = ? AND status = ? AND finished_at > ?
+      `SELECT id FROM runs WHERE site = ? AND location_code = ? AND status = ? AND finished_at > ?
        ORDER BY finished_at DESC LIMIT 1`,
       input.site,
+      input.locationCode,
       RunStatus.Written,
       now - REUSE_MS,
     );
     const [current] = this.rows<{ id: string; status: string }>(
-      "SELECT id, status FROM runs WHERE site = ? AND status IN (?, ?)",
+      "SELECT id, status FROM runs WHERE site = ? AND location_code = ? AND status IN (?, ?)",
       input.site,
+      input.locationCode,
       RunStatus.Waiting,
       RunStatus.Writing,
     );
@@ -222,9 +233,10 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
         return { status: SeoReportRefusal.LineFull };
       const id = crypto.randomUUID();
       this.ctx.storage.sql.exec(
-        "INSERT INTO runs (id, site, status, created_at) VALUES (?, ?, ?, ?)",
+        "INSERT INTO runs (id, site, location_code, status, created_at) VALUES (?, ?, ?, ?, ?)",
         id,
         input.site,
+        input.locationCode,
         RunStatus.Waiting,
         now,
       );
@@ -303,15 +315,19 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
   }
 
   private async startWorkflows() {
-    const due = this.rows<{ id: string; site: string }>(
-      "SELECT id, site FROM runs WHERE status = ? AND workflow_started = 0",
+    const due = this.rows<{
+      id: string;
+      site: string;
+      location_code: number;
+    }>(
+      "SELECT id, site, location_code FROM runs WHERE status = ? AND workflow_started = 0",
       RunStatus.Writing,
     );
     for (const run of due) {
       try {
         await this.env.SEO_REPORT_WORKFLOW.create({
           id: run.id,
-          params: { site: run.site },
+          params: { site: run.site, locationCode: run.location_code },
         });
       } catch {
         // A lost answer to a creation that worked is safe to count as started.
@@ -499,11 +515,12 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
       source: string;
       asked_at: number;
       site: string;
+      location_code: number;
       token: string | null;
       failure: ReportFailure | null;
       finished_at: number;
     }>(
-      `SELECT a.run, a.email, a.source, a.asked_at, r.site, r.token, r.failure, r.finished_at
+      `SELECT a.run, a.email, a.source, a.asked_at, r.site, r.location_code, r.token, r.failure, r.finished_at
        FROM askers a JOIN runs r ON r.id = a.run
        WHERE r.status IN (?, ?) ORDER BY a.asked_at LIMIT ?`,
       RunStatus.Written,
@@ -516,7 +533,10 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
       if (now - since <= EMAIL_GIVE_UP_MS) {
         const ending: Ending = asker.token
           ? { token: asker.token }
-          : { failure: asker.failure ?? ReportFailure.Failed };
+          : {
+              failure: asker.failure ?? ReportFailure.Failed,
+              locationCode: asker.location_code,
+            };
         outcome = await sendReportEmail(this.env, {
           email: asker.email,
           site: asker.site,

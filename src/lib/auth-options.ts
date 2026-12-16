@@ -56,6 +56,8 @@ export const baseAuthOptions = {
     cookieCache: {
       enabled: true,
       maxAge: 5 * 60,
+      // Revalidate pre-retirement cookies once through the session adapter.
+      version: "signed-in",
     },
   },
 };

@@ -1,5 +1,6 @@
 import {
   AuthorizationError,
+  CimdFetchError,
   OAuthError,
   OAuthProvider,
   authorizationErrorRedirect,
@@ -25,16 +26,21 @@ import {
   OAUTH_AUTHORIZATION_PARAM_NAMES,
   resolveContextForConsent,
 } from "@/server/mcp/oauth-grant";
-import { handleOAuthGuestRequest } from "@/server/mcp/oauth-guest";
-import { checkGuestEligibility } from "@/server/auth/guest-accounts";
 import {
   createWorkersOAuthMcpProps,
+  isRetiredGrant,
   MCP_AUTH_CONTEXT_PROP,
   MCP_ROUTE,
   workersOAuthMcpPropsSchema,
 } from "@/server/mcp/context";
 import { handleOAuthError } from "@/server/mcp/oauth-errors";
-import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
+import { OAUTH_AUTHORIZATION_SERVER_PATH } from "@/shared/poppy";
+import {
+  handlePoppyOAuthDiscoveryRequest,
+  inspectTokenClientAssertion,
+  supportsCimdRuntime,
+  withPoppyProtectedResources,
+} from "@/server/mcp/oauth-poppy";
 import { normalizeClientRegistrationRequest } from "@/server/mcp/oauth-registration";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
 import { handleMcpApiKeyRequest } from "@/server/mcp/api-key-auth";
@@ -44,7 +50,6 @@ const OAUTH_REGISTER_PATH = "/api/auth/oauth2/register";
 const OAUTH_PURGE_CURSOR_KEY = "purge-cursor";
 
 const OAUTH_CONSENT_RESPONSE_PATH = "/api/oauth/consent";
-const OAUTH_GUEST_PATH = "/api/oauth/guest";
 // Keep access tokens reasonably short-lived while allowing refresh tokens to
 // preserve MCP sessions across normal usage.
 const MCP_ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24;
@@ -81,14 +86,6 @@ function redirectToSignIn(request: Request) {
   return Response.redirect(signInUrl.toString(), 302);
 }
 
-// The /connect page runs Turnstile and posts back to OAUTH_GUEST_PATH with
-// the same authorize params.
-function redirectToGuestConnect(request: Request) {
-  const connectUrl = new URL("/connect", request.url);
-  connectUrl.search = new URL(request.url).search;
-  return Response.redirect(connectUrl.toString(), 302);
-}
-
 function authorizationErrorResponse(error: AuthorizationError) {
   if (!error.redirectTo) {
     return new Response(error.description, { status: 400 });
@@ -97,31 +94,14 @@ function authorizationErrorResponse(error: AuthorizationError) {
   return Response.redirect(error.redirectTo, 302);
 }
 
-async function getAuthorizeSessionBlocker(
-  request: Request,
-  redirectUri: string,
-) {
+async function getAuthorizeSessionBlocker(request: Request) {
   try {
     await resolveHostedContext(request.headers);
     return null;
   } catch (error) {
     const appError = asAppError(error);
     if (appError?.code === "UNAUTHENTICATED") {
-      // The person chose "Continue with ChatGPT" in ChatGPT's connect window,
-      // so no guest account stands in: the sign-in page starts it for them.
-      if (asksForChatGptSignIn(request.url)) return redirectToSignIn(request);
-      // No session: an eligible browser gets a guest account instead of the
-      // sign-in page (src/server/auth/guest-accounts.ts). A failed check
-      // (database, feature flag) must never block the normal sign-in.
-      const guest = await checkGuestEligibility(request, redirectUri).catch(
-        (checkError: unknown) => {
-          console.error("mcp.guest eligibility check failed", checkError);
-          return { eligible: false } as const;
-        },
-      );
-      return guest.eligible
-        ? redirectToGuestConnect(request)
-        : redirectToSignIn(request);
+      return redirectToSignIn(request);
     }
 
     if (appError?.code === "AUTH_CONFIG_MISSING") {
@@ -153,20 +133,25 @@ async function handleOAuthAuthorizeRequest(
 ) {
   const oauth = getOAuthHelpers(env);
 
-  let authRequest: AuthRequest;
   try {
-    authRequest = await oauth.parseAuthRequest(request);
+    await oauth.parseAuthRequest(request);
   } catch (error) {
     if (error instanceof AuthorizationError) {
       return authorizationErrorResponse(error);
     }
+    if (error instanceof CimdFetchError) {
+      return jsonResponse(
+        {
+          error: "invalid_client",
+          error_description: "Unable to resolve client metadata document",
+        },
+        { status: 400 },
+      );
+    }
     throw error;
   }
 
-  const sessionBlocker = await getAuthorizeSessionBlocker(
-    request,
-    authRequest.redirectUri,
-  );
+  const sessionBlocker = await getAuthorizeSessionBlocker(request);
   if (sessionBlocker) return sessionBlocker;
 
   return Response.redirect(buildConsentUrl(request).toString(), 302);
@@ -206,6 +191,12 @@ async function handleOAuthConsentResponse(
   try {
     authRequest = await oauth.parseAuthRequest(authorizeRequest);
   } catch (error) {
+    if (error instanceof CimdFetchError) {
+      return jsonResponse(
+        { error: "Unable to resolve client metadata document" },
+        { status: 400 },
+      );
+    }
     if (!(error instanceof AuthorizationError)) throw error;
     return jsonResponse(
       {
@@ -230,25 +221,32 @@ async function handleOAuthConsentResponse(
     return jsonResponse({ error: "Sign in required" }, { status: 401 });
   }
 
-  let scopes: string[];
-  try {
-    scopes = getGrantedMcpScopes(authRequest.scope);
-  } catch (error) {
+  const scopes = getGrantedMcpScopes(authRequest.scope);
+  if (!scopes) {
     return jsonResponse(
-      {
-        error: error instanceof Error ? error.message : "Invalid OAuth scopes",
-      },
+      { error: "The mcp scope is required" },
       { status: 400 },
     );
   }
 
-  const redirectTo = await completeMcpGrant({
-    request,
-    oauth,
-    authRequest,
-    scopes,
-    context,
-  });
+  let redirectTo: string;
+  try {
+    redirectTo = await completeMcpGrant({
+      request,
+      oauth,
+      authRequest,
+      scopes,
+      context,
+    });
+  } catch (error) {
+    if (error instanceof CimdFetchError) {
+      return jsonResponse(
+        { error: "Unable to resolve client metadata document" },
+        { status: 400 },
+      );
+    }
+    throw error;
+  }
   return jsonResponse({ redirectTo });
 }
 
@@ -279,6 +277,7 @@ export async function getConsentRequest(request: Request, query: string) {
     // Self-reported, and optional when a client registers.
     clientName: client?.clientName,
     redirectUri: authRequest.redirectUri,
+    hasMcpScope: getGrantedMcpScopes(authRequest.scope) !== null,
   };
 }
 
@@ -292,10 +291,6 @@ function createDefaultHandler(
 
       if (url.pathname === OAUTH_AUTHORIZE_PATH) {
         return handleOAuthAuthorizeRequest(request, env);
-      }
-
-      if (url.pathname === OAUTH_GUEST_PATH) {
-        return handleOAuthGuestRequest(request, getOAuthHelpers(env));
       }
 
       if (url.pathname === OAUTH_CONSENT_RESPONSE_PATH) {
@@ -329,12 +324,18 @@ function createProvider(appFetch: AppFetch, resource: string) {
     refreshTokenIdleTTL: MCP_REFRESH_TOKEN_TTL_SECONDS,
     clientRegistrationTTL: MCP_CLIENT_REGISTRATION_TTL_SECONDS,
     allowPrivateUseRedirectUris: true,
+    clientIdMetadataDocumentEnabled: supportsCimdRuntime(),
     resourceMetadata: {
       resource,
       scopes_supported: [MCP_SCOPE],
       resource_name: "OpenSEO MCP",
     },
     tokenExchangeCallback: ({ props, requestedScope }) => {
+      if (isRetiredGrant(props)) {
+        throw new OAuthError("invalid_grant", {
+          description: "Sign in and reconnect OpenSEO",
+        });
+      }
       if (!requestedScope.includes(MCP_SCOPE)) {
         throw new OAuthError("invalid_scope", {
           description: "The mcp scope is required",
@@ -366,8 +367,20 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
     async fetch(request: Request, env: OpenSeoOAuthEnv, ctx: ExecutionContext) {
       const url = new URL(request.url);
 
+      const poppyDiscoveryResponse = handlePoppyOAuthDiscoveryRequest(
+        request,
+        getHostedBaseUrl(),
+      );
+      if (poppyDiscoveryResponse) return poppyDiscoveryResponse;
+
       const apiKeyResponse = await handleMcpApiKeyRequest(request, env, ctx);
       if (apiKeyResponse) return apiKeyResponse;
+
+      if (url.pathname === OAUTH_TOKEN_PATH) {
+        const checked = await inspectTokenClientAssertion(request, url.origin);
+        if ("response" in checked) return checked.response;
+        return getProvider().fetch(checked.request, env, ctx);
+      }
 
       if (url.pathname === OAUTH_REGISTER_PATH) {
         return getProvider().fetch(
@@ -377,7 +390,16 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
         );
       }
 
-      return getProvider().fetch(request, env, ctx);
+      const response = await getProvider().fetch(request, env, ctx);
+      if (
+        url.pathname === OAUTH_AUTHORIZATION_SERVER_PATH &&
+        request.method === "GET" &&
+        response.ok &&
+        url.origin === new URL(getHostedBaseUrl()).origin
+      ) {
+        return withPoppyProtectedResources(response, getHostedBaseUrl());
+      }
+      return response;
     },
 
     // Resume the bounded sweep across cron runs, including past live records.

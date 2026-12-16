@@ -85,6 +85,26 @@ describe("saved keyword MCP tools", () => {
     });
   });
 
+  it.each([
+    {
+      clientId: "client_123",
+      line: "Saved to your OpenSEO project: https://open-seo.test/p/project_1/saved?utm_content=saved_result",
+    },
+    { clientId: null, line: null },
+  ])(
+    "ends save_keywords with the saved list's link for clientId $clientId",
+    async ({ clientId, line }) => {
+      const result = await saveKeywordsTool.handler(
+        { projectId: "project_1", keywords: ["technical seo"] },
+        makeToolContext({ clientId }),
+      );
+
+      const lastLine = textContent(result).split("\n").at(-1);
+      if (line) expect(lastLine).toBe(line);
+      else expect(lastLine).not.toContain("Saved to your OpenSEO project");
+    },
+  );
+
   it("rejects replace mode without replacement tags before saving", async () => {
     await expect(() =>
       saveKeywordsTool.handler(

@@ -8,6 +8,7 @@ import { devtools } from "@tanstack/devtools-vite";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { leanWorkerBundle } from "./vite-plugin-lean-worker-bundle.ts";
+import { standaloneBindings } from "./vite-plugin-standalone-bindings.ts";
 import { mcpWidgets } from "./vite-plugin-mcp-widgets.ts";
 
 const require = createRequire(import.meta.url);
@@ -70,16 +71,36 @@ export default defineConfig(
     // cloudflare.config.ts rather than wrangler.jsonc (everyapp.config.ts).
     // The client reads the same AUTH_MODE, so both sides agree.
     const everyApp = env.AUTH_MODE === "everyapp";
+    const performanceTest =
+      process.env.OPENSEO_PERF_TEST === "1" && env.AUTH_MODE === "local_noauth";
+    // Names this build on both sides, so a tab still running an older build
+    // can tell when a server function answers from a newer one (start.ts).
+    // Vite evaluates this config once per environment, so the first
+    // evaluation keeps the ID in the process for the others to reuse.
+    process.env.OPENSEO_BUILD_ID ??= new Date().toISOString();
 
     return {
+      define: {
+        "import.meta.env.BUILD_ID": JSON.stringify(
+          process.env.OPENSEO_BUILD_ID,
+        ),
+      },
       // Static files (favicons, manifest) live beside the app code instead of at
       // the repo root.
       publicDir: "src/public",
       resolve: {
         tsconfigPaths: true,
-        alias: standalone
-          ? { "@better-auth/utils/password": portablePassword }
-          : undefined,
+        alias: {
+          ...(standalone && {
+            "@better-auth/utils/password": portablePassword,
+          }),
+          // Exercise the actual paid-search handlers with a local transport.
+          // An unexpected provider call fails instead of reaching the network.
+          ...(performanceTest && {
+            "@/server/lib/provider-access":
+              require.resolve("./tests/fixtures/performance-provider.ts"),
+          }),
+        },
       },
       envPrefix: [
         "VITE_",
@@ -141,6 +162,7 @@ export default defineConfig(
       plugins: [
         mcpWidgets(),
         leanWorkerBundle(),
+        standalone && standaloneBindings(),
         showDevtools
           ? devtools({
               consolePiping: {
@@ -157,6 +179,9 @@ export default defineConfig(
               ...(standalone
                 ? { configPath: "./wrangler.standalone.json" }
                 : {}),
+              persistState: performanceTest
+                ? { path: ".wrangler/performance" }
+                : true,
               inspectorPort: false,
               viteEnvironment: { name: "ssr" },
               // The site-audit aux worker builds to dist/open_seo_audit/ and
@@ -181,7 +206,19 @@ export default defineConfig(
                     },
                   ],
             }),
-        tanstackStart(),
+        tanstackStart({
+          // Let Playwright hold one named response while other requests
+          // finish. Production and the release compatibility fixtures keep
+          // TanStack's normal IDs.
+          serverFns: performanceTest
+            ? {
+                generateFunctionId: ({ functionName }) =>
+                  functionName.startsWith("researchKeywords_")
+                    ? undefined
+                    : functionName,
+              }
+            : undefined,
+        }),
         viteReact(),
         tailwindcss(),
       ],

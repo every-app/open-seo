@@ -1,17 +1,7 @@
 import { cloudflare } from "@cloudflare/vite-plugin-cf";
-import {
-  everyAppAuxiliaryWorker,
-  type EveryAppWorkerManifest,
-} from "@every-app/sdk/cloudflare";
+import { everyAppAuxiliaryWorker } from "@every-app/sdk/cloudflare";
 import { withOpenSeoRuntime } from "./cloudflare.config.ts";
-import config from "./everyapp.config.ts";
-
-// @every-app/sdk 0.3.0-rc.14 types a feature as its secrets and settings
-// alone, so one listing only capabilities or providers fails the type check.
-// Drop the cast once the SDK types the whole feature.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
-const manifest = config as Omit<typeof config, "features"> &
-  Pick<EveryAppWorkerManifest, "features">;
+import manifest from "./everyapp.config.ts";
 
 type PluginConfig = NonNullable<Parameters<typeof cloudflare>[0]>;
 type AuxiliaryWorkerConfig = Exclude<

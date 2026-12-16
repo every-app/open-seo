@@ -4,6 +4,7 @@ import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import {
   AUTUMN_PAID_PLAN_FEATURE_ID,
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+  AUTUMN_SEO_DATA_CREDITS_PER_USD,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
   applyBillingMarkupUsd,
   creditsForProviderUsd,
@@ -74,10 +75,8 @@ export async function customerHasPaidPlan(
   customerId: string,
   opts: { retryDenied?: boolean } = {},
 ) {
-  // The Autumn customer is created lazily, on an org's first billed action,
-  // so an org that only set up a rank tracker has none yet. No customer has
-  // no plan: answering "free" lets the scheduler mark the tracker
-  // plan_required instead of retrying the error every tick.
+  // An org without an Autumn customer has no plan. Answering "free" lets
+  // the scheduler mark the tracker plan_required instead of retrying every tick.
   let result;
   try {
     result = await autumn.check({
@@ -199,16 +198,9 @@ export async function getUsageCreditsRemaining(customerId: string): Promise<{
 }
 
 /**
- * Depletion check for the chat-agent gates. A /check reading ≤ 0 is not
- * trusted on its own: Autumn has served a stale balance transiently
- * (2026-07-20, minutes after a customer's free→paid upgrade), and a false
- * refusal locks the customer out of chat. When the check reads depleted,
- * confirm against the full customer object — a separate Autumn read path —
- * and refuse only when both agree. A disagreement means Autumn served
- * inconsistent balances: the turn proceeds on the confirmed reading and the
- * inconsistency is logged at error level so it lands in Workers error
- * tracking, not buried in analytics. Confirmed refusals emit a PostHog event (paywall
- * analytics — refusals used to be invisible everywhere).
+ * Confirm a depleted balance against the full customer object. Autumn's
+ * /check has briefly returned stale balances after upgrades. Proceed on the
+ * confirmed reading and log disagreements for investigation.
  */
 export async function checkUsageCreditsDepleted(
   customer: BillingCustomerContext,
@@ -384,15 +376,12 @@ export async function holdCredits(args: {
   return { hold, allowed: result.allowed, balance: result.balance };
 }
 
-// A research task or Sam turn holds up to this many credits while it runs, and
-// releases them, unspent, once its work is billed. About a typical Sam turn;
-// research model charges are smaller. Kept small because the task's own
-// DataForSEO calls hold their credits separately, and a larger hold would
-// leave them nothing on a nearly spent balance.
+// A research task releases this hold after billing. Keep it small so the
+// task can still reserve credits for its own DataForSEO calls.
 const TASK_HOLD_CREDITS = 25;
 
 /**
- * Holds credits for one research task or Sam turn that
+ * Holds credits for one research task that
  * `checkUsageCreditsDepleted` admitted, so a burst of them can't all start on
  * the same balance: the reading that admitted each one is the same until
  * their spend is billed. The hold is at most the pool's balance, so any
@@ -452,7 +441,9 @@ export async function releaseTaskCredits(
  * credits-exhausted email event are sent. A top-up balance that covers the
  * estimate and still refuses is the organization's monthly auto-reload
  * budget (Autumn's usage limit): the error says so, as nothing but raising
- * it or the next cycle helps.
+ * it or the next cycle helps. Any other refusal gives the estimate and the
+ * balance, for the agent to tell the user, unless Autumn returned no monthly
+ * balance to quote.
  * The caller must settle every returned hold with `settleUsageCredits` once
  * its calls' real cost is known.
  */
@@ -461,6 +452,8 @@ export async function reserveUsageCredits(args: {
   customerId: string;
   callCredits: number[];
   creditFeature?: CreditFeature;
+  /** Provider name recorded on the hold (defaults to "dataforseo"). */
+  provider?: string;
   /** How long an unsettled hold keeps its credits; see holdCredits. */
   ttlMs?: number;
 }): Promise<{ holds: UsageCreditHold[]; refusedCalls: number[] }> {
@@ -472,7 +465,7 @@ export async function reserveUsageCredits(args: {
     creditFeature: args.creditFeature,
     // The billing page groups usage by project on this.
     projectId: args.customer.projectId,
-    provider: "dataforseo",
+    provider: args.provider ?? "dataforseo",
     estimatedCredits: creditsFor(allCalls),
   };
   // Holds `featureId` for the calls, in order, that fit `remaining`; null
@@ -502,6 +495,10 @@ export async function reserveUsageCredits(args: {
 
   const holds: UsageCreditHold[] = [];
   let monthlyRemaining = 0;
+  // Paid plans' monthly credits have a refill date; the free plan's one-time
+  // grant has none. Null when Autumn returned no monthly balance, which has
+  // happened to paying accounts: the refusal then quotes no numbers.
+  let monthlyRefills: boolean | null = null;
   let topupRemaining = 0;
   let budgetReached = false;
   let refusedCalls: number[] = [];
@@ -512,6 +509,7 @@ export async function reserveUsageCredits(args: {
     );
     if (monthly?.allowed) return { holds: [monthly.hold], refusedCalls };
     monthlyRemaining = monthly?.balance?.remaining ?? 0;
+    if (monthly?.balance) monthlyRefills = monthly.balance.nextResetAt != null;
 
     const partial = await holdFitting(
       AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
@@ -587,11 +585,44 @@ export async function reserveUsageCredits(args: {
     throw new AppError(
       "INSUFFICIENT_CREDITS",
       budgetReached
-        ? "The organization has hit its monthly auto-reload budget, so its top-up credits are paused until the owner raises it or the billing cycle resets."
-        : undefined,
+        ? "This account has reached its monthly auto-reload budget, so its top-up credits are paused until the budget is raised on the Billing page or the billing cycle resets."
+        : monthlyRefills === null
+          ? undefined
+          : shortOfCreditsMessage({
+              estimatedCredits: creditsFor(refusedCalls),
+              monthlyRemaining: Math.max(monthlyRemaining, 0),
+              topupRemaining: Math.max(topupRemaining, 0),
+              monthlyRefills,
+            }),
     );
   }
   return { holds, refusedCalls };
+}
+
+// The free plan's one-time grant in Autumn.
+const FREE_PLAN_CREDITS_USD = 0.5;
+
+const formatCredits = (credits: number) => credits.toLocaleString("en-US");
+
+// What an agent tells a user whose request costs more than their balance:
+// both numbers, and whether the credits come back.
+function shortOfCreditsMessage(args: {
+  estimatedCredits: number;
+  monthlyRemaining: number;
+  topupRemaining: number;
+  monthlyRefills: boolean;
+}) {
+  const total = args.monthlyRemaining + args.topupRemaining;
+  // Each provider call is held on one balance, so two balances that cover
+  // the request only together still refuse it.
+  const balance =
+    total >= args.estimatedCredits
+      ? `this account has ${formatCredits(args.monthlyRemaining)} monthly and ${formatCredits(args.topupRemaining)} top-up credits left, and each lookup has to fit in one of them`
+      : `this account has ${formatCredits(total)} left`;
+  const refill = args.monthlyRefills
+    ? "This account's plan refills its credits each month."
+    : `Free accounts come with a one-time $${FREE_PLAN_CREDITS_USD.toFixed(2)} of credits (${formatCredits(FREE_PLAN_CREDITS_USD * AUTUMN_SEO_DATA_CREDITS_PER_USD)} credits), which don't refill.`;
+  return `This request needs about ${formatCredits(args.estimatedCredits)} credits and ${balance}. ${refill}`;
 }
 
 /**
@@ -648,6 +679,8 @@ export async function settleUsageCredits(args: {
   hold: UsageCreditHold;
   /** Resolved from the billed path by the caller; unknown for an unbilled call. */
   creditFeature?: CreditFeature;
+  /** Provider name recorded on the settlement (defaults to "dataforseo"). */
+  provider?: string;
   /** Billed provider calls under this hold; empty when none was charged. */
   costs: Array<{ costUsd: number; path: string[] }>;
 }): Promise<void> {
@@ -663,7 +696,7 @@ export async function settleUsageCredits(args: {
   const { landed, error } = await finalizeHold(hold, actualCredits, {
     creditFeature,
     projectId: customer.projectId,
-    provider: "dataforseo",
+    provider: args.provider ?? "dataforseo",
     paths,
     totalCostUsd,
     estimatedCredits: hold.estimatedCredits,

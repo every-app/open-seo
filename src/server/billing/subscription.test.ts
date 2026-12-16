@@ -378,7 +378,11 @@ describe("reserveUsageCredits", () => {
         callCredits: [100],
         creditFeature: "backlinks",
       }),
-    ).rejects.toMatchObject({ code: "INSUFFICIENT_CREDITS" });
+    ).rejects.toMatchObject({
+      code: "INSUFFICIENT_CREDITS",
+      message:
+        "This request needs about 100 credits and this account has 40 left. Free accounts come with a one-time $0.50 of credits (500 credits), which don't refill.",
+    });
 
     expect(vi.mocked(captureServerEvent).mock.calls[0][0]).toMatchObject({
       event: "usage:credits_gate_refused",
@@ -390,6 +394,41 @@ describe("reserveUsageCredits", () => {
       },
     });
     expect(sendCreditsExhaustedEvent).toHaveBeenCalledWith(customer);
+  });
+
+  it("tells a paid account its credits refill, and that a call can't span its two balances", async () => {
+    // Together the balances cover the call, but each hold is on one of them.
+    checkMock.mockImplementation(async ({ featureId }) =>
+      featureId === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID
+        ? {
+            allowed: false,
+            balance: { remaining: 1500, nextResetAt: 1_790_000_000_000 },
+          }
+        : { allowed: false, balance: { remaining: 1500 } },
+    );
+
+    await expect(
+      reserveUsageCredits({
+        customer,
+        customerId: "org_123",
+        callCredits: [2000],
+      }),
+    ).rejects.toMatchObject({
+      message:
+        "This request needs about 2,000 credits and this account has 1,500 monthly and 1,500 top-up credits left, and each lookup has to fit in one of them. This account's plan refills its credits each month.",
+    });
+  });
+
+  it("quotes no balance when Autumn returns no monthly balance", async () => {
+    checkMock.mockResolvedValue({ allowed: false, balance: null });
+
+    await expect(
+      reserveUsageCredits({
+        customer,
+        customerId: "org_123",
+        callCredits: [100],
+      }),
+    ).rejects.toMatchObject({ message: "INSUFFICIENT_CREDITS" });
   });
 
   it("retries a fail-open read with the same lock, then fails closed", async () => {

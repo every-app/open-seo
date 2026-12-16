@@ -51,7 +51,7 @@ export const submissionSchema = z.strictObject({
     .enum(STOP_REASONS)
     .nullable()
     .describe(
-      'Why you stopped, when status is "blocked": closed, moved, not_united_states, or failed when the research tools failed. Null when status is "done".',
+      'Why you stopped, when status is "blocked": closed, moved, outside_market, or failed when the research tools failed. Null when status is "done".',
     ),
   headline: z
     .string()
@@ -81,6 +81,8 @@ export type Submission = z.infer<typeof submissionSchema>;
 export interface Run {
   /** The site the report is about. Pages are read from it and nowhere else. */
   site: string;
+  locationCode: number;
+  languageCode: string;
   /** How many times each tool has been called. */
   calls: Partial<Record<ToolName, number>>;
   /** Sites named on the results pages it checked, which the report may link to. */
@@ -89,8 +91,14 @@ export interface Run {
   /** What DataForSEO has charged this report. */
   dataUsd: number;
 }
-export const newRun = (site: string): Run => ({
+export const newRun = (
+  site: string,
+  locationCode: number,
+  languageCode: string,
+): Run => ({
   site,
+  locationCode,
+  languageCode,
   calls: {},
   hosts: new Set(),
   robots: new Map(),
@@ -148,6 +156,8 @@ export function reportTools(apiKey: string | null, run: Run): ToolSet {
 
   const lookup = {
     apiKey,
+    locationCode: run.locationCode,
+    languageCode: run.languageCode,
     charge: (usd: number) => {
       run.dataUsd += usd;
     },

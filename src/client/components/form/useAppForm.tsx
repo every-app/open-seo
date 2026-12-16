@@ -1,6 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { createFormHook } from "@tanstack/react-form";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   Field,
   FieldDescription,
@@ -142,16 +142,21 @@ function SelectField<TValue>({
   );
 }
 
-/** A submit button whose pending state comes from the form's `isSubmitting`. */
+/** The form's primary button, pending while the form submits. */
 function SubmitButton(
-  props: Omit<ComponentProps<typeof Button>, "type" | "pending">,
+  props: Omit<ComponentProps<typeof Btn>, "type" | "pending">,
 ) {
   const form = useFormContext();
 
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
       {(isSubmitting) => (
-        <Button {...props} type="submit" pending={isSubmitting} />
+        <Btn
+          variant="primary"
+          {...props}
+          type="submit"
+          pending={isSubmitting}
+        />
       )}
     </form.Subscribe>
   );

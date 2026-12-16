@@ -132,7 +132,17 @@ describe("who may send it", () => {
     expect(ask.mock.calls[0]![0]).toMatchObject({
       site: "example.com",
       source: "partner.example",
+      locationCode: 2840,
     });
+  });
+
+  it("accepts Canada and rejects Iceland, which lacks domain data", async () => {
+    expect(await send({ ...good, locationCode: 2124 })).toBe(Accepted.Writing);
+    expect(ask.mock.calls[0]![0].locationCode).toBe(2124);
+    expect(await send({ ...good, locationCode: 2352 })).toBe(
+      Refusal.InvalidRequest,
+    );
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
   it("names this site's page as the source of its own requests", async () => {

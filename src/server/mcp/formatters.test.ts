@@ -20,18 +20,10 @@ describe("mcpResponse", () => {
     expect(result.structuredContent.rows).toBe(rows);
   });
 
-  it("does not promise structured data when truncating a text-only result", () => {
-    const result = mcpResponse({ text: "x".repeat(MCP_TEXT_CHAR_BUDGET + 1) });
-    const text = result.content[0];
-    if (text.type !== "text") throw new Error("Expected text");
-    expect(text.text).toHaveLength(MCP_TEXT_CHAR_BUDGET);
-    expect(text.text).not.toContain("structuredContent");
-    expect(result.structuredContent).toBeUndefined();
-  });
-
   it("drops undefined meta keys and omits _meta when nothing is left", () => {
     const result = mcpResponse({
       text: "hi",
+      structuredContent: {},
       meta: {
         url: "https://app.openseo.so",
         creditsCharged: 0,
@@ -43,13 +35,13 @@ describe("mcpResponse", () => {
       creditsCharged: 0,
     });
 
-    expect(mcpResponse({ text: "hi" })._meta).toBeUndefined();
     const allUndefined = mcpResponse({
       text: "hi",
+      structuredContent: {},
       meta: { projectId: undefined },
     });
     expect(allUndefined._meta).toBeUndefined();
-    expect(allUndefined.structuredContent).toBeUndefined();
+    expect(allUndefined.structuredContent).toEqual({});
   });
 
   it("mirrors metadata into structuredContent for clients that hide _meta", () => {
@@ -62,8 +54,5 @@ describe("mcpResponse", () => {
     });
     expect(withPayload.structuredContent).toEqual({ foo: "bar", meta });
     expect(withPayload._meta).toEqual(meta);
-
-    const metaOnly = mcpResponse({ text: "hi", meta });
-    expect(metaOnly.structuredContent).toEqual({ meta });
   });
 });

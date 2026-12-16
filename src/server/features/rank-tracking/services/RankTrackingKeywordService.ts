@@ -331,7 +331,7 @@ export async function requireRankCheckAccess(organizationId: string) {
   if (await customerHasPaidPlan(organizationId)) return;
   throw new AppError(
     "PAYMENT_REQUIRED",
-    "Upgrade to the paid plan to run rank checks",
+    "Rank checks need a paid OpenSEO plan, and this account doesn't have one.",
   );
 }
 

@@ -1,4 +1,4 @@
-import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentType } from "react";
@@ -23,10 +23,6 @@ import {
   getProjectNavGroups,
 } from "@/client/navigation/items";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
-import {
-  SamChatListSkeleton,
-  SamSidebarPanel,
-} from "@/client/features/sam/SamSidebarPanel";
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
@@ -138,11 +134,7 @@ export function Sidebar({
     projectId !== null || navPlaceholder
       ? getProjectNavGroups(projectId ?? "")
       : [connectNavGroup];
-  const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
-  // Sam is hidden from navigation: the chat route is only reachable by URL,
-  // and while it is open its chat list takes the nav's place.
-  const onSamRoute = pathname.includes("/sam");
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
@@ -165,47 +157,34 @@ export function Sidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        {onSamRoute && projectId ? (
-          ready ? (
-            <SamSidebarPanel
-              projectId={projectId}
-              onNavigate={() => setOpenMobile(false)}
-            />
-          ) : (
-            <div className="px-2 py-1">
-              <SamChatListSkeleton />
-            </div>
-          )
-        ) : (
-          <nav
-            aria-label="Main navigation"
-            aria-busy={navPlaceholder || undefined}
-          >
-            {navGroups.map((group) => (
-              <SidebarGroup key={group.label} className="py-1">
-                <SidebarGroupLabel className="h-7 uppercase tracking-wider">
-                  {group.label}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map((item) => {
-                      const { icon, label, ...linkProps } = item;
-                      return (
-                        <SidebarNavLink
-                          key={linkProps.to}
-                          icon={icon}
-                          label={label}
-                          linkProps={linkProps}
-                          placeholder={navPlaceholder}
-                        />
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-          </nav>
-        )}
+        <nav
+          aria-label="Main navigation"
+          aria-busy={navPlaceholder || undefined}
+        >
+          {navGroups.map((group) => (
+            <SidebarGroup key={group.label} className="py-1">
+              <SidebarGroupLabel className="h-7 uppercase tracking-wider">
+                {group.label}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {group.items.map((item) => {
+                    const { icon, label, ...linkProps } = item;
+                    return (
+                      <SidebarNavLink
+                        key={linkProps.to}
+                        icon={icon}
+                        label={label}
+                        linkProps={linkProps}
+                        placeholder={navPlaceholder}
+                      />
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
+        </nav>
       </SidebarContent>
       <AccountFooter ready={ready} />
     </UiSidebar>

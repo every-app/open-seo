@@ -1,110 +1,83 @@
+import type { ReactNode } from "react";
 import {
   WarningIcon,
   ArrowClockwiseIcon,
   MagnifyingGlassMinusIcon,
 } from "@phosphor-icons/react";
-import { cssVars, Spinner } from "@/client/components/optic";
+import { cssVars, Spinner, PreviewSlot } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import type { SearchPerformanceTab } from "@/types/schemas/search-performance";
+import { ChangesGrid } from "./WhatMoved";
+import { LoadingTable } from "./tableParts";
 
-const ROWS = [58, 44, 66, 38, 52, 62, 46, 56];
-
-/**
- * The first load: every panel keeps its shape, and one line says what is
- * being fetched.
- */
-export function LoadingPanels({ showPosition }: { showPosition: boolean }) {
+/** Keep the positions of the report and both tables through the first rows. */
+export function LoadingPanels({
+  showPosition,
+  preview,
+  tab,
+  hasQueries,
+}: {
+  showPosition: boolean;
+  preview: ReactNode;
+  tab: SearchPerformanceTab;
+  hasQueries: boolean;
+}) {
   return (
     <>
-      <section
-        className="o-panel o-thick o-cast sp-summary"
-        aria-busy
-        aria-label="Loading performance"
-      >
-        <div
-          className="sp-tiles"
-          aria-hidden
-          style={cssVars({ "--n": showPosition ? "4" : "3" })}
-        >
-          {(showPosition ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
-            <div key={index} className="sp-tile sp-tile-ghost">
-              <span className="o-ghost" style={{ width: 84, height: 6 }} />
-              <span className="o-ghost" style={{ width: 72, height: 16 }} />
-              <span className="o-ghost" style={{ width: 44, height: 6 }} />
-            </div>
-          ))}
-        </div>
-        <div className="sp-chart-wrap">
-          <div className="o-load-line sp-load-inline" role="status">
-            <Spinner />
-            <span>
-              Loading your Search Console data
-              <span className="o-sep"> · </span>
-              usually a few seconds
-            </span>
+      <section className="o-panel o-thick o-cast sp-summary">
+        {!preview && (
+          <p className="o-sr" role="status">
+            Loading your Search Console data
+          </p>
+        )}
+        <PreviewSlot preview={preview}>
+          <div
+            className="sp-tiles"
+            aria-hidden
+            style={cssVars({ "--n": showPosition ? "4" : "3" })}
+          >
+            {(showPosition ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
+              <div key={index} className="sp-tile sp-tile-ghost">
+                <span className="o-ghost" style={{ width: 84, height: 6 }} />
+                <span className="o-ghost" style={{ width: 72, height: 16 }} />
+                <span className="o-ghost" style={{ width: 44, height: 6 }} />
+              </div>
+            ))}
           </div>
-          <span className="o-ghost sp-chart-ghost" />
-        </div>
+          <div className="sp-chart-wrap">
+            <div className="sp-chart-head">
+              <span className="o-ghost" style={{ width: 176 }} />
+            </div>
+            <span className="o-ghost sp-chart-ghost" />
+          </div>
+        </PreviewSlot>
       </section>
       <section className="o-panel o-thick o-cast sp-moved" aria-hidden>
         <header className="o-res-head">
-          <span className="o-ghost" style={{ width: 120, height: 10 }} />
+          <span className="o-ghost" style={{ width: 220, height: 20 }} />
+          <span className="o-grow" />
+          {hasQueries ? (
+            <span className="o-ghost" style={{ width: 132, height: 32 }} />
+          ) : null}
         </header>
-        <div className="sp-moved-body">
-          {[0, 1].map((side) => (
-            <div key={side} className="sp-moved-side">
-              <span
-                className="o-ghost"
-                style={{ width: 96, height: 8, margin: "14px 20px 18px" }}
-              />
-              <div className="o-tbl o-skeleton">
-                {ROWS.slice(side, side + 5).map((width, index) => (
-                  <div key={index} className="o-row sp-ghost-row">
-                    <span className="o-cell">
-                      <span
-                        className="o-ghost"
-                        style={{ width: `${width}%` }}
-                      />
-                    </span>
-                    <span className="o-cell">
-                      <span
-                        className="o-ghost"
-                        style={{ width: 32, marginLeft: "auto" }}
-                      />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <ChangesGrid
+          dimension={hasQueries ? "query" : "page"}
+          showPosition={showPosition}
+        />
       </section>
-      <section className="o-panel o-thick o-cast" aria-hidden>
+      <section
+        className="o-panel o-results o-thick o-cast sp-results"
+        aria-hidden
+      >
         <header className="o-res-head">
-          <span className="o-ghost" style={{ width: 280, height: 14 }} />
+          <span
+            className="o-ghost"
+            style={{ width: hasQueries ? 250 : 72, height: 32 }}
+          />
+          <span className="o-grow" />
+          <span className="o-ghost" style={{ width: 80, height: 28 }} />
         </header>
-        <div
-          className="o-tbl o-skeleton sp-ghost-tbl"
-          style={cssVars({ "--cols": "minmax(0, 1fr) repeat(3, 96px)" })}
-        >
-          {ROWS.map((width, index) => (
-            <div key={index} className="o-row">
-              <span className="o-cell">
-                <span className="o-ghost" style={{ width: `${width}%` }} />
-              </span>
-              {[0, 1, 2].map((col) => (
-                <span key={col} className="o-cell">
-                  <span
-                    className="o-ghost"
-                    style={{
-                      width: 40 + ((index + col) % 3) * 8,
-                      marginLeft: "auto",
-                    }}
-                  />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
+        <LoadingTable tab={tab} showPosition={showPosition} />
       </section>
     </>
   );

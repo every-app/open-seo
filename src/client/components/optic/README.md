@@ -8,12 +8,15 @@ do what it does.
 ## What it should feel like
 
 A calm, precise work tool. The page is a canvas inset from the sidebar's
-ground, and panels on it are flat: a face one step up and a hairline, no sheen
-or shadow. The glass is kept for what is chosen or floats: a refracting search
-bar, glass lozenges for the selected tab or segment, a glass strip for the
-focused row, menus and dialogs. The material is there, but craft
-comes first: nothing collides, nothing jumps, every edge lines up. The owner
-judges dark mode at 2x first, because flaws show most there.
+ground, and panels on it are flat: a face one step up and a hairline, no sheen.
+In dark the step is bigger, with a lit top edge and a soft shadow, so panels
+part from the canvas. The glass is kept for what is chosen or floats: glass
+lozenges for the selected tab or segment, a glass strip for the focused row,
+and frosted glass for the search bar, tips, the selection bar, menus and
+dialogs. Nothing refracts: frost is one blur and one tint from edge to edge,
+with a lit rim (`o-lens`). The material is there, but craft comes first:
+nothing collides, nothing jumps, every edge lines up. The owner judges dark
+mode at 2x first, because flaws show most there.
 
 ## Rules the owner has called out (do not repeat these mistakes)
 
@@ -56,6 +59,10 @@ judges dark mode at 2x first, because flaws show most there.
     as its empty message's shape (`GhostMessage` in the workspace layout).
     When a query decides whether a panel exists at all, the page waits for it
     rather than reflowing when it lands.
+    Use `PreviewSlot` to show early rows in the summary's space. Its children
+    are decorative skeletons only, with no controls. Keep adjacent panels
+    mounted while the preview is visible. Use `ChartSkeleton` for bar charts
+    and `SkeletonRows` for short lists without table headings.
     `check.mjs` measures this: nothing may move once the page has painted.
 12. **One shape for first runs and setup screens.** `Panel` +
     `SectionMessage size="page"`: an inline icon, the title, a sentence or
@@ -67,8 +74,8 @@ judges dark mode at 2x first, because flaws show most there.
     Heads, messages, steps, tiles and list rows all use the lead box, so the
     edges line up down the page. A `SectionMessage` brings its own padding:
     put it straight in a panel or a flush body, never inside another pad.
-    Above the panels, the page title, breadcrumb and view tabs start on the
-    same pad edge, so the title lines up with the panel text under it.
+    Above the panels, the page title, breadcrumb, actions and view tabs sit
+    flush with the panels' outer edges (full content width).
 14. **One primary button per view.** The next step is primary; every other
     action is secondary or quiet. A dialog is its own view.
 
@@ -85,11 +92,14 @@ never raw colours:
   titles, inputs), 20 (object titles), 24 (page titles, big numbers).
 - Ink: `--o-ink` primary, `--o-ink-2` secondary, `--o-ink-3` tertiary.
 - Surfaces: `--o-ground` (sidebar) < `--o-canvas` (the page) < `--o-slab`
-  (flat panels, edged with `--o-slab-edge`). Glass faces above them:
+  (flat panels, edged with `--o-slab-edge`; in dark also `--o-slab-lip` and
+  `--o-slab-shade`). Glass faces above them:
   `--o-raised` (buttons, chips) < `--o-bar-face` (search, bands) <
   `--o-float-face` (menus, dialogs).
 - One accent (`--o-accent`), plus semantic good/warn/bad/info and the KD and intent
-  scales. Charts use `--o-bar` with `--o-bar-on` for the highlighted bar.
+  scales. Charts use `--o-bar` at rest and `--o-bar-on` plus a
+  `--o-bar-glow` halo for the hovered bar; `--o-bar-dim` is for the other
+  bars when one is yours.
 
 Shared shadcn popovers, menus, comboboxes, selects, tooltips, dialogs, alert
 dialogs and toasts are restyled as glass automatically. Prefer them over custom
@@ -113,6 +123,7 @@ rule overrides; give a plain `<input>` the class `o-input`.
 | Any table                                            | `DataGrid` (+ `Pager`)                         |
 | A table while it loads                               | `DataGrid` with `loading` (column `ghost`)     |
 | Row actions that always show (Restore, Download)     | `DataGrid` with `actionsVisible`               |
+| A wide table: scroll sideways, first column pinned   | `DataGrid` with `scrollX`                      |
 | Selection actions                                    | `SelectionDock` in `PageFrame`'s `dock`        |
 | Export                                               | `ExportMenu` (`trigger`: button, dock or icon) |
 | The Filter button, its sheet and the applied chips   | `FilterSheet`, `FilterChip`                    |

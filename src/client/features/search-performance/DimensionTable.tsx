@@ -1,12 +1,7 @@
 import { useMemo, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
-import {
-  DataGrid,
-  fmtInt,
-  Spinner,
-  type GridSort,
-} from "@/client/components/optic";
+import { DataGrid, fmtInt, type GridSort } from "@/client/components/optic";
 import type { getSearchPerformanceTable } from "@/serverFunctions/searchPerformance";
 import {
   dimensionColumns,
@@ -16,7 +11,7 @@ import type { DetailSelection } from "./searchPerformanceQueries";
 import {
   ErrorStrip,
   Footer,
-  GhostRows,
+  LoadingTable,
   Message,
   nextSort,
   OpenPager,
@@ -89,13 +84,10 @@ export function DimensionTable({
 
   if (query.isPending) {
     return (
-      <>
-        <div className="o-load-line sp-load-line" role="status">
-          <Spinner />
-          <span>Loading {noun.many} from Search Console</span>
-        </div>
-        <GhostRows cols={showPosition ? 5 : 4} />
-      </>
+      <LoadingTable
+        tab={dimension === "query" ? "queries" : "pages"}
+        showPosition={showPosition}
+      />
     );
   }
   // The grant died after the report loaded: the page shows the connect
@@ -158,6 +150,7 @@ export function DimensionTable({
     <>
       {error}
       <DataGrid
+        virtualize
         label={dimension === "query" ? "Queries" : "Pages"}
         columns={columns}
         rows={rows}

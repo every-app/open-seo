@@ -75,8 +75,6 @@ function columns(
   ];
 }
 
-const GHOSTS = [64, 48, 72, 40, 56];
-
 /**
  * The queries or pages that gained and lost the most clicks against the
  * previous period. Views without queries list pages only.
@@ -109,51 +107,7 @@ export function WhatMoved({
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === dimension ? previous : undefined,
   });
-  const noun = dimension === "query" ? "queries" : "pages";
   const changes = query.data?.connected ? query.data : null;
-
-  const side = (kind: "gained" | "lost", rows: ChangeRow[] | null) => (
-    <div className="sp-moved-side" data-kind={kind}>
-      <h3 className="sp-moved-title">
-        {kind === "gained" ? (
-          <TrendUpIcon aria-hidden />
-        ) : (
-          <TrendDownIcon aria-hidden />
-        )}
-        {kind === "gained" ? "Gained clicks" : "Lost clicks"}
-      </h3>
-      {rows === null ? (
-        <div className="o-tbl o-skeleton" aria-hidden>
-          {GHOSTS.map((width, index) => (
-            <div key={index} className="o-row sp-ghost-row">
-              <span className="o-cell">
-                <span className="o-ghost" style={{ width: `${width}%` }} />
-              </span>
-              <span className="o-cell">
-                <span
-                  className="o-ghost"
-                  style={{ width: 32, marginLeft: "auto" }}
-                />
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="sp-moved-empty">
-          No {noun} {kind === "gained" ? "gained" : "lost"} clicks.
-        </p>
-      ) : (
-        <DataGrid
-          label={`${noun} that ${kind === "gained" ? "gained" : "lost"} clicks`}
-          columns={columns(dimension, showPosition)}
-          rows={rows}
-          getRowId={(row) => row.key}
-          currentRowId={current?.dimension === dimension ? current.key : null}
-          onRowOpen={(row) => onOpen({ dimension, key: row.key })}
-        />
-      )}
-    </div>
-  );
 
   return (
     <section
@@ -202,11 +156,66 @@ export function WhatMoved({
           </button>
         </div>
       ) : query.data && !query.data.connected ? null : (
-        <div className="sp-moved-body">
-          {side("gained", changes?.gained ?? null)}
-          {side("lost", changes?.lost ?? null)}
-        </div>
+        <ChangesGrid
+          dimension={dimension}
+          showPosition={showPosition}
+          changes={changes}
+          current={current}
+          onOpen={onOpen}
+        />
       )}
     </section>
+  );
+}
+
+export function ChangesGrid({
+  dimension,
+  showPosition,
+  changes,
+  current,
+  onOpen,
+}: {
+  dimension: SearchPerformanceTableDimension;
+  showPosition: boolean;
+  changes?: { gained: ChangeRow[]; lost: ChangeRow[] } | null;
+  current?: DetailSelection | null;
+  onOpen?: (selection: DetailSelection) => void;
+}) {
+  const noun = dimension === "query" ? "queries" : "pages";
+  const side = (kind: "gained" | "lost", rows: ChangeRow[] | null) => (
+    <div className="sp-moved-side" data-kind={kind}>
+      <h3 className="sp-moved-title">
+        {kind === "gained" ? (
+          <TrendUpIcon aria-hidden />
+        ) : (
+          <TrendDownIcon aria-hidden />
+        )}
+        {kind === "gained" ? "Gained clicks" : "Lost clicks"}
+      </h3>
+      {rows?.length === 0 ? (
+        <p className="sp-moved-empty">
+          No {noun} {kind === "gained" ? "gained" : "lost"} clicks.
+        </p>
+      ) : (
+        <DataGrid
+          label={`${noun} that ${kind === "gained" ? "gained" : "lost"} clicks`}
+          columns={columns(dimension, showPosition)}
+          rows={rows ?? []}
+          loading={rows === null ? 5 : false}
+          getRowId={(row) => row.key}
+          currentRowId={current?.dimension === dimension ? current.key : null}
+          onRowOpen={
+            onOpen ? (row) => onOpen({ dimension, key: row.key }) : undefined
+          }
+        />
+      )}
+    </div>
+  );
+
+  return (
+    <div className="sp-moved-body">
+      {side("gained", changes?.gained ?? null)}
+      {side("lost", changes?.lost ?? null)}
+    </div>
   );
 }

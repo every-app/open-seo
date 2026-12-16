@@ -1,8 +1,64 @@
-import { useId } from "react";
-import { XIcon } from "@phosphor-icons/react";
+import { useId, type ComponentProps, type ReactNode } from "react";
+import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/client/components/ui/popover";
+import { FilterActions } from "@/client/components/optic";
 
-/* Pieces of the audit filter sheets: one-of choices, a number range, and the
-   applied filters as chips. */
+export function AuditFilterSheet({
+  title,
+  open,
+  hasChips,
+  onOpen,
+  children,
+  ...actions
+}: ComponentProps<typeof FilterActions> & {
+  title: string;
+  open: boolean;
+  hasChips: boolean;
+  onOpen: () => void;
+  children: ReactNode;
+}) {
+  function handleOpenChange(next: boolean) {
+    if (!next) return actions.onApply();
+    // Bring the table up first, so the sheet opens under its button.
+    document
+      .querySelector(".o-area-audit .o-report")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+    onOpen();
+  }
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="o-btn o-btn-quiet o-sm"
+            data-filter-trigger
+          />
+        }
+      >
+        <FunnelSimpleIcon aria-hidden />
+        {hasChips ? "Edit filters" : "Filter"}
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={8}
+        className="o-pop o-area-audit-pop o-sheet gap-0"
+      >
+        <div className="o-pop-h">
+          <b>Filter {title}</b>
+          <span>Applies when you close</span>
+        </div>
+        <div className="o-sheet-body">{children}</div>
+        <FilterActions {...actions} />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export function ChoiceGroup<T extends string>({
   title,

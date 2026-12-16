@@ -1,10 +1,14 @@
 import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { rankTrackingConfigs, rankTrackingKeywords } from "@/db/schema";
-import { DB_BATCH_SIZE, executeInBatches, type runBatch } from "@/db/runBatch";
+import {
+  DB_BATCH_SIZE,
+  executeInBatches,
+  type BatchExecutor,
+} from "@/db/runBatch";
 
 export function keywordInsertStatements(
-  tx: Parameters<Parameters<typeof runBatch>[0]>[0],
+  tx: BatchExecutor,
   keywords: (typeof rankTrackingKeywords.$inferInsert)[],
 ) {
   const statements = [];

@@ -19,7 +19,6 @@ const report = (fields: Record<string, unknown>, ip = "203.0.113.1") => {
 it("allows inline scripts by nonce only, and PostHog Cloud's bundle host", () => {
   const scripts = reportOnlyCsp({
     nonce: "abc",
-    host: "app.openseo.so",
     posthogHost: "https://us.i.posthog.com",
   })
     .split("; ")

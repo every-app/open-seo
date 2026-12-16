@@ -35,7 +35,6 @@ export function WebsiteCompetitorRow({
               autoFocus
               aria-label={`Competitor ${index + 1} name`}
               placeholder="Competitor name"
-              required
               maxLength={120}
               value={competitor.name}
               onChange={(event) =>
@@ -43,7 +42,9 @@ export function WebsiteCompetitorRow({
               }
             />
           ) : (
-            <span className="font-medium">{competitor.name}</span>
+            <span className="font-medium">
+              {competitor.name || competitor.domain}
+            </span>
           )}
         </span>
       </td>
@@ -52,7 +53,6 @@ export function WebsiteCompetitorRow({
           <Input
             aria-label={`Competitor ${index + 1} website`}
             placeholder="example.com"
-            required
             maxLength={255}
             value={competitor.domain}
             onChange={(event) =>
@@ -70,11 +70,11 @@ export function WebsiteCompetitorRow({
             size="sm"
             className="o-icon-btn"
             aria-label={
-              editing ? "Done editing competitor" : `Edit ${competitor.name}`
+              editing
+                ? "Done editing competitor"
+                : `Edit ${competitor.name || competitor.domain}`
             }
-            disabled={
-              editing && (!competitor.name.trim() || !competitor.domain.trim())
-            }
+            disabled={editing && !competitor.domain.trim()}
             onClick={onEdit}
           >
             {editing ? (
@@ -87,7 +87,7 @@ export function WebsiteCompetitorRow({
             variant="quiet"
             size="sm"
             className="o-icon-btn"
-            aria-label={`Remove ${competitor.name || `competitor ${index + 1}`}`}
+            aria-label={`Remove ${competitor.name || competitor.domain || `competitor ${index + 1}`}`}
             onClick={onRemove}
           >
             <TrashIcon aria-hidden />

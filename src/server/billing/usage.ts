@@ -31,8 +31,7 @@ export async function getOrganizationBillingUsage(
     binSize: "day" as const,
     timezone,
   };
-  // The Autumn customer is created lazily, on an org's first billed action,
-  // so an org that has never been billed has none yet: no usage to show.
+  // Without an Autumn customer there's no usage to show.
   const aggregate = (request: Parameters<typeof autumn.events.aggregate>[0]) =>
     autumn.events.aggregate(request).catch((error: unknown) => {
       if (!errorBodyIncludes(error, "customer_not_found")) throw error;

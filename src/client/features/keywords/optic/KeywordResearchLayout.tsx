@@ -121,19 +121,23 @@ function Results({
   controller: KeywordResearchControllerState;
   onResearch: (keyword: string) => void;
 }): ReactNode {
-  if (controller.isLoading) {
-    return (
-      <LoadingPanels
-        keyword={controller.searchedKeyword || controller.lastSearchKeyword}
-      />
-    );
-  }
+  if (controller.isLoading) return <LoadingPanels controller={controller} />;
   const error = controller.researchError;
   if (controller.rows.length === 0) {
-    return error ? (
-      <ResearchError controller={controller} message={error} inline={false} />
-    ) : (
-      <NoResults controller={controller} />
+    if (!error) return <NoResults controller={controller} />;
+    // A second source can fail after we already delivered useful matches
+    // and started rankings. Keep both visible without saving partial data.
+    return (
+      <>
+        <ResearchError
+          controller={controller}
+          message={error}
+          inline={!!controller.previewRows}
+        />
+        {controller.previewRows ? (
+          <LoadingPanels controller={controller} />
+        ) : null}
+      </>
     );
   }
   // A failed refetch keeps the loaded results on screen, under the error.

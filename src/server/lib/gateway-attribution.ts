@@ -7,8 +7,8 @@ import { decodeJwt } from "jose";
 // The install is one organization's, so the gateway counts every call
 // against it. While OpenSEO serves a request the gateway forwarded, the
 // request's signed identity goes with the call (`for: request`) so the
-// gateway also knows whose it was; work no request started (Workflows,
-// Sam's turns, the cron) is the organization's background work.
+// gateway also knows whose it was; work outside a request (Workflows and
+// cron jobs) is the organization's background work.
 
 interface ServedRequest {
   request: Request;
@@ -67,7 +67,7 @@ export function gatewayCallFor(): GatewayCallFor {
  * The SDK's `for` for a call on `userId`'s own connection to an OAuth
  * provider (Google): the served request when it is that member's and its
  * identity is good, else that member's connection named as background work
- * (a Workflow, Sam's turn, or another member reading a project whose
+ * (a Workflow or another member reading a project whose
  * property `userId` connected).
  */
 export function gatewayCallForUser(userId: string): GatewayCallFor {

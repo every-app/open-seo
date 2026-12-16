@@ -4,9 +4,12 @@ import {
   Ga4AdminApiError,
   Ga4DataApiError,
   Ga4MalformedResponseError,
-  Ga4ReportError,
   Ga4TokenError,
 } from "@/server/lib/ga4Errors";
+import {
+  AnalyticsErrorCode,
+  AnalyticsReportError,
+} from "@/server/lib/analyticsErrors";
 import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
 import {
   buildGa4ReportRequest,
@@ -19,11 +22,13 @@ import {
   buildReportSpecificEnhancements,
   COMPLETE_REPORT_LIMIT,
   needsCompleteReport,
-  previousPeriod,
   supportsComparison,
 } from "./Ga4ReportEnhancements";
 import { normalizeGa4Response } from "./Ga4ReportNormalization";
-import { ga4DateInTimeZone, shiftGa4Date } from "./Ga4Dates";
+import {
+  previousPeriod,
+  resolveReportDateRange,
+} from "@/server/features/analytics/analyticsDates";
 
 export type Ga4ReportInput = {
   projectId: string;
@@ -42,75 +47,14 @@ export type Ga4ReportInput = {
   comparePreviousPeriod?: boolean;
 };
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 1_000;
-
-function parseDate(value: string): Date | null {
-  if (!DATE_PATTERN.test(value)) return null;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(date.valueOf()) ||
-    date.toISOString().slice(0, 10) !== value
-    ? null
-    : date;
-}
-
-export function resolveGa4DateRange(
-  input: Pick<Ga4ReportInput, "startDate" | "endDate">,
-  propertyTimeZone: string,
-  now: Date = new Date(),
-) {
-  if (Boolean(input.startDate) !== Boolean(input.endDate)) {
-    throw new Ga4ReportError(
-      "validation_error",
-      "Provide both startDate and endDate, or neither.",
-    );
-  }
-  const requestedDateRange =
-    input.startDate && input.endDate
-      ? { startDate: input.startDate, endDate: input.endDate }
-      : null;
-  if (
-    requestedDateRange &&
-    (!parseDate(requestedDateRange.startDate) ||
-      !parseDate(requestedDateRange.endDate) ||
-      requestedDateRange.startDate > requestedDateRange.endDate)
-  ) {
-    throw new Ga4ReportError(
-      "validation_error",
-      "Dates must be valid YYYY-MM-DD values with startDate on or before endDate.",
-    );
-  }
-
-  const lastCompleteDay = shiftGa4Date(
-    ga4DateInTimeZone(now, propertyTimeZone),
-    -1,
-  );
-  let endDate = requestedDateRange?.endDate ?? lastCompleteDay;
-  const startDate = requestedDateRange?.startDate ?? shiftGa4Date(endDate, -27);
-  const warnings: string[] = [];
-  if (endDate > lastCompleteDay) {
-    endDate = lastCompleteDay;
-    warnings.push("end_date_clamped");
-  }
-  if (startDate > endDate) {
-    throw new Ga4ReportError(
-      "validation_error",
-      "The resolved startDate is after the last complete Analytics day.",
-    );
-  }
-  return {
-    requestedDateRange,
-    resolvedDateRange: { startDate, endDate },
-    warnings,
-  };
-}
 
 function normalizeLimit(value: number | undefined): number {
   const limit = value ?? DEFAULT_LIMIT;
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
-    throw new Ga4ReportError(
-      "validation_error",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.ValidationError,
       `limit must be an integer from 1 to ${MAX_LIMIT}.`,
     );
   }
@@ -120,8 +64,8 @@ function normalizeLimit(value: number | undefined): number {
 function normalizeOffset(value: number | undefined): number {
   const offset = value ?? 0;
   if (!Number.isInteger(offset) || offset < 0) {
-    throw new Ga4ReportError(
-      "validation_error",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.ValidationError,
       "offset must be a non-negative integer.",
     );
   }
@@ -129,29 +73,29 @@ function normalizeOffset(value: number | undefined): number {
 }
 
 export function mapGa4ReportError(error: unknown): never {
-  if (error instanceof Ga4ReportError) throw error;
+  if (error instanceof AnalyticsReportError) throw error;
   if (error instanceof Ga4TokenError) {
-    throw new Ga4ReportError(
-      "ga4_reconnect_required",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4ReconnectRequired,
       "The Google Analytics connection has expired or was revoked.",
     );
   }
   if (error instanceof Ga4MalformedResponseError) {
-    throw new Ga4ReportError(
-      "ga4_malformed_response",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4MalformedResponse,
       "Google Analytics returned an invalid report.",
     );
   }
   if (error instanceof Ga4DataApiError && error.status === 400) {
-    throw new Ga4ReportError(
-      "ga4_report_incompatible",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4ReportIncompatible,
       "This report is not compatible with the selected Analytics property.",
     );
   }
   if (error instanceof Ga4DataApiError || error instanceof Ga4AdminApiError) {
     if (error.status === 401) {
-      throw new Ga4ReportError(
-        "ga4_reconnect_required",
+      throw new AnalyticsReportError(
+        AnalyticsErrorCode.Ga4ReconnectRequired,
         "The Google Analytics connection has expired or was revoked.",
       );
     }
@@ -160,37 +104,37 @@ export function mapGa4ReportError(error: unknown): never {
         error instanceof Ga4DataApiError &&
         error.upstreamReason === "SERVICE_DISABLED"
       ) {
-        throw new Ga4ReportError(
-          "ga4_upstream_unavailable",
+        throw new AnalyticsReportError(
+          AnalyticsErrorCode.Ga4UpstreamUnavailable,
           "The Google Analytics Data API is not enabled for this OAuth application.",
         );
       }
-      throw new Ga4ReportError(
-        "ga4_property_inaccessible",
+      throw new AnalyticsReportError(
+        AnalyticsErrorCode.Ga4PropertyInaccessible,
         "The connected Google account can no longer access this property.",
       );
     }
     if (error.status === 404) {
-      throw new Ga4ReportError(
-        "ga4_property_inaccessible",
+      throw new AnalyticsReportError(
+        AnalyticsErrorCode.Ga4PropertyInaccessible,
         "The selected Google Analytics property is no longer available.",
       );
     }
     if (error.status === 429) {
-      throw new Ga4ReportError(
-        "ga4_quota_exhausted",
+      throw new AnalyticsReportError(
+        AnalyticsErrorCode.Ga4QuotaExhausted,
         "Google Analytics reporting quota is exhausted. Try again later.",
         error instanceof Ga4DataApiError ? error.retryAfterSeconds : null,
       );
     }
-    throw new Ga4ReportError(
-      "ga4_upstream_unavailable",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4UpstreamUnavailable,
       "Google Analytics reporting is temporarily unavailable.",
     );
   }
   if (error instanceof z.ZodError) {
-    throw new Ga4ReportError(
-      "ga4_malformed_response",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4MalformedResponse,
       "Google Analytics returned an invalid report.",
     );
   }
@@ -242,22 +186,22 @@ async function runReport(input: Ga4ReportInput, opts: { now?: Date } = {}) {
     input.projectId,
   );
   if (!connection) {
-    throw new Ga4ReportError(
-      "ga4_not_connected",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.Ga4NotConnected,
       "Google Analytics is not connected for this project.",
     );
   }
   const limit = normalizeLimit(input.limit);
   const offset = normalizeOffset(input.offset);
   const channel = input.channel ?? "organic_search";
-  const dateRange = resolveGa4DateRange(
+  const dateRange = resolveReportDateRange(
     input,
     connection.propertyTimeZone,
     opts.now,
   );
   if (input.comparePreviousPeriod && !supportsComparison(input)) {
-    throw new Ga4ReportError(
-      "validation_error",
+    throw new AnalyticsReportError(
+      AnalyticsErrorCode.ValidationError,
       "Previous-period comparison is only available for event key events, channel-group acquisition, device audiences, and new-versus-returning audiences.",
     );
   }
@@ -329,7 +273,7 @@ async function runReport(input: Ga4ReportInput, opts: { now?: Date } = {}) {
       dateRange.resolvedDateRange,
     );
     return {
-      status: "ok",
+      status: "ok" as const,
       source: {
         provider: "google_analytics",
         propertyId: connection.propertyId,

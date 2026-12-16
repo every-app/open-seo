@@ -4,6 +4,16 @@
 `run_site_audit` MCP tool. A rendered audit reads the content, headings and
 links that JavaScript loads.
 
+## Scheduled runs
+
+A project's weekly or month-end schedule has its own crawl options. Rendering and Lighthouse default to off. Each run resolves current crawler credentials and checks provider access again. A missing renderer skips that occurrence. The scheduler never downgrades a rendered audit to a plain crawl.
+
+Hosted schedules require a paid plan. Before starting, the scheduler checks that credits cover the rendering hold, then up to 20 individual Lighthouse calls from the remaining monthly and top-up balances. The check reserves nothing. The workflow still settles actual charges. Reports and running reservations count toward workspace capacity until the reports are deleted or their totals change.
+
+After stale audit reconciliation, each five-minute tick can launch two audits, including at most one rendered audit. One scheduled audit can run per organization. Eight running audits across the installation stop further scheduled starts. Busy work retries on a later tick. A failed or uncertain dispatch consumes its slot to avoid paying twice.
+
+Turn on `pause-scheduled-site-audits` to pause new hosted starts. Existing workflows, manual starts and reconciliation continue. On resume, each overdue schedule runs at most once. Switching a project to Manual keeps its reports and current run. Deleting a running audit still has the cancellation limits below.
+
 ## Availability
 
 Two renderers exist: [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/)

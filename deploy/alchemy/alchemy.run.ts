@@ -19,8 +19,7 @@ import {
 
 // Preview hostnames are `open-seo-<stage>.<WORKERS_SUBDOMAIN>` — the naming
 // lives in alchemy.access.ts, shared with the Access wildcard the security
-// boundary depends on. The shell copy in .github/workflows/pr-preview.yml
-// must be kept in sync by hand.
+// boundary depends on.
 
 // Alchemy v2 stack for SaaS deployments — previews, prod, and Cloudflare
 // self-hosting. Stage semantics, security model, and credentials are
@@ -370,6 +369,8 @@ const dataEnv = {
   // below, which also replaces an unset BETTER_AUTH_SECRET in password mode.
   DATAFORSEO_API_KEY: optionalSecret("DATAFORSEO_API_KEY"),
   TREG_API_TOKEN: optionalSecret("TREG_API_TOKEN"),
+  CLORO_API_KEY: optionalSecret("CLORO_API_KEY"),
+  SERP_PROVIDER: optionalVar("SERP_PROVIDER"),
   BYPASS_EMAIL_VERIFICATION: optionalVar("BYPASS_EMAIL_VERIFICATION"),
   BETTER_AUTH_SECRET: optionalSecret("BETTER_AUTH_SECRET"),
   CRAWLER_ACCESS_SECRET: optionalSecret("CRAWLER_ACCESS_SECRET"),
@@ -412,6 +413,7 @@ const dataEnv = {
   POSTHOG_PUBLIC_KEY: optionalVar("POSTHOG_PUBLIC_KEY"),
   POSTHOG_HOST: optionalVar("POSTHOG_HOST"),
   POSTHOG_PROJECT_ID: optionalVar("POSTHOG_PROJECT_ID"),
+  POSTHOG_API_HOST: optionalVar("POSTHOG_API_HOST"),
   POSTHOG_ACCOUNT_DELETION_API_KEY: optionalSecret(
     "POSTHOG_ACCOUNT_DELETION_API_KEY",
   ),
@@ -480,8 +482,7 @@ export default Alchemy.Stack(
     const customDomain = yield* readCustomDomain(prod);
 
     // Auth needs an absolute BETTER_AUTH_URL. Prod sets it explicitly;
-    // previews always derive it from the deterministic worker name — a wrong
-    // WORKERS_SUBDOMAIN surfaces in CI's post-deploy Access verify step.
+    // previews derive it from the worker name and WORKERS_SUBDOMAIN.
     let authUrl: string;
     if (prod) {
       authUrl = yield* optionalVar("BETTER_AUTH_URL");
@@ -706,10 +707,8 @@ export default Alchemy.Stack(
           simple: { limit: 60, period: 60 },
         }),
 
-        // Durable Objects (the chat agents; the audit scratchpad lives
-        // privately in the open-seo-audit worker). Alchemy backs new DO
-        // classes with SQLite storage; wrangler.jsonc's `migrations` only
-        // apply to the wrangler/workerd surfaces.
+        // Preserve the legacy transcript binding for erasure. The audit
+        // scratchpad lives privately in the open-seo-audit worker.
         ...Object.fromEntries(
           wrangler.durable_objects.bindings.map((binding) => [
             binding.name,

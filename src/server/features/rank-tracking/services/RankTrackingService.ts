@@ -16,6 +16,7 @@ import {
 import {
   estimateRankCheckCredits,
   isRankCheckDelayed,
+  isScheduledCheckQueued,
   MAX_CONFIGS_PER_PROJECT,
   rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
@@ -363,10 +364,22 @@ async function getLatestRun(configId: string, projectId: string) {
  * comes first when it has a tracker: it is the one a reader expects to see.
  */
 async function getConfigs(projectId: string, projectDomain: string | null) {
-  const configs = await RankTrackingRepository.getConfigsForProject(projectId);
+  const [configs, running] = await Promise.all([
+    RankTrackingRepository.getConfigsForProject(projectId),
+    RankTrackingRepository.getConfigIdsWithActiveRun(projectId),
+  ]);
+  const now = Date.now();
+  const trackers = configs.map((config) => ({
+    ...config,
+    scheduledCheckQueued: isScheduledCheckQueued(
+      config,
+      running.has(config.id),
+      now,
+    ),
+  }));
   const ownDomain = projectDomain ? bareDomain(projectDomain) : "";
-  if (!ownDomain) return configs;
-  return sortBy(configs, (config) => (config.domain === ownDomain ? 0 : 1));
+  if (!ownDomain) return trackers;
+  return sortBy(trackers, (config) => (config.domain === ownDomain ? 0 : 1));
 }
 
 async function getTracker(configId: string, projectId: string) {

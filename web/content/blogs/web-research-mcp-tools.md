@@ -12,7 +12,7 @@ We built them with [Context.dev](https://www.context.dev), a web data API for AI
 
 Putting live web data next to your SEO data makes OpenSEO's [reports](/docs/reports) higher quality. Your agent can read the pages it's analyzing and pull current context from across the web, so its recommendations are grounded in what's actually on those sites. If you haven't connected an agent to OpenSEO yet, start with the [agent setup guide](/docs/agent-setup).
 
-## The tools
+## 11 web scraping, search, and research MCP tools
 
 | Tool                     | What it does                                                                                                                                           | Credits                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
@@ -30,7 +30,7 @@ Putting live web data next to your SEO data makes OpenSEO's [reports](/docs/repo
 
 1,000 credits is $1 ([pricing](/pricing)). Calls that error, and searches or lookups that find no match, are free. To check a site for SEO issues, use `run_site_audit` instead.
 
-## Example: build a competitor alternatives report
+## Example: build a competitor alternatives report with an AI agent
 
 Ask your agent:
 
@@ -43,14 +43,14 @@ Save it as a report styled like my site.
 
 It pulls the SERP and backlinks from OpenSEO, reads the top pages, G2 reviews, and Reddit threads with `scrape_page`, compares pricing with `research_web`, finds editors with `search_people`, and grabs your fonts and colors with `get_website_styleguide` before saving the report.
 
-## Skills that use them
+## SEO agent skills that use web research
 
 - [Link Prospecting](/docs/skills/link-prospecting) finds a prospect's contact and write-for-us pages and reads author bylines.
 - [Competitor Analysis](/docs/skills/competitor-analysis) reads a competitor's ranking pages and maps what content they publish.
 - [SEO Project Setup](/docs/skills/seo-project-setup) researches your positioning from your site, competitors, reviews and forums.
 - [SEO Coach](/docs/skills/seo-coach) knows when to reach for each tool.
 
-## Get started
+## Connect OpenSEO MCP or self-host with Context.dev
 
 The tools are live at `https://app.openseo.so/mcp`. New to OpenSEO MCP? Follow the [setup guide](/docs/mcp), then [update your skills](/docs/skills/setup).
 

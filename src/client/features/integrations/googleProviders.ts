@@ -180,9 +180,11 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
     dependentKeys: (projectId) => [
       ["gscGrantStatus"],
       ["searchPerformance", projectId],
+      ["searchPerformanceOpportunities", projectId],
       ["searchPerformanceTable", projectId],
       ["dashboardActivation", projectId],
       ["dashboardGscReport", projectId],
+      ["dashboardGscOpportunities", projectId],
       ["seoWrapped", projectId],
     ],
   },
@@ -218,9 +220,11 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       };
     },
     disconnect: (projectId) => disconnectGa4({ data: { projectId } }),
+    // Connecting GA4 makes it the project's active analytics provider.
     dependentKeys: (projectId) => [
+      ["analyticsSources", projectId],
       ["dashboardActivation", projectId],
-      ["dashboardGa4Report", projectId],
+      ["dashboardAnalyticsReport", projectId],
     ],
   },
 };

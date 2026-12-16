@@ -47,7 +47,7 @@ export function ContextPage({ projectId }: { projectId: string }) {
     queryKey: projectContextQueryKey(projectId),
     queryFn: () => getProjectContext({ data: { projectId } }),
     // This page exists to inspect what agents just wrote; the app-wide
-    // 5-minute staleTime would show pre-Sam-turn memory as current.
+    // 5-minute staleTime could hide recent edits.
     staleTime: 0,
   });
   const context = contextQuery.data;

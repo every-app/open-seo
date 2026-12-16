@@ -36,8 +36,8 @@ import {
  * windows.
  *
  * Per-model errors are isolated: a Claude API failure must not prevent
- * ChatGPT/Gemini/Perplexity results from rendering. We use Promise.allSettled
- * to enforce that.
+ * ChatGPT/Gemini/Perplexity results from rendering. Only account errors
+ * reject an answer. The app can read individual answers as they arrive.
  */
 
 /** LLM responses are stable enough for a 7-day cache. */
@@ -57,6 +57,23 @@ export async function explorePrompt(
   input: PromptExplorerInput,
   billingCustomer: BillingCustomerContext,
 ): Promise<PromptExplorerResult> {
+  const { answers, ...search } = await startPromptExploration(
+    input,
+    billingCustomer,
+  );
+  // MCP and clients without streaming still receive one ordered response.
+  const settled = await Promise.allSettled(answers);
+  const results = settled.map((answer) => {
+    if (answer.status === "rejected") throw answer.reason;
+    return answer.value;
+  });
+  return { ...search, results, fetchedAt: new Date().toISOString() };
+}
+
+export async function startPromptExploration(
+  input: PromptExplorerInput,
+  billingCustomer: BillingCustomerContext,
+) {
   await assertPaidAiSearchPlan(
     billingCustomer.organizationId,
     "Prompt Explorer",
@@ -68,32 +85,16 @@ export async function explorePrompt(
   // paid upstream calls for the same answer.
   const uniqueModels = Array.from(new Set(input.models));
 
-  const settled = await Promise.allSettled(
-    uniqueModels.map((model) =>
-      runModel({
-        model,
-        input,
-        highlightBrand,
-        billingCustomer,
-        dataforseo,
-      }),
-    ),
+  const answers = uniqueModels.map((model) =>
+    runModel({
+      model,
+      input,
+      highlightBrand,
+      billingCustomer,
+      dataforseo,
+    }).catch((reason: unknown) => mapErrorToResult(model, reason)),
   );
-
-  const results: PromptExplorerModelResult[] = settled.map(
-    (settledResult, index) => {
-      const model = uniqueModels[index];
-      if (settledResult.status === "fulfilled") return settledResult.value;
-      return mapErrorToResult(model, settledResult.reason);
-    },
-  );
-
-  return {
-    prompt: input.prompt,
-    highlightBrand,
-    fetchedAt: new Date().toISOString(),
-    results,
-  };
+  return { prompt: input.prompt, highlightBrand, answers };
 }
 
 type RunModelArgs = {
@@ -157,11 +158,8 @@ async function runModel(
   // A failed retry keeps the first answer, which is already paid for.
   if (args.input.webSearch && !rawResponse.web_search) {
     const retried = await fetchModelResponse(args, modelName, country).catch(
-      (err) => {
-        console.error(
-          `ai-search.prompt-response.${args.model}.retry failed:`,
-          err,
-        );
+      () => {
+        console.error(`ai-search.prompt-response.${args.model}.retry failed`);
         return null;
       },
     );
@@ -175,8 +173,8 @@ async function runModel(
   waitUntil(
     setCached(cacheKey, shaped, PROMPT_RESPONSE_TTL_SECONDS, {
       organizationId: args.billingCustomer.organizationId,
-    }).catch((err) => {
-      console.error("ai-search.prompt-response.cache-write failed:", err);
+    }).catch(() => {
+      console.error("ai-search.prompt-response.cache-write failed");
     }),
   );
 
@@ -351,10 +349,8 @@ function mapErrorToResult(
     throw reason;
   }
 
-  // Log full upstream detail server-side; surface only a generic message to
-  // the client. Upstream error bodies sometimes echo request paths or
-  // diagnostic fields we don't want to leak to the browser.
-  console.error(`ai-search.prompt-response.${model}.error:`, reason);
+  // Provider errors can echo the prompt. Only log the model that failed.
+  console.error(`ai-search.prompt-response.${model}.error`);
 
   return {
     status: "error" as const,

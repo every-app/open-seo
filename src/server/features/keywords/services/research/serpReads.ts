@@ -1,5 +1,7 @@
+import { partition } from "remeda";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { fetchCloroLiveSerpsBatch } from "@/server/lib/cloro/metered";
 import {
   createDataforseoClient,
   fetchGoogleJobsTaskResult,
@@ -14,8 +16,10 @@ import {
   serpSnapshotItemSchema,
   type QueuedSerpOutcome,
 } from "@/server/lib/dataforseo/serp";
-import { AppError } from "@/server/lib/errors";
+import { AppError, asAppError } from "@/server/lib/errors";
 import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
+import { chooseSerpProvider } from "@/server/lib/serp-provider";
+import { isSupportedLocationCode } from "@/shared/keyword-locations";
 
 // Polling stops 40 s into the call so it answers inside the 60 s many MCP
 // clients wait. A search usually finishes within about 20 s.
@@ -27,8 +31,7 @@ const READ_POLL_MIN_MS = 1000;
 // collects that search instead of buying it twice, so a caller that lost the
 // response, or got "processing", can simply call again. Once the search has
 // finished, the receipt holds its results, so a repeat is answered from the
-// cache without asking DataForSEO again: repeats cost the caller nothing, and
-// must not cost the shared DataForSEO account requests either.
+// cache without asking the provider again.
 const READ_RECEIPT_TTL_SECONDS = 12 * 60 * 60;
 
 type SerpReadOutcome<T> =
@@ -43,6 +46,11 @@ type SerpReadRequest<Q> = { query: Q; receiptKey: string };
 type QueuedSerpEndpoint<Q, T> = {
   /** Posts each query's search (metered); resolves per query, in order. */
   post: (queries: Q[]) => Promise<PromiseSettledResult<string>[]>;
+  /** Only new searches can run live. Paid task receipts always use collect. */
+  live?: {
+    supports: (query: Q) => boolean;
+    fetch: (queries: Q[]) => Promise<PromiseSettledResult<T[]>[]>;
+  };
   collect: (
     taskId: string,
     signal: AbortSignal,
@@ -69,7 +77,11 @@ async function pollSearch<T>(
       taskId,
       AbortSignal.timeout(Math.max(deadline - Date.now(), READ_POLL_MIN_MS)),
     ).catch((error: unknown) => {
-      console.warn(`serp-reads.poll failed for ${taskId}:`, error);
+      // The task ID is a receipt and the provider can echo the query.
+      console.warn(
+        "serp-reads.poll failed",
+        asAppError(error)?.code ?? "INTERNAL_ERROR",
+      );
       return { status: "pending" as const };
     });
     if (
@@ -83,6 +95,14 @@ async function pollSearch<T>(
   }
 }
 
+async function cacheResults<T>(receiptKey: string, items: T[]) {
+  // A transient empty result should never stick for the full receipt window.
+  if (!items.length) return;
+  await setCached(receiptKey, { items }, READ_RECEIPT_TTL_SECONDS).catch(() => {
+    console.error("serp-reads.result-write failed");
+  });
+}
+
 async function collectSearch<T>(
   collect: QueuedSerpEndpoint<unknown, T>["collect"],
   taskId: string,
@@ -93,21 +113,14 @@ async function collectSearch<T>(
   const outcome = await pollSearch(collect, taskId, deadline, once);
   if (outcome.status === "pending") return { status: "processing" };
   if (outcome.status === "completed" && outcome.items.length > 0) {
-    await setCached(
-      receiptKey,
-      { items: outcome.items },
-      READ_RECEIPT_TTL_SECONDS,
-    ).catch((error) => {
-      console.error("serp-reads.result-write failed:", error);
-    });
+    await cacheResults(receiptKey, outcome.items);
     return outcome;
   }
-
   // Forget the receipt so a retry posts a fresh search instead of replaying
   // this for the rest of the window: DataForSEO also reports "no results"
   // transiently.
-  await setCached(receiptKey, null, 0).catch((error) => {
-    console.error("serp-reads.receipt-reset failed:", error);
+  await setCached(receiptKey, null, 0).catch(() => {
+    console.error("serp-reads.receipt-reset failed");
   });
   if (outcome.status === "failed") {
     return {
@@ -144,17 +157,12 @@ async function readQueuedSerps<Q, T>(
     }),
   );
 
-  const toPost = requests.filter((_, index) => receipts[index] === null);
-  // A batch that can't hold any credits rejects as a whole; report it on each
-  // query being posted, so queries already paid for still return.
-  const posted =
-    toPost.length > 0
-      ? await endpoint
-          .post(toPost.map(({ query }) => query))
-          .catch((reason: unknown) =>
-            toPost.map(() => ({ status: "rejected" as const, reason })),
-          )
-      : [];
+  const fresh = requests.filter((_, index) => receipts[index] === null);
+  const [toFetch, toPost] = partition(fresh, ({ query }) =>
+    Boolean(endpoint.live?.supports(query)),
+  );
+  const posted = runBatch(toPost, endpoint.post);
+  const fetched = endpoint.live ? runBatch(toFetch, endpoint.live.fetch) : [];
 
   return Promise.all(
     requests.map(async (request, index): Promise<SerpReadOutcome<T>> => {
@@ -163,8 +171,7 @@ async function readQueuedSerps<Q, T>(
         return { status: "completed", items: receipt.items };
       }
       // A repeat checks once: repeats are free, so a caller looping on them
-      // must not turn each one into a run of polls against the shared
-      // DataForSEO account.
+      // must not turn each one into a run of polls against the provider.
       if (receipt) {
         return collectSearch(
           endpoint.collect,
@@ -174,25 +181,34 @@ async function readQueuedSerps<Q, T>(
           true,
         );
       }
-      const outcome = posted[toPost.indexOf(request)];
+      const liveIndex = toFetch.indexOf(request);
+      const outcome =
+        liveIndex === -1
+          ? (await posted)[toPost.indexOf(request)]
+          : (await fetched)[liveIndex];
       if (outcome.status === "rejected") {
         return { status: "failed", error: outcome.reason };
       }
+      if (typeof outcome.value !== "string") {
+        await cacheResults(request.receiptKey, outcome.value);
+        return { status: "completed", items: outcome.value };
+      }
+      const taskId = outcome.value;
       // The search is already paid for, so a failed receipt write must not
       // fail this call; it only means a repeat would buy it again.
       await setCached(
         request.receiptKey,
-        { taskId: outcome.value },
+        { taskId },
         READ_RECEIPT_TTL_SECONDS,
-      ).catch((error) => {
-        console.error("serp-reads.receipt-write failed:", error);
+      ).catch(() => {
+        console.error("serp-reads.receipt-write failed");
       });
       if (endpoint.collectsOnRepeat?.(request.query)) {
         return { status: "processing" };
       }
       return collectSearch(
         endpoint.collect,
-        outcome.value,
+        taskId,
         request.receiptKey,
         deadline,
         false,
@@ -201,18 +217,37 @@ async function readQueuedSerps<Q, T>(
   );
 }
 
-/**
- * Organic SERPs; DataForSEO repairs a poisoned page before it answers. A
- * finalUrls search takes minutes, so only a repeat collects it.
- */
-export function readSerps(
+// A rejected batch affects only its own queries. Paid receipts and searches
+// at the other provider can still complete.
+async function runBatch<Q, T>(
+  requests: Array<SerpReadRequest<Q>>,
+  start: (queries: Q[]) => Promise<PromiseSettledResult<T>[]>,
+): Promise<PromiseSettledResult<T>[]> {
+  if (!requests.length) return [];
+  return start(requests.map(({ query }) => query)).catch((reason: unknown) =>
+    requests.map(() => ({ status: "rejected" as const, reason })),
+  );
+}
+
+/** Final URLs and legacy sub-country codes require DataForSEO's queue. */
+export async function readSerps(
   billing: BillingCustomerContext,
   requests: Array<SerpReadRequest<SerpTaskQuery>>,
 ): Promise<SerpReadOutcome<SerpLiveItem>[]> {
-  return readQueuedSerps(
+  if (requests.length === 0) return [];
+  const provider = await chooseSerpProvider();
+  return readQueuedSerps<SerpTaskQuery, SerpLiveItem>(
     {
       post: (queries) =>
         createDataforseoClient(billing).serp.taskPostBatch(queries),
+      live:
+        provider === "cloro"
+          ? {
+              supports: (query) =>
+                !query.finalUrls && isSupportedLocationCode(query.locationCode),
+              fetch: (queries) => fetchCloroLiveSerpsBatch(billing, queries),
+            }
+          : undefined,
       collect: fetchSerpTaskResult,
       itemSchema: serpSnapshotItemSchema,
       collectsOnRepeat: (query) => Boolean(query.finalUrls),

@@ -65,9 +65,6 @@
   border-radius: var(--o-r-panel);
   background: var(--o-bar-face);
 }
-:root[data-refract] .o-area-search-performance .sp-scope[data-glass] {
-  background: var(--o-bar-clear);
-}
 .o-area-search-performance .sp-scope > .o-seg {
   flex: none;
   height: var(--o-h-lg);
@@ -223,9 +220,9 @@
   font-variant-numeric: tabular-nums;
 }
 .o-area-search-performance .sp-tile-ghost {
-  gap: 10px;
-  padding-top: 16px;
-  padding-bottom: 16px;
+  gap: 14px;
+  padding-top: 20px;
+  padding-bottom: 21px;
   cursor: default;
 }
 .o-area-search-performance .sp-tile-ghost:hover {
@@ -378,11 +375,6 @@
   margin-top: 12px;
   border-radius: var(--o-r-ctl);
 }
-.o-area-search-performance .sp-load-inline {
-  height: 28px;
-  padding: 0;
-}
-
 /* The chart's tooltip, portalled to the body */
 .o-area-search-performance.sp-tip {
   width: 232px;
@@ -478,13 +470,6 @@
   padding: 10px var(--o-pad) 14px;
   color: var(--o-ink-2);
 }
-.o-area-search-performance .sp-moved .o-skeleton {
-  --cols: minmax(0, 1fr) 80px;
-}
-.o-area-search-performance .sp-ghost-row {
-  cursor: default;
-}
-
 /* Position before and after; the arrow says whether that was good. */
 .o-area-search-performance .sp-move {
   display: inline-flex;
@@ -537,11 +522,50 @@
   font-size: var(--o-t-xs);
   line-height: 18px;
 }
-.o-area-search-performance .sp-load-line {
-  box-shadow: inset 0 1px 0 var(--o-line);
+.o-area-search-performance .sp-pos-btn {
+  gap: 5px;
 }
-.o-area-search-performance .sp-ghost-tbl .o-row {
-  cursor: default;
+/* Base UI inserts a hidden focus guard before an open PopoverTrigger, which
+   breaks .o-chip > button:first-child while the popover is open or closing. */
+.o-area-search-performance .sp-pos-chip > button:not(.o-x) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.o-area-search-performance .sp-pos-k {
+  color: var(--o-ink-2);
+  font-weight: 400;
+}
+.o-area-search-performance .sp-pos-caret {
+  width: 12px;
+  height: 12px;
+  color: var(--o-ink-3);
+}
+.o-area-search-performance.sp-pos-pop {
+  width: 280px;
+}
+.o-area-search-performance .sp-pos-body {
+  padding: 8px 16px 16px;
+}
+.o-area-search-performance .sp-pos-body .o-range-inputs {
+  margin-top: 0;
+}
+.o-area-search-performance .sp-pos-body .o-presets {
+  margin-top: 10px;
+}
+.o-area-search-performance .sp-pos-error {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  color: var(--o-bad);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
 }
 .o-area-search-performance .sp-foot-range {
   display: inline-flex;

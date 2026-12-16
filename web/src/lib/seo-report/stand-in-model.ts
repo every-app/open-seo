@@ -16,7 +16,7 @@ const USAGE = {
 export function standInModel(site: string) {
   const submission: Submission = {
     status: site.startsWith("blocked.") ? "blocked" : "done",
-    reason: site.startsWith("blocked.") ? ReportFailure.NotUnitedStates : null,
+    reason: site.startsWith("blocked.") ? ReportFailure.OutsideMarket : null,
     headline: `Start with a stand-in page for ${site}: about 1,200 searches a month and an open page one.`,
     standing: null,
     customer: "a stand-in, written without reading the site",

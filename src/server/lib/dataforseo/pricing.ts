@@ -1,3 +1,4 @@
+import { LIGHTHOUSE_LIVE_USD } from "@/shared/audit-schedule";
 import {
   fetchBusinessListingsSearch,
   fetchMyBusinessInfo,
@@ -27,9 +28,10 @@ import {
   fetchAdsKeywordIdeas,
   fetchAdsSearchVolume,
 } from "@/server/lib/dataforseo/google-ads";
+import { clampSerpDepth } from "@/server/lib/serp-results";
 import {
-  clampSerpDepth,
   fetchLocalSerp,
+  postLocalRankCheckTasks,
   postLocalSerpTasks,
   postRankCheckTasks,
   postGoogleJobsTask,
@@ -39,13 +41,10 @@ import {
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
-  fetchLlmAggregatedMetrics,
-  fetchLlmCrossAggregatedMetrics,
   fetchLlmMentionsSearch,
   fetchLlmResponse,
-  fetchLlmTopPages,
   LLM_RESPONSE_WEB_SEARCH_DEFAULT,
-  resolveLlmMentionsLimit,
+  LLM_MENTIONS_LIMIT,
 } from "@/server/lib/dataforseo/ai";
 import type { LlmResponseModelSlug } from "@/server/lib/dataforseo/llm-models";
 import {
@@ -56,6 +55,10 @@ import {
   AI_LIVE_RECORD_COST_USD,
   AI_RECORD_COST_USD,
 } from "@/shared/ai-visibility";
+import {
+  LOCAL_SERP_LIVE_USD,
+  LOCAL_SERP_STANDARD_TASK_USD,
+} from "@/shared/local-seo";
 import {
   costPerSerpRead,
   serpKeywordCostMultiplier,
@@ -109,21 +112,14 @@ const EXTENDED_REVIEWS_PRIORITY_PER_20_USD = 0.01;
 const UPDATES_PRIORITY_TASK_USD = 0.003;
 const UPDATES_PRIORITY_PER_10_USD = 0.0015;
 
-// OnPage Lighthouse, live (dataforseo.com/pricing/on-page/lighthouse-api);
-// fixtures show $0.00425 billed.
-const LIGHTHOUSE_LIVE_USD = 0.005;
-
 // Appendix goto URL converter: $0.001 per request of up to 100 URLs, from
 // DataForSEO's Nov 30, 2026 pricing notice (free before then).
 const GOTO_URL_CONVERTER_USD = 0.001;
 
 // AI Optimization (dataforseo.com/pricing/ai-optimization/llm-mentions):
-// $0.1 per request + $0.001 per row on every llm_mentions endpoint.
+// $0.1 per request + $0.001 per row for a prompt search.
 const LLM_MENTIONS_TASK_USD = 0.1;
 const LLM_MENTIONS_ROW_USD = 0.001;
-// measured: the aggregate endpoints and top_pages return one result row, and
-// every observed call billed $0.101.
-const LLM_MENTIONS_ONE_ROW_USD = LLM_MENTIONS_TASK_USD + LLM_MENTIONS_ROW_USD;
 // measured, token-priced: $0.0006 + the model's own bill. Measured with a
 // long-answer prompt at the 4096-token output cap on the model Prompt Explorer
 // sends per slug, then padded ~1.25x without web search and ~1.3x with it,
@@ -153,9 +149,9 @@ export function llmResponseUsd(
 // through depth 100 ($0.002 at depth 20 and 100), and no caller asks for
 // more. Local Finder bills every page of 10 at the first-page rate ($0.02 at
 // depth 100).
-const LOCAL_SERP_PAGE_USD = 0.002;
+const LOCAL_SERP_PAGE_USD = LOCAL_SERP_LIVE_USD;
 // SERP Google Maps, queued at high priority. measured: task_post bills $0.0012
-// per task at depth 20.
+// per task at depth 20 (2x the standard-queue rate LOCAL_SERP_STANDARD_TASK_USD).
 const LOCAL_SERP_TASK_USD = 0.0012;
 // SERP Google Jobs, queued at high priority
 // (dataforseo.com/pricing/google-serp/google-jobs-serp-api): twice the
@@ -300,6 +296,10 @@ export const dataforseoPricing = {
       postLocalSerpTasks,
       (input) => input.locationCoordinates.length * LOCAL_SERP_TASK_USD,
     ),
+    localRankCheckTaskPost: priced(
+      postLocalRankCheckTasks,
+      (input) => input.tasks.length * LOCAL_SERP_STANDARD_TASK_USD,
+    ),
   },
   labs: {
     keywordOverview: priced(fetchKeywordOverview, (input) =>
@@ -315,18 +315,7 @@ export const dataforseoPricing = {
   aiSearch: {
     mentionsSearch: priced(
       fetchLlmMentionsSearch,
-      (input) =>
-        LLM_MENTIONS_TASK_USD +
-        resolveLlmMentionsLimit(input.limit) * LLM_MENTIONS_ROW_USD,
-    ),
-    aggregatedMetrics: priced(
-      fetchLlmAggregatedMetrics,
-      () => LLM_MENTIONS_ONE_ROW_USD,
-    ),
-    topPages: priced(fetchLlmTopPages, () => LLM_MENTIONS_ONE_ROW_USD),
-    crossAggregatedMetrics: priced(
-      fetchLlmCrossAggregatedMetrics,
-      () => LLM_MENTIONS_ONE_ROW_USD,
+      () => LLM_MENTIONS_TASK_USD + LLM_MENTIONS_LIMIT * LLM_MENTIONS_ROW_USD,
     ),
     // One standard-queue answer per task, on every tracked engine.
     trackingTaskPost: priced(

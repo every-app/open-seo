@@ -16,12 +16,14 @@ function siteUrl(domain: string) {
 
 /** Referring domains: every site that links here, one row each. */
 export function DomainsTable({
+  loading,
   rows,
   sort,
   onSort,
   onLookUp,
 }: {
   rows: ReferringDomainRow[];
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
   onLookUp: (domain: string) => void;
@@ -58,7 +60,6 @@ export function DomainsTable({
       width: "124px",
       align: "end",
       sortable: true,
-      hideBelow: 820,
       cell: (row) => <Count value={row.referringPages} />,
     },
     {
@@ -68,7 +69,6 @@ export function DomainsTable({
       width: "136px",
       align: "end",
       sortable: true,
-      hideBelow: 480,
       cell: (row) => <Authority value={row.rank} label="Domain authority" />,
     },
     {
@@ -78,7 +78,6 @@ export function DomainsTable({
       width: "72px",
       align: "end",
       sortable: true,
-      hideBelow: 520,
       cell: (row) => <SpamScore value={row.spamScore} />,
     },
     {
@@ -88,7 +87,6 @@ export function DomainsTable({
       width: "104px",
       align: "end",
       sortable: true,
-      hideBelow: 640,
       cell: (row) => <SeenDate value={row.firstSeen} />,
     },
     {
@@ -98,7 +96,6 @@ export function DomainsTable({
       width: "116px",
       align: "end",
       sortable: true,
-      hideBelow: 960,
       cell: (row) => (
         <Count
           value={row.brokenBacklinks}
@@ -114,6 +111,9 @@ export function DomainsTable({
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
+      scrollX
       actionsWidth="72px"
       label="Referring domains"
       columns={columns}

@@ -16,12 +16,14 @@ import {
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
+  guestAccounts,
   invitation,
   member,
   organization,
   user as authUser,
   userSignupCampaigns,
 } from "@/db/schema";
+import { isGuestEmail } from "@/shared/guest-account";
 import type { Currency } from "@/shared/currency";
 import type { DistanceUnit } from "@/shared/distance-unit";
 
@@ -124,6 +126,17 @@ async function getHostedUserNames(userIds: string[]) {
     .where(inArray(authUser.id, userIds));
 }
 
+// Historical guest memberships remain stored but confer no access or
+// ownership eligibility. Check the original ID even if its email changed.
+function activeMember() {
+  return notExists(
+    db
+      .select({ id: guestAccounts.userId })
+      .from(guestAccounts)
+      .where(eq(guestAccounts.userId, member.userId)),
+  );
+}
+
 // The per-request membership check: session.activeOrganizationId is only an
 // identity hint, this row is the authorization fact. Returns null when the
 // user is not (or no longer) a member.
@@ -132,7 +145,11 @@ async function getMembership(userId: string, organizationId: string) {
     .select({ role: member.role })
     .from(member)
     .where(
-      and(eq(member.userId, userId), eq(member.organizationId, organizationId)),
+      and(
+        activeMember(),
+        eq(member.userId, userId),
+        eq(member.organizationId, organizationId),
+      ),
     )
     .limit(1);
 
@@ -144,14 +161,20 @@ async function getMemberInOrganization(
   organizationId: string,
 ) {
   const [membership] = await db
-    .select({ userId: member.userId, role: member.role })
+    .select({ userId: member.userId, role: member.role, email: authUser.email })
     .from(member)
+    .innerJoin(authUser, eq(authUser.id, member.userId))
     .where(
-      and(eq(member.id, memberId), eq(member.organizationId, organizationId)),
+      and(
+        activeMember(),
+        eq(member.id, memberId),
+        eq(member.organizationId, organizationId),
+      ),
     )
     .limit(1);
 
-  return membership ?? null;
+  if (!membership || isGuestEmail(membership.email)) return null;
+  return { userId: membership.userId, role: membership.role };
 }
 
 // Promotes the new owner and demotes the current owner to admin in one atomic

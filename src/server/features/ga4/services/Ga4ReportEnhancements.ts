@@ -1,17 +1,11 @@
 import type { Ga4ReportInput } from "./Ga4ReportingService";
 import type { NormalizedGa4Report } from "./Ga4ReportNormalization";
-import { inclusiveGa4Days, shiftGa4Date } from "./Ga4Dates";
+import { comparisonValue } from "@/server/features/analytics/analyticsDates";
 
 export const COMPLETE_REPORT_LIMIT = 1_000;
 
 type DateRange = { startDate: string; endDate: string };
 type ReportRow = Record<string, string | number | null>;
-
-export function previousPeriod(range: DateRange): DateRange {
-  const days = inclusiveGa4Days(range.startDate, range.endDate);
-  const endDate = shiftGa4Date(range.startDate, -1);
-  return { startDate: shiftGa4Date(endDate, -(days - 1)), endDate };
-}
 
 export function supportsComparison(input: Ga4ReportInput): boolean {
   if (input.kind === "key_events") {
@@ -44,23 +38,6 @@ function metricValue(
 ): number | null {
   const value = row?.[metric];
   return typeof value === "number" ? value : null;
-}
-
-export function comparisonValue(
-  current: number | null,
-  previous: number | null,
-) {
-  const absoluteChange =
-    current != null && previous != null ? current - previous : null;
-  return {
-    current,
-    previous,
-    absoluteChange,
-    percentChange:
-      absoluteChange != null && previous != null && previous !== 0
-        ? absoluteChange / previous
-        : null,
-  };
 }
 
 function rowKey(row: ReportRow, dimensions: string[]): string {

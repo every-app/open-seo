@@ -6,7 +6,11 @@ import {
   TreeStructureIcon,
   ArrowClockwiseIcon,
 } from "@phosphor-icons/react";
-import { fmtInt, SectionMessage, Spinner } from "@/client/components/optic";
+import {
+  fmtInt,
+  SectionMessage,
+  SkeletonRows,
+} from "@/client/components/optic";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -342,10 +346,10 @@ function PageList({
   }
   if (!pages) {
     return (
-      <div className="o-load-line" role="status">
-        <Spinner />
-        <span>Grouping {fmtInt(issueCount)} issues by page</span>
-      </div>
+      <SkeletonRows
+        label={`Grouping ${fmtInt(issueCount)} issues by page`}
+        rows={Math.min(issueCount, 5)}
+      />
     );
   }
 

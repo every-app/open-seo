@@ -201,23 +201,22 @@ export function failedResponseError<T extends DataforseoTaskLike>(
   );
 }
 
-/**
- * Warns when DataForSEO's own backend failed the whole request, for the same
- * reason as the task-level branch in assertOk. Called where the response is
- * parsed, since only the request knows its endpoint: a failed response carries
- * no task path. Observability shows the object's `message` in place of the
- * label, so the label is repeated as `event`.
- */
+// Keep timing and outage logs on the same operation label. Query strings,
+// location arguments and paid task receipts belong to the request only.
+export function dataforseoOperation(path: string): string {
+  return path.split("?")[0].replace(/\/(task_get|locations)\/.*/, "/$1");
+}
+
+// A failed response has no task path. Use the operation from the request.
 export function warnIfUpstreamResponseFailed(
   response: DataforseoResponseLike<DataforseoTaskLike> | null,
-  path: string,
+  operation: string,
 ): void {
   if (!isUpstreamFailureStatus(response?.status_code)) return;
   console.warn("dataforseo.upstream-response-failed", {
     event: "dataforseo.upstream-response-failed",
-    path,
+    path: operation,
     status: response?.status_code,
-    message: response?.status_message,
   });
 }
 
@@ -289,20 +288,13 @@ export function assertOk<T extends DataforseoTaskLike>(
 
     const detailedMessage = describeInvalidField(message, task);
     const isUpstreamFailure = isUpstreamFailureStatus(task.status_code);
-    // UPSTREAM_UNAVAILABLE is non-reportable, and the error handlers only log
-    // what they capture, so warn here to keep the provider's failure rate — and
-    // the only remaining record of the message — visible in Workers
-    // Observability. Warn, not error: there is nothing in the app to fix.
-    // Observability shows the object's `message` in place of the label, so the
-    // label is repeated as `event`.
+    // Non-reportable outages still count toward the provider's failure rate.
+    // Free-form messages can echo the customer's search.
     if (isUpstreamFailure)
       console.warn("dataforseo.upstream-task-failed", {
         event: "dataforseo.upstream-task-failed",
-        path,
-        // DataForSEO support needs the task id to look a failure up.
-        taskId: task.id,
+        path: dataforseoOperation(path),
         status: task.status_code,
-        message: task.status_message,
       });
     const code: ErrorCode = isUpstreamFailure
       ? "UPSTREAM_UNAVAILABLE"

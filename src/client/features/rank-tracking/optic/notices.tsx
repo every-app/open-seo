@@ -13,19 +13,24 @@ import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 import {
   isOutOfCreditsRunError,
   isUnsupportedLocationRunError,
+  QUEUED_CHECK_COPY,
   RANK_CHECK_DELAYED_ERROR,
 } from "@/shared/rank-tracking";
 import type { useRankRunPolling } from "../useRankRunPolling";
 import { ExternalTextLink, Notice, WHAT_CHANGED_URL } from "./cells";
 
 /**
- * Shown while ops has paused scheduled checks during a provider outage. Free
- * plans never run scheduled checks, so they get the upgrade notice instead.
+ * Why scheduled checks haven't started: paused by ops during a provider
+ * outage, or queued because the scheduler is running behind. Free plans never
+ * run scheduled checks, so they get the upgrade notice instead.
  */
-export function ScheduledChecksPausedNotice({
+export function ScheduledChecksNotice({
   hasScheduledCheck,
+  queued,
 }: {
   hasScheduledCheck: boolean;
+  /** Scheduled checks past their time that haven't started. */
+  queued: number;
 }) {
   const affected = useHostedPlanGate() === "paid" && hasScheduledCheck;
   const { data: paused } = useQuery({
@@ -33,11 +38,27 @@ export function ScheduledChecksPausedNotice({
     queryFn: () => getScheduledRankChecksPaused(),
     enabled: affected,
   });
-  if (!affected || !paused) return null;
-  return (
-    <Notice tone="warn" icon={WarningIcon} title="Scheduled checks are paused">
-      while our rankings data provider recovers from an outage. They catch up on
-      their own once it's back.
+  if (!affected) return null;
+  if (paused) {
+    return (
+      <Notice
+        tone="warn"
+        icon={WarningIcon}
+        title="Scheduled checks are paused"
+      >
+        while our rankings data provider recovers from an outage. They catch up
+        on their own once it's back.
+      </Notice>
+    );
+  }
+  if (queued === 0) return null;
+  return queued === 1 ? (
+    <Notice icon={ClockIcon} title="A scheduled check is queued.">
+      {QUEUED_CHECK_COPY}
+    </Notice>
+  ) : (
+    <Notice icon={ClockIcon} title={`${queued} scheduled checks are queued.`}>
+      They will start on their own when we have capacity.
     </Notice>
   );
 }

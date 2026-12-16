@@ -10,11 +10,6 @@
   --o-dash-c1: var(--chart-1);
   --o-dash-c2: var(--chart-2);
 }
-/* The view tabs' labels start on the title's text edge: the band steps in by
-   the pad, less the well's 3px and a button's 12px. */
-.o-area-dashboard .o-band:has(> .o-dash-tabs) {
-  padding-left: calc(var(--o-pad) - 15px);
-}
 .o-area-dashboard .o-dash-tabs button[aria-selected="true"] {
   color: var(--o-ink);
 }
@@ -138,6 +133,12 @@
    under the head, on the body's left edge. */
 .o-area-dashboard .o-dash-panel > .o-msg.o-dash-fill {
   padding: 4px var(--o-pad) var(--o-pad);
+}
+/* Align the message with the title when the header already has the icon. */
+.o-area-dashboard .o-dash-panel > .o-msg.o-dash-fill:not(:has(> .o-ic)) {
+  padding-inline-start: calc(
+    var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap)
+  );
 }
 .o-area-dashboard .o-dash-refetch {
   opacity: 0.5;
@@ -346,14 +347,19 @@
   min-height: 120px;
 }
 /* Page skeleton cards, at the heights of the cards they stand for. */
-.o-area-dashboard .o-dash-skel[data-card="steps"] {
-  min-height: 314px;
-}
-.o-area-dashboard .o-dash-skel[data-card="connect"] {
+.o-area-dashboard .o-dash-skel {
   min-height: 162px;
 }
-.o-area-dashboard .o-dash-skel[data-card="stats"] {
-  min-height: 182px;
+.o-area-dashboard .o-dash-skel[data-card="analytics"] {
+  min-height: 198px;
+}
+@media (max-width: 767px) {
+  .o-area-dashboard .o-dash-skel {
+    min-height: 178px;
+  }
+  .o-area-dashboard .o-dash-skel[data-card="analytics"] {
+    min-height: 214px;
+  }
 }
 .o-area-dashboard .o-dash-ghost-lines {
   display: grid;
@@ -640,13 +646,13 @@
 }
 .o-area-dashboard .o-dash-step-text b {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
 }
 .o-area-dashboard .o-dash-step-text small {
   display: block;
   color: var(--o-ink-3);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
+  font-size: var(--o-t-sm);
+  line-height: 18px;
   text-wrap: pretty;
 }
 .o-area-dashboard .o-dash-step-trigger .o-chev {
@@ -664,7 +670,7 @@
 }
 .o-area-dashboard .o-dash-step-body {
   /* Under the step's text, past its lead. */
-  padding: 0 var(--o-pad) 16px
+  padding: 4px var(--o-pad) 16px
     calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
 }
 .o-area-dashboard .o-dash-step-foot {
@@ -743,7 +749,8 @@
   color: var(--o-good);
 }
 
-/* Step actions: a sentence, then the field or buttons that do the step. */
+/* Step actions: the field or buttons that do the step, after a sentence only
+   when it adds to the step's description. */
 .o-area-dashboard .o-dash-action {
   display: flex;
   flex-direction: column;
@@ -754,7 +761,9 @@
   max-width: 720px;
 }
 .o-area-dashboard .o-dash-action > p {
+  max-width: 60ch;
   color: var(--o-ink-2);
+  text-wrap: pretty;
 }
 .o-area-dashboard .o-dash-action-row {
   display: flex;
@@ -986,9 +995,7 @@
 .o-area-dashboard .o-dash-quiet-cell {
   color: var(--o-ink-2);
 }
-.o-area-dashboard .o-dash-table .o-tbl .o-dash-ghost-num {
-  margin-left: auto;
-}
+
 .o-area-dashboard .o-dash-table .o-tbl .o-cell .o-dash-ext {
   display: block;
   overflow: hidden;

@@ -30,7 +30,7 @@ deployment branches to `main`. Then add the following.
 | `LOOPS_WEBHOOK_SECRET`             | Loops webhook signature verification (optional; unset = off)       |
 | `AUTUMN_SECRET_KEY`                | Billing                                                            |
 | `AUTUMN_WEBHOOK_SECRET`            | Billing webhook verification                                       |
-| `OPENROUTER_API_KEY`               | SAM chat agent (optional)                                          |
+| `OPENROUTER_API_KEY`               | Website research and AI prompt suggestions (optional)              |
 | `DUB_API_KEY`                      | Referral tracking (optional)                                       |
 | `CONTEXT_API_KEY`                  | Site audit JavaScript rendering fallback (optional)                |
 | `META_CONVERSIONS_API_TOKEN`       | Meta ad signup attribution (optional)                              |
@@ -81,6 +81,7 @@ binding authorization failed".
 | `LOOPS_TRANSACTIONAL_INVITATION_ID`       | Invitation template ID                              |
 | `LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID` | Account deletion confirmation template ID           |
 | `POSTHOG_PROJECT_ID`                      | PostHog project, for account deletion               |
+| `POSTHOG_API_HOST`                        | PostHog app host behind a proxy; optional           |
 | `LOOPS_PRODUCT_UPDATES_LIST_ID`           | Product-updates mailing list ID; optional           |
 | `LOOPS_WEEKLY_REPORT_EVENT_NAME`          | Weekly report Loops event name; optional            |
 | `META_PIXEL_ID`                           | Meta pixel ID for signup attribution; optional      |

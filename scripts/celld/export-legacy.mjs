@@ -26,13 +26,13 @@ const manifest = {
   format: 1,
   source: "OpenSEO Miniflare state/v3",
   tables: [],
-  sam: [],
+  sam: [], // Format 1 importers expect this array, even without chats.
   artifacts: [],
   omitted: [
     "sessions, API keys, OAuth grants and verification tokens",
     "Google connections (reconnect after import)",
     "provider caches, billing and telemetry state",
-    "running workflows, crawl scratchpads and pending SAM turns",
+    "running workflows, crawl scratchpads and chat history",
   ],
 };
 const quote = (name) => `"${name.replaceAll('"', '""')}"`;
@@ -42,30 +42,18 @@ try {
   await cp(resolve(source), scratch, { recursive: true });
   // Miniflare 5 (wrangler 4.149+) replaced the options format; the converter
   // accepts the old one. resourcePersistencePath is the state/v3 directory,
-  // with d1/, r2/ and do/ beneath it.
+  // with d1/ and r2/ beneath it.
   mf = new Miniflare(
     convertV4MiniflareOptions({
       name: "open-seo",
       modules: true,
       compatibilityDate: "2025-09-02",
-      script: `import { DurableObject } from 'cloudflare:workers';
-    export class SamChatAgent extends DurableObject {
-      tables() { return this.ctx.storage.sql.exec("SELECT name FROM sqlite_schema WHERE type='table'").toArray().map(r=>r.name).filter(n=>['assistant_messages','assistant_compactions','assistant_config','assistant_fts'].includes(n)); }
-      columns(table) { if(!this.tables().includes(table)) throw new Error('Unknown table'); return this.ctx.storage.sql.exec('PRAGMA table_info("'+table+'")').toArray().map(r=>r.name); }
-      rows(table,offset) { if(!this.tables().includes(table)) throw new Error('Unknown table'); return this.ctx.storage.sql.exec('SELECT * FROM "'+table+'" LIMIT 50 OFFSET ?',offset).toArray(); }
-    }
-    export default { fetch() { return new Response('Offline export reader'); } };`,
+      script:
+        "export default { fetch() { return new Response('Offline export reader'); } };",
       d1Databases: {
         DB: process.env.LEGACY_D1_ID ?? "37bee90a-e1aa-404f-b01e-b0d1d479bda1",
       },
       r2Buckets: { R2: "open-seo" },
-      durableObjects: {
-        SAM_CHAT: {
-          className: "SamChatAgent",
-          useSQLite: true,
-          unsafeUniqueKey: "open-seo-SamChatAgent",
-        },
-      },
       resourcePersistencePath: scratch,
     }),
   );
@@ -94,6 +82,7 @@ try {
         );
     }
   const excluded = new Set([
+    "sam_sessions",
     "session",
     "verification",
     "apikey",
@@ -125,25 +114,24 @@ try {
       );
   }
   // Each file stays within 8 MiB. A batch over that is halved until it fits;
-  // the importer sums repeated entries for the same table or conversation.
-  async function saveRows(collection, descriptor, columns, rows) {
+  // the importer sums repeated entries for the same table.
+  async function saveRows(table, columns, rows) {
     const serialized = JSON.stringify({
-      table: descriptor.table,
+      table,
       columns,
       rows: rows.map((row) => columns.map((column) => row[column])),
     });
     if (Buffer.byteLength(serialized) > 8 * 1024 * 1024) {
-      if (rows.length === 1)
-        throw new Error(`A row in ${descriptor.table} exceeds 8 MiB`);
+      if (rows.length === 1) throw new Error(`A row in ${table} exceeds 8 MiB`);
       const half = Math.ceil(rows.length / 2);
-      await saveRows(collection, descriptor, columns, rows.slice(0, half));
-      await saveRows(collection, descriptor, columns, rows.slice(half));
+      await saveRows(table, columns, rows.slice(0, half));
+      await saveRows(table, columns, rows.slice(half));
       return;
     }
-    const filename = `rows-${manifest.tables.length + manifest.sam.length}.json`;
+    const filename = `rows-${manifest.tables.length}.json`;
     await writeFile(join(output, filename), serialized, { mode: 0o600 });
-    collection.push({
-      ...descriptor,
+    manifest.tables.push({
+      table,
       file: filename,
       sha256: sha(serialized),
       count: rows.length,
@@ -163,24 +151,9 @@ try {
           .all()
       ).results;
       if (!rows.length) break;
-      await saveRows(manifest.tables, { table }, columns, rows);
+      await saveRows(table, columns, rows);
     }
   }
-  const namespace = await mf.getDurableObjectNamespace("SAM_CHAT");
-  if (all.includes("sam_sessions"))
-    for (const { id } of (await db.prepare("SELECT id FROM sam_sessions").all())
-      .results) {
-      const stub = namespace.get(namespace.idFromName(id));
-      const tables = await stub.tables();
-      for (const table of tables) {
-        const columns = await stub.columns(table);
-        for (let offset = 0; ; offset += 50) {
-          const rows = await stub.rows(table, offset);
-          if (!rows.length) break;
-          await saveRows(manifest.sam, { table, sessionId: id }, columns, rows);
-        }
-      }
-    }
   const bucket = await mf.getR2Bucket("R2");
   let cursor;
   do {
@@ -213,7 +186,7 @@ try {
     { mode: 0o600 },
   );
   console.log(
-    `Export complete: ${manifest.tables.reduce((n, t) => n + t.count, 0)} database rows, ${manifest.sam.reduce((n, t) => n + t.count, 0)} conversation rows, ${manifest.artifacts.length} artifacts. Review manifest omissions before importing.`,
+    `Export complete: ${manifest.tables.reduce((n, t) => n + t.count, 0)} database rows, ${manifest.artifacts.length} artifacts. Review manifest omissions before importing.`,
   );
 } finally {
   await mf?.dispose();

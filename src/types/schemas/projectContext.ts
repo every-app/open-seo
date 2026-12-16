@@ -37,7 +37,7 @@ export const KEY_PAGE_ROLES = ["hub", "spoke", "money", "other"] as const;
 const keyPageRoleSchema = z.enum(KEY_PAGE_ROLES);
 export type KeyPageRole = z.infer<typeof keyPageRoleSchema>;
 
-const CONTEXT_AUTHORS = ["user", "sam", "mcp"] as const;
+const CONTEXT_AUTHORS = ["user", "agent", "mcp"] as const;
 const contextAuthorSchema = z.enum(CONTEXT_AUTHORS);
 export type ContextAuthor = z.infer<typeof contextAuthorSchema>;
 
@@ -75,7 +75,7 @@ const keyPageInputSchema = z.object({
 // members disjoint, so a typo like `{ section, contents }` fails validation
 // instead of silently matching another member.
 // Content length and per-project row caps are NOT enforced here — the service
-// owns them so every writer (server fn, MCP tool, Sam) hits the same limits.
+// owns them so every writer (server fn, MCP tool) hits the same limits.
 const projectContextUpdateSchema = z.union([
   // An empty string goes back to using the project name.
   z.strictObject({ brandName: z.string().trim().max(120) }),

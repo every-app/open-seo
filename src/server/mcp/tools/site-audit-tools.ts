@@ -26,7 +26,7 @@ import {
 } from "@/shared/audit-issues";
 import { PAGE_FETCH_CLASSES } from "@/shared/audit-fetch-class";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { buildProjectMeta, withSavedResultLink } from "@/server/mcp/context";
 import {
   formatMcpCell,
   formatMcpTable,
@@ -39,7 +39,7 @@ import {
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
-import { buildDashboardUrl } from "@/server/mcp/urls";
+import { buildPlansUrl, PlansLinkSource } from "@/server/mcp/urls";
 import {
   renderingCostText,
   renderingEstimateText,
@@ -64,7 +64,6 @@ import {
   PAID_MAX_AUDIT_PAGES,
   RENDERED_CRAWL_TIME_LIMIT_HOURS,
 } from "@/shared/audit-limits";
-import { BILLING_ROUTE } from "@/shared/billing";
 import { auditPagesSortFields } from "@/types/schemas/audit";
 
 const auditIdSchema = z
@@ -231,6 +230,22 @@ export const runSiteAuditTool = {
     } catch (error) {
       // Expected refusals become readable answers instead of protocol errors:
       // no audit started, so there is no auditId to report.
+      if (
+        error instanceof AppError &&
+        error.code === "AUDIT_ALREADY_RUNNING" &&
+        error.details?.auditId
+      ) {
+        const running = error.details.auditId;
+        return mcpResponse({
+          structuredContent: {},
+          text: `Scheduled audit ${running} is running. Check get_audit_status before starting another.`,
+          meta: buildProjectMeta(
+            context,
+            args.projectId,
+            auditPath(args.projectId, running),
+          ),
+        });
+      }
       const refusalText =
         error instanceof AppError && error.code === "AUDIT_CAPACITY_REACHED"
           ? "Audit capacity reached for this account. list_site_audits shows a project's audits, and delete_site_audit frees capacity, but deleting permanently removes an audit's results and needs an owner or admin. Confirm with the user which audit to delete, then try again."
@@ -245,6 +260,7 @@ export const runSiteAuditTool = {
               : null;
       if (refusalText) {
         return mcpResponse({
+          structuredContent: {},
           text: refusalText,
           meta: buildProjectMeta(
             context,
@@ -276,7 +292,7 @@ export const runSiteAuditTool = {
         ? ` Audits crawl at least ${MIN_AUDIT_PAGES} pages, so this one has a budget of ${maxPages}, not the ${requestedPages} requested.`
         : maxPages < requestedPages
           ? limitTier === "free"
-            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
+            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid OpenSEO plan. Plans and what they include: ${buildPlansUrl(PlansLinkSource.AuditCap)}`
             : ` Audits are limited to ${maxPages.toLocaleString("en-US")} pages, so this audit covers at most ${maxPages.toLocaleString("en-US")} of the ${requestedPages.toLocaleString("en-US")} requested.`
           : "";
 
@@ -593,13 +609,13 @@ export const getAuditIssuesTool = {
             .filter((block) => block !== null)
             .join("\n\n");
 
+    const path = auditPath(args.projectId, audit.id);
+    // A running audit, or one that crawled nothing, has no results to open.
+    const hasResults =
+      audit.status !== AuditStatus.Running && audit.pagesCrawled > 0;
     return mcpResponse({
-      text,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        auditPath(args.projectId, audit.id),
-      ),
+      text: hasResults ? withSavedResultLink(text, context, path) : text,
+      meta: buildProjectMeta(context, args.projectId, path),
       structuredContent: { summary, issues, total, page },
     });
   }),
@@ -917,7 +933,10 @@ export const getAuditLighthouseTool = {
             ? `Audit ${audit.id} ran without Lighthouse, so it has no results. Call list_site_audits to find an audit that ran it, or start one with run_site_audit and runLighthouse: true.`
             : `Audit ${audit.id} has no Lighthouse results yet. get_audit_status shows its progress.`,
         meta,
-        structuredContent: { auditId: audit.id, results: [] },
+        structuredContent: {
+          auditId: audit.id,
+          results: [] satisfies LighthouseResult[],
+        },
       });
     }
 
@@ -954,6 +973,7 @@ export const getAuditLighthouseTool = {
     }
     const report = await readLighthouseIssues(row);
     const result = toLighthouseResult(row);
+    const results = [{ ...result, issues: report.issues }];
     return mcpResponse({
       text: [
         `Audit ${audit.id} (${audit.startUrl}): Lighthouse on ${args.url}, ${device}. Scores are 0–100.`,
@@ -962,10 +982,7 @@ export const getAuditLighthouseTool = {
         `Pass device: "${device === "mobile" ? "desktop" : "mobile"}" for the other run of this page.`,
       ].join("\n"),
       meta,
-      structuredContent: {
-        auditId: audit.id,
-        results: [{ ...result, issues: report.issues }],
-      },
+      structuredContent: { auditId: audit.id, results },
     });
   }),
 };

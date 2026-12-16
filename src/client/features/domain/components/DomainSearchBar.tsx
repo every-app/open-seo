@@ -39,8 +39,7 @@ export function DomainSearchBar({
       onSubmit={onSubmit}
     >
       <div
-        className="o-search o-lens o-thick o-cast"
-        data-glass="search"
+        className="o-search o-lens"
         data-invalid={domainError ? "" : undefined}
       >
         <label className="o-q">

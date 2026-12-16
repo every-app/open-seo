@@ -1,6 +1,7 @@
+import { CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { sortBy } from "remeda";
 import { z } from "zod";
-import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
+import { getAuth } from "@/lib/auth";
 import { getCapturedOAuthHelpers } from "@/server/mcp/oauth-provider";
 import { getWebChat } from "@/server/mcp/web-chat";
 import {
@@ -13,34 +14,22 @@ import {
 // listUserGrants and revokeGrant can only ever reach the caller's own grants;
 // Stripe links are queried by the caller's user id the same way.
 
-const grantMetadataSchema = z.looseObject({
+const connectionMetadataSchema = z.looseObject({
   organizationId: z.string().optional(),
 });
 
-// A claimed guest's grant stays filed under the deleted guest user while it
-// acts as the account that claimed it (transport.ts), so that account owns it
-// too: it lists and revokes it like its own.
-async function grantOwnerIds(userId: string) {
-  return [
-    userId,
-    ...(await GuestAccountRepository.listClaimedGuestUserIds(userId)),
-  ];
-}
-
-async function listMcpConnections(userId: string) {
+async function listOAuthConnections(userId: string) {
   const oauth = getCapturedOAuthHelpers();
-  // One page each: a person has a handful of agents, and a page holds a
-  // thousand.
-  const pages = await Promise.all(
-    (await grantOwnerIds(userId)).map((ownerId) =>
-      oauth.listUserGrants(ownerId),
-    ),
-  );
-  const grants = pages.flatMap((page) => page.items);
+  const { items: grants } = await oauth.listUserGrants(userId);
 
-  const oauthConnections = await Promise.all(
+  return Promise.all(
     grants.map(async (grant) => {
-      const client = await oauth.lookupClient(grant.clientId);
+      const client = await oauth
+        .lookupClient(grant.clientId)
+        .catch((error: unknown) => {
+          if (error instanceof CimdFetchError) return null;
+          throw error;
+        });
       return {
         kind: "oauth" as const,
         id: grant.id,
@@ -51,12 +40,15 @@ async function listMcpConnections(userId: string) {
         // Named on the client from the organizations the user belongs to,
         // the same way the API keys table does it.
         organizationId:
-          grantMetadataSchema.safeParse(grant.metadata).data?.organizationId ??
-          null,
+          connectionMetadataSchema.safeParse(grant.metadata).data
+            ?.organizationId ?? null,
       };
     }),
   );
+}
 
+async function listMcpConnections(userId: string) {
+  const oauthConnections = await listOAuthConnections(userId);
   const stripeConnections = (await listStripeConnections(userId)).map(
     (connection) => ({
       kind: "stripe" as const,
@@ -73,6 +65,30 @@ async function listMcpConnections(userId: string) {
     [...oauthConnections, ...stripeConnections],
     [(connection) => connection.createdAt, "desc"],
   );
+}
+
+async function getConnectedAgent(
+  { userId, organizationId }: { userId: string; organizationId: string },
+  headers: Headers,
+) {
+  const connections = await listOAuthConnections(userId);
+  const grant = sortBy(connections, [
+    (connection) => connection.createdAt,
+    "desc",
+  ]).find((connection) => connection.organizationId === organizationId);
+  if (grant) return { webChat: grant.webChat };
+
+  // Manual setup can use an API key. Creating one isn't a connection.
+  const { apiKeys } = await getAuth().api.listApiKeys({ headers });
+  const connected = apiKeys.some(
+    (key) =>
+      key.enabled &&
+      key.lastRequest &&
+      (!key.expiresAt || key.expiresAt.getTime() > Date.now()) &&
+      connectionMetadataSchema.safeParse(key.metadata).data?.organizationId ===
+        organizationId,
+  );
+  return connected ? { webChat: null } : null;
 }
 
 export const revokeMcpConnectionSchema = z.discriminatedUnion("kind", [
@@ -100,16 +116,11 @@ async function revokeMcpConnection(
   }
   const { grantId } = input;
   const oauth = getCapturedOAuthHelpers();
-  // The grant id names one grant under one owner; revoking it under the
-  // others finds nothing to delete.
-  await Promise.all(
-    (await grantOwnerIds(userId)).map((ownerId) =>
-      oauth.revokeGrant(grantId, ownerId),
-    ),
-  );
+  await oauth.revokeGrant(grantId, userId);
 }
 
 export const McpConnectionsService = {
+  getConnectedAgent,
   listMcpConnections,
   revokeMcpConnection,
 };

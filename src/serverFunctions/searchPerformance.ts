@@ -32,6 +32,7 @@ import {
   searchPerformanceDetailInputSchema,
   searchPerformanceDimensionInputSchema,
   searchPerformanceInputSchema,
+  searchPerformanceOpportunitiesInputSchema,
   searchPerformanceTableInputSchema,
 } from "@/types/schemas/search-performance";
 
@@ -107,16 +108,28 @@ function buildGscFilters(
 
 /** Not connected, or a dead/denied grant (token failure or 401/403): the page
  *  renders the connect card. Other statuses (429, 5xx) are real faults. */
-function isExpectedConnectionFailure(error: unknown): boolean {
-  return error instanceof GscNotConnectedError || isExpectedGrantFailure(error);
+async function withGscConnection<T extends Record<string, unknown>>(
+  load: () => Promise<T>,
+): Promise<({ connected: true } & T) | { connected: false }> {
+  try {
+    return { connected: true as const, ...(await load()) };
+  } catch (error) {
+    if (
+      error instanceof GscNotConnectedError ||
+      isExpectedGrantFailure(error)
+    ) {
+      return { connected: false as const };
+    }
+    throw error;
+  }
 }
 
 /**
- * The Search Performance overview: current + previous-period totals, the
- * striking-distance rows, and the country list that powers the filter dropdown.
- * The queries/pages tables paginate separately (getSearchPerformanceTable) so
- * page-flips never re-run the striking-distance scan. All first-party GSC data,
- * free.
+ * The Search Performance overview: current + previous-period totals, daily
+ * trend, country list for the filter dropdown, and whether Google classifies
+ * this property by brand. Opportunities and the queries/pages tables load
+ * separately so range/page changes never re-run the overview calls. All
+ * first-party GSC data, free.
  */
 export const getSearchPerformanceReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -132,70 +145,53 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
     const hasQueries = searchSupportsQueries(type, scope);
     const filters = buildGscFilters(data);
 
-    try {
-      const [current, previous, queryPages, countries, brands] =
-        await Promise.all([
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            type,
-            scope,
-            dimensions: ["date"],
-            filters,
-            rowLimit: DAILY_ROW_LIMIT,
-          }),
-          GscService.getPerformance({
-            projectId,
-            startDate: prev.startDate,
-            endDate: prev.endDate,
-            type,
-            scope,
-            dimensions: ["date"],
-            filters,
-            rowLimit: DAILY_ROW_LIMIT,
-          }),
-          // Striking distance needs queries and positions, which only overall Web has.
-          hasQueries
-            ? GscService.getPerformance({
-                projectId,
-                startDate,
-                endDate,
-                type,
-                scope,
-                dimensions: ["query", "page"],
-                filters,
-                // Rows come sorted by clicks; most of the 5..20 band has
-                // none, so read Google's largest page to reach it.
-                rowLimit: GSC_API_MAX_ROW_LIMIT,
-              })
-            : { rows: [] },
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            type,
-            scope,
-            dimensions: ["country"],
-            filters: buildGscFilters(data, "country"),
-            rowLimit: COUNTRY_ROW_LIMIT,
-          }),
-          // Google classifies overall Web queries only, and not under a query filter.
-          hasQueries && !data.queryFilter
-            ? GscService.getPerformance({
-                projectId,
-                startDate,
-                endDate,
-                type,
-                scope,
-                dimensions: ["brandedClassification"],
-                filters: buildGscFilters(data, "brandedClassification"),
-              })
-            : null,
-        ]);
+    return withGscConnection(async () => {
+      const [current, previous, countries, brands] = await Promise.all([
+        GscService.getPerformance({
+          projectId,
+          startDate,
+          endDate,
+          type,
+          scope,
+          dimensions: ["date"],
+          filters,
+          rowLimit: DAILY_ROW_LIMIT,
+        }),
+        GscService.getPerformance({
+          projectId,
+          startDate: prev.startDate,
+          endDate: prev.endDate,
+          type,
+          scope,
+          dimensions: ["date"],
+          filters,
+          rowLimit: DAILY_ROW_LIMIT,
+        }),
+        GscService.getPerformance({
+          projectId,
+          startDate,
+          endDate,
+          type,
+          scope,
+          dimensions: ["country"],
+          filters: buildGscFilters(data, "country"),
+          rowLimit: COUNTRY_ROW_LIMIT,
+        }),
+        // Google classifies overall Web queries only, and not under a query filter.
+        hasQueries && !data.queryFilter
+          ? GscService.getPerformance({
+              projectId,
+              startDate,
+              endDate,
+              type,
+              scope,
+              dimensions: ["brandedClassification"],
+              filters: buildGscFilters(data, "brandedClassification"),
+            })
+          : null,
+      ]);
 
       return {
-        connected: true as const,
         range: {
           startDate,
           endDate,
@@ -206,17 +202,55 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         prevTotals: sumSearchTotals(previous.rows),
         trend: buildDailyTrend(current.rows, startDate, endDate),
         prevTrend: buildDailyTrend(previous.rows, prev.startDate, prev.endDate),
-        strikingDistance: buildStrikingDistanceRows(queryPages.rows),
         countries: toDimensionRows(countries.rows),
         // Google returns no rows for properties it doesn't classify by brand.
         brandClassified: brands ? brands.rows.length > 0 : null,
       };
-    } catch (error) {
-      if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
-      }
-      throw error;
-    }
+    });
+  });
+
+/**
+ * Opportunities (queries whose best-ranking page falls in the requested
+ * position band, default 5–20), filtered server-side over GSC's top 25,000
+ * query+page rows before capping at 100 by impressions. Separate from the
+ * overview report so changing the position band only re-runs this single
+ * Search Console call.
+ */
+export const getSearchPerformanceOpportunities = createServerFn({
+  method: "POST",
+})
+  .middleware(requireProjectContext)
+  .validator(searchPerformanceOpportunitiesInputSchema)
+  .handler(async ({ data, context }) => {
+    const scope = effectiveSearchScope(data.searchType, data.searchScope);
+    assertSupportedDimension(
+      "query",
+      searchSupportsQueries(data.searchType, scope),
+    );
+    const { startDate, endDate } = resolveDateRange({
+      dateRange: data.dateRange,
+    });
+    const filters = buildGscFilters(data);
+
+    return withGscConnection(async () => {
+      const queryPages = await GscService.getPerformance({
+        projectId: context.projectId,
+        startDate,
+        endDate,
+        type: data.searchType,
+        scope,
+        dimensions: ["query", "page"],
+        filters,
+        // Rows come sorted by clicks; most of the band has none, so read
+        // Google's largest page to reach it.
+        rowLimit: GSC_API_MAX_ROW_LIMIT,
+      });
+
+      return buildStrikingDistanceRows(queryPages.rows, {
+        minPosition: data.minPosition,
+        maxPosition: data.maxPosition,
+      });
+    });
   });
 
 /**
@@ -248,7 +282,7 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
       filters,
     };
 
-    try {
+    return withGscConnection(async () => {
       const [result, previous] = await Promise.all([
         GscService.getPerformance({
           ...dimension,
@@ -278,7 +312,6 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
       const rows = hasNextPage ? fetched.slice(0, data.pageSize) : fetched;
 
       return {
-        connected: true as const,
         dimension: data.dimension,
         page: data.page,
         pageSize: data.pageSize,
@@ -289,12 +322,7 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
             : null,
         rows,
       };
-    } catch (error) {
-      if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
-      }
-      throw error;
-    }
+    });
   });
 
 /**
@@ -359,7 +387,7 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
       rowLimit: COMPARISON_ROW_LIMIT,
     };
 
-    try {
+    return withGscConnection(async () => {
       const [current, previous] = await Promise.all([
         GscService.getPerformance({ ...dimension, startDate, endDate }),
         GscService.getPerformance({
@@ -368,16 +396,12 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
           endDate: prev.endDate,
         }),
       ]);
-      return {
-        connected: true as const,
-        ...buildClickChanges(current.rows, previous.rows, COMPARISON_ROW_LIMIT),
-      };
-    } catch (error) {
-      if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
-      }
-      throw error;
-    }
+      return buildClickChanges(
+        current.rows,
+        previous.rows,
+        COMPARISON_ROW_LIMIT,
+      );
+    });
   });
 
 /**
@@ -416,7 +440,7 @@ export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
       rowLimit: DAILY_ROW_LIMIT,
     };
 
-    try {
+    return withGscConnection(async () => {
       const [current, previous, related] = await Promise.all([
         GscService.getPerformance({ ...daily, startDate, endDate }),
         GscService.getPerformance({
@@ -436,17 +460,11 @@ export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
           : { rows: [] },
       ]);
       return {
-        connected: true as const,
         totals: sumSearchTotals(current.rows),
         prevTotals: sumSearchTotals(previous.rows),
         trend: buildDailyTrend(current.rows, startDate, endDate),
         prevTrend: buildDailyTrend(previous.rows, prev.startDate, prev.endDate),
         related: toDimensionRows(related.rows),
       };
-    } catch (error) {
-      if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
-      }
-      throw error;
-    }
+    });
   });

@@ -4,7 +4,7 @@
 
 Proposed (June 2026) — v1 product spec, pending technical design.
 
-> **Update (June 2026):** what shipped is a chat where Sam analyzes the site
+> **Update (June 2026):** what shipped is a chat where the agent analyzes the site
 > on demand (via `read_website` + `get_seo_metrics` tools) and writes the
 > strategy in-stream, rather than the staged synthesize → persist pipeline
 > described below. Persisting the strategy (the "Project Context" store + R2

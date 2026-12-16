@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { MagnifyingGlassMinusIcon, TargetIcon } from "@phosphor-icons/react";
 import {
   DataGrid,
@@ -6,13 +7,33 @@ import {
   Pager,
   type GridSort,
 } from "@/client/components/optic";
-import { SEARCH_PERFORMANCE_PAGE_SIZES } from "@/types/schemas/search-performance";
+import type { getSearchPerformanceOpportunities } from "@/serverFunctions/searchPerformance";
+import {
+  isDefaultOpportunityPositionRange,
+  SEARCH_PERFORMANCE_PAGE_SIZES,
+  type OpportunityPositionRange,
+} from "@/types/schemas/search-performance";
+import {
+  formatPositionBand,
+  formatPositionBandProse,
+} from "./PositionRangeControl";
 import {
   opportunityColumns,
   type OpportunityRow,
 } from "./SearchPerformanceColumns";
 import type { DetailSelection } from "./searchPerformanceQueries";
-import { Footer, Message, nextSort, sortRows } from "./tableParts";
+import {
+  ErrorStrip,
+  Footer,
+  LoadingTable,
+  Message,
+  nextSort,
+  sortRows,
+} from "./tableParts";
+
+export type OpportunitiesQuery = UseQueryResult<
+  Awaited<ReturnType<typeof getSearchPerformanceOpportunities>>
+>;
 
 function opportunityValue(row: OpportunityRow, field: string) {
   if (field === "clicks") return row.clicks;
@@ -20,9 +41,12 @@ function opportunityValue(row: OpportunityRow, field: string) {
   return row.impressions;
 }
 
-/** Queries one push from the top results, ready to save or track. */
+/** Queries whose best-ranking page sits in the chosen position band, ready to
+ *  save or track. */
 export function Opportunities({
-  rows,
+  query,
+  positionRange,
+  onResetPositionRange,
   page,
   pageSize,
   onPage,
@@ -34,7 +58,9 @@ export function Opportunities({
   current,
   onOpen,
 }: {
-  rows: OpportunityRow[];
+  query: OpportunitiesQuery;
+  positionRange: OpportunityPositionRange;
+  onResetPositionRange: () => void;
   page: number;
   pageSize: number;
   onPage: (page: number) => void;
@@ -51,58 +77,119 @@ export function Opportunities({
     dir: "desc",
   });
   const columns = useMemo(() => opportunityColumns(), []);
+  const data = query.data?.connected ? query.data : null;
+  const rows = useMemo(() => data?.rows ?? [], [data]);
+  const hasMore = data?.hasMore ?? false;
   const sorted = useMemo(
     () => sortRows(rows, sort, opportunityValue),
     [rows, sort],
   );
+  const customRange = !isDefaultOpportunityPositionRange(positionRange);
+  const rangeLabel = formatPositionBand(positionRange);
+
+  const error = query.isError ? (
+    <ErrorStrip
+      error={query.error}
+      retrying={query.isFetching}
+      onRetry={() => void query.refetch()}
+    />
+  ) : null;
+
+  if (query.isPending) {
+    return <LoadingTable tab="striking" showPosition />;
+  }
+  if (query.data && !query.data.connected) return null;
+  if (!data) return <div className="sp-error-only">{error}</div>;
+
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const start = (page - 1) * pageSize;
   const pageRows = sorted.slice(start, start + pageSize);
 
   if (rows.length === 0) {
-    return filtered ? (
-      <Message
-        icon={MagnifyingGlassMinusIcon}
-        title="No opportunities match these filters"
-        actions={
-          <button
-            type="button"
-            className="o-btn o-btn-secondary o-sm"
-            onClick={onClearFilters}
-          >
-            Clear filters
-          </button>
-        }
-      />
-    ) : (
-      <Message icon={TargetIcon} title="No opportunities in these dates">
-        Opportunities are queries whose best page ranks 5 to 20, where a better
-        page could reach the top results. They appear here once Search Console
-        reports some.
-      </Message>
+    return (
+      <>
+        {error}
+        {filtered ? (
+          <Message
+            icon={MagnifyingGlassMinusIcon}
+            title="No opportunities match these filters"
+            actions={
+              <>
+                <button
+                  type="button"
+                  className="o-btn o-btn-secondary o-sm"
+                  onClick={onClearFilters}
+                >
+                  Clear filters
+                </button>
+                {customRange ? (
+                  <button
+                    type="button"
+                    className="o-btn o-btn-quiet o-sm"
+                    onClick={onResetPositionRange}
+                  >
+                    Reset position to 5–20
+                  </button>
+                ) : null}
+              </>
+            }
+          />
+        ) : customRange ? (
+          <Message
+            icon={MagnifyingGlassMinusIcon}
+            title={`No opportunities in positions ${rangeLabel}`}
+            actions={
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={onResetPositionRange}
+              >
+                Reset to 5–20
+              </button>
+            }
+          />
+        ) : (
+          <Message icon={TargetIcon} title="No opportunities in these dates">
+            Opportunities are queries whose best page ranks 5 to 20, where a
+            better page could reach the top results. They appear here once
+            Search Console reports some.
+          </Message>
+        )}
+      </>
     );
   }
   if (pageRows.length === 0) {
     return (
-      <Message
-        icon={MagnifyingGlassMinusIcon}
-        title="This page is past the end"
-        actions={
-          <button
-            type="button"
-            className="o-btn o-btn-secondary o-sm"
-            onClick={() => onPage(1)}
-          >
-            Go to the first page
-          </button>
-        }
-      />
+      <>
+        {error}
+        <Message
+          icon={MagnifyingGlassMinusIcon}
+          title="This page is past the end"
+          actions={
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              onClick={() => onPage(1)}
+            >
+              Go to the first page
+            </button>
+          }
+        />
+      </>
     );
   }
 
+  const totalLabel = hasMore
+    ? `top ${fmtInt(rows.length)}`
+    : fmtInt(rows.length);
+
   return (
     <>
-      <p className="sp-tab-note">Queries where your best page ranks 5 to 20.</p>
+      {error}
+      <p className="sp-tab-note">
+        Queries where your best page ranks{" "}
+        {formatPositionBandProse(positionRange)}.
+      </p>
       <DataGrid
         label="Opportunities"
         columns={columns}
@@ -120,14 +207,16 @@ export function Opportunities({
       <Footer
         range={
           pageCount > 1
-            ? `${fmtInt(start + 1)}–${fmtInt(start + pageRows.length)} of ${fmtInt(rows.length)} opportunities`
-            : `${fmtInt(rows.length)} ${rows.length === 1 ? "opportunity" : "opportunities"}`
+            ? `${fmtInt(start + 1)}–${fmtInt(start + pageRows.length)} of ${totalLabel} opportunities`
+            : hasMore
+              ? `Top ${fmtInt(rows.length)} opportunities`
+              : `${fmtInt(rows.length)} ${rows.length === 1 ? "opportunity" : "opportunities"}`
         }
         pageSize={pageSize}
         onPageSize={onPageSize}
         showSizes={rows.length > SEARCH_PERFORMANCE_PAGE_SIZES[0]}
         pager={<Pager page={page} pageCount={pageCount} onPage={onPage} />}
-        busy={false}
+        busy={query.isFetching && !query.isPending}
       />
     </>
   );

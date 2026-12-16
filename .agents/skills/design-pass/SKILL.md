@@ -47,7 +47,7 @@ export default [
 ```
 
 Existing sets: `survey` (every page once), `onboarding`, `auth`, `populated` (results after a
-search or a click), `sam`, `hosted` (billing, plans, settings, menus and dialogs on the hosted
+search or a click), `hosted` (billing, plans, settings, menus and dialogs on the hosted
 server, with `--storage` from `signup.mjs --finish`). Extend a set rather than shooting by hand, so the next round repeats it.
 
 ## 2. Shoot, sheet, look
@@ -135,6 +135,10 @@ Gotchas met before:
 - On phones the sidebar is a drawer: open it (`Toggle sidebar`) before shooting its menus.
 - A critic working from shots taken mid-load reviews skeletons. Shots wait for `.o-skeleton`,
   `.o-ghost` and `[aria-busy]` to clear; still check the timestamps before handing a folder over.
+- Surfaces that sit together (search bar, inputs, cards, panels, menus) share a token. Before you
+  report a round, read their computed `background-color` and `border-color` with `probe.mjs --eval`
+  in both themes and list the values; one that differs is a bug unless the round meant it. On #1468
+  (2026-12-09) Ben spotted the dark search bar's tint by eye across three rounds.
 
 ## 5. Reshoot, compare, repeat
 

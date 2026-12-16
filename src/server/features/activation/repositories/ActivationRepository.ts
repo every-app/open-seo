@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, min, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, min, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   dashboardStepDismissals,
@@ -8,6 +8,7 @@ import {
   projectActivationState,
   projects,
   userOnboardingAnswers,
+  userSignupCampaigns,
 } from "@/db/schema";
 
 import type {
@@ -18,6 +19,25 @@ import type {
 type OrganizationActivationState =
   typeof organizationActivationState.$inferSelect;
 type ProjectActivationState = typeof projectActivationState.$inferSelect;
+
+// An agent can start signup before the user has answered any wizard questions.
+async function isNewAgentSignup(userId: string) {
+  const [signup] = await db
+    .select({ userId: userSignupCampaigns.userId })
+    .from(userSignupCampaigns)
+    .leftJoin(
+      userOnboardingAnswers,
+      eq(userOnboardingAnswers.userId, userSignupCampaigns.userId),
+    )
+    .where(
+      and(
+        eq(userSignupCampaigns.userId, userId),
+        eq(userSignupCampaigns.entry, "mcp"),
+        isNull(userOnboardingAnswers.completedAt),
+      ),
+    );
+  return Boolean(signup);
+}
 
 async function getOrganizationActivation(
   organizationId: string,
@@ -134,15 +154,15 @@ async function recordResearch(
     });
 }
 
-async function markGa4CardDismissed(projectId: string): Promise<void> {
+async function markAnalyticsCardDismissed(projectId: string): Promise<void> {
   const now = new Date().toISOString();
   await db
     .insert(projectActivationState)
-    .values({ projectId, ga4CardDismissedAt: now, updatedAt: now })
+    .values({ projectId, analyticsCardDismissedAt: now, updatedAt: now })
     .onConflictDoUpdate({
       target: projectActivationState.projectId,
       set: {
-        ga4CardDismissedAt: sql`coalesce(${projectActivationState.ga4CardDismissedAt}, ${now})`,
+        analyticsCardDismissedAt: sql`coalesce(${projectActivationState.analyticsCardDismissedAt}, ${now})`,
         updatedAt: now,
       },
     });
@@ -296,6 +316,7 @@ async function hasTeammate(organizationId: string) {
 }
 
 export const ActivationRepository = {
+  isNewAgentSignup,
   getDismissals,
   setStepDismissed,
   dismissAgentCard,
@@ -307,5 +328,5 @@ export const ActivationRepository = {
   recordFirstMcpToolCall,
   markOnboardingCompleted,
   recordResearch,
-  markGa4CardDismissed,
+  markAnalyticsCardDismissed,
 };

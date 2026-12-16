@@ -5,6 +5,7 @@
     "suspicious": "error"
   },
   "plugins": ["typescript", "import", "react", "unicorn", "oxc"],
+  "jsPlugins": ["./scripts/oxlint/index.mjs"],
   "ignorePatterns": [
     "node_modules",
     "dist",
@@ -12,7 +13,9 @@
     "web",
     "src/routeTree.gen.ts",
     "src/worker-configuration.d.ts",
-    "scripts"
+    "**/scripts/**",
+    "!scripts/check-db-schema.ts",
+    "!scripts/oxlint/rules.test.ts"
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",
@@ -48,23 +51,96 @@
     "eslint/max-depth": ["error", 4],
     "eslint/max-params": ["error", 5],
     "import/no-cycle": "error",
-    "eslint/no-restricted-imports": [
-      "error",
-      {
-        "patterns": [
-          {
-            "group": ["@/db/d1", "@/db/d1/*", "@/db/pg", "@/db/pg/*"],
-            "message": "Import the provider-aware `db` from \"@/db\", tables from \"@/db/schema\", and batched writes via \"@/db/runBatch\". Dialect-specific clients/schemas may only be imported by the seam files in src/db and src/lib/auth.ts, otherwise the code silently bypasses DATABASE_PROVIDER."
-          }
-        ]
-      }
-    ]
+    "openseo/database-imports": "error"
   },
   "overrides": [
     {
-      "files": ["src/db/**", "src/lib/auth.ts"],
+      "files": [
+        "src/client/**/*.ts",
+        "src/client/**/*.tsx",
+        "src/routes/**/*.tsx",
+        "src/shared/**/*.ts",
+        "src/shared/**/*.tsx",
+        "src/types/**/*.ts",
+        "src/types/**/*.tsx"
+      ],
+      "rules": { "openseo/client-imports": "error" }
+    },
+    {
+      "files": [
+        "src/client/**/*.ts",
+        "src/client/**/*.tsx",
+        "src/routes/**/*.ts",
+        "src/routes/**/*.tsx"
+      ],
       "rules": {
-        "eslint/no-restricted-imports": "off"
+        "openseo/project-query-key": "error",
+        "react/jsx-no-target-blank": "error",
+        "react/rules-of-hooks": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "openseo/billing-imports": "error",
+        "openseo/no-direct-batch": "error",
+        "openseo/batch-transaction": "error",
+        "openseo/server-context": "error",
+        "openseo/no-raw-registration": "error"
+      }
+    },
+    {
+      "files": [
+        "src/server/lib/dataforseo/**",
+        "src/server/lib/provider-access.ts",
+        "src/server/billing/autumn.ts"
+      ],
+      "rules": { "openseo/billing-imports": "off" }
+    },
+    {
+      "files": ["src/db/runBatch.ts"],
+      "rules": { "openseo/no-direct-batch": "off" }
+    },
+    {
+      "files": ["src/server/workflows/**/*.ts"],
+      "rules": {
+        "openseo/no-raw-step": "error",
+        "openseo/yielding-step": "error"
+      }
+    },
+    {
+      "files": [
+        "src/server/workflows/pgStep.ts",
+        "src/server/workflows/yieldingStep.ts"
+      ],
+      "rules": { "openseo/no-raw-step": "off" }
+    },
+    {
+      "files": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+      "plugins": ["typescript", "import", "react", "unicorn", "oxc", "vitest"],
+      "rules": {
+        "openseo/client-imports": "off",
+        "openseo/billing-imports": "off",
+        "openseo/no-direct-batch": "off",
+        "openseo/batch-transaction": "off",
+        "openseo/no-raw-step": "off",
+        "openseo/no-raw-registration": "off",
+        "openseo/project-query-key": "off",
+        "openseo/server-context": "off",
+        "openseo/yielding-step": "off",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/expect-expect": "error",
+        "vitest/no-standalone-expect": "error",
+        "vitest/valid-describe-callback": "error",
+        "vitest/hoisted-apis-on-top": "off"
+      }
+    },
+    {
+      "files": ["src/db/**", "src/lib/auth.ts", "scripts/check-db-schema.ts"],
+      "rules": {
+        "openseo/database-imports": "off"
       }
     }
   ]

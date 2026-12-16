@@ -17,7 +17,9 @@ import { writeReport } from "./write";
 // It also takes one command for the team, which empties the line:
 //   wrangler workflows trigger seo-report '{"emptyLine":true}'
 
-export type ReportParams = { site: string } | { emptyLine: true };
+export type ReportParams =
+  | { site: string; locationCode?: number }
+  | { emptyLine: true };
 
 export class SeoReportWorkflow extends WorkflowEntrypoint<
   SeoReportEnv,
@@ -27,7 +29,7 @@ export class SeoReportWorkflow extends WorkflowEntrypoint<
     const line = desk(this.env);
     if ("emptyLine" in event.payload)
       return { emptied: await step.do("empty the line", () => line.empty()) };
-    const { site } = event.payload;
+    const { site, locationCode } = event.payload;
     const run = event.instanceId;
     const outcome = await step
       .do(
@@ -42,7 +44,7 @@ export class SeoReportWorkflow extends WorkflowEntrypoint<
           if (!(await line.beginWriting(run))) return ReportFailure.Failed;
           // The site may have been removed while its report waited in line.
           if (isRemoved(site)) return ReportFailure.Failed;
-          return writeReport(this.env, site);
+          return writeReport(this.env, site, locationCode);
         },
       )
       .catch(() => ReportFailure.Failed);

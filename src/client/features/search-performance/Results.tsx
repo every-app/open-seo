@@ -1,19 +1,21 @@
 import { useRef } from "react";
 import { ExportMenu, fmtInt, Seg } from "@/client/components/optic";
-import type { SearchPerformanceTab } from "@/types/schemas/search-performance";
+import type {
+  OpportunityPositionRange,
+  SearchPerformanceTab,
+} from "@/types/schemas/search-performance";
 import type { ExportFormat } from "./actions";
 import { DimensionTable, type TableQuery } from "./DimensionTable";
-import { Opportunities } from "./Opportunities";
-import type { Report } from "./SearchPerformanceColumns";
+import { Opportunities, type OpportunitiesQuery } from "./Opportunities";
+import { PositionRangeControl } from "./PositionRangeControl";
 import type { DetailSelection } from "./searchPerformanceQueries";
 
 /**
- * Where to act, then everything: Opportunities (queries one push from the
- * top results), and the full Queries and Pages tables. The tabs are a
- * segmented control in the panel head; views without queries show pages only.
+ * Where to act, then everything: Opportunities (queries in the chosen position
+ * band), and the full Queries and Pages tables. The tabs are a segmented
+ * control in the panel head; views without queries show pages only.
  */
 export function Results({
-  report,
   stale,
   hasQueries,
   showPosition,
@@ -23,6 +25,10 @@ export function Results({
   pageSize,
   onPage,
   onPageSize,
+  opportunitiesQuery,
+  positionRange,
+  onPositionRange,
+  onResetPositionRange,
   tableQuery,
   filtered,
   onClearFilters,
@@ -33,7 +39,6 @@ export function Results({
   onExport,
   exporting,
 }: {
-  report: Report;
   /** The previous filters' data is on screen while the next loads. */
   stale: boolean;
   hasQueries: boolean;
@@ -44,6 +49,10 @@ export function Results({
   pageSize: number;
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
+  opportunitiesQuery: OpportunitiesQuery;
+  positionRange: OpportunityPositionRange;
+  onPositionRange: (next: OpportunityPositionRange) => void;
+  onResetPositionRange: () => void;
   tableQuery: TableQuery;
   filtered: boolean;
   onClearFilters: () => void;
@@ -54,7 +63,13 @@ export function Results({
   onExport: (format: ExportFormat) => void;
   exporting: boolean;
 }) {
-  const opportunities = report.strikingDistance;
+  const opportunitiesData = opportunitiesQuery.data?.connected
+    ? opportunitiesQuery.data
+    : null;
+  const opportunities = opportunitiesData?.rows ?? [];
+  const opportunitiesHasMore = opportunitiesData?.hasMore ?? false;
+  const opportunitiesUnavailable =
+    opportunitiesQuery.isPending || !opportunitiesData;
   const panelRef = useRef<HTMLElement>(null);
   // A new page starts at its first row: bring the table's head back into
   // view when it has scrolled off the top.
@@ -76,7 +91,11 @@ export function Results({
     onPageSize(size);
     reveal();
   };
-  const exportCount = tab === "striking" ? opportunities.length : null;
+  const exportDisabled =
+    stale ||
+    exporting ||
+    (tab === "striking" &&
+      (opportunitiesUnavailable || opportunities.length === 0));
 
   return (
     <section
@@ -104,9 +123,13 @@ export function Results({
                 label: (
                   <span className="sp-tab-label">
                     Opportunities
-                    <span className="sp-tab-n">
-                      {fmtInt(opportunities.length)}
-                    </span>
+                    {opportunitiesData ? (
+                      <span className="sp-tab-n">
+                        {opportunitiesHasMore
+                          ? `${fmtInt(opportunities.length)}+`
+                          : fmtInt(opportunities.length)}
+                      </span>
+                    ) : null}
                   </span>
                 ),
               },
@@ -119,12 +142,18 @@ export function Results({
             Pages
           </span>
         )}
+        {hasQueries && tab === "striking" ? (
+          <PositionRangeControl
+            range={positionRange}
+            onChange={onPositionRange}
+          />
+        ) : null}
         <span className="o-grow" />
         <ExportMenu
-          disabled={stale || exporting || exportCount === 0}
+          disabled={exportDisabled}
           label={
             tab === "striking"
-              ? `Export ${fmtInt(opportunities.length)} ${opportunities.length === 1 ? "opportunity" : "opportunities"}`
+              ? `Export ${opportunitiesHasMore ? "top " : ""}${fmtInt(opportunities.length)} ${opportunities.length === 1 ? "opportunity" : "opportunities"}`
               : `Export ${tab === "queries" ? "queries" : "pages"}, up to 1,000`
           }
           onExport={onExport}
@@ -132,7 +161,9 @@ export function Results({
       </header>
       {tab === "striking" ? (
         <Opportunities
-          rows={opportunities}
+          query={opportunitiesQuery}
+          positionRange={positionRange}
+          onResetPositionRange={onResetPositionRange}
           page={page}
           pageSize={pageSize}
           onPage={goToPage}

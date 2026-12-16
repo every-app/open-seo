@@ -18,7 +18,7 @@ Backlinks displays recently discovered links, recently checked lost links, and t
 
 Saving a website in the app starts its first 50-page audit with JavaScript rendering, subject to the account's audit capacity and rendering credits. Concurrent saves share one startup attempt. Existing audits are not restarted on later saves. A failed startup preserves the website and tells the user why the scan could not start. The overview Site health card links to Site Audit and shows the latest saved audit matching the project website, progress while running, and a manual scan action when no audit exists. Dashboard visits do not start audits.
 
-The unconnected Google Analytics card first asks whether the user uses GA4. Yes opens the existing connection flow. No permanently dismisses the optional card for that project and suggests using another analytics provider's MCP with their agent. Connecting GA4 later restores the data card.
+The unconnected Analytics card asks which analytics the user uses: Google Analytics or PostHog opens that provider's setup in place. Something else permanently dismisses the optional card for that project and suggests using that provider's MCP with their agent. Connecting either provider later restores the data card, which shows the active provider's own metrics (`specs/0023-analytics-providers.md`).
 
 ## Refresh behavior
 

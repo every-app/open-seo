@@ -6,19 +6,41 @@ import {
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
 } from "@/shared/billing";
 
-const { getOrCreateMock } = vi.hoisted(() => ({ getOrCreateMock: vi.fn() }));
-
-vi.mock("@/server/billing/autumn", () => ({
-  autumn: { customers: { getOrCreate: getOrCreateMock } },
+const { getOrCreateMock, updateMock } = vi.hoisted(() => ({
+  getOrCreateMock: vi.fn(),
+  updateMock: vi.fn(),
 }));
 
-import { getOrganizationBillingAccount } from "./billing-account";
+vi.mock("@/server/billing/autumn", () => ({
+  autumn: { customers: { getOrCreate: getOrCreateMock, update: updateMock } },
+}));
+
+import {
+  getOrganizationBillingAccount,
+  initializeOrganizationBilling,
+} from "./billing-account";
 
 const context = {
   organizationId: "org_1",
   userEmail: "owner@example.com",
   userId: "user_1",
 };
+
+it("enables receipts for the new organization's billing customer", async () => {
+  updateMock.mockResolvedValueOnce({ sendEmailReceipts: true });
+  await initializeOrganizationBilling({
+    organization: { id: context.organizationId },
+    user: { email: context.userEmail },
+  });
+  expect(getOrCreateMock).toHaveBeenCalledWith(
+    { customerId: context.organizationId, email: context.userEmail },
+    expect.anything(),
+  );
+  expect(updateMock).toHaveBeenCalledWith(
+    { customerId: context.organizationId, sendEmailReceipts: true },
+    expect.objectContaining({ retries: { strategy: "none" } }),
+  );
+});
 
 describe("getOrganizationBillingAccount", () => {
   it("follows the paid entitlement for the plan and reads credits in USD", async () => {
@@ -49,7 +71,7 @@ describe("getOrganizationBillingAccount", () => {
         },
       ],
       purchases: [],
-      sendEmailReceipts: true,
+      sendEmailReceipts: false,
     });
 
     await expect(getOrganizationBillingAccount(context)).resolves.toEqual({
@@ -62,12 +84,12 @@ describe("getOrganizationBillingAccount", () => {
       hasManagedAccess: true,
       isPastDue: true,
       monthlyRefillsAt: 1_790_000_000_000,
-      invoiceEmailsEnabled: true,
+      invoiceEmailsEnabled: false,
       autoReload: null,
       // No top-up purchase to price a reload from, so turning it on buys one.
       autoReloadPrimesOnEnable: true,
     });
-    // The organization is the billing identity.
+    // Sending the default again here would undo the owner's opt-out.
     expect(getOrCreateMock).toHaveBeenCalledWith({
       customerId: "org_1",
       email: "owner@example.com",

@@ -269,6 +269,21 @@
 .o-auth-perms svg {
   color: var(--o-accent-text);
 }
+.o-consent-prompt {
+  max-width: 400px;
+  text-align: left;
+}
+.o-consent-prompt .o-btn-quiet {
+  margin-right: -10px;
+  color: var(--o-accent-text);
+}
+.o-consent-prompt p {
+  margin-top: 4px;
+  color: var(--o-ink);
+  font-size: var(--o-t-md);
+  line-height: 22px;
+  text-wrap: balance;
+}
 .o-auth-avatar {
   display: flex;
   align-items: center;
@@ -398,7 +413,7 @@
   color: var(--o-ink-2);
 }
 
-/* The website step's "Choose default country & language" */
+/* Optional choices on the website and agent steps */
 .o-ob-disclosure {
   display: inline-flex;
   align-items: center;
@@ -469,77 +484,6 @@
   margin-left: -10px;
 }
 
-/* The agent step's plugin box */
-/* Sits straight on the card: no inner box. */
-.o-ob-plugin-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--o-lead-gap);
-  margin-bottom: 16px;
-}
-/* An inline mark on the name's line, not a tile: the card is the only
-   surface here. */
-.o-ob-plugin-ic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--o-lead-ic);
-  height: 20px;
-}
-.o-ob-plugin-ic svg {
-  width: 18px;
-  height: 18px;
-  color: var(--o-ink-3);
-}
-.o-ob-plugin-name {
-  font-weight: 500;
-}
-.o-ob-plugin-meta {
-  margin-top: 2px;
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-}
-.o-ob-plugin-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.o-ob-plugin-note {
-  margin-top: 12px;
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-  text-align: center;
-}
-.o-ob-manual {
-  margin-top: 12px;
-  color: var(--o-ink-3);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-}
-.o-ob-manual a {
-  color: var(--o-ink-2);
-  text-decoration: underline;
-  text-decoration-color: var(--o-line-2);
-  text-underline-offset: 3px;
-}
-.o-ob-manual a:hover {
-  color: var(--o-ink);
-}
-.o-ob-plugin-ok {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 12px;
-  color: var(--o-good);
-  font-weight: 500;
-}
-.o-ob-plugin-ok svg {
-  width: 16px;
-  height: 16px;
-}
 /* The agents OpenSEO works with, set as one wrapping sentence. */
 .o-agent-list {
   margin-top: 12px;
@@ -555,6 +499,21 @@
   margin-right: 14px;
   white-space: nowrap;
   vertical-align: top;
+}
+.o-ob-connected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+.o-ob-question {
+  margin-top: 8px;
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .o-ob-agent-foot {
   margin-top: 28px;

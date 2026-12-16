@@ -85,9 +85,6 @@ accepted).
   bill it. Losing that membership kills the credential; it is never rebound
   to another org the user belongs to. See
   [0017 — MCP credential scope](./0017-mcp-credential-scope.md).
-- Chat (SAM) re-checks membership every turn and fails closed in hosted mode
-  when the member row is gone — WebSockets authorize at connect time only,
-  so the per-turn check is what revokes a removed member's open socket.
 
 ## Invitations
 

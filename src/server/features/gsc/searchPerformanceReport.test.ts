@@ -149,8 +149,8 @@ const pageRow = (
 ) => ({ keys: [query, page], clicks: 1, impressions, ctr: 0.01, position });
 
 describe("buildStrikingDistanceRows", () => {
-  it("keeps positions 5..20 inclusive and sorts by impressions desc", () => {
-    const rows = buildStrikingDistanceRows([
+  it("keeps positions 5..20 inclusive by default and sorts by impressions desc", () => {
+    const { rows, hasMore } = buildStrikingDistanceRows([
       row("top-spot", 2, 900),
       row("low-edge", 5, 10),
       row("close", 6.4, 100),
@@ -164,12 +164,62 @@ describe("buildStrikingDistanceRows", () => {
       "high-edge",
       "low-edge",
     ]);
+    expect(hasMore).toBe(false);
+  });
+
+  it("applies custom bounded and open-ended position ranges before the 100-row cap", () => {
+    // 100 high-impression page-2 rows plus 2 page-1 rows (102 in 5..20) and
+    // rows outside the default band.
+    const page2 = Array.from({ length: 100 }, (_, i) =>
+      row(`page2-${i}`, 15, 1000 + i),
+    );
+    const input = [
+      row("top-spot", 2, 5000),
+      row("page1-a", 4, 300),
+      row("page1-b", 8, 200),
+      ...page2,
+      row("page3", 24, 500),
+    ];
+
+    // Default 5..20 hits the 100-row cap (101 matching rows: 100 page-2 + page1-b).
+    const defaultBand = buildStrikingDistanceRows(input);
+    expect(defaultBand.rows).toHaveLength(100);
+    expect(defaultBand.hasMore).toBe(true);
+    expect(defaultBand.rows.some((r) => r.query === "page1-b")).toBe(false);
+
+    // Narrowing to 4..10 frees the cap and surfaces both page-1 rows.
+    const page1 = buildStrikingDistanceRows(input, {
+      minPosition: 4,
+      maxPosition: 10,
+    });
+    expect(page1.rows.map((r) => r.query)).toEqual(["page1-a", "page1-b"]);
+    expect(page1.hasMore).toBe(false);
+
+    // Exactly 100 matching rows is not truncated (hasMore === false).
+    const exact100 = buildStrikingDistanceRows(input, {
+      minPosition: 11,
+      maxPosition: 20,
+    });
+    expect(exact100.rows).toHaveLength(100);
+    expect(exact100.hasMore).toBe(false);
+
+    // Open upper bound (21+) keeps deeper positions without defaulting max to 20.
+    const deep = buildStrikingDistanceRows(input, { minPosition: 21 });
+    expect(deep.rows.map((r) => r.query)).toEqual(["page3"]);
+
+    // Open lower bound (<= 10) keeps positions 1..10 without defaulting min to 5.
+    const top10 = buildStrikingDistanceRows(input, { maxPosition: 10 });
+    expect(top10.rows.map((r) => r.query)).toEqual([
+      "top-spot",
+      "page1-a",
+      "page1-b",
+    ]);
   });
 
   it("drops a query whose top page already ranks above the band", () => {
     // openseo: homepage ranks #2, a secondary page ranks #6. The site already
     // ranks near the top, so the query is not a striking-distance opportunity.
-    const rows = buildStrikingDistanceRows([
+    const { rows } = buildStrikingDistanceRows([
       pageRow("openseo", "https://x.com/home", 2, 900),
       pageRow("openseo", "https://x.com/mcp", 6, 300),
     ]);
@@ -177,7 +227,7 @@ describe("buildStrikingDistanceRows", () => {
   });
 
   it("collapses a query to its best-ranking page when that page is in band", () => {
-    const rows = buildStrikingDistanceRows([
+    const { rows } = buildStrikingDistanceRows([
       pageRow("kw", "https://x.com/a", 14, 100),
       pageRow("kw", "https://x.com/b", 8, 500),
     ]);

@@ -11,7 +11,9 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { runBatch } from "@/db/runBatch";
+import { chunk as chunkRows } from "remeda";
+import { getDatabaseProvider } from "@/db/provider";
+import { executeInBatches, runBatch } from "@/db/runBatch";
 import {
   keywordMetrics,
   projects,
@@ -59,52 +61,51 @@ type SavedKeywordListRow = {
   tags: SavedKeywordTagRecord[];
 };
 
-async function upsertKeywordMetric(params: {
-  projectId: string;
-  keyword: string;
-  locationCode: number;
-  languageCode: string;
-  searchVolume: number | null;
-  cpc: number | null;
-  competition: number | null;
-  keywordDifficulty: number | null;
-  intent: string | null;
-  monthlySearchesJson: string;
-}) {
-  const fetchedAt = new Date().toISOString();
+type Metric = Omit<KeywordMetricRecord, "id" | "fetchedAt">;
 
-  await db
-    .insert(keywordMetrics)
-    .values({
-      projectId: params.projectId,
-      keyword: params.keyword,
-      locationCode: params.locationCode,
-      languageCode: params.languageCode,
-      searchVolume: params.searchVolume,
-      cpc: params.cpc,
-      competition: params.competition,
-      keywordDifficulty: params.keywordDifficulty,
-      intent: params.intent,
-      monthlySearches: params.monthlySearchesJson,
-      fetchedAt,
-    })
-    .onConflictDoUpdate({
-      target: [
-        keywordMetrics.projectId,
-        keywordMetrics.keyword,
-        keywordMetrics.locationCode,
-        keywordMetrics.languageCode,
-      ],
-      set: {
-        searchVolume: params.searchVolume,
-        cpc: params.cpc,
-        competition: params.competition,
-        keywordDifficulty: params.keywordDifficulty,
-        intent: params.intent,
-        monthlySearches: params.monthlySearchesJson,
-        fetchedAt,
-      },
-    });
+/** Store one project's metrics in a single market. A multi-row Postgres
+ * upsert must never target the same keyword twice in one statement. */
+async function upsertKeywordMetrics(
+  market: Pick<Metric, "projectId" | "locationCode" | "languageCode">,
+  metrics: Omit<Metric, keyof typeof market>[],
+) {
+  if (!metrics.length) return;
+  const { projectId, locationCode, languageCode } = market;
+  const fetchedAt = new Date().toISOString();
+  const unique = new Map(metrics.map((metric) => [metric.keyword, metric]));
+  // 11 parameters per row. Send D1's small statements in one batch and
+  // keep Postgres to one insert per 500 keywords on its single connection.
+  const size = getDatabaseProvider() === "postgres" ? 500 : 9;
+  await executeInBatches(chunkRows([...unique.values()], size), (tx, rows) =>
+    tx
+      .insert(keywordMetrics)
+      .values(
+        rows.map((row) => ({
+          ...row,
+          projectId,
+          locationCode,
+          languageCode,
+          fetchedAt,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [
+          keywordMetrics.projectId,
+          keywordMetrics.keyword,
+          keywordMetrics.locationCode,
+          keywordMetrics.languageCode,
+        ],
+        set: {
+          searchVolume: sql`excluded.search_volume`,
+          cpc: sql`excluded.cpc`,
+          competition: sql`excluded.competition`,
+          keywordDifficulty: sql`excluded.keyword_difficulty`,
+          intent: sql`excluded.intent`,
+          monthlySearches: sql`excluded.monthly_searches`,
+          fetchedAt: sql`excluded.fetched_at`,
+        },
+      }),
+  );
 }
 
 async function countSavedKeywords(projectId: string) {
@@ -375,7 +376,7 @@ async function removeSavedKeywords(
 }
 
 export const KeywordResearchRepository = {
-  upsertKeywordMetric,
+  upsertKeywordMetrics,
   countSavedKeywords,
   saveKeywordsToProject,
   countSavedKeywordsForOrganization,

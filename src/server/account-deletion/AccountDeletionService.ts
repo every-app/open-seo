@@ -8,6 +8,7 @@ import { sendAccountDeletionScheduledEmail } from "@/server/email/loops";
 import { AppError, describeError } from "@/server/lib/errors";
 import { formatDeletionDate } from "@/shared/account-deletion";
 import { AUTUMN_PAID_PLAN_FEATURE_ID } from "@/shared/billing";
+import { runAfterResponse } from "@/server/lib/background";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import { AccountDeletionRepository } from "./AccountDeletionRepository";
 import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
@@ -202,7 +203,7 @@ async function requestDeletion(input: {
     soloOrganizationIds: soloOrganizations.map((org) => org.id),
   });
   // MCP OAuth grants live in KV, outside the batch that ended the sessions
-  // and API keys. A guest's grant the user claimed acts as the user too.
+  // and API keys. Include historical grants from before guest retirement.
   const grantOwnerIds = [
     input.userId,
     ...(await GuestAccountRepository.listClaimedGuestUserIds(input.userId)),
@@ -212,19 +213,23 @@ async function requestDeletion(input: {
   }
 
   // The account is already scheduled; a failed email must not undo that or
-  // show the user an error, so it is reported instead.
-  await sendAccountDeletionScheduledEmail({
-    email: input.userEmail,
-    deletionDate: formatDeletionDate(deleteAfter),
-  }).catch(async (error: unknown) => {
-    console.error("account-deletion: confirmation email failed", error);
-    await captureServerError(error, { source: "account_deletion_email" });
-  });
-  await captureServerEvent({
-    distinctId: ANALYTICS_DISTINCT_ID,
-    event: "account_deletion:requested",
-    organizationId: null,
-  });
+  // show the user an error, so it sends after the response and reports errors.
+  await runAfterResponse(
+    sendAccountDeletionScheduledEmail({
+      email: input.userEmail,
+      deletionDate: formatDeletionDate(deleteAfter),
+    }).catch(async (error: unknown) => {
+      console.error("account-deletion: confirmation email failed", error);
+      await captureServerError(error, { source: "account_deletion_email" });
+    }),
+  );
+  await runAfterResponse(
+    captureServerEvent({
+      distinctId: ANALYTICS_DISTINCT_ID,
+      event: "account_deletion:requested",
+      organizationId: null,
+    }),
+  );
   return { deleteAfter };
 }
 

@@ -8,7 +8,10 @@ import {
   PagesPicker,
 } from "@/client/features/audit/launch/LaunchOptions";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
-import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
+import type {
+  useLaunchController,
+  useAuditFields,
+} from "@/client/features/audit/launch/useLaunchController";
 import { getFieldError, getFormError } from "@/client/lib/forms";
 
 type Controller = ReturnType<typeof useLaunchController>;
@@ -34,69 +37,92 @@ export function LaunchBar({
         void launchForm.handleSubmit();
       }}
     >
-      <launchForm.Field name="url">
-        {(field) => {
-          const urlError = getFieldError(field.state.meta.errors);
-          return (
-            <div
-              className="o-search o-lens o-thick o-cast o-launch"
-              data-glass="search"
-              data-invalid={urlError ? "" : undefined}
-            >
-              <label className="o-q">
-                <GlobeIcon aria-hidden />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  inputMode="url"
-                  autoComplete="url"
-                  spellCheck={false}
-                  aria-label="Site URL"
-                  aria-invalid={urlError ? true : undefined}
-                  aria-describedby="launch-note"
-                  placeholder="Website to audit, like example.com"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => {
-                    const nextUrl = event.target.value;
-                    field.handleChange(nextUrl);
-                    controller.syncScopeForUrl(nextUrl);
-                    if (launchForm.state.errorMap.onSubmit) {
-                      launchForm.setErrorMap({ onSubmit: undefined });
-                    }
-                  }}
-                />
-              </label>
-              <div className="o-search-tools">
-                <span className="o-vsep" aria-hidden />
-                <AuditScopePicker controller={controller} />
-                <span className="o-vsep" aria-hidden />
-                <PagesPicker controller={controller} />
-                <span className="o-vsep" aria-hidden />
-                <LaunchOptions controller={controller} />
-                <launchForm.Subscribe selector={(state) => state.isSubmitting}>
-                  {(isSubmitting) => (
-                    <button
-                      type="submit"
-                      className="o-btn o-btn-primary"
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? <Spinner size="xs" /> : null}
-                      {isSubmitting ? "Starting" : "Start audit"}
-                    </button>
-                  )}
-                </launchForm.Subscribe>
-              </div>
+      <launchForm.Subscribe
+        selector={(state) => getFieldError(state.fieldMeta.url?.errors ?? [])}
+      >
+        {(urlError) => (
+          <div
+            className="o-search o-lens o-launch"
+            data-invalid={urlError ? "" : undefined}
+          >
+            <label className="o-q">
+              <GlobeIcon aria-hidden />
+              <AuditUrl
+                controller={controller}
+                inputRef={inputRef}
+                describedBy="launch-note"
+              />
+            </label>
+            <div className="o-search-tools">
+              <span className="o-vsep" aria-hidden />
+              <AuditScopePicker controller={controller} />
+              <span className="o-vsep" aria-hidden />
+              <PagesPicker controller={controller} />
+              <span className="o-vsep" aria-hidden />
+              <LaunchOptions controller={controller} />
+              <launchForm.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <button
+                    type="submit"
+                    className="o-btn o-btn-primary"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? <Spinner size="xs" /> : null}
+                    {isSubmitting ? "Starting" : "Start audit"}
+                  </button>
+                )}
+              </launchForm.Subscribe>
             </div>
-          );
-        }}
-      </launchForm.Field>
+          </div>
+        )}
+      </launchForm.Subscribe>
       <LaunchNote controller={controller} />
     </form>
   );
 }
 
-/** One line under the bar when something is wrong: the first problem. */
+export function AuditUrl({
+  controller,
+  inputRef,
+  describedBy,
+}: {
+  controller: ReturnType<typeof useAuditFields>;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  describedBy?: string;
+}) {
+  const { launchForm } = controller;
+  return (
+    <launchForm.Field name="url">
+      {(field) => {
+        const urlError = getFieldError(field.state.meta.errors);
+        return (
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            aria-label="Site URL"
+            aria-invalid={urlError ? true : undefined}
+            aria-describedby={describedBy}
+            placeholder="Website to audit, like example.com"
+            value={field.state.value}
+            onBlur={field.handleBlur}
+            onChange={(event) => {
+              const nextUrl = event.target.value;
+              field.handleChange(nextUrl);
+              controller.syncScopeForUrl(nextUrl);
+              if (launchForm.state.errorMap.onSubmit) {
+                launchForm.setErrorMap({ onSubmit: undefined });
+              }
+            }}
+          />
+        );
+      }}
+    </launchForm.Field>
+  );
+}
+
 function LaunchNote({ controller }: { controller: Controller }) {
   const { launchForm, outOfCredits } = controller;
   const urlError = useStore(launchForm.store, (state) =>

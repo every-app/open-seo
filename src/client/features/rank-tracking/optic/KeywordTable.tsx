@@ -238,6 +238,7 @@ export function KeywordTable({
 
   return (
     <DataGrid
+      virtualize
       label="Tracked keywords"
       columns={columns}
       rows={rows}

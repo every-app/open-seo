@@ -247,8 +247,7 @@ export function PositionChart({
       {typeof document !== "undefined"
         ? createPortal(
             <div
-              className="o-tip o-lens o-thick o-cast o-area-rank-tracking rt-pc-tip"
-              data-glass="tip"
+              className="o-tip o-lens o-area-rank-tracking rt-pc-tip"
               data-on={hoverT !== null && tipAt ? "" : undefined}
               aria-hidden
               style={

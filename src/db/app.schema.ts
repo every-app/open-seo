@@ -9,8 +9,14 @@ import {
   index,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
+import {
+  RANK_DEVICES,
+  RANK_DEVICE_OPTIONS,
+  RANK_SCHEDULE_INTERVALS,
+} from "@/shared/rank-tracking-options";
 import { WeeklyReportSendStatus } from "@/shared/weekly-report";
 import { invitation, member, organization, user } from "./better-auth-schema";
+import type { AnalyticsProvider } from "@/shared/analytics";
 
 export const userOnboardingAnswers = sqliteTable(
   "user_onboarding_answers",
@@ -55,9 +61,7 @@ export const userSignupCampaigns = sqliteTable("user_signup_campaigns", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  // Where the sign-up started: "mcp" when an AI agent's connection drove it
-  // (straight from its connect window, or by claiming a guest account an
-  // agent made), else "app". Null on rows saved before it was recorded.
+  // Sign-up source, "mcp" or "app". Null on older rows.
   entry: text("entry"),
   // Whether an mcp sign-up used a guest account first.
   wasGuest: integer("was_guest", { mode: "boolean" }),
@@ -71,27 +75,19 @@ export const userSignupCampaigns = sqliteTable("user_signup_campaigns", {
   utmContent: text("utm_content"),
 });
 
-// A guest account created when someone connects an AI agent over MCP without
-// signing up (src/server/auth/guest-accounts.ts). The row outlives the guest
-// user on purpose: user_id is not a foreign key, so claiming or deleting the
-// guest keeps the row, and the per-IP guest limit keeps counting it. ip_hash
-// is a keyed hash of the client IP, never the raw address. Each guest takes
-// the next slot for its IP, and the unique (ip_hash, slot) index is what
-// enforces the limit: concurrent requests that all counted the same guests
-// pick the same slot, and only one insert lands.
+// Historical MCP identities. The original user ID stays retired even
+// if the user was deleted after a claim. Preserve these records.
 export const guestAccounts = sqliteTable(
   "guest_accounts",
   {
     userId: text("user_id").primaryKey(),
     ipHash: text("ip_hash").notNull(),
     slot: integer("slot").notNull().default(0),
-    // Random secret in the claim cookie that the connect page leaves in the
-    // browser, which hands the guest's organization to whoever signs in there.
+    // Historical only. No cookie can claim a workspace.
     claimToken: text("claim_token").notNull().unique(),
     // The agent that made the guest, as in user_signup_campaigns.agent.
     agent: text("agent"),
-    // The account that claimed the guest. The guest user is deleted then, so
-    // the agent's connection, still issued to the guest, acts as this user.
+    // The account that claimed the guest. Its old grants stay retired.
     claimedByUserId: text("claimed_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
@@ -173,6 +169,10 @@ export const projects = sqliteTable(
     // The IndexNow key the site hosts at /{key}.txt. Public by design, so it
     // is stored as plain text. Null until IndexNow is first used.
     indexnowKey: text("indexnow_key"),
+    // The analytics source the dashboard and agents read when several are
+    // connected. Null, or a provider that is no longer connected, means the
+    // first connected one (AnalyticsConnectionService).
+    analyticsProvider: text("analytics_provider").$type<AnalyticsProvider>(),
   },
   (table) => [
     // Only the auto-created Default/null-domain project is a singleton. This
@@ -365,13 +365,13 @@ export const rankTrackingConfigs = sqliteTable(
     locationCode: integer("location_code").notNull().default(2840),
     languageCode: text("language_code").notNull().default("en"),
     devices: text("devices", {
-      enum: ["both", "desktop", "mobile"],
+      enum: RANK_DEVICE_OPTIONS,
     })
       .notNull()
       .default("both"),
     serpDepth: integer("serp_depth").notNull(),
     scheduleInterval: text("schedule_interval", {
-      enum: ["daily", "weekly", "monthly", "manual"],
+      enum: RANK_SCHEDULE_INTERVALS,
     })
       .notNull()
       .default("weekly"),
@@ -492,7 +492,7 @@ export const rankSnapshots = sqliteTable(
     // see past position data for deleted keywords.
     trackingKeywordId: text("tracking_keyword_id").notNull(),
     keyword: text("keyword").notNull(),
-    device: text("device", { enum: ["desktop", "mobile"] }).notNull(),
+    device: text("device", { enum: RANK_DEVICES }).notNull(),
     position: integer("position"), // null = not found in top 20
     url: text("url"),
     serpFeatures: text("serp_features"), // JSON array of feature type strings
@@ -552,9 +552,10 @@ export const projectActivationState = sqliteTable("project_activation_state", {
   // without faking the org-level first-tool-call milestone, which stays
   // truthful and self-heals when a real external call lands.
   mcpCardDismissedAt: text("mcp_card_dismissed_at"),
-  // Optional integration pitch: hiding it from the dashboard does not remove
-  // the GA4 connection controls from Project Settings.
-  ga4CardDismissedAt: text("ga4_card_dismissed_at"),
+  // "I use something else" on the dashboard's Analytics card. Hiding the card
+  // does not remove the analytics controls from Project Settings. The column
+  // keeps its name from when the card offered only GA4.
+  analyticsCardDismissedAt: text("ga4_card_dismissed_at"),
   updatedAt: text("updated_at")
     .notNull()
     .default(sql`(current_timestamp)`),

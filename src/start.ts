@@ -10,38 +10,58 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
-// A tab opened before a deploy can call a server function that deploy removed
-// or renamed. TanStack throws for the unknown ID, and its request handler turns
-// that into a 500 the tab can never recover from. Answer with this header
-// instead so the client reloads onto the new build. This has to run as request
-// middleware: by the time startHandler returns, the error is already a 500.
-const STALE_CLIENT_HEADER = "x-openseo-stale-client";
+// Every server function answer names the build that sent it. A tab opened
+// before a deploy still runs the old build, and the new server's answers can
+// break it: a field the deploy renamed (the old dashboard read
+// `activation.ga4` after it became `activation.analytics`), or a server
+// function it removed. On a different build the tab reloads instead.
+const BUILD_HEADER = "x-openseo-build";
 
-const staleClientMiddleware = createMiddleware().server(async ({ next }) => {
-  try {
-    return await next();
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.startsWith("Server function info not found")
-    ) {
-      return new Response("This page is out of date. Reload to continue.", {
-        status: 409,
-        headers: { "Content-Type": "text/plain", [STALE_CLIENT_HEADER]: "1" },
-      });
+const buildHeaderMiddleware = createMiddleware().server(
+  async ({ next, handlerType }) => {
+    if (handlerType !== "serverFn") return next();
+    try {
+      const result = await next();
+      result.response.headers.set(BUILD_HEADER, import.meta.env.BUILD_ID);
+      return result;
+    } catch (error) {
+      // TanStack throws for a server function ID this build doesn't have, and
+      // its request handler would turn that into a 500 without the header.
+      // This has to run as request middleware: by the time startHandler
+      // returns, the error is already a 500.
+      if (
+        error instanceof Error &&
+        error.message.startsWith("Server function info not found")
+      ) {
+        return new Response("This page is out of date. Reload to continue.", {
+          status: 409,
+          headers: {
+            "Content-Type": "text/plain",
+            [BUILD_HEADER]: import.meta.env.BUILD_ID,
+          },
+        });
+      }
+      throw error;
     }
-    throw error;
-  }
-});
+  },
+);
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [csrfMiddleware, staleClientMiddleware],
+  requestMiddleware: [csrfMiddleware, buildHeaderMiddleware],
   functionMiddleware: globalServerFunctionMiddleware,
   serverFns: {
     // Client-side only.
     fetch: async (input, init) => {
       const response = await fetch(input, init);
-      if (response.headers.has(STALE_CLIENT_HEADER)) reloadForNewDeploy();
+      const build = response.headers.get(BUILD_HEADER);
+      if (build !== null && build !== import.meta.env.BUILD_ID) {
+        if (!reloadForNewDeploy()) {
+          throw new Error("This page is out of date. Reload to continue.");
+        }
+        // Never settle, so this build's code doesn't run on the other
+        // build's answer while the page reloads.
+        return new Promise<never>(() => {});
+      }
       return response;
     },
   },

@@ -8,11 +8,18 @@ export { Checkbox, Seg, Spinner, Switch, useLozenge } from "./controls";
 export { DataGrid, Pager, type GridColumn, type GridSort } from "./DataGrid";
 export { ConfirmAction, GlassDialog } from "./Dialog";
 export { ExportMenu } from "./ExportMenu";
-export { FilterChip, FilterSheet } from "./FilterSheet";
+export {
+  FilterActions,
+  FilterChip,
+  FilterSheet,
+  WordFilter,
+} from "./FilterSheet";
 export { JobMeter } from "./JobMeter";
 export { cssVars, fmtCompact, fmtDecimal, fmtInt } from "./format";
 export { PageFrame, PageHead, usePageShortcuts } from "./PageFrame";
 export { Panel, PanelHead, SectionMessage, StartSteps } from "./Panel";
+export { ChartSkeleton, SkeletonRows } from "./Skeleton";
+export { PreviewSlot, ResultPreview } from "./ResultPreview";
 export { RangeFilter, rangeText } from "./RangeFilter";
 export { SelectionDock } from "./SelectionDock";
 export {

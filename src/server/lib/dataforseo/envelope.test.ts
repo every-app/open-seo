@@ -70,6 +70,35 @@ describe("assertOk", () => {
     },
   );
 
+  it("omits provider messages and receipt IDs from task failure warnings", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const task = {
+      status_code: 40101,
+      status_message: "private query",
+      id: "private-id",
+      path: [
+        "v3",
+        "serp",
+        "google",
+        "organic",
+        "task_get",
+        "advanced",
+        "private-id",
+      ],
+    };
+
+    expect(() => assertOk({ status_code: 20000, tasks: [task] })).toThrow(
+      expect.objectContaining({ code: "UPSTREAM_UNAVAILABLE" }),
+    );
+    const event = "dataforseo.upstream-task-failed";
+    expect(warn.mock.calls).toEqual([
+      [
+        event,
+        { event, path: "/v3/serp/google/organic/task_get", status: 40101 },
+      ],
+    ]);
+  });
+
   it("classifies a top-level 50000 'Internal Server Error.' as UPSTREAM_UNAVAILABLE", () => {
     expect(() =>
       assertOk({

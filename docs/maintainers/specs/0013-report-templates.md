@@ -9,7 +9,7 @@ Accepted. Shipped in PR #615, on top of reports (`specs/0012-dynamic-reports.md`
 - A template is a reusable brief for a kind of report: who it is for, which sections it has and in what order, how it sounds, how it signs off, and an accent color. It is instructions, not a document; the agent still writes the HTML from the `seo-report` starter.
 - Templates belong to a project, up to 10 each. The Templates page, reached from Reports, holds the table, the form and delete.
 - Agents see a project's templates in project context and follow one when the user names it or asks for the kind of report it describes. A plain skill run keeps the skill's own format.
-- Two free MCP tools, `list_report_templates` and `save_report_template` (create or update); SAM, the in-app agent, does not get them. `save_report` accepts an optional template id, and the reports list shows the template name as the report's type.
+- Two free MCP tools, `list_report_templates` and `save_report_template` (create or update). `save_report` accepts an optional template id, and the reports list shows the template name as the report's type.
 
 ## How it works
 
@@ -23,7 +23,7 @@ Accepted. Shipped in PR #615, on top of reports (`specs/0012-dynamic-reports.md`
 - Reuse across projects is a copy, not a shared row: list the template in one project, save it in the other.
 - A template replaces the section list, audience and tone. It never changes the HTML constraints, so the report still prints and still opens on a phone.
 
-**Discovery.** The project-context digest that every skill reads first, and that SAM sees every turn, gains a "Report templates" section listing name and description, omitted when there are none. The `seo-report` skill carries the opt-in rule. The starter CSS gains an accent variable used by bar fills, the plan numbers and the "Do this" box; a template may set that, the byline and the footer, and nothing else in the CSS.
+**Discovery.** The project-context digest that every skill reads first gains a "Report templates" section listing name and description, omitted when there are none. The `seo-report` skill carries the opt-in rule. The starter CSS gains an accent variable used by bar fills, the plan numbers and the "Do this" box; a template may set that, the byline and the footer, and nothing else in the CSS.
 
 Template saves are counted in telemetry. Erasing a user re-attributes the templates they created.
 

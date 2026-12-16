@@ -124,6 +124,17 @@ export async function getContextFetch(): Promise<typeof fetch | null> {
   return apiKey ? withHeader("Authorization", `Bearer ${apiKey}`) : null;
 }
 
+/** A fetch that reaches cloro.dev authenticated, or null without a key. */
+export async function getCloroFetch(): Promise<typeof fetch | null> {
+  const apiKey = await getOptionalEnvValue("CLORO_API_KEY");
+  return apiKey ? withHeader("Authorization", `Bearer ${apiKey}`) : null;
+}
+
+/** Whether cloro.dev is configured for this deployment. */
+export async function hasCloroAccess(): Promise<boolean> {
+  return Boolean(await getOptionalEnvValue("CLORO_API_KEY"));
+}
+
 const KEY_ENV: Record<OpenSeoProvider, string> = {
   dataforseo: "DATAFORSEO_API_KEY",
   context: "CONTEXT_API_KEY",

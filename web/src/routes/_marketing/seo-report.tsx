@@ -35,7 +35,7 @@ const FAQS = [
   {
     question: "Where does the data come from?",
     answer:
-      "Search volumes, keyword difficulty, and Google results come from DataForSEO, the same source OpenSEO uses. The report covers Google in the United States, in English. Every number is an estimate.",
+      "Search volumes, keyword difficulty, and Google results come from DataForSEO, the same source OpenSEO uses. Choose your target country to see what people search for there. The form shows which language we use for keywords. Every number is an estimate.",
   },
   {
     question: "Who writes it?",
@@ -45,7 +45,7 @@ const FAQS = [
   {
     question: "How many reports can I ask for?",
     answer:
-      "One a day for each email address. A site that already has a recent report gets that report's link.",
+      "One a day for each email address. If we wrote a report for the same site and country in the last 30 days, we'll send you its link.",
   },
   {
     question: "Can I keep my site out of this?",

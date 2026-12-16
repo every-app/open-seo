@@ -1,3 +1,4 @@
+import { AuditTrigger } from "@/shared/audit-schedule";
 import { AuditStatus } from "@/shared/audit-status";
 import { markOnboardingMilestone } from "@/server/email/onboarding-drip";
 import {
@@ -19,6 +20,7 @@ import { AuditRepository } from "@/server/features/audit/repositories/AuditRepos
 import { CrawlerCredentialService } from "@/server/features/audit/services/CrawlerCredentialService";
 import {
   AUDIT_LIMITS,
+  SCHEDULED_AUDIT_LIMITS,
   clampAuditMaxPages,
   getEstimatedAuditCapacity,
   type AuditLimitTier,
@@ -52,10 +54,7 @@ async function resolveAuditLimitTier(
   return (await customerHasPaidPlan(customer.organizationId)) ? "paid" : "free";
 }
 
-async function startAudit(input: {
-  actorUserId: string;
-  billingCustomer: BillingCustomerContext;
-  projectId: string;
+type AuditOptions = {
   startUrl: string;
   scope?: AuditCrawlScope;
   maxPages?: number;
@@ -63,7 +62,9 @@ async function startAudit(input: {
   limitTier: AuditLimitTier;
   renderJavaScript?: boolean;
   excludePaths?: string[];
-}) {
+};
+
+async function validateOptions(input: AuditOptions) {
   const renderJavaScript = input.renderJavaScript ?? false;
   if (renderJavaScript && !(await isAuditRenderingAllowed())) {
     throw new AppError(
@@ -78,16 +79,15 @@ async function startAudit(input: {
   }
 
   const lighthouseStrategy = input.lighthouseStrategy ?? "auto";
-  const reservation = getEstimatedAuditCapacity({
-    maxPages,
-    lighthouseStrategy,
-  });
-
-  const auditId = crypto.randomUUID();
-  const organizationId = input.billingCustomer.organizationId;
   // The site itself is first contacted by the workflow's first step
   // (resolveAuditStart), so starting an audit never waits on a slow site.
   const startUrl = await normalizeAndValidateStartUrl(input.startUrl);
+  const url = new URL(startUrl);
+  if (url.username || url.password)
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Remove credentials from the start URL.",
+    );
   const scope = input.scope ?? defaultAuditCrawlScope(startUrl);
   const pathPrefix =
     scope === "subfolder" ? extractAuditPathPrefix(startUrl) : null;
@@ -102,6 +102,44 @@ async function startAudit(input: {
       `The start URL is excluded by "${excludingPath}". Remove that path or start from a different URL.`,
     );
   }
+  return {
+    startUrl,
+    scope,
+    pathPrefix,
+    excludePaths,
+    maxPages,
+    renderJavaScript,
+    lighthouseStrategy,
+  };
+}
+
+async function startAudit(
+  input: AuditOptions & {
+    actorUserId: string;
+    billingCustomer: BillingCustomerContext;
+    projectId: string;
+    scheduledFor?: string;
+  },
+) {
+  const {
+    startUrl,
+    pathPrefix,
+    excludePaths,
+    maxPages,
+    renderJavaScript,
+    lighthouseStrategy,
+  } = await validateOptions(input);
+  const trigger =
+    input.scheduledFor === undefined
+      ? AuditTrigger.Manual
+      : AuditTrigger.Scheduled;
+  const limits = AUDIT_LIMITS[input.limitTier];
+  const reservation = getEstimatedAuditCapacity({
+    maxPages,
+    lighthouseStrategy,
+  });
+  const auditId = crypto.randomUUID();
+  const organizationId = input.billingCustomer.organizationId;
   const credential = await CrawlerCredentialService.resolveCrawlerAccess(
     organizationId,
     input.projectId,
@@ -117,7 +155,9 @@ async function startAudit(input: {
     ...(pathPrefix && { pathPrefix }),
   };
 
-  await AuditRepository.createAudit({
+  const existing = await AuditRepository.createAudit({
+    trigger,
+    scheduledFor: input.scheduledFor ?? null,
     id: auditId,
     projectId: input.projectId,
     startedByUserId: input.actorUserId,
@@ -128,6 +168,9 @@ async function startAudit(input: {
     lighthouseTotal: reservation.lighthouseTotal,
   });
 
+  if (existing) return { auditId: existing.id, pathPrefix };
+
+  let dispatching = false;
   let renderLocks: RenderingLock[] = [];
   try {
     // Concurrency and capacity are enforced after the insert, not before: a
@@ -138,8 +181,31 @@ async function startAudit(input: {
     // abort — the user just retries. Usage counts per ORGANIZATION, not per
     // user: the free ceiling is the org's, so N members don't multiply it.
     const usage = await AuditRepository.getAuditUsageForOrganization(
-      input.billingCustomer.organizationId,
+      organizationId,
+      input.projectId,
     );
+    if (trigger === AuditTrigger.Scheduled) {
+      if (
+        usage.projectRunningCount > 1 ||
+        usage.scheduledCount > SCHEDULED_AUDIT_LIMITS.perOrganization ||
+        (await AuditRepository.countRunningAudits()) >
+          SCHEDULED_AUDIT_LIMITS.globalActive
+      ) {
+        throw new AppError("AUDIT_ALREADY_RUNNING");
+      }
+      if (
+        usage.capacityUnits > limits.maxCapacityUnits &&
+        usage.retainedUnits + reservation.total <= limits.maxCapacityUnits
+      ) {
+        throw new AppError("AUDIT_ALREADY_RUNNING");
+      }
+    } else if (usage.scheduledAuditId) {
+      throw new AppError(
+        "AUDIT_ALREADY_RUNNING",
+        "A scheduled audit is already running for this project.",
+        { auditId: usage.scheduledAuditId },
+      );
+    }
     if (usage.runningCount > limits.maxRunningAudits) {
       throw new AppError("AUDIT_ALREADY_RUNNING");
     }
@@ -156,6 +222,7 @@ async function startAudit(input: {
       });
     }
 
+    dispatching = true;
     await startWorkflow(
       env.SITE_AUDIT_WORKFLOW,
       {
@@ -187,10 +254,24 @@ async function startAudit(input: {
     await releaseRenderingLocks(renderLocks);
 
     await AuditRepository.deleteAuditForProject(auditId, input.projectId);
+    if (trigger === AuditTrigger.Scheduled && dispatching) {
+      // Never retry an uncertain workflow creation as a new paid run.
+      throw new AppError("INTERNAL_ERROR", "Scheduled audit dispatch failed.");
+    }
+    if (
+      trigger === AuditTrigger.Scheduled &&
+      (!(error instanceof AppError) || error.code === "INTERNAL_ERROR")
+    ) {
+      throw new AppError(
+        "UPSTREAM_UNAVAILABLE",
+        "Could not reserve the scheduled audit.",
+      );
+    }
     throw error;
   }
 
-  await markOnboardingMilestone(input.billingCustomer, "auditStarted");
+  if (trigger === AuditTrigger.Manual)
+    await markOnboardingMilestone(input.billingCustomer, "auditStarted");
   return { auditId, pathPrefix };
 }
 
@@ -213,6 +294,8 @@ async function getStatus(auditId: string, projectId: string) {
   const parsedConfig = parseAuditConfig(audit.config);
   return {
     id: audit.id,
+    trigger: audit.trigger,
+    scheduledFor: audit.scheduledFor,
     startUrl: audit.startUrl,
     status: audit.status,
     pagesCrawled: audit.pagesCrawled,
@@ -239,6 +322,8 @@ async function getHistory(projectId: string) {
 
     return {
       id: audit.id,
+      trigger: audit.trigger,
+      scheduledFor: audit.scheduledFor,
       startUrl: audit.startUrl,
       status: audit.status,
       pagesCrawled: audit.pagesCrawled,
@@ -320,6 +405,7 @@ async function remove(auditId: string, projectId: string) {
 
 export const AuditService = {
   resolveAuditLimitTier,
+  validateOptions,
   startAudit,
   getStatus,
   getCrawlProgress,

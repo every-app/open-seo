@@ -45,7 +45,7 @@ unset password
 
 ### Without sign-in (advanced)
 
-`AUTH_MODE=local_noauth` runs OpenSEO without sign-in, as one admin user. Use it only where the network already controls who can reach the app, for example on a private network, behind Tailscale or behind your own authenticating proxy. To switch an existing installation to accounts later, set `AUTH_MODE=password`, run `docker compose up -d --force-recreate init web crawl-gateway`, and give the admin an email and password; its data and conversations stay:
+`AUTH_MODE=local_noauth` runs OpenSEO without sign-in, as one admin user. Use it only where the network already controls who can reach the app, for example on a private network, behind Tailscale or behind your own authenticating proxy. To switch an existing installation to accounts later, set `AUTH_MODE=password`, run `docker compose up -d --force-recreate init web crawl-gateway`, and give the admin an email and password. Existing projects stay in place.
 
 ```sh
 pnpm standalone:admin claim-legacy-user local-admin you@example.com delegated-local-admin
@@ -63,7 +63,7 @@ docker compose up -d --force-recreate init web crawl-gateway
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `DATAFORSEO_API_KEY`                       | Base64-encoded `login:password`; keyword, backlink, rank and site data                                                     |
 | `TREG_API_TOKEN`                           | Optional, instead of `DATAFORSEO_API_KEY`: the same data, bought per call through treg (see the DataForSEO key guide)      |
-| `OPENROUTER_API_KEY`                       | SAM conversations, website research and summaries                                                                          |
+| `OPENROUTER_API_KEY`                       | Website research and AI prompt suggestions                                                                                 |
 | `OPENROUTER_BASE_URL`                      | Optional base URL of another OpenAI-compatible server (vLLM, LiteLLM, Ollama); set `OPENROUTER_MODEL` to a model it serves |
 | `OPENROUTER_MODEL`                         | Optional model override                                                                                                    |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Search Console and Analytics linking with your own Google OAuth app                                               |
@@ -73,13 +73,21 @@ docker compose up -d --force-recreate init web crawl-gateway
 
 For Google, register your own OAuth application with these redirect URLs under your public address: `/api/gsc/oauth/callback` for Search Console and `/api/ga4/oauth/callback` for Analytics. See [`SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md`](./SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md). Signing in with Google is not offered; accounts use email and password.
 
-Site audits can crawl up to 10,000 pages (1,000 with JavaScript rendering), with no lifetime quota. Costs are what the providers charge, with no OpenSEO markup.
-
 MCP clients connect to `/mcp` and sign in with your OpenSEO account, or use an API key from Settings. Clients that register with a metadata URL (CIMD) are not supported; use dynamic client registration or an API key.
+
+## Scheduled site audits
+
+Open **Site Audit → Configure schedule** to run a crawl weekly or on the last day of each month. The default is **Manual**. Saving sets the next run. **Start audit** and **Run again** leave the schedule unchanged.
+
+Keep the stack running. OpenSEO checks for due audits every five minutes. If the stack was offline or another audit is running, OpenSEO catches up once. Check the next time shown in Site Audit after daylight saving changes.
+
+Each audit can crawl up to 10,000 pages, including with JavaScript rendering. Schedules start at 50 pages with both paid options off. Rendering requires `CONTEXT_API_KEY`. Lighthouse needs DataForSEO access and can run up to 20 checks per audit. You pay providers directly. OpenSEO skips a run if a required provider is missing.
+
+Self-hosted installs have no cumulative audit limit. Reports use disk space until you delete them. Switching to **Manual** stops future runs and leaves reports and running audits alone. Delete a running audit to stop it.
 
 ## Public HTTPS
 
-Set `BETTER_AUTH_URL=https://seo.example.com` before the first start, or run `docker compose up -d --force-recreate init web crawl-gateway` after changing it. Put an HTTPS reverse proxy in front of `127.0.0.1:3001` and forward WebSocket upgrades for SAM. Plain HTTP is accepted only for `localhost`.
+Set `BETTER_AUTH_URL=https://seo.example.com` before the first start, or run `docker compose up -d --force-recreate init web crawl-gateway` after changing it. Put an HTTPS reverse proxy in front of `127.0.0.1:3001`. Plain HTTP is accepted only for `localhost`.
 
 Only Nginx is published, and only on the host's loopback address; storage, the crawl gateway and the runtime stay private. Crawls reach public addresses on ports 80 and 443 only; crawling private sites is intentionally unsupported.
 
@@ -125,9 +133,9 @@ The `config` volume holds the secrets generated at the first start. Keep it in y
 
 ## Move from the old Docker image
 
-The older image (`ghcr.io/every-app/open-seo`) keeps its data in a volume named `open_seo_data`, in a format this setup cannot read directly. A one-time `migrate` service copies it over. It carries projects, saved keywords, rank trackers and their history, audits, reports and SAM conversations. It does not carry Google connections, sessions, API keys or MCP connections, provider caches, or work that is still running.
+The older image (`ghcr.io/every-app/open-seo`) keeps its data in a volume named `open_seo_data`, in a format this setup cannot read directly. A one-time `migrate` service copies it over. It carries projects, saved keywords, rank trackers and their history, audits and reports. It leaves behind chat history, Google connections, sessions, API keys, MCP connections, provider caches and work that is still running.
 
-1. Update the old installation and start it once (`docker compose pull && docker compose up -d` in its directory). Let running audits, rank checks and SAM replies finish.
+1. Update the old installation and start it once (`docker compose pull && docker compose up -d` in its directory). Let running audits and rank checks finish.
 2. Stop it with `docker compose down`. The data volume stays; find its name with `docker volume ls`. For a checkout in a directory called `open-seo` it is `open-seo_open_seo_data`.
 3. Update the checkout (`git pull`), then prepare `deploy/standalone/.env` as in [Install](#install), but do not start it yet. Set `LEGACY_VOLUME` to the volume name. Set `AUTH_MODE=local_noauth` to keep working without sign-in, or leave `AUTH_MODE=password` to switch to accounts.
 4. Start it with the migration file added:
@@ -141,10 +149,12 @@ The older image (`ghcr.io/every-app/open-seo`) keeps its data in a volume named 
 
    The app opens once the copy has finished. Starting again with the same files changes nothing. When it reports success, set `COMPOSE_FILE` back to `deploy/standalone/compose.yaml`.
 
-5. Without sign-in, open the app: everything is where it was. With accounts, give the old admin an email and password: `pnpm standalone:admin claim-legacy-user local-admin you@example.com delegated-local-admin`, with the password on standard input as in [Accounts](#accounts).
+5. Without sign-in, open the app. With accounts, give the old admin an email and password: `pnpm standalone:admin claim-legacy-user local-admin you@example.com delegated-local-admin`, with the password on standard input as in [Accounts](#accounts).
 6. Check your projects and reports, then reconnect Google and review schedules.
 
-Keep the old volume until you are satisfied; only `docker volume rm` deletes it. If the copy stops partway, starting again resumes it. When the old volume is on another machine, run `node scripts/celld/export-legacy.mjs COPIED_STATE_V3 OUTPUT_DIR` from a checkout there and import the directory with `node /opt/standalone/import.mjs` inside the `init` container.
+Keep the old volume until you've checked the copy. If the copy stops partway, restart step 4 with the same checkout and the unchanged source volume. Finish the move before upgrading. A different export can't resume a partial copy.
+
+When the old volume is on another machine, run `node scripts/celld/export-legacy.mjs COPIED_STATE_V3 OUTPUT_DIR` from a checkout there and import the directory with `node /opt/standalone/import.mjs` inside the `init` container.
 
 To hand the move to a coding agent, give it this:
 

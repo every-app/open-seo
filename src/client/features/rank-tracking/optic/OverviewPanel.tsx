@@ -45,6 +45,7 @@ export function OverviewPanel({
   since,
   costUsd,
   hasHistory,
+  queued,
   onOpenKeyword,
 }: {
   config: RankTrackingConfig;
@@ -56,6 +57,8 @@ export function OverviewPanel({
   costUsd: number | undefined;
   /** At least two checks on this device. */
   hasHistory: boolean;
+  /** The scheduled check is past its time and hasn't started. */
+  queued: boolean;
   onOpenKeyword: (row: RankTrackingRow) => void;
 }) {
   const summary = useMemo(() => summarize(rows, device), [rows, device]);
@@ -82,9 +85,11 @@ export function OverviewPanel({
               <ClockIcon aria-hidden />
               <span>
                 No positions yet. They show here after the first check
-                {config.scheduleInterval !== "manual" && config.nextCheckAt
-                  ? `, due ${formatNextCheck(config.nextCheckAt)}.`
-                  : "."}
+                {queued
+                  ? ", which is queued."
+                  : config.scheduleInterval !== "manual" && config.nextCheckAt
+                    ? `, due ${formatNextCheck(config.nextCheckAt)}.`
+                    : "."}
               </span>
             </p>
           ) : (

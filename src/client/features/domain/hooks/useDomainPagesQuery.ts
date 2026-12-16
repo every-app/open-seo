@@ -1,3 +1,4 @@
+import { paidSearchOptions } from "@/client/lib/paidSearchOptions";
 import { useQuery } from "@tanstack/react-query";
 import { keepSameTarget } from "./keepSameTarget";
 import { getDomainPagesPage } from "@/serverFunctions/domain";
@@ -37,7 +38,7 @@ export function useDomainPagesQuery(input: DomainPagesQueryInput) {
     input.appliedFilters,
   ];
   return useQuery({
-    enabled: input.enabled && Boolean(input.domain),
+    ...paidSearchOptions(input.enabled && Boolean(input.domain)),
     queryKey,
     queryFn: () =>
       getDomainPagesPage({

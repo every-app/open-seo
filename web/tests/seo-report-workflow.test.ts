@@ -78,6 +78,20 @@ it("ends a run as failed when the paid step is started a second time without hav
   ]);
 });
 
+it("uses the requested country when writing a queued report", async () => {
+  const { ask, run, started, reserve, desk } = workflow();
+  reserve.mockResolvedValueOnce("daily");
+  await ask("example.com", { locationCode: 2826 });
+  await desk.alarm();
+  const { id, ...params } = started[0]!;
+  await run(id, params);
+  expect(writeReport).toHaveBeenCalledWith(
+    expect.anything(),
+    "example.com",
+    2826,
+  );
+});
+
 it("passes on why a report wasn't written", async () => {
   const { ask, run, started, emails, desk } = workflow();
   writeReport.mockResolvedValue("closed");

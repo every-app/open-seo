@@ -12,7 +12,8 @@ import {
   startLocalCheck,
   type getLocalTracker,
 } from "@/serverFunctions/local-seo";
-import { plural } from "./LocalParts";
+import { LocalCheckTrigger } from "@/shared/local-seo";
+import { formatLocalCost, plural } from "./LocalParts";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 
@@ -33,17 +34,23 @@ export function CheckMeter({
   data: TrackerData;
   checkId: string;
 }) {
-  const { estimate, scans } = data;
+  const { checks, estimate, scans } = data;
+  const scheduled =
+    checks.find((check) => check.id === checkId)?.trigger ===
+    LocalCheckTrigger.Scheduled;
   const done = scans
     .filter((scan) => scan.checkId === checkId)
     .reduce((total, scan) => total + (scan.summary?.completed ?? 0), 0);
+  const duration = scheduled
+    ? "a few minutes"
+    : checkDurationLabel(estimate.keywords, estimate.points);
   return (
     <JobMeter
       label="Checking"
       done={done}
       total={estimate.searches}
       unit="searches"
-      title={`Checking ${plural(estimate.keywords, "keyword")} from ${plural(estimate.points, "point")}. Usually takes ${checkDurationLabel(estimate.keywords, estimate.points)}.`}
+      title={`Checking ${plural(estimate.keywords, "keyword")} from ${plural(estimate.points, "point")}. Usually takes ${duration}.`}
     />
   );
 }
@@ -84,18 +91,16 @@ export function CheckDialog({
     },
   });
   const outOfCredits = getErrorCode(start.error) === "INSUFFICIENT_CREDITS";
-  // Credits are $0.001, so three decimals show the exact maximum.
-  const cost = estimate.costUsd.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 3,
-  });
+  const cost = formatLocalCost(estimate.costUsd);
   return (
     <GlassDialog
       className="o-area-local-seo"
       title={`Check ${plural(estimate.keywords, "keyword")}?`}
-      description={`We search Google Maps on mobile from every point of ${tracker.title}'s area.`}
+      description={
+        tracker.scheduleInterval !== "manual"
+          ? `We search Google Maps on mobile from every point of ${tracker.title}'s area. Your scheduled checks don't change.`
+          : `We search Google Maps on mobile from every point of ${tracker.title}'s area.`
+      }
       onClose={onClose}
       busy={start.isPending}
       actions={

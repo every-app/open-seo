@@ -30,6 +30,7 @@ beforeAll(async () => {
   vi.doMock("@/db/pg/client", () => ({ pgDb: null }));
 
   await client.executeMultiple(`
+    CREATE TABLE guest_accounts (user_id TEXT PRIMARY KEY);
     CREATE TABLE organization (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT, logo TEXT, created_at INTEGER, metadata TEXT);
     CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT);
     CREATE TABLE member (

@@ -13,8 +13,11 @@ declare namespace Cloudflare {
     CONTEXT_API_KEY?: string;
     OAUTH_KV: KVNamespace;
 
-    // Durable Object backing the Sam in-app agent (see wrangler.jsonc).
-    SAM_CHAT: DurableObjectNamespace;
+    // Legacy transcripts can only be erased.
+    SAM_CHAT: DurableObjectNamespace<
+      // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+      import("./server/account-deletion/RetiredChatStorage").RetiredChatStorage
+    >;
 
     // Durable Object holding per-audit crawl scratch state (frontier, link
     // edges, page mirror). Bound ONLY in the open-seo-audit aux worker;
@@ -107,6 +110,8 @@ declare namespace Cloudflare {
     // Self-serve account deletion (hosted only): the Loops template that
     // confirms the request, and a PostHog personal API key (person read and
     // write) with its project ID to delete the person's analytics.
+    // POSTHOG_API_HOST is PostHog's app host (e.g. https://eu.posthog.com),
+    // read only when POSTHOG_HOST is a reverse proxy; unset means US cloud.
     LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
     // The weekly Search Console report (hosted only). Unset sends nothing.
     LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
@@ -114,6 +119,7 @@ declare namespace Cloudflare {
     // webhook calls.
     LOOPS_WEBHOOK_SECRET?: string;
     POSTHOG_PROJECT_ID?: string;
+    POSTHOG_API_HOST?: string;
     POSTHOG_ACCOUNT_DELETION_API_KEY?: string;
 
     // Cloudflare Turnstile — signup captcha (hosted only). Secret verifies
@@ -125,6 +131,12 @@ declare namespace Cloudflare {
     DATAFORSEO_API_KEY: string;
     // Alternative to DATAFORSEO_API_KEY: buy DataForSEO calls through treg.to.
     TREG_API_TOKEN?: string;
+    // Optional cloro.dev API key for Google organic SERP data. Hosted prod
+    // gates traffic via Flagship (`cloro-serp-traffic-percent`); self-hosted
+    // opts in with SERP_PROVIDER=cloro.
+    CLORO_API_KEY?: string;
+    // Optional SERP provider override outside hosted production ("dataforseo" | "cloro").
+    SERP_PROVIDER?: "dataforseo" | "cloro";
     LOCAL_RANK_WORKFLOW: Workflow<
       Parameters<
         // oxlint-disable-next-line typescript-eslint/consistent-type-imports -- preserve ambient Env augmentation
@@ -151,7 +163,7 @@ declare namespace Cloudflare {
       }
     >;
 
-    // OpenRouter API key for the Sam in-app chat agent.
+    // OpenRouter API key for website research and AI visibility.
     OPENROUTER_API_KEY?: string;
     // Optional base URL to use another OpenRouter-compatible provider.
     OPENROUTER_BASE_URL?: string;
@@ -167,6 +179,8 @@ interface ImportMetaEnv {
     | "hosted"
     | "password"
     | "everyapp";
+  // When this build was made; set in vite.config.ts.
+  readonly BUILD_ID: string;
   readonly DATABASE_PROVIDER?: "d1" | "postgres";
   readonly BYPASS_EMAIL_VERIFICATION?: string;
   readonly POSTHOG_PUBLIC_KEY?: string;

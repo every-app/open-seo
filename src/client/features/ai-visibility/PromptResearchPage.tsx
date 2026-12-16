@@ -259,8 +259,7 @@ function KeywordSearch({
       }}
     >
       <div
-        className="o-search o-lens o-thick o-cast av-search-bar"
-        data-glass="search"
+        className="o-search o-lens av-search-bar"
         data-invalid={error ? "" : undefined}
       >
         <label className="o-q">

@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { sortBy } from "remeda";
-import { describeError } from "@/server/lib/errors";
 
 /**
  * Cache TTL constants in seconds.
@@ -43,8 +42,8 @@ export async function buildCacheKey(
 export async function getCached(key: string): Promise<unknown> {
   try {
     return await getCachedStrict(key);
-  } catch (error) {
-    console.error(`r2-cache.read failed (${key}): ${describeError(error)}`);
+  } catch {
+    console.error("r2-cache.read failed");
     return null;
   }
 }

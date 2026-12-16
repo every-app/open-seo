@@ -261,6 +261,7 @@ export async function applyFilters(
   expectedValue = "10",
 ) {
   await page.getByRole("button", { name: /Apply filters/ }).click();
+  await expect(page.getByText("Refine table results")).toBeHidden();
   await expect
     .poll(() => new URL(page.url()).searchParams.get(expectedParam))
     .toBe(expectedValue);

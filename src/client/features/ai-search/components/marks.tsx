@@ -2,16 +2,15 @@ import type { ReactNode } from "react";
 import { Switch } from "@/client/components/optic";
 import { EngineIcon } from "@/client/features/ai-visibility/EngineIcon";
 import type { AiEngine } from "@/shared/ai-visibility";
+import type { PromptExplorerModel } from "@/types/schemas/ai-search";
 
 const ENGINES = {
   chat_gpt: "chatgpt",
   claude: "claude",
   gemini: "gemini",
   perplexity: "perplexity",
-  google: "google_ai_overview",
-} as const satisfies Record<string, AiEngine>;
+} as const satisfies Record<PromptExplorerModel, AiEngine>;
 
-/** A model's or platform's logo (chat_gpt, claude, gemini, perplexity, google). */
 export function ModelIcon({ k }: { k: keyof typeof ENGINES }) {
   return <EngineIcon engine={ENGINES[k]} className="pe-model-ic" aria-hidden />;
 }

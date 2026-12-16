@@ -1,80 +1,47 @@
-import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import type { ResearchScope } from "@/shared/researchScope";
+import { WarningIcon } from "@phosphor-icons/react";
 import { getErrorCode } from "@/client/lib/error-messages";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
-import { cssVars, Spinner } from "@/client/components/optic";
-import type { BacklinksTab } from "@/types/schemas/backlinks";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
+import { PreviewSlot, ChartSkeleton } from "@/client/components/optic";
 
-const GHOST_WIDTHS = [62, 48, 70, 40, 56, 66, 44, 58, 50, 64];
-
-// Ghost columns per view: the first is text, the rest numbers.
-const GHOST_COLUMNS: Record<BacklinksTab, string> = {
-  backlinks: "minmax(0, 2.4fr) minmax(0, 1.2fr) repeat(3, minmax(0, 1fr))",
-  domains: "minmax(0, 2fr) repeat(4, minmax(0, 1fr))",
-  pages: "minmax(0, 3fr) repeat(4, minmax(0, 1fr))",
-};
-
-/** A view's first load: ghost rows, and what is loading for screen readers. */
-export function GhostRows({
-  tab,
-  label,
+export function LoadingOverview({
+  target,
+  scope,
+  preview,
 }: {
-  tab: BacklinksTab;
-  label: string;
+  target: string;
+  scope: ResearchScope;
+  preview: ReactNode;
 }) {
+  const charts = scope === "domain" || scope === "subdomains";
   return (
     <>
-      <p className="o-sr o-load-sr" role="status">
-        {label}
-      </p>
-      <div
-        className="o-tbl o-skeleton"
-        aria-hidden
-        style={cssVars({ "--cols": GHOST_COLUMNS[tab] })}
-      >
-        {GHOST_WIDTHS.map((width, index) => (
-          <div key={index} className="o-row">
-            <span className="o-cell">
-              <span className="o-ghost" style={{ width: `${width}%` }} />
-            </span>
-            {[0, 1, 2, 3].map((column) => (
-              <span key={column} className="o-cell">
-                <span
-                  className="o-ghost"
-                  style={{
-                    width: column === 0 && tab === "backlinks" ? "70%" : 44,
-                    marginLeft:
-                      column === 0 && tab === "backlinks" ? undefined : "auto",
-                  }}
-                />
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/** A lookup on its way: both panels keep their shape. */
-export function LoadingPanels({ target }: { target: string }) {
-  return (
-    <>
+      {!preview ? (
+        <p className="o-sr" role="status">
+          Looking up {target}
+        </p>
+      ) : null}
       <section
         className="o-panel o-overview bl-overview o-thick o-cast"
-        aria-hidden
+        data-single={charts ? undefined : ""}
       >
-        <div className="o-ov-main">
+        <PreviewSlot preview={preview}>
           <div className="o-ov-top">
             <div className="o-ov-head">
               <span className="o-ghost" style={{ width: 200, height: 14 }} />
             </div>
             <div className="o-metrics">
               {[64, 72, 48, 48].map((width, index) => (
-                <div key={index} className="o-metric">
+                <div
+                  key={index}
+                  className="o-metric"
+                  style={{ paddingBlock: "5px 8px" }}
+                >
                   <span className="o-ghost" style={{ width: 96, height: 6 }} />
                   <span
                     className="o-ghost"
-                    style={{ width, height: 14, marginTop: 14 }}
+                    style={{ width, height: 16, marginTop: 17 }}
                   />
                 </div>
               ))}
@@ -84,46 +51,42 @@ export function LoadingPanels({ target }: { target: string }) {
                 <span
                   key={index}
                   className="o-ghost"
-                  style={{ width, height: 6 }}
+                  style={{ width, height: 6, marginBlock: 7 }}
                 />
               ))}
             </div>
+            {!charts && (
+              <div className="bl-scope-note">
+                <span className="bl-note-lines">
+                  <span className="o-ghost" style={{ width: "88%" }} />
+                  <span className="o-ghost" style={{ width: "60%" }} />
+                </span>
+                <span className="o-ghost bl-note-action" />
+              </div>
+            )}
           </div>
-          <div className="o-trend-wrap">
+          {charts ? (
+            <div className="o-trend-wrap">
+              <div className="o-sub-head">
+                <span className="o-ghost" style={{ width: 134, height: 20 }} />
+                <span className="o-ghost" style={{ width: 232, height: 28 }} />
+              </div>
+              <ChartSkeleton />
+            </div>
+          ) : null}
+        </PreviewSlot>
+        {charts ? (
+          <div className="o-serp bl-changes" aria-hidden>
             <div className="o-sub-head">
-              <span className="o-ghost" style={{ width: 120 }} />
+              <span className="o-ghost" style={{ width: 96 }} />
             </div>
-            <div className="o-chart bl-ghost-chart">
-              {Array.from({ length: 12 }, (_, index) => (
-                <span
-                  key={index}
-                  className="o-ghost"
-                  style={{ height: `${18 + index * 5}%` }}
-                />
-              ))}
-            </div>
+            <span
+              className="o-ghost"
+              style={{ width: 148, marginBlock: "10px 7px" }}
+            />
+            <ChartSkeleton />
           </div>
-        </div>
-        <div className="o-serp bl-changes">
-          <div className="o-sub-head">
-            <span className="o-ghost" style={{ width: 96 }} />
-          </div>
-          <div className="o-chart bl-ghost-chart">
-            {Array.from({ length: 12 }, (_, index) => (
-              <span
-                key={index}
-                className="o-ghost"
-                style={{ height: `${index % 3 === 0 ? 40 : 24}%` }}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-      <section className="o-panel o-results o-thick o-cast" aria-busy>
-        <header className="o-res-head">
-          <span className="o-ghost" style={{ width: 280, height: 14 }} />
-        </header>
-        <GhostRows tab="backlinks" label={`Looking up ${target}`} />
+        ) : null}
       </section>
     </>
   );
@@ -155,23 +118,11 @@ export function LookupError({
         </h3>
         <p>{message}</p>
         <div className="o-actions">
-          {outOfCredits ? (
-            <GetCreditsButton />
-          ) : (
-            <button
-              type="button"
-              className="o-btn o-btn-secondary o-sm"
-              disabled={retrying}
-              onClick={onRetry}
-            >
-              {retrying ? (
-                <Spinner size="xs" />
-              ) : (
-                <ArrowClockwiseIcon aria-hidden />
-              )}
-              Try again
-            </button>
-          )}
+          <PaidSearchActions
+            outOfCredits={outOfCredits}
+            onRetry={onRetry}
+            retrying={retrying}
+          />
         </div>
       </div>
     </section>

@@ -6,7 +6,11 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: vi.fn(async () => "test-api-key"),
 }));
 
-import { postGoogleJobsTask, postSerpTask } from "@/server/lib/dataforseo/serp";
+import {
+  postGoogleJobsTask,
+  postLocalRankCheckTasks,
+  postSerpTask,
+} from "@/server/lib/dataforseo/serp";
 
 const query = { keyword: "seo tools", locationCode: 2840, languageCode: "en" };
 
@@ -76,4 +80,22 @@ it("posts a high-priority Google Jobs search with its radius in kilometres, and 
       priority: 2,
     },
   ]);
+});
+
+it("rejects duplicate local rank-check tags before calling DataForSEO", async () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(
+    postLocalRankCheckTasks({
+      tasks: [
+        { tag: "same", keyword: "a", locationCoordinate: "45.5,-122.6,14z" },
+        { tag: "same", keyword: "b", locationCoordinate: "45.5,-122.6,14z" },
+      ],
+      languageCode: "en",
+      device: "mobile",
+      depth: 20,
+    }),
+  ).rejects.toThrow("tags must be unique");
+  expect(fetchMock).not.toHaveBeenCalled();
 });

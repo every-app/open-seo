@@ -103,9 +103,7 @@ async function loopsRequest({
   label: string;
   logContext?: Record<string, unknown>;
 }): Promise<{ status: number; rateLimitRemaining: number | null }> {
-  // A guest account's placeholder address can't receive mail, and a Loops
-  // contact for it would only skew audiences. It gets a real address when the
-  // guest is claimed.
+  // Historical placeholder addresses cannot receive mail.
   if (isGuestEmail(payload.email)) {
     return { status: 200, rateLimitRemaining: null };
   }

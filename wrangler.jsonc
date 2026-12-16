@@ -54,8 +54,8 @@
       "class_name": "WeeklyReportWorkflow",
     },
   ],
-  // Durable Object backing the SAM in-app agent (Agents SDK AIChatAgent). One
-  // instance per chat session; messages persist in the DO's SQLite.
+  // Account and project deletion still erase transcripts in the original namespace.
+  // Keep the binding and class name tied to that storage.
   // SQLite-backed classes must be declared in `migrations` below for the
   // wrangler/workerd surfaces (local dev, Docker self-host); Alchemy deploys
   // derive SQLite backing on their own.

@@ -176,6 +176,20 @@ export const aiAgentSeoStrategies: StrategyLibraryItem[] = [
   },
 ];
 
+export const AI_VISIBILITY_LIBRARY = {
+  name: "AI Visibility",
+  path: "/library/ai-visibility",
+};
+
+export const aiVisibilityStrategies: StrategyLibraryItem[] = [
+  {
+    title: "The AEO playbook: how to get recommended by AI",
+    description:
+      "Seven steps from the questions buyers ask AI to a weekly check, carried through 72 real answers about Bitwarden. Plus the five reasons AI picks a competitor, and the fix for each.",
+    href: "/library/ai-visibility/aeo-playbook",
+  },
+];
+
 export const LINK_BUILDING_LIBRARY = {
   name: "Link Building",
   path: "/library/link-building",

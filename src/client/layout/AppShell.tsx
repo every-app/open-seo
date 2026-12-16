@@ -131,8 +131,8 @@ export function AuthenticatedAppLayout({
         projectPending={sidebarProjectPending}
         ready={ready}
       />
-      {/* The Optic glass finish covers the whole app: the light field, the
-          tokens on <html>, and refraction for glass elements. */}
+      {/* The Optic glass finish covers the whole app: the ground and the
+          tokens on <html>. */}
       <OpticFinish />
       <SidebarInset className="o-canvas min-h-0 overflow-hidden">
         <MobileTopBar />

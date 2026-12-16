@@ -240,8 +240,8 @@ function ChoiceRow(props: {
   );
 }
 
-// Bottom left on wider screens, clear of the page's centre column and the
-// Discord button; full width on phones.
+// Bottom left on wider screens, clear of the page's centre column.
+// Full width on phones.
 function Panel(props: { className: string; children: React.ReactNode }) {
   return (
     <div

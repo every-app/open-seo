@@ -65,6 +65,9 @@
       "simple": { "limit": 5, "period": 60 },
     },
   ],
+  // Link gates (/r/<slug>), one JSON value per slug: docs/maintainers/link-gates.md.
+  // No id: wrangler creates the namespace on the first deploy.
+  "kv_namespaces": [{ "binding": "LINK_GATES" }],
   "env": {
     // Bindings are not inherited by named envs; keep preview's copies in sync.
     "preview": {
@@ -100,6 +103,7 @@
           "simple": { "limit": 5, "period": 60 },
         },
       ],
+      "kv_namespaces": [{ "binding": "LINK_GATES" }],
     },
   },
 }

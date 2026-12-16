@@ -5,7 +5,6 @@ import {
   toolResult,
   type EveryAppUser,
   type ToolDefinition,
-  type ToolRisk,
 } from "@every-app/sdk/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { resolveEveryAppUserContext } from "@/middleware/ensure-user/everyApp";
@@ -19,7 +18,7 @@ import {
   type OpenSeoToolDefinition,
   type ToolArgs,
   type ToolSchema,
-} from "@/server/mcp/server";
+} from "@/server/mcp/catalog";
 
 // OpenSEO's MCP tools, served by the Every App gateway: its one MCP
 // connector lists them as `openseo_<tool>` beside every other app's, and this
@@ -29,15 +28,6 @@ import {
 
 const INSTRUCTIONS =
   "OpenSEO's research tools call DataForSEO, which bills this organization's DataForSEO account per request through the gateway. Start with list_projects: most tools take a projectId. Ask before planned batches of more than a few hundred keywords or pages.";
-
-/**
- * Read or write, never destructive: the gateway hides destructive tools from
- * AI clients until it has an approval step, and every OpenSEO tool should
- * reach them, deletes included.
- */
-function riskOf(tool: OpenSeoToolDefinition<ToolSchema>): ToolRisk {
-  return tool.config.annotations?.readOnlyHint ? "read" : "write";
-}
 
 function toolContext(user: EveryAppUser, request: Request) {
   return resolveEveryAppUserContext(user).then(
@@ -70,16 +60,17 @@ function textOf(result: CallToolResult): string {
     .join("\n\n");
 }
 
-function everyAppTool<Input extends ToolSchema>(
-  tool: OpenSeoToolDefinition<Input>,
+function everyAppTool<Input extends ToolSchema, Output extends ToolSchema>(
+  tool: OpenSeoToolDefinition<Input, Output>,
 ): ToolDefinition {
   const output = objectSchema(tool.config.outputSchema);
   const handler = instrumentMcpToolHandler(tool.name, output, tool.handler);
   return {
     title: tool.config.title,
-    description: tool.config.description ?? tool.name,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- riskOf reads only the name and annotations, which don't depend on Input
-    risk: riskOf(tool as unknown as OpenSeoToolDefinition<ToolSchema>),
+    description: tool.config.description,
+    // The gateway hides destructive tools from AI clients until it has an
+    // approval step. Leave deletes available as writes like the MCP server.
+    risk: tool.config.annotations?.readOnlyHint ? "read" : "write",
     idempotent: tool.config.annotations?.idempotentHint,
     openWorld: tool.config.annotations?.openWorldHint,
     input: objectSchema(tool.config.inputSchema),

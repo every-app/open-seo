@@ -1,37 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { safeHttpUrl } from "@/shared/safe-url";
-
-type Props = {
-  /** Raw Markdown source to render. */
-  children: string;
-  className?: string;
-};
-
-/**
- * Shared Markdown renderer with explicit per-element Tailwind classes.
- *
- * OpenSEO doesn't ship `@tailwindcss/typography`, so `prose` classes are
- * no-ops — every block element is styled here instead.
- *
- * Anchor URLs are sanitized to http(s) only — LLMs can be coaxed into
- * emitting `javascript:` payloads.
- *
- * Images render as links, never as <img>: see MARKDOWN_COMPONENTS.
- */
-export function Markdown({ children, className }: Props) {
-  return (
-    <div className={className}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={MARKDOWN_COMPONENTS}
-      >
-        {children}
-      </ReactMarkdown>
-    </div>
-  );
-}
 
 type AnchorProps = ComponentPropsWithoutRef<"a">;
 

@@ -28,6 +28,7 @@ import {
 import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-organization";
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { initializeOrganizationBilling } from "@/server/billing/billing-account";
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
 import { assertStandaloneSignUpOpen } from "@/server/standalone/sign-up";
 import {
@@ -52,8 +53,8 @@ import {
 } from "@/shared/privacy-choices";
 import { markMcpConnected } from "@/server/features/activation/mcpActivation";
 import { assertNotScheduledForDeletion } from "@/server/account-deletion/signInBlock";
-import { claimGuestFromCookie } from "@/server/auth/guest-accounts";
-import { RETURNING_BROWSER_COOKIE } from "@/server/auth/guest-cookies";
+import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
+import { excludeGuestSessions } from "@/server/auth/retired-guests";
 import { isGuestEmail } from "@/shared/guest-account";
 import { runAfterResponse } from "@/server/lib/background";
 import {
@@ -113,6 +114,9 @@ function createAuth() {
             // /api/auth/organization/invite-member endpoint creates a pending
             // invitation but emails nobody.
             organizationHooks: {
+              afterCreateOrganization: isHostedAuthMode(env.AUTH_MODE)
+                ? initializeOrganizationBilling
+                : undefined,
               // The invite UI offers "admin" (every project) or "member"
               // (picked projects), but the endpoint accepts any role string;
               // enforce server-side. This also keeps an owner from minting a
@@ -284,7 +288,9 @@ function createAuth() {
     // harmless.
     onAPIError: { errorURL: `${baseUrl}/auth-error` },
     trustedOrigins: getTrustedOrigins(baseUrl),
-    database,
+    database: isHostedAuthMode(env.AUTH_MODE)
+      ? excludeGuestSessions(database)
+      : database,
     plugins: [
       ...baseAuthConfig.plugins,
       ...(usesBetterAuth(env.AUTH_MODE) ? [createApiKeyPlugin()] : []),
@@ -350,19 +356,6 @@ function createAuth() {
         return { context: { body: { metadata: { organizationId } } } };
       }),
       after: createAuthMiddleware(async (ctx) => {
-        // Remember that this browser has signed in to a real account, so a
-        // lapsed session later gets the sign-in page instead of a guest
-        // (checkGuestEligibility).
-        const newSession = ctx.context.newSession;
-        if (newSession && !isGuestEmail(newSession.user.email)) {
-          ctx.setCookie(RETURNING_BROWSER_COOKIE, "1", {
-            path: "/",
-            maxAge: 400 * 24 * 60 * 60,
-            httpOnly: true,
-            secure: true,
-            sameSite: "lax",
-          });
-        }
         if (ctx.path === "/organization/leave") {
           const left = leftMemberSchema.safeParse(ctx.context.returned);
           if (left.success)
@@ -404,6 +397,7 @@ function createAuth() {
             if (!isHostedAuthMode(env.AUTH_MODE)) {
               return { data: user };
             }
+            if (isGuestEmail(user.email)) throw new APIError("FORBIDDEN");
             await assertSignUpEmailAccepted(user.email, ctx?.path);
             assertChatGptSignUpEmailVerified(user, ctx?.path);
             // Start new accounts with the analytics choice that applies to
@@ -450,21 +444,20 @@ function createAuth() {
       },
       session: {
         create: {
-          before: async (session, ctx) => {
-            // Runs on every sign-in (each sign-in mints a session row). Refuses
-            // an account waiting to be deleted, claims the guest account an
-            // agent connected as in this browser (its org then counts as a
-            // membership below), then resolves the active org:
+          before: async (session) => {
+            // Each sign-in resolves the active organization from memberships.
             // last-active org while still a member → most recently joined → a
             // new default one — except a membership-less user with a pending
             // invitation gets none (null active org), so accepting leaves them
             // in exactly the inviter's org. createOrganization is injected so
             // the helper needn't import auth.ts and create a cycle.
+            if (
+              isHostedAuthMode(env.AUTH_MODE) &&
+              (await GuestAccountRepository.isRetiredUser(session.userId))
+            ) {
+              throw new APIError("UNAUTHORIZED");
+            }
             await assertNotScheduledForDeletion(session.userId);
-            await claimGuestFromCookie(
-              ctx?.request?.headers ?? ctx?.headers,
-              session.userId,
-            );
             const resolved = await resolveSignInHostedOrganization(
               session.userId,
               (body) => auth.api.createOrganization({ body }),
