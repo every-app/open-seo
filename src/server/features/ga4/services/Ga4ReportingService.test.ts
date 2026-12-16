@@ -248,7 +248,7 @@ describe("Ga4ReportingService", () => {
                 notExpression: {
                   filter: {
                     fieldName: "searchTerm",
-                    stringFilter: { matchType: "EXACT", value: "(not set)" },
+                    emptyFilter: {},
                   },
                 },
               },
