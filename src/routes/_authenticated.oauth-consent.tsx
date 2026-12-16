@@ -227,13 +227,15 @@ function ConsentRequest({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="w-max max-w-(--available-width)">
                   {organizations.map((organization) => (
                     <SelectItem
                       key={organization.organizationId}
                       value={organization.organizationId}
                     >
-                      {organization.organizationName}
+                      <span className="max-w-xs wrap-anywhere whitespace-normal">
+                        {organization.organizationName}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
