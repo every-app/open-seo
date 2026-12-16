@@ -314,7 +314,8 @@ describe("retryRankChecks", () => {
     });
   });
 
-  it("keeps polling remaining Cloro tasks after a first-read save failure so all billed costs are recorded", async () => {
+  const terms = [true, undefined] as const;
+  it.each(terms)("bills after a save failure (%s)", async (confirmed) => {
     const hold = {
       hold: {
         lockId: "lock_first_1",
@@ -333,6 +334,7 @@ describe("retryRankChecks", () => {
           device: "desktop",
           taskId: "cloro_first_0",
           provider: "cloro",
+          confirmedChargesOnly: confirmed,
           holdLockId: hold.hold.lockId,
         },
         {
@@ -341,6 +343,7 @@ describe("retryRankChecks", () => {
           device: "desktop",
           taskId: "cloro_first_1",
           provider: "cloro",
+          confirmedChargesOnly: confirmed,
           holdLockId: hold.hold.lockId,
         },
       ],
@@ -362,7 +365,8 @@ describe("retryRankChecks", () => {
       .mockResolvedValueOnce({ status: "pending" })
       .mockResolvedValueOnce({
         status: "completed",
-        costUsd: 0.0012,
+        costUsd: 0,
+        legacyQuoteUsd: 0.0012,
         result: {
           keywordId: "kw_1",
           keyword: "keyword kw_1",
@@ -393,6 +397,9 @@ describe("retryRankChecks", () => {
     ).rejects.toThrow("first-read db down");
 
     expect(cloroLedger.openHolds).toEqual([hold]);
-    expect(cloroLedger.chargedByHold.lock_first_1).toBeCloseTo(0.0024, 10);
+    expect(cloroLedger.chargedByHold.lock_first_1).toBeCloseTo(
+      confirmed ? 0.0012 : 0.0024,
+      10,
+    );
   });
 });

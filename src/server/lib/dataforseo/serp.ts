@@ -21,6 +21,7 @@ import { AppError } from "@/server/lib/errors";
 import {
   buildRankCheckResult,
   clampSerpDepth,
+  type RankCheckTaskOutcome,
 } from "@/server/lib/serp-results";
 
 // Default depth for a single SERP. DataForSEO crawls (and bills) one Google
@@ -169,6 +170,8 @@ export interface PostedRankCheckTask extends RankCheckTaskInput {
   provider?: "dataforseo" | "cloro";
   /** Open Autumn hold lockId covering this Cloro task until terminal poll. */
   holdLockId?: string;
+  /** Older rank receipts could use a terminal quote when no charge was reported. */
+  confirmedChargesOnly?: true;
 }
 
 export interface RankCheckPostInput {
@@ -256,11 +259,6 @@ export async function postRankCheckTasks(
     },
   };
 }
-
-type RankCheckTaskOutcome =
-  | { status: "pending" }
-  | { status: "failed"; message: string; upstreamFailure: boolean }
-  | { status: "completed"; result: RankCheckResult };
 
 /**
  * Collect one queued task's result. Deliberately not metered and not wrapped

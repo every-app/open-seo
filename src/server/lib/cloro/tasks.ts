@@ -23,15 +23,14 @@ const syncMonitorResponseSchema = z.object({
 export async function monitorCloro<T>(
   monitor: CloroMonitor,
   payload: object,
-  estimatedUsd: number,
   parse: (result: unknown) => T,
-  options: { timeoutMs?: number; retryConcurrency?: boolean },
+  options: { timeoutMs?: number; retryConcurrency?: () => boolean },
 ): Promise<DataforseoApiResponse<T>> {
   const response = await cloroPost(`/v1/monitor/${monitor}`, payload, options);
   const path = ["cloro", "v1", "monitor", monitor];
   const charged = response.creditsCharged;
-  const costUsd =
-    charged === null ? estimatedUsd : charged * CLORO_USD_PER_CREDIT;
+  if (charged === null) console.warn("cloro.missing-live-charge", { monitor });
+  const costUsd = (charged ?? 0) * CLORO_USD_PER_CREDIT;
   try {
     const envelope = syncMonitorResponseSchema.safeParse(response.json);
     if (!envelope.success)
@@ -58,7 +57,10 @@ const batchTaskResultSchema = z.discriminatedUnion("success", [
     success: z.literal(true),
     index: z.number().int().nonnegative(),
     task: z.object({ id: z.string().min(1) }).passthrough(),
-    credits: z.object({ creditsToCharge: z.number().nonnegative() }),
+    credits: z
+      .object({ creditsToCharge: z.number().nonnegative() })
+      .optional()
+      .catch(undefined),
   }),
   z.object({
     success: z.literal(false),
@@ -109,7 +111,7 @@ const failedTaskPayloadSchema = z.object({
 interface Receipt {
   index: number;
   taskId: string;
-  costUsd: number;
+  quoteUsd: number;
 }
 
 function isUpstreamError(code: string | undefined) {
@@ -148,7 +150,6 @@ export async function postCloroTasks(
   const posted: Receipt[] = [];
   const seenIndexes = new Set<number>();
   const seenTaskIds = new Set<string>();
-  let costUsd = 0;
   for (const entry of parsed.data.results) {
     const task = payloads[entry.index];
     if (!entry.success || !task) {
@@ -172,16 +173,19 @@ export async function postCloroTasks(
     }
     seenIndexes.add(entry.index);
     seenTaskIds.add(entry.task.id);
-    const price = entry.credits.creditsToCharge * CLORO_USD_PER_CREDIT;
-    costUsd += price;
-    posted.push({ index: entry.index, taskId: entry.task.id, costUsd: price });
+    posted.push({
+      index: entry.index,
+      taskId: entry.task.id,
+      quoteUsd: (entry.credits?.creditsToCharge ?? 0) * CLORO_USD_PER_CREDIT,
+    });
   }
 
   return {
     data: posted,
     billing: {
       path: ["cloro", "v1", "async", "task", "batch"],
-      costUsd,
+      // creditsToCharge is a quote. Only the terminal task reports a charge.
+      costUsd: 0,
     },
   };
 }
@@ -234,15 +238,21 @@ export async function fetchCloroTaskResult(taskId: string) {
     } as const;
   }
 
-  const chargedCredits =
-    parsed.data.credits?.creditsCharged ??
-    parsed.data.credits?.creditsToCharge ??
-    0;
-  const costUsd = chargedCredits * CLORO_USD_PER_CREDIT;
+  const reported = parsed.data.credits?.creditsCharged;
+  if (reported == null)
+    console.warn("cloro.missing-terminal-charge", {
+      taskType: parsed.data.task.taskType,
+    });
+  const costUsd = (reported ?? 0) * CLORO_USD_PER_CREDIT;
+  const quote = parsed.data.credits?.creditsToCharge;
+  const legacyQuoteUsd =
+    reported == null && quote !== undefined
+      ? quote * CLORO_USD_PER_CREDIT
+      : undefined;
   const rawResponse = parsed.data.response;
   const result =
     isRecord(rawResponse) && isRecord(rawResponse.result)
       ? rawResponse.result
       : rawResponse;
-  return { status: "completed", result, costUsd } as const;
+  return { status: "completed", result, costUsd, legacyQuoteUsd } as const;
 }

@@ -112,9 +112,9 @@ describe("AI run outcome", () => {
       error: AI_ANSWER_FAILURES.notArrived,
     });
     expect((await repo.getTracker("project"))?.lastSkipReason).toBeNull();
-    expect(
-      (await getRun({ runId, projectId: "project" })).failureNotice?.title,
-    ).toBe("1 answer hasn't arrived yet.");
+    const { failureNotice } = await getRun({ runId, projectId: "project" });
+    expect(failureNotice?.title).toBe("1 answer hasn't arrived yet.");
+    expect(failureNotice?.detail).toContain("can use credits");
     await repo.updateTracker((await repo.getTracker("project")).id, {
       lastSkipReason: "INSUFFICIENT_CREDITS",
     });

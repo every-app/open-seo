@@ -168,7 +168,7 @@ describe("AI visibility results", () => {
     expect(results.rows.map((row) => row.error)).toEqual([
       "UPSTREAM_UNAVAILABLE",
       "INTERNAL_ERROR",
-      "Our data provider hasn't returned this answer yet. You'll only be charged credits if we get it, and the answer will appear here.",
+      "Our data provider hasn't returned this answer yet. We'll show it here if it arrives.",
     ]);
   });
 

@@ -1,3 +1,4 @@
+import type { SearchProvider } from "../providers/search";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
 import { AiVisibilityError } from "./aiVisibilityErrors";
 import { aiScope } from "./aiVisibilityConfiguration";
@@ -42,7 +43,6 @@ import {
 
 type Mode = "live" | "queued";
 
-type SearchProvider = "dataforseo" | "cloro";
 type Market = { projectId: string; locationCode: number; languageCode: string };
 
 async function cloroPercent(
@@ -197,7 +197,7 @@ export async function estimateCost(
     currency: "USD",
     warnings: [
       hosted
-        ? "Customer cost uses OpenSEO data credits, including the service markup."
+        ? "Credits include the service markup. Provider charges apply even if an answer never arrives."
         : scheduledPercent > 0 || live === "cloro"
           ? "Cloro estimates use Enterprise rates. Your plan may differ."
           : "Self-hosted: cost estimates your own DataForSEO account charges. OpenSEO credits are not used.",

@@ -1,4 +1,5 @@
 import { timeSearch } from "@/server/lib/searchTiming";
+import { withReportedCharge } from "@/server/billing/searchCharges";
 import { gatewayRefusal } from "@every-app/sdk/server";
 import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
@@ -8,6 +9,7 @@ import { getDataforseoFetch } from "@/server/lib/provider-access";
 // type from here.
 import {
   dataforseoOperation,
+  dataforseoChargeUsd,
   warnIfUpstreamResponseFailed,
   type DataforseoResponseLike,
   type DataforseoTaskLike,
@@ -49,6 +51,15 @@ function formatDataforseoErrorPayload(value: unknown): string {
   return text.length > MAX_DATAFORSEO_ERROR_PAYLOAD_LENGTH
     ? `${text.slice(0, MAX_DATAFORSEO_ERROR_PAYLOAD_LENGTH)}... [truncated]`
     : text;
+}
+
+function httpErrorChargeUsd(body: string): number {
+  try {
+    return dataforseoChargeUsd(JSON.parse(body));
+  } catch {
+    // HTTP errors can also be plain text or a proxy error page.
+    return 0;
+  }
 }
 
 function formatDataforseoRequestPath(url: RequestInfo): string {
@@ -187,8 +198,9 @@ function createAuthenticatedFetch(
       }
 
       const rawText = await readDataforseoText(response);
+      const costUsd = httpErrorChargeUsd(rawText);
       const classified = classify?.(response.status, rawText, path);
-      if (classified) throw classified;
+      if (classified) throw withReportedCharge(classified, costUsd);
 
       // An unverified account (status_code 40104) answers with 403, not 401.
       const code: ErrorCode =
@@ -206,6 +218,7 @@ function createAuthenticatedFetch(
           provider: "dataforseo",
           providerStatus: String(response.status),
           providerPath: path,
+          ...(costUsd > 0 && { chargedUsd: String(costUsd) }),
           responseBody: formatDataforseoErrorPayload(rawText),
         },
       );

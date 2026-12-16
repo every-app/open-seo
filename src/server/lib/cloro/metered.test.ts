@@ -53,7 +53,7 @@ describe("cloro SERP metering", () => {
       mocks.isHostedServerAuthMode.mockResolvedValue(hosted);
       if (hosted) {
         mocks.reserveUsageCredits.mockResolvedValueOnce({
-          holds: [{ lockId: "live" }],
+          holds: [{ lockId: "live", callIndexes: [0] }],
           refusedCalls: [],
         });
       }
@@ -175,6 +175,63 @@ describe("cloro SERP metering", () => {
       hold: { lockId: "lock_slow" },
       costs: [],
     });
+  });
+
+  it.each(["HTTP error", "interrupted body"])(
+    "releases a failed live SERP request even with a charge header (%s)",
+    async (failure) => {
+      mocks.reserveUsageCredits.mockResolvedValueOnce({
+        holds: [{ lockId: "live", callIndexes: [0] }],
+        refusedCalls: [],
+      });
+      const headers = { "x-credits-charged": "5" };
+      const request = vi.fn(async () => {
+        if (failure === "HTTP error")
+          return Response.json({}, { status: 500, headers });
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.error(new DOMException("Timed out", "TimeoutError"));
+          },
+        });
+        return new Response(stream, { headers });
+      });
+      vi.stubGlobal("fetch", request);
+      const [result] = await fetchCloroLiveSerpsBatch(customer, [
+        { keyword: "seo", locationCode: 2840, languageCode: "en" },
+      ]);
+      expect(request).toHaveBeenCalledOnce();
+      expect(result.status).toBe("rejected");
+      expect(mocks.settleUsageCredits).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ provider: "cloro", costs: [] }),
+      );
+    },
+  );
+
+  it("releases the rank check hold on an HTTP failure with a charge header", async () => {
+    mocks.reserveUsageCredits.mockResolvedValueOnce({
+      holds: [{ lockId: "rank", callIndexes: [0] }],
+      refusedCalls: [],
+    });
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        {},
+        {
+          status: 500,
+          headers: { "x-credits-charged": "5" },
+        },
+      ),
+    );
+    await expect(
+      postCloroRankCheckTasksOnHold(customer, {
+        tasks: [{ keyword: "alpha", keywordId: "kw-1", device: "desktop" }],
+        locationCode: 2840,
+        languageCode: "en",
+        depth: 20,
+      }),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(mocks.settleUsageCredits).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ provider: "cloro", costs: [] }),
+    );
   });
 
   it("holds batch rank checks on submission, tags tasks with holdLockId, and settles on terminal costs", async () => {

@@ -5,11 +5,11 @@ import type { DataforseoApiResponse } from "@/server/lib/dataforseo/envelope";
 import {
   buildRankCheckResult,
   clampSerpDepth,
+  type RankCheckTaskOutcome,
 } from "@/server/lib/serp-results";
 import {
   SERP_ANALYSIS_DEPTH,
   type PostedRankCheckTask,
-  type RankCheckResult,
   type RankCheckPostInput,
   type SerpLiveItem,
   type SerpQuery,
@@ -82,25 +82,13 @@ export async function fetchCloroLiveSerp(
   input: SerpQuery,
   timeoutMs?: number,
 ): Promise<DataforseoApiResponse<SerpLiveItem[]>> {
-  const depth = input.depth ?? SERP_ANALYSIS_DEPTH;
   return monitorCloro(
     "google",
     buildCloroGooglePayload(input),
-    cloroGoogleSyncUsd(depth),
     mapCloroGoogleResultToSerpItems,
     { timeoutMs },
   );
 }
-
-export type CloroRankCheckTaskOutcome =
-  | { status: "pending" }
-  | {
-      status: "failed";
-      message: string;
-      costUsd: number;
-      upstreamFailure: boolean;
-    }
-  | { status: "completed"; result: RankCheckResult; costUsd: number };
 
 export async function postCloroRankCheckTasks(
   input: RankCheckPostInput,
@@ -126,6 +114,7 @@ export async function postCloroRankCheckTasks(
       ...input.tasks[index],
       taskId,
       provider: "cloro",
+      confirmedChargesOnly: true,
     })),
     billing,
   };
@@ -137,16 +126,17 @@ export async function fetchCloroRankCheckTaskResult(input: {
   keywordId: string;
   keyword: string;
   targetDomain: string;
-}): Promise<CloroRankCheckTaskOutcome> {
+}): Promise<RankCheckTaskOutcome> {
   const outcome = await fetchCloroTaskResult(input.taskId);
   if (outcome.status !== "completed") return outcome;
-  const { result: googleResult, costUsd } = outcome;
+  const { result: googleResult, costUsd, legacyQuoteUsd } = outcome;
   try {
     const items = mapCloroGoogleResultToSerpItems(googleResult);
     return {
       status: "completed",
       result: buildRankCheckResult(input, items),
       costUsd,
+      legacyQuoteUsd,
     };
   } catch (error) {
     // Terminal COMPLETED task whose payload could not be mapped: report failure
@@ -157,6 +147,7 @@ export async function fetchCloroRankCheckTaskResult(input: {
       message:
         error instanceof Error ? error.message : "Failed to parse Cloro SERP",
       costUsd,
+      legacyQuoteUsd,
     };
   }
 }

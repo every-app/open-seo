@@ -15,6 +15,7 @@ import type { SerpProvider } from "@/server/lib/serp-provider";
 import { STRAGGLER_SHARE } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { pgStep } from "@/server/workflows/pgStep";
+import { terminalSearchCost } from "@/server/billing/searchCharges";
 
 // Room for a credit hold and settle that each wait out an Autumn outage
 // (untilAutumnAnswers) around the provider call.
@@ -212,14 +213,11 @@ async function fetchQueuedRound(
         stillPending.push(task);
         return;
       }
-      if (
-        task.holdLockId &&
-        "costUsd" in outcome &&
-        typeof outcome.costUsd === "number" &&
-        outcome.costUsd > 0
-      ) {
-        chargedByHold[task.holdLockId] =
-          (chargedByHold[task.holdLockId] ?? 0) + outcome.costUsd;
+      if (task.holdLockId && outcome.costUsd !== undefined) {
+        const cost = terminalSearchCost(task, outcome);
+        if (cost > 0)
+          chargedByHold[task.holdLockId] =
+            (chargedByHold[task.holdLockId] ?? 0) + cost;
       }
       if (outcome.status === "failed") {
         if (outcome.upstreamFailure) providerFailures.push(failedPair(task));

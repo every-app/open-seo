@@ -24,6 +24,7 @@ describe.each([
     collect: fetchCloroRankCheckTaskResult,
     empty: {
       task: { id: query.taskId, status: "COMPLETED" },
+      credits: { creditsCharged: 0 },
       response: { organicResults: [] },
     },
     failed: {

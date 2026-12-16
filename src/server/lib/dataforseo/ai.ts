@@ -16,6 +16,7 @@ import {
 import { CHATGPT_MARKET } from "@/server/lib/dataforseo/shared";
 import {
   assertOk,
+  dataforseoChargeUsd,
   buildTaskBilling,
   isRecord,
   type DataforseoApiResponse,
@@ -160,24 +161,29 @@ export async function fetchLlmResponse(
       : {}),
   };
 
+  const endpoint = `/v3/ai_optimization/${input.modelSlug}/llm_responses/live`;
   const response = await dataforseoPost(
-    `/v3/ai_optimization/${input.modelSlug}/llm_responses/live`,
+    endpoint,
     [fields],
     // A billed live call must never be replayed on an ambiguous 5xx.
     { classify: classifyAiSearchError, maxServerErrorRetries: 0 },
   );
 
-  const task = assertOk(
-    response,
-    assertOptions(`/v3/ai_optimization/${input.modelSlug}/llm_responses/live`),
-  );
-
+  const task = assertOk(response, assertOptions(endpoint));
+  const costUsd = dataforseoChargeUsd(response);
   const result = llmResponseResultSchema.safeParse(firstResult(task) ?? {});
   if (!result.success) {
     throw new AppError(
       "INTERNAL_ERROR",
       "DataForSEO llm_responses returned an invalid response shape",
+      costUsd > 0 ? { chargedUsd: String(costUsd) } : undefined,
     );
   }
-  return { data: result.data, billing: buildTaskBilling(task) };
+  return {
+    data: result.data,
+    billing:
+      costUsd > 0
+        ? { path: endpoint.slice(1).split("/"), costUsd }
+        : buildTaskBilling(task),
+  };
 }

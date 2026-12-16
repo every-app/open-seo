@@ -7,12 +7,10 @@ import { pgStep } from "./pgStep";
 import { yieldingStep } from "./yieldingStep";
 import {
   collectAiLiveBatch,
-  collectAiModelBatch,
   collectAiRound,
   collectLateAiAnswers,
   postAiBatch,
   prepareAiRun,
-  type AiPendingTask,
 } from "@/server/features/ai-visibility/services/aiVisibilityCollection";
 import {
   finalizeAiRun,
@@ -24,7 +22,14 @@ import {
 } from "@/server/features/ai-visibility/services/aiVisibilityBilling";
 import { runAiResearchSetup } from "@/server/features/ai-visibility/services/aiResearchKeywords";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { AI_TRACKING_HOLD_TTL_MS } from "@/server/lib/dataforseo";
+import { ChargeAt, queuedChargeAt } from "@/server/billing/searchCharges";
+import { SEARCH_HOLD_TTL_MS } from "@/server/billing/search";
+import type {
+  LiveBatchInput,
+  AiPendingTask,
+  AiTaskBatch,
+} from "@/server/features/ai-visibility/providers/search";
+import { AI_SEARCH_ATTEMPTS } from "@/shared/ai-visibility";
 import { describeError } from "@/server/lib/errors";
 
 // One binding serves answer collection runs and the one-time research setup,
@@ -56,7 +61,7 @@ const COLLECT_STEP = {
   timeout: "5 minutes" as const,
 };
 // Live answers are billed per call, so a live step runs once too. It waits for
-// up to 6 answers in parallel. Cloro retries internally for up to 5 minutes.
+// up to 6 answers in parallel. Each retry runs in a separate step.
 const LIVE_STEP = { ...SINGLE_ATTEMPT, timeout: "10 minutes" as const };
 // Standard-queue answers usually arrive within minutes. Cumulative waits are
 // 2 / 4 / 7 / 10 / 14 / 18 / 22 / 26 / 30 minutes; anything still missing then
@@ -79,7 +84,7 @@ const POLL_INTERVALS = [
 // up the tracker. Reads stop an hour before the credit hold expires, which
 // leaves time to settle it; the hold starts after the workflow does.
 const LATE_READ_INTERVAL_MS = 30 * 60_000;
-const LATE_READS_FOR_MS = AI_TRACKING_HOLD_TTL_MS - 60 * 60_000;
+const LATE_READS_FOR_MS = SEARCH_HOLD_TTL_MS - 60 * 60_000;
 
 export class AiVisibilityWorkflow extends WorkflowEntrypoint<
   Env,
@@ -106,26 +111,81 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       );
     const { runId, customer } = payload;
     let pending: AiPendingTask[] = [];
-    // Each posted batch holds credits until settle charges the answers that
-    // arrived, once late reads end or the run fails.
+    // Paid submissions and free reads checkpoint their charges separately.
     const holds: AiPostedHold[] = [];
-    // Cloro quotes each task at submission, then reports the final charge
-    // when it completes. Replay the charges from regular and late reads.
-    const cloroCosts: Record<string, number> = {};
-    // A run in flight across the deploy that added holds replays an older
-    // post output, the bare task list, which was charged when posted.
-    const queue = (posted: Awaited<ReturnType<typeof postAiBatch>>) => {
-      if (Array.isArray(posted)) return pending.push(...posted);
-      if (posted.hold) holds.push(posted.hold);
-      pending.push(...posted.pending);
+    // Restore final costs by task ID across regular and late reads.
+    const taskCosts: Record<string, number> = {};
+    const recordCosts = (round: {
+      taskCosts?: Record<string, number>;
+      cloroCosts?: Record<string, number>;
+    }) => {
+      // Earlier workflow checkpoints stored only Cloro costs under this name.
+      Object.assign(taskCosts, round.taskCosts ?? round.cloroCosts);
     };
-    const settle = async () => {
-      if (holds.length === 0) return;
+    let plan: Awaited<ReturnType<typeof prepareAiRun>>;
+    const live = (name: string, batch: LiveBatchInput) =>
+      collectAiLiveBatch(
+        (attempt, run) =>
+          pgStep(
+            step,
+            attempt === 1 ? name : `${name}-retry-${attempt - 1}`,
+            LIVE_STEP,
+            run,
+          ),
+        runId,
+        customer,
+        plan.market,
+        batch,
+      );
+    // Each paid retry has its own durable step. Checkpoint accepted receipts
+    // and their holds before submitting just the rejected prompts again.
+    const post = async (name: string, batch: AiTaskBatch) => {
+      let next: AiTaskBatch | undefined = batch;
+      for (let index = 0; next; index++) {
+        const current: AiTaskBatch = next;
+        const reservation = current.holdLockId
+          ? holds.find((item) => item.hold.lockId === current.holdLockId)
+          : undefined;
+        const label = index ? `${name}-retry-${index}` : name;
+        const posted: Awaited<ReturnType<typeof postAiBatch>> = await pgStep(
+          step,
+          label,
+          SINGLE_ATTEMPT,
+          () => postAiBatch(runId, customer, plan.market, current, reservation),
+        );
+        // Older paid steps returned just a list of tasks.
+        if (Array.isArray(posted)) {
+          pending.push(...posted);
+          return;
+        }
+        if (posted.hold) {
+          if (reservation) {
+            reservation.tasks.push(...posted.hold.tasks);
+            if (reservation.postedCostUsd !== undefined)
+              reservation.postedCostUsd += posted.hold.postedCostUsd;
+          } else {
+            const saved = { ...posted.hold, tasks: [...posted.hold.tasks] };
+            // Older checkpoints identified Cloro by its credit feature and
+            // omitted billing metadata on DataForSEO reservations.
+            if (!saved.provider) {
+              saved.provider = saved.creditFeature ? "cloro" : "dataforseo";
+              saved.chargeAt = queuedChargeAt[saved.provider];
+              saved.creditFeature = "ai_prompt_responses";
+            }
+            holds.push(saved);
+          }
+        }
+        pending.push(...posted.pending);
+        next = posted.retry;
+      }
+    };
+    const settle = async (name = "settle") => {
       const posted = holds.splice(0);
+      if (posted.length === 0) return;
       try {
         // Safe to retry: Autumn settles a hold once, then forgets its lock.
-        await pgStep(step, "settle", FREE_STEP, () =>
-          settleAiRun(runId, customer, posted, cloroCosts),
+        await pgStep(step, name, FREE_STEP, () =>
+          settleAiRun(runId, customer, posted, taskCosts),
         );
       } catch (error) {
         // A hold left open expires at its TTL without charging.
@@ -149,9 +209,8 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       );
       return markFailed(error);
     };
-    let plan: Awaited<ReturnType<typeof prepareAiRun>>;
-    // Reads the pending answers once, then posts each answer that DataForSEO's
-    // backend failed again in its own step, since a post is billed. The read
+    // Reads the pending answers once, then posts each retryable answer
+    // again in its own step, since a post is billed. The read
     // steps are `read-*`, not the older `collect-*`: a run in flight across a
     // deploy must not replay a `collect-*` output, which had another shape.
     const collect = async (name: string, canRetry: boolean) => {
@@ -169,14 +228,11 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
         return;
       }
       pending = round.pending;
-      Object.assign(cloroCosts, round.cloroCosts);
+      recordCosts(round);
+      const before = pending.length;
       for (const [index, batch] of round.retry.entries()) {
         try {
-          queue(
-            await pgStep(step, `repost-${name}-${index}`, SINGLE_ATTEMPT, () =>
-              postAiBatch(runId, customer, plan.market, batch),
-            ),
-          );
+          await post(`repost-${name}-${index}`, batch);
         } catch (error) {
           // Its answers fail at finalize.
           console.warn(
@@ -184,6 +240,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
           );
         }
       }
+      return pending.length > before;
     };
     try {
       plan = await pgStep(step, "prepare", FREE_STEP, () =>
@@ -200,9 +257,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       // pending to poll.
       for (const [index, tasks] of plan.batches.entries())
         try {
-          await pgStep(step, `live-${index}`, LIVE_STEP, () =>
-            collectAiLiveBatch(runId, customer, plan.market, tasks),
-          );
+          await live(`live-${index}`, tasks);
         } catch (error) {
           console.warn(
             `[ai-visibility] ${runId} live-${index}: ${describeError(error)}`,
@@ -211,11 +266,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
     else
       for (const [index, batch] of plan.batches.entries())
         try {
-          queue(
-            await pgStep(step, `post-${index}`, SINGLE_ATTEMPT, () =>
-              postAiBatch(runId, customer, plan.market, batch),
-            ),
-          );
+          await post(`post-${index}`, batch);
         } catch (error) {
           console.warn(
             `[ai-visibility] ${runId} post-${index}: ${describeError(error)}`,
@@ -226,9 +277,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
     // one free read of them.
     for (const [index, batch] of plan.modelBatches.entries()) {
       try {
-        await pgStep(step, `model-${index}`, LIVE_STEP, () =>
-          collectAiModelBatch(runId, customer, plan.market, batch),
-        );
+        await live(`model-${index}`, batch);
       } catch (error) {
         // Its unsaved answers fail at finalize; the other batches continue.
         console.warn(
@@ -237,13 +286,13 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       }
       if (pending.length) await collect(`model-${index}`, true);
     }
-    for (
-      let round = 0;
-      round < POLL_INTERVALS.length && pending.length > 0;
-      round++
-    ) {
+    // A replacement posted at the end of the normal window needs its own
+    // read. Extend only when a new receipt arrives, at most once per retry.
+    let rounds: number = POLL_INTERVALS.length;
+    const maxRounds = rounds + AI_SEARCH_ATTEMPTS - 1;
+    for (let round = 0; round < rounds && pending.length > 0; round++) {
       try {
-        await step.sleep(`wait-${round}`, POLL_INTERVALS[round]);
+        await step.sleep(`wait-${round}`, POLL_INTERVALS[round] ?? "4 minutes");
       } catch (error) {
         // The engine cancels an invocation idling in a long sleep, which
         // rejects it here, then resumes the instance on wake. That interrupt
@@ -251,9 +300,17 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
         // log it as one.
         return markFailed(error);
       }
-      // A task posted after the last round would never be read.
-      await collect(`${round}`, round < POLL_INTERVALS.length - 1);
+      const replaced = await collect(`${round}`, round + 1 < maxRounds);
+      if (replaced && round + 1 === rounds && rounds < maxRounds) rounds++;
     }
+    // When every cost is final at submission, late reads need no open hold.
+    if (
+      holds.every(
+        (h) =>
+          h.chargeAt === ChargeAt.Submission && h.postedCostUsd !== undefined,
+      )
+    )
+      await settle("settle-submissions");
     let finishedAt: number;
     try {
       finishedAt = await pgStep(step, "finalize", FREE_STEP, async () => {
@@ -279,7 +336,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
         if (Array.isArray(late)) pending = late;
         else {
           pending = late.pending;
-          Object.assign(cloroCosts, late.cloroCosts);
+          recordCosts(late);
         }
       } catch (error) {
         // Read again next round.

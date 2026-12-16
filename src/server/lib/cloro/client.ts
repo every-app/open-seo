@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { MAX_HTML_BYTES, readTextUpTo } from "@/server/lib/audit/html-response";
+import { withReportedCharge } from "@/server/billing/searchCharges";
 import { AppError } from "@/server/lib/errors";
 import { getCloroFetch } from "@/server/lib/provider-access";
 import { timeSearch } from "@/server/lib/searchTiming";
+import { CLORO_USD_PER_CREDIT } from "./pricing";
 
 const CLORO_API_BASE = "https://api.cloro.dev";
 // Default for async task requests and time-limited website research.
@@ -38,7 +40,7 @@ export type CloroResponse = {
 type CloroRequestOptions = {
   signal?: AbortSignal;
   timeoutMs?: number;
-  retryConcurrency?: boolean;
+  retryConcurrency?: () => boolean;
 };
 
 function parseCreditsHeader(response: Response): number | null {
@@ -62,7 +64,7 @@ function asTimeoutError(error: unknown, path: string): unknown {
   const timeoutError = new AppError(
     "UPSTREAM_UNAVAILABLE",
     "Search data provider timed out. Try again in a moment.",
-    { provider: "cloro", providerPath: path },
+    { provider: "cloro", providerPath: `/cloro${path}` },
   );
   timeoutError.name = "CloroTimeoutError";
   return timeoutError;
@@ -79,6 +81,7 @@ function classifyHttpError(
   const details = {
     provider: "cloro",
     httpStatus: String(status),
+    providerPath: `/cloro${path}`,
     ...(code && { providerCode: code }),
   };
 
@@ -185,11 +188,24 @@ async function requestCloro(
       continue;
     }
 
+    const creditsCharged = parseCreditsHeader(response);
+    const chargedUsd =
+      method === "POST" ? (creditsCharged ?? 0) * CLORO_USD_PER_CREDIT : 0;
     let text: string;
     try {
       text = await readTextUpTo(response, MAX_RESPONSE_BYTES);
     } catch (error) {
-      throw asTimeoutError(error, operation);
+      const failure = asTimeoutError(error, operation);
+      if (!chargedUsd) throw failure;
+      throw withReportedCharge(
+        failure instanceof AppError
+          ? failure
+          : new AppError("INTERNAL_ERROR", "Cloro response interrupted", {
+              provider: "cloro",
+              providerPath: `/cloro${operation}`,
+            }),
+        chargedUsd,
+      );
     }
 
     let json: unknown;
@@ -200,26 +216,28 @@ async function requestCloro(
     }
 
     if (!response.ok) {
-      // A concurrency refusal explicitly did not start a task. Keep the
-      // same timeout and hold, and never retry a transport or server error.
+      // Only an uncharged concurrency refusal can reuse the same timeout and hold.
       if (
-        options.retryConcurrency &&
         response.status === 429 &&
-        attempt < 3 &&
+        !chargedUsd &&
         cloroErrorSchema.safeParse(json).data?.error?.code ===
-          "CONCURRENCY_LIMIT_EXCEEDED"
+          "CONCURRENCY_LIMIT_EXCEEDED" &&
+        options.retryConcurrency?.()
       ) {
         await new Promise((resolve) =>
           setTimeout(resolve, 1000 * 2 ** attempt),
         );
         continue;
       }
-      throw classifyHttpError(response.status, operation, json);
+      throw withReportedCharge(
+        classifyHttpError(response.status, operation, json),
+        chargedUsd,
+      );
     }
 
     return {
       json,
-      creditsCharged: parseCreditsHeader(response),
+      creditsCharged,
     };
   }
 }

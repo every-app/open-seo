@@ -53,6 +53,7 @@ export const AI_PROMPT_LIMIT = 300;
  * so a larger step only queues calls behind the first 6.
  */
 export const AI_LIVE_ANSWERS_PER_STEP = 6;
+export const AI_SEARCH_ATTEMPTS = 3;
 /** A hosted live step usually takes 20-30 seconds (Nov 2026). */
 const AI_LIVE_STEP_SECONDS = 25;
 

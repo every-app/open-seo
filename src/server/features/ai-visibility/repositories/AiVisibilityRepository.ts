@@ -311,7 +311,7 @@ export const AiVisibilityRepository = {
           ),
         )
     ).map((row) => row.id),
-  listFailedObservationIds: async (runId: string, error: string) =>
+  listFailedObservationIds: async (runId: string, errors: string[]) =>
     (
       await db
         .select({ id: aiObservations.id })
@@ -320,7 +320,7 @@ export const AiVisibilityRepository = {
           and(
             eq(aiObservations.runId, runId),
             eq(aiObservations.status, "failed"),
-            eq(aiObservations.error, error),
+            inArray(aiObservations.error, errors),
           ),
         )
     ).map((row) => row.id),

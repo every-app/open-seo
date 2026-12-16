@@ -1,7 +1,20 @@
+import type { TerminalSearchCost } from "@/server/billing/searchCharges";
 import type {
   RankCheckResult,
   SerpLiveItem,
 } from "@/server/lib/dataforseo/serp";
+
+/** A terminal receipt includes a cost only when the provider bills at completion. */
+type RankCheckCost = TerminalSearchCost | { costUsd?: never };
+
+export type RankCheckTaskOutcome =
+  | { status: "pending" }
+  | (RankCheckCost & {
+      status: "failed";
+      message: string;
+      upstreamFailure: boolean;
+    })
+  | (RankCheckCost & { status: "completed"; result: RankCheckResult });
 
 // Both providers page Google results in tens, up to ten pages.
 export function clampSerpDepth(depth: number): number {

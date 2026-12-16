@@ -18,6 +18,9 @@ export class AiVisibilityError extends AppError {
  */
 export const AI_ANSWER_FAILURES = {
   notArrived:
+    "Our data provider hasn't returned this answer yet. We'll show it here if it arrives.",
+  // Stored by earlier workflows. Keep late collection working for those rows.
+  previousNotArrived:
     "Our data provider hasn't returned this answer yet. You'll only be charged credits if we get it, and the answer will appear here.",
   notCollected:
     "Our data provider hasn't returned some answers yet. You'll only be charged credits for the ones we get.",
@@ -44,13 +47,15 @@ export function aiRunFailureNotice(
     (error) => error === "UPSTREAM_UNAVAILABLE",
   ).length;
   const delayed = errors.filter(
-    (error) => error === AI_ANSWER_FAILURES.notArrived,
+    (error) =>
+      error === AI_ANSWER_FAILURES.notArrived ||
+      error === AI_ANSWER_FAILURES.previousNotArrived,
   ).length;
   if (delayed && delayed === failed)
     return {
       title: `${answerCount(delayed)} ${delayed === 1 ? "hasn't" : "haven't"} arrived yet.`,
       detail:
-        "We'll show any late answers here. You only pay for answers we receive.",
+        "We'll show late answers here. Checks can use credits even if no answer arrives.",
     };
   if (all && provider === failed)
     return {
@@ -89,6 +94,11 @@ export function aiRunFailureNotice(
  * such as "Internal Server Error.".
  */
 export function publicAiAnswerError(error: string | null): string | null {
+  if (
+    error === AI_ANSWER_FAILURES.previousNotArrived ||
+    error === AI_ANSWER_FAILURES.notCollected
+  )
+    return AI_ANSWER_FAILURES.notArrived;
   if (error === null || isErrorCode(error) || FAILURE_COPY.has(error))
     return error;
   if (error.startsWith("Collection stopped")) return AI_ANSWER_FAILURES.stopped;

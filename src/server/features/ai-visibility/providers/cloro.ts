@@ -1,18 +1,17 @@
+import type { AiReservation } from "./search";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import {
-  fetchCloroLiveBatch,
-  postCloroOnHold,
-} from "@/server/lib/cloro/metered";
-import { cloroErrorCode, type CloroMonitor } from "@/server/lib/cloro/client";
+import { meterProviderCalls, postSearchBatch } from "@/server/billing/search";
+import { terminalSearchCost } from "@/server/billing/searchCharges";
+import { CLORO_INTERACTIVE_TIMEOUT_MS } from "@/server/lib/cloro/metered";
+import { inDataforseoSlot } from "@/server/lib/dataforseo/request-slots";
+import type { CloroMonitor } from "@/server/lib/cloro/client";
 import { cloroAiUsd } from "@/server/lib/cloro/pricing";
 import {
   fetchCloroTaskResult,
   monitorCloro,
   postCloroTasks,
 } from "@/server/lib/cloro/tasks";
-import { AppError, asAppError } from "@/server/lib/errors";
-import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
-import type { ErrorCode } from "@/shared/error-codes";
+import { AppError } from "@/server/lib/errors";
 import { aiEngineUsesModelApi, type AiEngine } from "@/shared/ai-visibility";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { parseCloroAnswer } from "./aiEvidence";
@@ -20,60 +19,6 @@ import { parseCloroAnswer } from "./aiEvidence";
 interface Market {
   locationCode: number;
   languageCode: string;
-}
-
-export interface CloroFailure {
-  kind:
-    | "task_failed"
-    | "invalid_response"
-    | "http"
-    | "timeout"
-    | "request"
-    | "rejected"
-    | "missing_receipt";
-  providerCode?: string;
-  httpStatus?: number;
-}
-
-export function cloroRequestFailure(error: unknown): CloroFailure {
-  const appError = asAppError(error);
-  const details = appError?.details;
-  return {
-    kind: details?.httpStatus
-      ? "http"
-      : appError?.name === "CloroTimeoutError"
-        ? "timeout"
-        : error instanceof DataforseoChargedTaskError ||
-            details?.kind === "invalid_response"
-          ? "invalid_response"
-          : "request",
-    httpStatus: details?.httpStatus ? Number(details.httpStatus) : undefined,
-    providerCode: details?.providerCode,
-  };
-}
-
-export function logCloroAnswerFailure(
-  runId: string,
-  task: { tag: string; engine: AiEngine },
-  stage: "live" | "post" | "read" | "late" | "poll",
-  code: ErrorCode,
-  failure: CloroFailure,
-) {
-  const event =
-    stage === "poll"
-      ? "cloro.ai-visibility.poll-failed"
-      : "cloro.ai-visibility.answer-failed";
-  console.warn(event, {
-    event,
-    runId,
-    observationId: task.tag,
-    engine: task.engine,
-    stage,
-    code,
-    kind: failure.kind,
-    providerCode: cloroErrorCode.safeParse(failure.providerCode).data,
-    httpStatus: failure.httpStatus,
-  });
 }
 
 function cloroRequest(engine: AiEngine, mode: "live" | "queued") {
@@ -112,30 +57,34 @@ export function cloroLiveAnswers(
   customer: BillingCustomerContext,
   market: Market,
   tasks: { engine: AiEngine; prompt: string }[],
+  retryConcurrency?: (index: number) => boolean,
 ) {
-  return fetchCloroLiveBatch(
-    customer,
-    "ai_prompt_responses",
-    tasks.map(({ engine, prompt }) => {
+  return meterProviderCalls(
+    { customer, provider: "cloro", creditFeature: "ai_prompt_responses" },
+    tasks.map(({ engine, prompt }, index) => {
       const { monitor, estimatedUsd } = cloroRequest(engine, "live");
       return {
         estimatedUsd,
-        fetch: (timeoutMs) =>
-          monitorCloro(
-            monitor,
-            payload(engine, prompt, market),
-            estimatedUsd,
-            (raw) => {
-              const answer = parseCloroAnswer(raw, engine);
-              if (!answer)
-                throw new AppError(
-                  "INTERNAL_ERROR",
-                  "Cloro returned an invalid answer",
-                  { kind: "invalid_response" },
-                );
-              return { status: "completed", answer } as const;
-            },
-            { timeoutMs, retryConcurrency: true },
+        execute: () =>
+          inDataforseoSlot(() =>
+            monitorCloro(
+              monitor,
+              payload(engine, prompt, market),
+              (raw) => {
+                const answer = parseCloroAnswer(raw, engine);
+                if (!answer)
+                  throw new AppError(
+                    "INTERNAL_ERROR",
+                    "Cloro returned an invalid answer",
+                    { kind: "invalid_response" },
+                  );
+                return { status: "completed", answer } as const;
+              },
+              {
+                timeoutMs: CLORO_INTERACTIVE_TIMEOUT_MS,
+                retryConcurrency: () => retryConcurrency?.(index) ?? false,
+              },
+            ),
           ),
       };
     }),
@@ -148,55 +97,72 @@ export function postCloroAnswers(
   {
     engine,
     tasks,
-  }: { engine: AiEngine; tasks: { tag: string; prompt: string }[] },
-  onRejected?: (tag: string, code?: string) => void,
+    reservation,
+  }: {
+    engine: AiEngine;
+    tasks: { tag: string; prompt: string }[];
+    reservation?: AiReservation;
+  },
+  onRejected?: (tag: string, upstream: boolean, code?: string) => void,
 ) {
   const { monitor, estimatedUsd } = cloroRequest(engine, "queued");
-  return postCloroOnHold(
+  const legacy = reservation && reservation.postedCostUsd === undefined;
+  return postSearchBatch({
     customer,
-    "ai_prompt_responses",
-    tasks.length * estimatedUsd,
-    async () => {
-      const { data, billing } = await postCloroTasks(
-        monitor,
-        tasks.map(({ prompt }) => payload(engine, prompt, market)),
-        (index, _upstream, code) => onRejected?.(tasks[index].tag, code),
-      );
-      return {
-        data: data.map(({ index, taskId, costUsd }) => ({
-          tag: tasks[index].tag,
-          taskId,
-          costUsd,
-        })),
-        billing,
-      };
-    },
-  );
+    provider: "cloro",
+    creditFeature: "ai_prompt_responses",
+    reservation,
+    estimatedUsd: tasks.length * estimatedUsd,
+    execute: () =>
+      inDataforseoSlot(async () => {
+        const { data, billing } = await postCloroTasks(
+          monitor,
+          tasks.map(({ prompt }) => payload(engine, prompt, market)),
+          (index, upstream, code) =>
+            onRejected?.(tasks[index].tag, upstream, code),
+        );
+        return {
+          data: data.map(({ index, taskId, quoteUsd }) => ({
+            tag: tasks[index].tag,
+            taskId,
+            // The original delivery-based reservation stores its quoted price.
+            ...(legacy
+              ? { costUsd: quoteUsd }
+              : { costUsd: 0, confirmedChargesOnly: true as const }),
+          })),
+          billing,
+        };
+      }),
+  });
 }
 
 export async function readCloroAnswer(task: {
   taskId: string;
   engine: AiEngine;
+  confirmedChargesOnly?: true;
 }) {
   const outcome = await fetchCloroTaskResult(task.taskId);
   if (outcome.status === "pending") return outcome;
-  const answer =
-    outcome.status === "completed"
-      ? parseCloroAnswer(outcome.result, task.engine)
-      : null;
-  if (!answer) {
-    const cloro: CloroFailure =
-      outcome.status === "failed"
-        ? { kind: "task_failed", providerCode: outcome.providerCode }
-        : { kind: "invalid_response" };
+  const costUsd = terminalSearchCost(task, outcome);
+  if (outcome.status === "failed")
     return {
       status: "failed",
-      message: "Cloro failed to return a valid answer",
-      cloro,
-      code:
-        outcome.status === "failed" ? "UPSTREAM_UNAVAILABLE" : "INTERNAL_ERROR",
+      kind: "task_failed",
+      costUsd,
+      charged: costUsd > 0,
+      providerCode: outcome.providerCode,
+      code: "UPSTREAM_UNAVAILABLE",
+      retryable: outcome.upstreamFailure,
+    } as const;
+  const answer = parseCloroAnswer(outcome.result, task.engine);
+  if (!answer)
+    return {
+      status: "failed",
+      kind: "invalid_response",
+      costUsd,
+      charged: costUsd > 0,
+      code: "INTERNAL_ERROR",
       retryable: false,
     } as const;
-  }
-  return { status: "completed", answer, costUsd: outcome.costUsd } as const;
+  return { status: "completed", answer, costUsd } as const;
 }
