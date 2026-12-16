@@ -152,6 +152,14 @@ export const getBacklinksOverviewTool = {
         summary.lostReferringDomains,
       )}`,
       `- referring pages: ${formatMcpCell(summary.referringPages)}`,
+      ...optionalMetric(
+        "nofollow referring domains",
+        summary.referringDomainsNofollow,
+      ),
+      ...optionalMetric(
+        "nofollow main domains",
+        summary.referringMainDomainsNofollow,
+      ),
       `- rank: ${formatMcpCell(summary.rank)}`,
       ...optionalMetric("broken backlinks", summary.brokenBacklinks),
       ...optionalMetric("broken pages", summary.brokenPages),
