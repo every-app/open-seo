@@ -26,10 +26,7 @@ import {
 import { resolveRunGotoUrls } from "@/server/workflows/rankCheckGotoUrls";
 import { pgStep } from "@/server/workflows/pgStep";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
-import {
-  postCloroRankCheckTasksOnHold,
-  settleCloroHold,
-} from "@/server/lib/cloro/metered";
+import { settleCloroHold } from "@/server/lib/cloro/metered";
 import {
   chooseSerpProvider,
   quoteRankCheck,
@@ -419,10 +416,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
       try {
         const checkContext = {
           providerFailures,
-          client,
-          postCloroRankCheckTasks: (
-            postInput: Parameters<typeof postCloroRankCheckTasksOnHold>[1],
-          ) => postCloroRankCheckTasksOnHold(billingCustomer, postInput),
+          billingCustomer,
           serpProvider,
           cloroLedger: cloroHolds,
           keywords,

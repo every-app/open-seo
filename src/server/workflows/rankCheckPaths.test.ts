@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { postCloroRankCheckTasksOnHold } from "@/server/lib/cloro/metered";
 import type { WorkflowStep } from "cloudflare:workers";
 import type { RankCheckTaskInput } from "@/server/lib/dataforseo";
 import { retryRankChecks } from "./rankCheckRetries";
@@ -13,8 +14,7 @@ const mocks = vi.hoisted(() => ({
   deleteNotFoundSnapshots: vi.fn(),
   fetchRankCheckTaskResult: vi.fn(),
   fetchCloroRankCheckTaskResult: vi.fn(),
-  postCloroRankCheckTasks:
-    vi.fn<NonNullable<CheckContext["postCloroRankCheckTasks"]>>(),
+  postCloroRankCheckTasks: vi.fn<typeof postCloroRankCheckTasksOnHold>(),
   rankCheckTaskPost:
     vi.fn<(input: { tasks: RankCheckTaskInput[] }) => Promise<unknown>>(),
 }));
@@ -23,7 +23,13 @@ vi.mock(
   "@/server/features/rank-tracking/repositories/RankTrackingRepository",
   () => ({ RankTrackingRepository: mocks }),
 );
+vi.mock("@/server/lib/cloro/metered", () => ({
+  postCloroRankCheckTasksOnHold: mocks.postCloroRankCheckTasks,
+}));
 vi.mock("@/server/lib/dataforseo", () => ({
+  createDataforseoClient: () => ({
+    serp: { rankCheckTaskPost: mocks.rankCheckTaskPost },
+  }),
   fetchRankCheckTaskResult: mocks.fetchRankCheckTaskResult,
   MAX_TASKS_PER_POST: 100,
 }));
@@ -47,8 +53,11 @@ function checkContext(
   devices: "desktop" | "both" = "desktop",
 ) {
   return {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the check paths only call this serp method
-    client: { serp: { rankCheckTaskPost: mocks.rankCheckTaskPost } } as never,
+    billingCustomer: {
+      organizationId: "org",
+      userId: "user",
+      userEmail: "user@example.com",
+    },
     keywords: keywordIds.map((id) => ({ id, keyword: `keyword ${id}` })),
     devices,
     serpDepth: 10,
@@ -252,15 +261,17 @@ describe("retryRankChecks", () => {
       path: ["cloro", "v1", "async", "task", "batch"],
       creditFeature: "rank_tracking" as const,
     };
-    mocks.postCloroRankCheckTasks.mockImplementation(async ({ tasks }) => ({
-      tasks: tasks.map((task) => ({
-        ...task,
-        taskId: `cloro_${task.keywordId}`,
-        provider: "cloro" as const,
-        holdLockId: hold.hold.lockId,
-      })),
-      hold,
-    }));
+    mocks.postCloroRankCheckTasks.mockImplementation(
+      async (_customer, { tasks }) => ({
+        tasks: tasks.map((task) => ({
+          ...task,
+          taskId: `cloro_${task.keywordId}`,
+          provider: "cloro" as const,
+          holdLockId: hold.hold.lockId,
+        })),
+        hold,
+      }),
+    );
     mocks.fetchCloroRankCheckTaskResult
       .mockResolvedValueOnce({
         status: "completed",
@@ -288,7 +299,6 @@ describe("retryRankChecks", () => {
       retry({
         ...checkContext(["kw_0", "kw_never"]),
         serpProvider: "cloro" as const,
-        postCloroRankCheckTasks: mocks.postCloroRankCheckTasks,
         cloroLedger,
       }),
     ).rejects.toThrow("db write failed");
@@ -376,7 +386,6 @@ describe("retryRankChecks", () => {
         {
           ...checkContext(["kw_0", "kw_1"]),
           serpProvider: "cloro",
-          postCloroRankCheckTasks: mocks.postCloroRankCheckTasks,
           cloroLedger,
         },
         Date.now() + 60_000,

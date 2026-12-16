@@ -1,13 +1,10 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import type { CloroCreditHold } from "@/server/lib/cloro/metered";
-import { fetchCloroRankCheckTaskResult } from "@/server/lib/cloro/serp";
-import {
-  fetchRankCheckTaskResult,
-  MAX_TASKS_PER_POST,
-} from "@/server/lib/dataforseo";
+import { pollRankSerp, postRankSerps } from "@/server/lib/organic-serps";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo";
 import type {
-  createDataforseoClient,
   PostedRankCheckTask,
   RankCheckResult,
   RankCheckTaskInput,
@@ -55,10 +52,7 @@ function failedPair({ keywordId, device }: RankCheckTaskInput) {
 
 export interface CheckContext {
   providerFailures: Map<string, FailedPair>;
-  client: ReturnType<typeof createDataforseoClient>;
-  postCloroRankCheckTasks?: (
-    input: RankCheckPostInput,
-  ) => Promise<{ tasks: PostedRankCheckTask[]; hold: CloroCreditHold | null }>;
+  billingCustomer: BillingCustomerContext;
   /** Defaults to "dataforseo" so in-flight runs replayed across a deploy stay on DataForSEO. */
   serpProvider?: SerpProvider;
   /**
@@ -197,20 +191,7 @@ async function fetchQueuedRound(
   for (let i = 0; i < tasks.length; i += TASK_GET_CONCURRENCY) {
     const chunk = tasks.slice(i, i + TASK_GET_CONCURRENCY);
     const [settled] = await Promise.all([
-      Promise.allSettled(
-        chunk.map((task) => {
-          const collect =
-            task.provider === "cloro"
-              ? fetchCloroRankCheckTaskResult
-              : fetchRankCheckTaskResult;
-          return collect({
-            taskId: task.taskId,
-            keywordId: task.keywordId,
-            keyword: task.keyword,
-            targetDomain: ctx.domain,
-          });
-        }),
-      ),
+      Promise.allSettled(chunk.map((task) => pollRankSerp(task, ctx.domain))),
       paced && new Promise((resolve) => setTimeout(resolve, TASK_GET_BATCH_MS)),
     ]);
     settled.forEach((result, index) => {
@@ -301,20 +282,17 @@ export async function runQueuedTasks(
         locationName: ctx.locationName,
         depth: ctx.serpDepth,
       };
-      const postCloro =
-        ctx.serpProvider === "cloro" ? ctx.postCloroRankCheckTasks : undefined;
       const posted = await pgStep(
         step,
         postLabel,
         SINGLE_ATTEMPT_STEP_CONFIG,
         async () => {
           try {
-            const batch = postCloro
-              ? await postCloro(postInput)
-              : {
-                  tasks: await ctx.client.serp.rankCheckTaskPost(postInput),
-                  hold: null,
-                };
+            const batch = await postRankSerps(
+              ctx.serpProvider ?? "dataforseo",
+              ctx.billingCustomer,
+              postInput,
+            );
             return { ...batch, failures };
           } catch (error) {
             // Preserve the code before the workflow engine rebuilds thrown errors.
