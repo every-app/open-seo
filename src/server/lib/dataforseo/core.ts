@@ -3,7 +3,10 @@ import { gatewayRefusal } from "@every-app/sdk/server";
 import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
-import { getDataforseoFetch } from "@/server/lib/provider-access";
+import {
+  getDataforseoFetch,
+  getDataforseoBaseUrl,
+} from "@/server/lib/provider-access";
 // No runtime cycle: envelope.ts imports only the DataforseoErrorClassifier
 // type from here.
 import {
@@ -251,7 +254,7 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
       options.classify,
       options.maxServerErrorRetries,
     );
-    const url = `${options.baseUrl ?? API_BASE}${path}`;
+    const url = `${options.baseUrl ?? (await getDataforseoBaseUrl()) ?? API_BASE}${path}`;
     const response = await doFetch(url, {
       method,
       headers: {
@@ -301,7 +304,7 @@ export function dataforseoPost<
  * gates its multi-MB body reads behind a parse lock in the audit worker, and
  * passes its own `signal` so the timeout can be cleared once headers arrive.
  */
-export function dataforseoPostResponse(
+export async function dataforseoPostResponse(
   path: string,
   tasks: unknown[],
   options: DataforseoRequestOptions & { signal?: AbortSignal } = {},
@@ -310,9 +313,10 @@ export function dataforseoPostResponse(
     options.classify,
     options.maxServerErrorRetries,
   );
+  const baseUrl = options.baseUrl ?? (await getDataforseoBaseUrl()) ?? API_BASE;
   // Lighthouse returns an unread body to the memory-limited parser.
   return timeSearch("provider", "lighthouse.headers", () =>
-    doFetch(`${API_BASE}${path}`, {
+    doFetch(`${baseUrl}${path}`, {
       method: "POST",
       headers: {
         Accept: "application/json",
