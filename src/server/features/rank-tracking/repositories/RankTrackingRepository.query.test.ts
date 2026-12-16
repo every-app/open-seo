@@ -138,7 +138,7 @@ async function seedConfig(input: {
   await client.execute({
     sql: `INSERT INTO rank_tracking_configs
       (id, project_id, domain, serp_depth, schedule_interval, is_active, next_check_at, last_skip_reason)
-      VALUES (?, ?, ?, 20, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, 100, ?, ?, ?, ?)`,
     args: [
       input.id,
       input.projectId ?? "proj_1",
@@ -192,10 +192,11 @@ describe("getDueConfigsWithOrganization", () => {
 
     const due = await RankTrackingRepository.getDueConfigsWithOrganization(NOW);
 
-    expect(due.map((c) => c.id)).toEqual([
-      "cfg_oldest",
-      "cfg_tie",
-      "cfg_newer",
+    // Saved at depth 100, deeper than Google shows, so capped on read.
+    expect(due.map((c) => [c.id, c.serpDepth])).toEqual([
+      ["cfg_oldest", 30],
+      ["cfg_tie", 30],
+      ["cfg_newer", 30],
     ]);
     expect(due[0].organizationId).toBe("org_proj_1");
   });

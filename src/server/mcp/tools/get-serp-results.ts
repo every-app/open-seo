@@ -13,6 +13,7 @@ import {
   LOCATIONS,
   resolveMarket,
 } from "@/shared/keyword-locations";
+import { MAX_SERP_DEPTH } from "@/shared/serp-depth";
 import { AppError } from "@/server/lib/errors";
 import { assertLocalResearchLocation } from "@/server/features/keywords/services/research/local-volume";
 import { readSerps } from "@/server/features/keywords/services/research/serpReads";
@@ -144,11 +145,11 @@ const inputSchema = {
     .number()
     .int()
     .min(10)
-    .max(100)
+    .max(MAX_SERP_DEPTH)
     .multipleOf(10)
     .optional()
     .describe(
-      "How many Google results to read per keyword — a multiple of 10 from 10 to 100, default 10 (page 1). Google has no offset, so a deeper read re-fetches the top too: each additional 10 adds ~1.2 credits per keyword. Only raise it when you need ranks past page 1.",
+      `How many Google results to read per keyword — a multiple of 10 from 10 to ${MAX_SERP_DEPTH}, default 10 (page 1). Google shows no results past ${MAX_SERP_DEPTH} without signing in. Google has no offset, so a deeper read re-fetches the top too: each additional 10 adds ~1.2 credits per keyword. Only raise it when you need ranks past page 1.`,
     ),
   finalUrls: z
     .boolean()
@@ -285,8 +286,8 @@ export const getSerpResultsTool = {
     });
 
     const okCount = results.filter((r) => r.ok).length;
-    // One budget for the whole response: ten queries split it, so a 10 × depth
-    // 100 call can't render 300k characters of text.
+    // One budget for the whole response: ten queries split it, so a deep
+    // ten-query call can't render unbounded text.
     const budget = sectionTableBudget(results.length);
     const text =
       results

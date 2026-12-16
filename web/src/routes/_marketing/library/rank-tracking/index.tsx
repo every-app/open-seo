@@ -28,7 +28,7 @@ const faqs = [
   {
     question: "How much does rank tracking cost in OpenSEO?",
     answer:
-      "It depends on keywords, devices, depth, and schedule, and the app shows the estimate before anything runs. As a reference point, 100 keywords on mobile, checking the top 40 results weekly, can cost up to $6 a month in credits. Rank checks on the hosted app need the $10/month plan, which includes $10 of credits; self-hosted deployments pay their data provider directly.",
+      "It depends on keywords, devices, depth, and schedule, and the app shows the estimate before anything runs. As a reference point, 100 keywords on mobile, checking the top 30 results weekly, can cost up to about $2.15 a month in credits. Rank checks on the hosted app need the $10/month plan, which includes $10 of credits; self-hosted deployments pay their data provider directly.",
   },
   {
     question: "Can I track local rankings for a specific city?",
@@ -185,7 +185,7 @@ function RankTrackingLibraryPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
           A tracker is a domain, a location, and a language. You choose the
           devices (mobile, desktop, or both; mobile by default), how deep to
-          look (the top 10 to 100 results, 40 by default), and a schedule
+          look (the top 10, 20 or 30 results, 30 by default), and a schedule
           (manual, daily, weekly, or monthly). Each check records, per keyword
           and device, the position, the previous position, the URL that ranked,
           and the SERP features on the page. A tracker holds up to 1,000

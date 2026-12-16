@@ -16,6 +16,8 @@ import {
   locationCodeSchema,
   projectIdSchema,
 } from "@/server/mcp/schemas";
+import { DEFAULT_TRACKER_DEPTH } from "@/shared/rank-tracking";
+import { MAX_SERP_DEPTH } from "@/shared/serp-depth";
 import { domainField } from "@/types/schemas/domain";
 import { scheduleTimeSchema } from "@/types/schemas/schedule-time";
 
@@ -45,10 +47,12 @@ const inputSchema = {
     .number()
     .int()
     .min(10)
-    .max(100)
+    .max(MAX_SERP_DEPTH)
     .multipleOf(10)
     .optional()
-    .describe("Number of Google results to inspect. Defaults to 40."),
+    .describe(
+      `Number of Google results to inspect. Defaults to ${DEFAULT_TRACKER_DEPTH}. Google shows no more than ${MAX_SERP_DEPTH} without signing in.`,
+    ),
   scheduleInterval: z
     .enum(["manual", "daily", "weekly", "monthly"])
     .optional()
@@ -69,7 +73,7 @@ export const createRankTrackerTool = {
   config: {
     title: "Create rank tracker",
     description:
-      "Create a rank tracker for a project. The domain and market default to the project's; devices default to mobile, search depth to 40, and schedule to manual. For local (city-level) tracking, call search_serp_locations first and pass its locationName verbatim. Creating an empty tracker uses no credits and starts no check, but daily, weekly, and monthly trackers spend credits once keywords are added. Call get_rank_tracker first to avoid duplicates, and estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a check.",
+      "Create a rank tracker for a project. The domain and market default to the project's; devices default to mobile, search depth to 30, and schedule to manual. For local (city-level) tracking, call search_serp_locations first and pass its locationName verbatim. Creating an empty tracker uses no credits and starts no check, but daily, weekly, and monthly trackers spend credits once keywords are added. Call get_rank_tracker first to avoid duplicates, and estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a check.",
     inputSchema,
     outputSchema: z
       .object({
@@ -101,7 +105,7 @@ export const createRankTrackerTool = {
       languageCode: args.languageCode,
       locationName: args.locationName,
       devices: args.devices ?? "mobile",
-      serpDepth: args.serpDepth ?? 40,
+      serpDepth: args.serpDepth ?? DEFAULT_TRACKER_DEPTH,
       scheduleInterval: args.scheduleInterval ?? "manual",
       scheduleTime: args.scheduleTime,
     });

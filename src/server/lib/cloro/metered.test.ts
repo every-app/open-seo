@@ -240,8 +240,6 @@ describe("cloro SERP metering", () => {
 
   it("estimates rank check credits matching per-batch rounding and MAX_READS_PER_CHECK", () => {
     expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(4);
-    expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(
-      10,
-    );
+    expect(estimateCloroRankCheckCredits(1, "desktop", 30).costCredits).toBe(6);
   });
 });

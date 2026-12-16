@@ -7,6 +7,7 @@ import {
   SERP_LANGUAGE_OPTIONS,
 } from "@/shared/keyword-locations";
 import {
+  DEFAULT_TRACKER_DEPTH,
   estimateRankCheckCredits,
   RANK_CHECK_DURATION_COPY,
 } from "@/shared/rank-tracking";
@@ -60,7 +61,10 @@ export function buildTrackerFormDefaults({
         ? parseDbTimestamp(existingConfig.nextCheckAt)
         : randomScheduleDate(),
     ),
-    serpDepth: existingConfig?.serpDepth ?? sourceConfig?.serpDepth ?? 40,
+    serpDepth:
+      existingConfig?.serpDepth ??
+      sourceConfig?.serpDepth ??
+      DEFAULT_TRACKER_DEPTH,
   };
 }
 

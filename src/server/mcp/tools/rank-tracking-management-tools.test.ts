@@ -93,7 +93,7 @@ describe("rank tracking management MCP tools", () => {
       expect.objectContaining({
         domain: "openseo.so",
         devices: "mobile",
-        serpDepth: 40,
+        serpDepth: 30,
         scheduleInterval: "manual",
       }),
     );
@@ -119,7 +119,7 @@ describe("rank tracking management MCP tools", () => {
     mocks.getTracker.mockResolvedValue({
       config: {
         ...createdConfig,
-        serpDepth: 40,
+        serpDepth: 30,
         locationCode: 2276,
         languageCode: "de",
         locationName: null,

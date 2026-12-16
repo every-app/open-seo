@@ -69,14 +69,14 @@ describe("dataforseoPricing", () => {
       credits: 5,
     },
     {
-      name: "SERP search at depth 100",
+      name: "SERP search past the depth Google shows, priced at depth 30",
       estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
         ...location,
         depth: 100,
       }),
-      rawUsd: 0.0105,
-      credits: 14,
+      rawUsd: 0.0042,
+      credits: 6,
     },
     {
       name: "SERP search for a keyword with a search operator (billed 5x)",
@@ -189,13 +189,13 @@ describe("dataforseoPricing", () => {
       billedUsd: 0.0024,
     },
     {
-      name: "rank check read at depth 40, poisoned-page check included",
+      name: "rank check read at depth 30, poisoned-page check included",
       estimateUsd: dataforseoPricing.serp.rankCheckTaskPost({
         tasks: [{ keyword: "x", keywordId: "kw", device: "desktop" }],
         ...location,
-        depth: 40,
+        depth: 30,
       }),
-      billedUsd: 0.00255,
+      billedUsd: 0.0021,
     },
     {
       name: "rank check read of an operator keyword, poisoned-page check included",

@@ -141,6 +141,18 @@ describe("retryRankChecks", () => {
     expect(mocks.deleteNotFoundSnapshots).not.toHaveBeenCalled();
   });
 
+  it("doesn't read a miss again when the keyword only ranked below the tracked depth", async () => {
+    mocks.getBestPositionsForKeywords.mockResolvedValue([
+      { trackingKeywordId: "kw_0", position: 35 },
+    ]);
+    mocks.getSnapshotsForRun.mockResolvedValue([snapshot("kw_0", null)]);
+
+    await retry(checkContext(["kw_0"]));
+
+    expect(mocks.rankCheckTaskPost).not.toHaveBeenCalled();
+    expect(mocks.deleteNotFoundSnapshots).not.toHaveBeenCalled();
+  });
+
   it("reads a pair whose first read got no page, and saves its not found", async () => {
     mocks.getSnapshotsForRun.mockResolvedValue([]);
 

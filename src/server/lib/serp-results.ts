@@ -2,10 +2,11 @@ import type {
   RankCheckResult,
   SerpLiveItem,
 } from "@/server/lib/dataforseo/serp";
+import { MAX_SERP_DEPTH } from "@/shared/serp-depth";
 
-// Both providers page Google results in tens, up to ten pages.
+// Both providers page Google results in tens.
 export function clampSerpDepth(depth: number): number {
-  return Math.min(100, Math.max(10, depth));
+  return Math.min(MAX_SERP_DEPTH, Math.max(10, depth));
 }
 
 export function buildRankCheckResult(

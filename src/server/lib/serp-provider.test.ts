@@ -103,24 +103,25 @@ describe("chooseSerpProvider", () => {
     mocks.envValues.CLORO_API_KEY = "cloro-key";
     mocks.envValues.SERP_PROVIDER = "cloro";
 
-    // Depth 50, 1 keyword: DataForSEO worst case = 8 credits, Cloro = 10 credits.
+    // Depth 30, 10 keywords: DataForSEO worst case = 54 credits, Cloro = 56.
+    const keywords = Array.from({ length: 10 }, (_, i) => `seo ${i}`);
     await expect(
       resolveRankCheckSerpPlan({
-        keywords: ["seo"],
+        keywords,
         locationCode: 2840,
         devices: "desktop",
-        serpDepth: 50,
-        maxCostCredits: 8,
+        serpDepth: 30,
+        maxCostCredits: 54,
       }),
-    ).resolves.toEqual({ serpProvider: "dataforseo", costCredits: 8 });
+    ).resolves.toEqual({ serpProvider: "dataforseo", costCredits: 54 });
 
     await expect(
       resolveRankCheckSerpPlan({
-        keywords: ["seo"],
+        keywords,
         locationCode: 2840,
         devices: "desktop",
-        serpDepth: 50,
+        serpDepth: 30,
       }),
-    ).resolves.toEqual({ serpProvider: "cloro", costCredits: 10 });
+    ).resolves.toEqual({ serpProvider: "cloro", costCredits: 56 });
   });
 });
