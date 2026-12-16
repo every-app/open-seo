@@ -32,11 +32,17 @@ function normalize(result: AiTrackingAnswer, engine: AiEngine): Answer {
 }
 
 export const dataforseo: AiSearchProvider = {
-  async live(customer, market, tasks) {
+  async live(customer, market, tasks, _retryConcurrency, research) {
     const results = await createDataforseoClient(
       customer,
     ).aiSearch.trackingLiveBatch(
-      tasks.map((task) => ({ engine: task.engine, task, ...market })),
+      tasks.map((task) => ({
+        engine: task.engine,
+        task,
+        ...market,
+        ...(research && { forceWebSearch: true, deadline: research.deadline }),
+      })),
+      research,
     );
     return results.map((result, i) =>
       result.status === "fulfilled"

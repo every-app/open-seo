@@ -161,9 +161,18 @@ export interface AiResearchedPrompt {
   brandMentioned: boolean;
   tracked: boolean;
 }
+export enum PromptResearchStage {
+  Researching = "researching",
+  Collecting = "collecting",
+  Reviewing = "reviewing",
+}
 export interface AiPromptResearchResult {
+  running: boolean;
+  stage?: PromptResearchStage;
+  remainingMs?: number;
+  partial: boolean;
   keyword: string;
-  /** Most common questions first. */
+  /** Most relevant questions first. */
   prompts: AiResearchedPrompt[];
 }
 /** Preserve fractional cents on provider and OpenSEO quotes. */

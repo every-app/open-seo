@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PromptResearchStage } from "@/shared/ai-visibility";
 import { aiEngineSchema as engine } from "@/types/schemas/ai-visibility";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 
@@ -264,6 +265,9 @@ export function aiToolOutput<T extends z.ZodType>(data: T) {
     });
 }
 export const aiPromptResearchOutput = z.looseObject({
+  running: flag,
+  stage: z.enum(PromptResearchStage).optional(),
+  partial: flag,
   keyword: text,
   prompts: z.array(
     z.looseObject({

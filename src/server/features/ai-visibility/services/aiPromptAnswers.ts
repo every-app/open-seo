@@ -1,0 +1,257 @@
+import { env } from "cloudflare:workers";
+import { chunk } from "remeda";
+import { z } from "zod";
+import { billResearchSpend } from "@/server/billing/researchSpend";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
+import {
+  isWorkflowActive,
+  readWorkflowStatus,
+  startWorkflow,
+} from "@/server/lib/startWorkflow";
+import { AppError } from "@/server/lib/errors";
+import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
+import {
+  requiresSerialChecks,
+  searchLive,
+  type SearchProvider,
+} from "../providers/search";
+
+const BATCH_SIZE = 4;
+export const RESEARCH_MARKET = {
+  locationCode: 2840,
+  languageCode: "en",
+} as const;
+export const MAX_QUESTIONS = 20;
+const answerListSchema = z.array(
+  z.object({
+    question: z.string(),
+    answer: z.string(),
+    sources: z
+      .array(
+        z.object({
+          domain: z.string(),
+          url: z.string(),
+          title: z.string().nullable(),
+        }),
+      )
+      .min(1),
+  }),
+);
+export const answersSchema = answerListSchema.min(1);
+
+// Each independent answer owns one key, so concurrent writes can't overwrite
+// earlier results. Read in generated order even when responses arrive out of order.
+function answerKey(runId: string, index: number) {
+  return `prompt-research-answer:${runId}:${index}`;
+}
+
+function countKey(runId: string) {
+  return `prompt-research-count:${runId}`;
+}
+
+export async function readAnswers(runId: string, count?: number) {
+  // Until generation finishes, polling only needs one lookup.
+  const total =
+    count ??
+    z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_QUESTIONS)
+      .nullable()
+      .parse(await getCachedStrict(countKey(runId)));
+  if (total === null) return { total, reviewed: false, answers: [] };
+  const rows = await Promise.all(
+    Array.from({ length: total }, (_, index) =>
+      getCachedStrict(answerKey(runId, index)),
+    ),
+  );
+  const reviewed = rows.filter((row) => row !== null);
+  return {
+    total,
+    reviewed: reviewed.length > 0,
+    answers: answerListSchema.parse(
+      reviewed.filter((row) => row !== "uncited"),
+    ),
+  };
+}
+
+type PromptBatch = {
+  provider: SearchProvider;
+  serial: boolean;
+  runId: string;
+  offset: number;
+  questions: string[];
+  deadline: number;
+};
+
+function costKey(runId: string, index: number) {
+  return `prompt-research-cost:${runId}:${index}`;
+}
+
+// Return raw provider spend even when a response has no usable citations
+// or publishing an individual answer fails. Only the coordinator charges.
+export async function runPromptBatch(
+  batch: PromptBatch,
+  customer: BillingCustomerContext,
+) {
+  const { runId, deadline, provider, offset, questions } = batch;
+  let costUsd = 0;
+  // Dispatch each question separately so an earlier answer can be published
+  // while the other requests in this worker are still running.
+  async function check(prompt: string, index: number) {
+    const slot = offset + index;
+    let cost = 0;
+    await searchLive(
+      {
+        runId,
+        customer,
+        market: { ...RESEARCH_MARKET, provider },
+        attempt: 1,
+        research: {
+          deadline,
+          recordResearchCost(usd) {
+            cost = usd;
+            costUsd += usd;
+          },
+        },
+      },
+      [{ engine: "chatgpt", prompt, tag: crypto.randomUUID() }],
+      async (_, result) => {
+        // Persist the receipt before the answer in case workflow output is lost.
+        if (offset > 0) await setCached(costKey(runId, slot), cost, 60 * 60);
+        if (result.status !== "completed" || Date.now() >= deadline) return;
+        const { answerText, citations } = result.answer;
+        if (!answerText) return;
+        // An answer without sources advances progress but never enters results.
+        if (!citations.length) {
+          await setCached(answerKey(runId, slot), "uncited", 60 * 60);
+          return;
+        }
+        await setCached(
+          answerKey(runId, slot),
+          {
+            question: prompt,
+            answer: answerText,
+            sources: citations.map(({ url, domain, title }) => ({
+              url,
+              domain,
+              title,
+            })),
+          },
+          60 * 60,
+        );
+      },
+    ).catch(() =>
+      console.error("ai-visibility.prompt-check.failed", { runId, slot }),
+    );
+  }
+  if (batch.serial) {
+    for (const [index, prompt] of questions.entries()) {
+      if (Date.now() >= deadline) break;
+      await check(prompt, index);
+    }
+  } else await Promise.all(questions.map(check));
+  return { costUsd };
+}
+
+// A sibling can lose its workflow output while a receipt is still being
+// written. Retry only missing receipts, in parallel, within the step budget.
+async function recoverCost(key: string) {
+  for (const delay of [0, 250, 1000, 3000, 5000, 10000]) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    const value = await getCachedStrict(key).catch(() => null);
+    const cost = z.number().nonnegative().safeParse(value);
+    if (cost.success) return cost.data;
+  }
+  console.warn("ai-visibility.prompt-cost.unavailable", key);
+  return 0;
+}
+
+export async function collectAnswers(
+  questions: string[],
+  customer: BillingCustomerContext,
+  runId: string,
+  deadline: number,
+  provider: SearchProvider,
+) {
+  const serial = await requiresSerialChecks(provider);
+  if (Date.now() >= deadline)
+    throw new AppError("UPSTREAM_UNAVAILABLE", "Prompt research timed out.");
+  await setCached(countKey(runId), questions.length, 60 * 60);
+  const batches = serial ? [questions] : chunk(questions, BATCH_SIZE);
+  // The coordinator handles the first four while up to four siblings get
+  // their own outbound connection slots. Never replay a paid batch.
+  const runs = batches.map(async (group, index) => {
+    const promptBatch = {
+      provider,
+      serial,
+      runId,
+      questions: group,
+      offset: index * BATCH_SIZE,
+      deadline,
+    };
+    if (index === 0) return runPromptBatch(promptBatch, customer);
+    const id = runId + "-" + index;
+    const workflow = env.AI_VISIBILITY_WORKFLOW;
+    await startWorkflow(
+      workflow,
+      { id, params: { promptBatch, customer } },
+      "Prompt checks",
+    );
+    // Polling can return the published answers at the deadline even if
+    // the coordinator is still settling the last provider charges.
+    while (Date.now() < deadline) {
+      const status = await readWorkflowStatus(workflow, id);
+      if (status && status !== "missing" && !isWorkflowActive(status)) {
+        if (status.status === "complete")
+          return z
+            .object({ costUsd: z.number().nonnegative() })
+            .parse(status.output);
+        throw new AppError("UPSTREAM_UNAVAILABLE", "Prompt checks failed.");
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(5000, deadline - Date.now())),
+      );
+    }
+    throw new AppError("UPSTREAM_UNAVAILABLE", "Prompt checks timed out.");
+  });
+  const finished = await Promise.allSettled(runs);
+  let costUsd = 0;
+  const missing: Promise<number>[] = [];
+  for (const [index, result] of finished.entries()) {
+    if (result.status === "fulfilled") {
+      costUsd += result.value.costUsd;
+      continue;
+    }
+    console.error("ai-visibility.prompt-batch.failed", result.reason);
+    // Read receipts only for missing totals, never in addition to a total.
+    for (const slot of batches[index].keys()) {
+      missing.push(recoverCost(costKey(runId, index * BATCH_SIZE + slot)));
+    }
+  }
+  for (const cost of await Promise.all(missing)) costUsd += cost;
+  // Settle once inside the original admission so the hold counts toward
+  // the available balance and credit rounding applies to the whole search.
+  try {
+    const { answers } = await readAnswers(runId, questions.length);
+    if (!answers.length)
+      throw new AppError(
+        "UPSTREAM_UNAVAILABLE",
+        "ChatGPT returned no answers with sources. Try again.",
+      );
+    return {
+      answers,
+      partial: answers.length < questions.length,
+    };
+  } finally {
+    await billResearchSpend(customer, [
+      {
+        provider,
+        creditFeature: "ai_citations",
+        operation: "ai_prompt_research_answers",
+        costUsd,
+      },
+    ]);
+  }
+}

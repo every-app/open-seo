@@ -1,9 +1,6 @@
-import { z } from "zod";
 import { supportsWebSearchCountry } from "@/shared/prompt-search-countries";
 import {
-  llmMentionItemSchema,
   llmResponseResultSchema,
-  type LlmMentionItem,
   type LlmResponseResult,
 } from "@/server/lib/dataforseoLlmSchemas";
 import { createDataforseoBillingClassifier } from "@/server/lib/dataforseoBillingClassification";
@@ -13,7 +10,6 @@ import {
   isKnownLlmModelName,
   type LlmResponseModelSlug,
 } from "@/server/lib/dataforseo/llm-models";
-import { CHATGPT_MARKET } from "@/server/lib/dataforseo/shared";
 import {
   assertOk,
   dataforseoChargeUsd,
@@ -37,58 +33,11 @@ function clampLimit(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.floor(value)));
 }
 
-// Reserve credits for the same row limit Prompt Research sends.
-export const LLM_MENTIONS_LIMIT = 100;
 export const LLM_RESPONSE_WEB_SEARCH_DEFAULT = true;
 
 function firstResult(task: DataforseoTaskLike): Record<string, unknown> | null {
   const first = task.result?.[0];
   return isRecord(first) ? first : null;
-}
-
-// ---------------------------------------------------------------------------
-// LLM Mentions Search
-// ---------------------------------------------------------------------------
-
-export async function fetchLlmMentionsSearch(input: {
-  keyword: string;
-  matchType: "partial_match" | "word_match";
-}): Promise<DataforseoApiResponse<LlmMentionItem[]>> {
-  const response = await dataforseoPost(
-    "/v3/ai_optimization/llm_mentions/search/live",
-    [
-      {
-        target: [
-          {
-            keyword: input.keyword,
-            search_scope: ["question", "answer"],
-            match_type: input.matchType,
-          },
-        ],
-        platform: CHATGPT_MARKET.platform,
-        location_code: CHATGPT_MARKET.locationCode,
-        language_code: CHATGPT_MARKET.languageCode,
-        limit: LLM_MENTIONS_LIMIT,
-        order_by: ["ai_search_volume,desc"],
-      },
-    ],
-    { classify: classifyAiSearchError },
-  );
-  const task = assertOk(
-    response,
-    assertOptions("/v3/ai_optimization/llm_mentions/search/live"),
-  );
-
-  const items = z
-    .array(llmMentionItemSchema)
-    .safeParse(firstResult(task)?.items ?? []);
-  if (!items.success) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      "DataForSEO llm_mentions/search returned an invalid mention items shape",
-    );
-  }
-  return { data: items.data, billing: buildTaskBilling(task) };
 }
 
 // ---------------------------------------------------------------------------

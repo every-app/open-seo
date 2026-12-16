@@ -226,16 +226,33 @@ export async function fetchAiTrackingLiveAnswer(
   input: AiTrackingMarket & {
     engine: AiEngine;
     task: AiTrackingTaskInput;
+    forceWebSearch?: boolean;
+    deadline?: number;
   },
 ): Promise<DataforseoApiResponse<AiTrackingAnswer>> {
+  const remaining =
+    input.deadline === undefined
+      ? LIVE_REQUEST_TIMEOUT_MS
+      : input.deadline - Date.now();
+  if (remaining <= 0)
+    throw new AppError("UPSTREAM_UNAVAILABLE", "Answer collection timed out.");
   const endpoint = `${trackingEndpoint(input.engine)}/live/advanced`;
   const response = await dataforseoPost<
     DataforseoTaskLike & { result?: unknown[] | null }
-  >(endpoint, [aiTrackingTaskBody(input.engine, input, input.task)], {
-    // The AI search gateway owns the per-answer retry budget.
-    maxServerErrorRetries: 0,
-    signal: AbortSignal.timeout(LIVE_REQUEST_TIMEOUT_MS),
-  });
+  >(
+    endpoint,
+    [
+      {
+        ...aiTrackingTaskBody(input.engine, input, input.task),
+        ...(input.forceWebSearch ? { force_web_search: true } : {}),
+      },
+    ],
+    {
+      // A billed live call must never be replayed on an ambiguous 5xx.
+      maxServerErrorRetries: 0,
+      signal: AbortSignal.timeout(Math.min(remaining, LIVE_REQUEST_TIMEOUT_MS)),
+    },
+  );
   const task = response?.tasks?.[0];
   if (!response || response.status_code !== 20000 || !task) {
     throw failedResponseError(response, "DataForSEO live request failed");

@@ -4,8 +4,12 @@ import { z } from "zod";
 const aiKeywordSchema = z.string().trim().min(1).max(100);
 export const researchAiPromptsSchema = z.object({
   projectId: z.string().uuid(),
+  poll: z
+    .boolean()
+    .optional()
+    .describe("Set true to read a running search without starting paid work."),
   keyword: aiKeywordSchema.describe(
-    "A short head term such as a tracker topic name. Exact multi-word phrases return few prompts.",
+    "A broad or specific topic to generate questions about.",
   ),
 });
 export type ResearchAiPromptsInput = z.infer<typeof researchAiPromptsSchema>;

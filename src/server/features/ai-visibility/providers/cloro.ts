@@ -1,4 +1,4 @@
-import type { AiReservation } from "./search";
+import type { AiReservation, PromptResearchCheck } from "./search";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { meterProviderCalls, postSearchBatch } from "@/server/billing/search";
 import { terminalSearchCost } from "@/server/billing/searchCharges";
@@ -33,7 +33,12 @@ function cloroRequest(engine: AiEngine, mode: "live" | "queued") {
   return { monitor, estimatedUsd: cloroAiUsd(engine, mode) };
 }
 
-function payload(engine: AiEngine, prompt: string, market: Market) {
+function payload(
+  engine: AiEngine,
+  prompt: string,
+  market: Market,
+  forceWebSearch = false,
+) {
   const country = getIsoCountryCode(market.locationCode).toUpperCase();
   const hl = market.languageCode;
   if (engine === "google_ai_overview")
@@ -48,8 +53,8 @@ function payload(engine: AiEngine, prompt: string, market: Market) {
     country,
     include: { markdown: true },
     ...(engine === "google_ai_mode" ? { hl } : {}),
-    // Match the existing tracker: let ChatGPT decide when to search.
-    ...(engine === "chatgpt" ? { disableWebSearch: true } : {}),
+    // Only Prompt Research requires a web search for citations.
+    ...(engine === "chatgpt" ? { disableWebSearch: !forceWebSearch } : {}),
   };
 }
 
@@ -58,18 +63,31 @@ export function cloroLiveAnswers(
   market: Market,
   tasks: { engine: AiEngine; prompt: string }[],
   retryConcurrency?: (index: number) => boolean,
+  research?: PromptResearchCheck,
 ) {
   return meterProviderCalls(
-    { customer, provider: "cloro", creditFeature: "ai_prompt_responses" },
+    research ?? {
+      customer,
+      provider: "cloro",
+      creditFeature: "ai_prompt_responses",
+    },
     tasks.map(({ engine, prompt }, index) => {
       const { monitor, estimatedUsd } = cloroRequest(engine, "live");
       return {
         estimatedUsd,
         execute: () =>
-          inDataforseoSlot(() =>
-            monitorCloro(
+          inDataforseoSlot(() => {
+            const timeoutMs = research
+              ? research.deadline - Date.now()
+              : CLORO_INTERACTIVE_TIMEOUT_MS;
+            if (timeoutMs <= 0)
+              throw new AppError(
+                "UPSTREAM_UNAVAILABLE",
+                "Answer collection timed out.",
+              );
+            return monitorCloro(
               monitor,
-              payload(engine, prompt, market),
+              payload(engine, prompt, market, !!research),
               (raw) => {
                 const answer = parseCloroAnswer(raw, engine);
                 if (!answer)
@@ -81,11 +99,11 @@ export function cloroLiveAnswers(
                 return { status: "completed", answer } as const;
               },
               {
-                timeoutMs: CLORO_INTERACTIVE_TIMEOUT_MS,
+                timeoutMs,
                 retryConcurrency: () => retryConcurrency?.(index) ?? false,
               },
-            ),
-          ),
+            );
+          }),
       };
     }),
   );

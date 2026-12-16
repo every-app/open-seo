@@ -1,11 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Tracking from "@/server/lib/dataforseo/ai-tracking";
 import type * as ResearchSpendModule from "@/server/billing/researchSpend";
 
-vi.mock("cloudflare:workers", () => ({ waitUntil: vi.fn() }));
+vi.mock("cloudflare:workers", () => ({
+  env: {
+    AI_VISIBILITY_WORKFLOW: {
+      create: start,
+      get: getWorkflow,
+    },
+  },
+  waitUntil: vi.fn(),
+}));
 
 const {
+  getProjectForOrganization,
+  getWorkflow,
+  start,
+  setCached,
   assertPaidPlan,
-  mentionsSearch,
+  fetchAiTrackingLiveAnswer,
   generateText,
   billResearchSpend,
   isHosted,
@@ -15,10 +28,22 @@ const {
   listResearchKeywords,
   replaceResearchKeywords,
 } = vi.hoisted(() => ({
+  getProjectForOrganization: vi.fn(),
+  getWorkflow: vi.fn(),
+  start: vi.fn<
+    (options: {
+      id: string;
+      params: {
+        promptResearch: Parameters<typeof runPromptResearch>[0];
+        customer: Parameters<typeof runPromptResearch>[1];
+      };
+    }) => Promise<void>
+  >(),
+  setCached: vi.fn(),
   assertPaidPlan: vi.fn(),
-  mentionsSearch: vi.fn(),
+  fetchAiTrackingLiveAnswer: vi.fn(),
   generateText: vi.fn(),
-  billResearchSpend: vi.fn(),
+  billResearchSpend: vi.fn<typeof ResearchSpendModule.billResearchSpend>(),
   isHosted: vi.fn(),
   creditsDepleted: vi.fn(),
   getCached: vi.fn(),
@@ -37,6 +62,7 @@ vi.mock("@/server/lib/openrouter", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: isHosted,
+  getOptionalEnvValue: async () => undefined,
 }));
 vi.mock("@/server/billing/researchSpend", async (importOriginal) => ({
   ...(await importOriginal<typeof ResearchSpendModule>()),
@@ -47,13 +73,15 @@ vi.mock("@/server/billing/subscription", () => ({
   holdTaskCredits: async () => ({ lockId: "task_hold" }),
   releaseTaskCredits: async () => undefined,
 }));
-vi.mock("@/server/lib/dataforseo", () => ({
-  createDataforseoClient: () => ({ aiSearch: { mentionsSearch } }),
+vi.mock("@/server/lib/dataforseo/ai-tracking", async (original) => ({
+  ...(await original<typeof Tracking>()),
+  fetchAiTrackingLiveAnswer,
 }));
 vi.mock("@/server/lib/r2-cache", () => ({
-  buildCacheKey: async (prefix: string) => prefix,
-  getCached,
-  setCached: async () => undefined,
+  buildCacheKey: async (prefix: string, params: { previous?: string }) =>
+    params.previous ? prefix + "-next" : prefix,
+  getCachedStrict: getCached,
+  setCached,
 }));
 vi.mock("./aiVisibilityState", () => ({ getTracker }));
 vi.mock("@/server/features/ai-search/services/access", () => ({
@@ -63,81 +91,241 @@ vi.mock("../repositories/AiVisibilityRepository", () => ({
   AiVisibilityRepository: { listResearchKeywords, replaceResearchKeywords },
 }));
 vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
-  ProjectRepository: { getProjectForOrganization: async () => null },
+  ProjectRepository: { getProjectForOrganization },
 }));
 vi.mock(
   "@/server/features/project-context/repositories/ProjectContextRepository",
-  () => ({ ProjectContextRepository: { listSections: async () => [] } }),
+  () => ({
+    ProjectContextRepository: {
+      listSections: async () => [],
+      listCompetitors: async () => [],
+    },
+  }),
 );
 
 import {
   listAiResearchKeywords,
   researchAiPrompts,
+  runPromptResearch,
   updateAiResearchKeywords,
 } from "./aiPromptResearch";
 import { customer } from "./aiVisibilityTestFixtures";
 
 const input = { projectId: "project", keyword: "seo tool" } as const;
+const poll = () => researchAiPrompts({ ...input, poll: true }, customer);
+const running = { status: async () => ({ status: "running" }) };
 
 describe("researchAiPrompts", () => {
   beforeEach(() => {
+    getProjectForOrganization.mockResolvedValue({ id: input.projectId });
+    getWorkflow.mockRejectedValue(new Error("Workflow not found"));
     assertPaidPlan.mockResolvedValue(undefined);
     isHosted.mockResolvedValue(true);
     creditsDepleted.mockResolvedValue({ depleted: false });
-    getCached.mockResolvedValue(null);
+    const cache = new Map<string, unknown>();
+    getCached.mockImplementation(async (key: string) => cache.get(key) ?? null);
+    setCached.mockImplementation(async (key: string, value: unknown) => {
+      cache.set(key, value);
+    });
+    start.mockResolvedValue(undefined);
     getTracker.mockResolvedValue({
       brands: [
         { own: true, name: "OpenSEO", domain: "openseo.so", aliases: [] },
       ],
       prompts: [{ text: "Is Moz a good SEO tool?", archived: false }],
     });
-    mentionsSearch.mockResolvedValue([
-      {
-        question: "what is the most accurate seo tool?",
-        answer: "Ahrefs or OpenSEO.",
-        ai_search_volume: 40,
-        sources: [
-          { domain: "www.openseo.so", url: "https://www.openseo.so/a" },
-        ],
+    fetchAiTrackingLiveAnswer.mockImplementation(
+      async ({ task }: { task: { prompt: string } }) => {
+        if (task.prompt === "Which tool tracks rankings?")
+          throw new Error("timeout");
+        return {
+          billing: { costUsd: 0.004 },
+          data: {
+            status: "completed",
+            result: {
+              markdown: "OpenSEO.",
+              sources: task.prompt.startsWith("Is Moz")
+                ? [{ url: "https://www.openseo.so/a" }]
+                : [],
+            },
+          },
+        };
       },
-      {
-        question: "What is the most accurate SEO tool in 2026?",
-        ai_search_volume: 138,
-        sources: [{ domain: "forbes.com", url: "https://forbes.com/b" }],
-      },
-      { question: "is moz a good seo tool?", ai_search_volume: 71 },
-      {
-        question: "what does the seo tool and die company make?",
-        ai_search_volume: 90,
-      },
-    ]);
-    // Ids follow provider order. The tool-and-die company asks the keyword
-    // phrase but means something else, so the model leaves it out.
+    );
     generateText.mockImplementation(
       async ({ onStepFinish }: { onStepFinish: (step: object) => unknown }) => {
         await onStepFinish({});
-        return { output: { relevant: [0, 1, 2] } };
+        return {
+          output: {
+            questions: [
+              "Is Moz a good SEO tool?",
+              "IS MOZ A GOOD SEO TOOL?",
+              "Which SEO tool is free?",
+              "Which tool tracks rankings?",
+            ],
+          },
+        };
       },
     );
   });
 
-  it("keeps on-topic prompts, merges near-duplicates and flags the project", async () => {
-    const result = await researchAiPrompts(input, customer);
-
+  it("checks distinct questions and keeps only cited answers in rank order", async () => {
+    expect((await researchAiPrompts(input, customer)).running).toBe(true);
+    const { params } = start.mock.calls[0][0];
+    await runPromptResearch(
+      params.promptResearch,
+      params.customer,
+      "prompt-research",
+    );
+    expect(setCached).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ partial: true }),
+      900,
+    );
+    const result = await poll();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(fetchAiTrackingLiveAnswer).toHaveBeenCalledTimes(3);
+    expect(billResearchSpend).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: "project" }),
+      [expect.objectContaining({ provider: "dataforseo", costUsd: 0.008 })],
+    );
     expect(result.prompts).toMatchObject([
       {
-        text: "What is the most accurate SEO tool in 2026?",
-        variants: ["What is the most accurate seo tool?"],
+        text: "Is Moz a good SEO tool?",
+        sources: [{ url: "https://www.openseo.so/a", own: true }],
         ownDomainCited: true,
         brandMentioned: true,
-        tracked: false,
+        tracked: true,
       },
-      { text: "Is moz a good seo tool?", tracked: true, sources: [] },
     ]);
     expect(billResearchSpend).toHaveBeenCalledWith(
       expect.objectContaining({ projectId: "project" }),
       [expect.objectContaining({ provider: "openrouter", costUsd: 0.003 })],
     );
+  });
+
+  it("returns cited answers at one minute even while the workflow settles", async () => {
+    vi.useFakeTimers();
+    try {
+      const deadline = Date.now() + 60_000;
+      await researchAiPrompts(input, customer);
+      const { params, id } = start.mock.calls[0][0];
+      vi.advanceTimersByTime(6000);
+      let finish!: () => void;
+      const settling = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      billResearchSpend
+        .mockResolvedValueOnce(undefined)
+        .mockReturnValueOnce(settling);
+      const run = runPromptResearch(params.promptResearch, customer, id);
+      getWorkflow.mockResolvedValue(running);
+      await vi.advanceTimersByTimeAsync(0);
+      expect((await poll()).stage).toBe("reviewing");
+      await vi.advanceTimersByTimeAsync(54_000);
+      expect(fetchAiTrackingLiveAnswer).toHaveBeenCalledWith(
+        expect.objectContaining({ deadline }),
+      );
+      const result = await poll();
+      expect(result).toMatchObject({
+        running: false,
+        partial: true,
+        prompts: [{ text: "Is Moz a good SEO tool?" }],
+      });
+      finish();
+      await run;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops an empty search at its deadline and only starts again on explicit retry", async () => {
+    await researchAiPrompts(input, customer);
+    const { params, id } = start.mock.calls[0][0];
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(params.promptResearch.deadline);
+      getWorkflow.mockImplementation(async (key: string) => {
+        if (key !== id) throw new Error("Workflow not found");
+        return running;
+      });
+      await expect(
+        runPromptResearch(params.promptResearch, customer, id),
+      ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+      expect(generateText).not.toHaveBeenCalled();
+      await expect(poll()).rejects.toMatchObject({
+        code: "UPSTREAM_UNAVAILABLE",
+      });
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(await researchAiPrompts(input, customer)).toMatchObject({
+        running: true,
+        prompts: [],
+      });
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(start.mock.calls[1][0].id).not.toBe(id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("finishes when all generated questions have cited answers", async () => {
+    await researchAiPrompts(input, customer);
+    const { id } = start.mock.calls[0][0];
+    getWorkflow.mockResolvedValue(running);
+    expect((await poll()).stage).toBe("researching");
+    await setCached(`prompt-research-count:${id}`, 3);
+    expect((await poll()).stage).toBe("collecting");
+    for (let i = 0; i < 3; i++)
+      await setCached(`prompt-research-answer:${id}:${i}`, {
+        question: `Which tool supports workflow ${i}?`,
+        answer: "OpenSEO",
+        sources: [
+          { domain: "openseo.so", url: "https://openseo.so", title: null },
+        ],
+      });
+    const result = await poll();
+    expect(result.prompts).toHaveLength(3);
+    expect(result.running).toBe(false);
+    expect(result.partial).toBe(false);
+  });
+
+  it("shares the active topic with a teammate without starting another batch", async () => {
+    getWorkflow.mockResolvedValueOnce(running);
+    getCached.mockResolvedValueOnce({
+      id: "active-run",
+      deadline: Date.now() + 60_000,
+    });
+    expect(
+      (await researchAiPrompts(input, { ...customer, userId: "teammate" }))
+        .running,
+    ).toBe(true);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("recovers a missing receipt before retrying a finished workflow", async () => {
+    getWorkflow.mockResolvedValueOnce({
+      status: async () => ({ status: "errored" }),
+    });
+    await researchAiPrompts(input, customer);
+    expect(setCached).toHaveBeenNthCalledWith(
+      1,
+      expect.any(String),
+      expect.objectContaining({ id: "prompt-research" }),
+      expect.any(Number),
+    );
+    expect(start).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "prompt-research-next" }),
+    );
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires an active project in the billing organization before reading research", async () => {
+    getProjectForOrganization.mockResolvedValue(null);
+    await expect(researchAiPrompts(input, customer)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(getCached).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
   });
 
   it("refuses research when hosted credits are used up before buying any data", async () => {
@@ -146,7 +334,7 @@ describe("researchAiPrompts", () => {
     await expect(researchAiPrompts(input, customer)).rejects.toMatchObject({
       code: "INSUFFICIENT_CREDITS",
     });
-    expect(mentionsSearch).not.toHaveBeenCalled();
+    expect(fetchAiTrackingLiveAnswer).not.toHaveBeenCalled();
     expect(generateText).not.toHaveBeenCalled();
   });
 
@@ -156,29 +344,28 @@ describe("researchAiPrompts", () => {
     await expect(researchAiPrompts(input, customer)).rejects.toThrow(
       "PAYMENT_REQUIRED",
     );
-    expect(mentionsSearch).not.toHaveBeenCalled();
+    expect(fetchAiTrackingLiveAnswer).not.toHaveBeenCalled();
     expect(generateText).not.toHaveBeenCalled();
   });
 
-  it("does not buy the same research or relevance check twice within the cache window", async () => {
-    getCached.mockImplementation(async (key: string) =>
-      key === "ai-visibility:prompt-research"
-        ? {
-            prompts: [
-              {
-                question: "which seo tool is free?",
-                answer: "",
-                volume: 45,
-                sources: [],
-              },
+  it("reuses cached answers without buying new research", async () => {
+    getCached
+      .mockResolvedValueOnce({ id: "finished", deadline: Date.now() - 1 })
+      .mockResolvedValueOnce({
+        partial: false,
+        answers: [
+          {
+            question: "Which seo tool is free?",
+            answer: "OpenSEO",
+            sources: [
+              { url: "https://openseo.so", domain: "openseo.so", title: null },
             ],
-          }
-        : ["which seo tool is free?"],
-    );
-
+          },
+        ],
+      });
     const result = await researchAiPrompts(input, customer);
 
-    expect(mentionsSearch).not.toHaveBeenCalled();
+    expect(fetchAiTrackingLiveAnswer).not.toHaveBeenCalled();
     expect(generateText).not.toHaveBeenCalled();
     expect(result.prompts[0].text).toBe("Which seo tool is free?");
   });

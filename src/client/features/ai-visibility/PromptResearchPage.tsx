@@ -25,11 +25,11 @@ import {
 } from "./shared";
 
 export const RESEARCH_DESCRIPTION =
-  "Find the questions people ask AI about your market, and the sites the answers cite.";
+  "Generate prompts about your market and see which sites ChatGPT cites.";
 
 /**
  * Prompt Research: pick a keyword (yours, or one typed in the bar) to see the
- * questions people ask AI about it, then track the ones worth watching.
+ * generated questions, then track the ones worth watching.
  */
 export function PromptResearchPage({
   projectId,
@@ -300,7 +300,7 @@ function KeywordSearch({
       ) : (
         <p id="ai-keyword-research-cost" className="o-search-note">
           <InfoIcon aria-hidden />
-          About $0.25 in credits per keyword.
+          About $0.10 in credits per keyword.
         </p>
       )}
     </form>

@@ -15,10 +15,7 @@ vi.mock("@/server/lib/dataforseo/llm-models", () => ({
 }));
 
 import { fetchQuestionsAnswers } from "@/server/lib/dataforseo/business";
-import {
-  fetchLlmMentionsSearch,
-  fetchLlmResponse,
-} from "@/server/lib/dataforseo/ai";
+import { fetchLlmResponse } from "@/server/lib/dataforseo/ai";
 
 function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
   const body = init?.body;
@@ -84,45 +81,6 @@ describe("DataForSEO SDK-backed endpoints", () => {
       path: ["v3", "business_data", "google", "questions_and_answers", "live"],
       costUsd: 0.0006,
     });
-  });
-
-  it("searches ChatGPT questions and answers in the supported US English market", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({
-        status_code: 20000,
-        tasks: [
-          {
-            status_code: 20000,
-            path: ["v3", "ai_optimization", "llm_mentions", "search", "live"],
-            cost: 0.1,
-            result: [{ items: [] }],
-          },
-        ],
-      }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await fetchLlmMentionsSearch({
-      keyword: "seo tool",
-      matchType: "partial_match",
-    });
-
-    expect(parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1])).toEqual([
-      {
-        target: [
-          {
-            keyword: "seo tool",
-            match_type: "partial_match",
-            search_scope: ["question", "answer"],
-          },
-        ],
-        platform: "chat_gpt",
-        location_code: 2840,
-        language_code: "en",
-        order_by: ["ai_search_volume,desc"],
-        limit: 100,
-      },
-    ]);
   });
 
   it("drops the search country when web search is off — DataForSEO rejects it", async () => {

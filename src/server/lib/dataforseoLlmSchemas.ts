@@ -8,26 +8,6 @@ import { z } from "zod";
  * `.passthrough()` to tolerate fields the API may add in future versions.
  */
 
-// Prompt Research reads questions, answers and the sources they cite.
-const mentionSourceSchema = z
-  .object({
-    url: z.string().nullable().optional(),
-    title: z.string().nullable().optional(),
-    domain: z.string().nullable().optional(),
-  })
-  .passthrough();
-
-export const llmMentionItemSchema = z
-  .object({
-    question: z.string().nullable().optional(),
-    answer: z.string().nullable().optional(),
-    sources: z.array(mentionSourceSchema).nullable().optional(),
-    ai_search_volume: z.number().nullable().optional(),
-  })
-  .passthrough();
-
-export type LlmMentionItem = z.infer<typeof llmMentionItemSchema>;
-
 // ---------------------------------------------------------------------------
 // LLM Responses — shared between ChatGPT/Claude/Gemini/Perplexity
 // All four model endpoints return the same envelope shape.

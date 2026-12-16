@@ -3,6 +3,7 @@ import { cloroErrorCode } from "@/server/lib/cloro/client";
 import type { PostedAiTrackingTask } from "@/server/lib/dataforseo";
 import {
   reportedErrorChargeUsd,
+  type ResearchMeter,
   type SearchHold,
 } from "@/server/billing/search";
 import {
@@ -10,6 +11,7 @@ import {
   isUpstreamFailureStatus,
 } from "@/server/lib/dataforseo/envelope";
 import { asAppError, AppError } from "@/server/lib/errors";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
   AI_SEARCH_ATTEMPTS,
   aiEngineUsesModelApi,
@@ -25,16 +27,17 @@ export type AiReservation = SearchHold & {
   postedCostUsd?: number;
 };
 export type SearchProvider = SearchHold["provider"];
+
+// A self-hosted Cloro plan may have only one concurrent slot.
+export async function requiresSerialChecks(provider?: SearchProvider) {
+  return provider === "cloro" && !(await isHostedServerAuthMode());
+}
 export interface AiRunMarket {
   provider?: SearchProvider;
   locationCode: number;
   languageCode: string;
 }
-interface AiTask {
-  tag: string;
-  prompt: string;
-  attempts?: number;
-}
+type AiTask = { tag: string; prompt: string; attempts?: number };
 export interface AiTaskBatch {
   engine: AiEngine;
   tasks: AiTask[];
@@ -77,6 +80,7 @@ export interface AiSearchProvider {
     market: AiRunMarket,
     tasks: AiLiveTask[],
     retryConcurrency: (index: number) => boolean,
+    research?: PromptResearchCheck,
   ) => Promise<PromiseSettledResult<Answer>[]>;
   submit: (
     customer: BillingCustomerContext,
@@ -197,6 +201,8 @@ function retryFailure(
 
 export type LiveBatchInput = AiLiveTask[] | AiTaskBatch;
 
+export type PromptResearchCheck = ResearchMeter & { deadline: number };
+
 /** One paid attempt. The workflow checkpoints the remaining prompts before retrying. */
 export async function searchLive(
   {
@@ -204,11 +210,13 @@ export async function searchLive(
     customer,
     market,
     attempt,
+    research,
   }: {
     runId: string;
     customer: BillingCustomerContext;
     market: AiRunMarket;
     attempt: number;
+    research?: PromptResearchCheck;
   },
   batch: LiveBatchInput,
   save: (task: AiLiveTask, result: Answer) => Promise<void>,
@@ -226,7 +234,7 @@ export async function searchLive(
   async function finish(task: AiLiveTask, result: Answer, used = attempt) {
     if (
       result.status === "failed" &&
-      retryFailure({ ...context, attempt: used }, task, result)
+      retryFailure({ ...context, attempt: used }, task, result, !research)
     )
       retry.push({ ...task, attempts: used });
     else await save(task, result);
@@ -236,7 +244,7 @@ export async function searchLive(
     // toward the same limit if a subsequent request also returns a 5xx.
     const used = batch.map((task) => (task.attempts ?? 0) + 1);
     const retryConcurrency = (index: number) => {
-      if (used[index] >= AI_SEARCH_ATTEMPTS) return false;
+      if (research || used[index] >= AI_SEARCH_ATTEMPTS) return false;
       return retryFailure(
         { ...context, attempt: used[index]++ },
         batch[index],
@@ -257,6 +265,7 @@ export async function searchLive(
         market,
         batch,
         retryConcurrency,
+        research,
       );
     } catch (error) {
       results = batch.map(() => ({ status: "rejected", reason: error }));

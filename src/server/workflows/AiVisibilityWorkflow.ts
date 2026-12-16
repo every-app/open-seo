@@ -1,3 +1,4 @@
+import { runPromptBatch } from "@/server/features/ai-visibility/services/aiPromptAnswers";
 import {
   WorkflowEntrypoint,
   type WorkflowEvent,
@@ -20,6 +21,7 @@ import {
   settleAiRun,
   type AiPostedHold,
 } from "@/server/features/ai-visibility/services/aiVisibilityBilling";
+import { runPromptResearch } from "@/server/features/ai-visibility/services/aiPromptResearch";
 import { runAiResearchSetup } from "@/server/features/ai-visibility/services/aiResearchKeywords";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { ChargeAt, queuedChargeAt } from "@/server/billing/searchCharges";
@@ -36,6 +38,8 @@ import { describeError } from "@/server/lib/errors";
 // so setup needs no new workflow infrastructure.
 type AiVisibilityPayload = (
   | { runId: string; provider?: "cloro" }
+  | { promptBatch: Parameters<typeof runPromptBatch>[0] }
+  | { promptResearch: Parameters<typeof runPromptResearch>[0] }
   | { setupProjectId: string; runSeededTracking?: boolean }
 ) & {
   customer: BillingCustomerContext;
@@ -96,6 +100,18 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
   ) {
     const step = yieldingStep(engineStep);
     const { payload } = event;
+    if ("promptBatch" in payload)
+      return pgStep(step, "prompt-batch", LIVE_STEP, () =>
+        runPromptBatch(payload.promptBatch, payload.customer),
+      );
+    if ("promptResearch" in payload)
+      return pgStep(step, "prompt-research", LIVE_STEP, () =>
+        runPromptResearch(
+          payload.promptResearch,
+          payload.customer,
+          event.instanceId,
+        ),
+      );
     if ("setupProjectId" in payload)
       // No retries: each attempt is a paid model call. The user can retry.
       return pgStep(

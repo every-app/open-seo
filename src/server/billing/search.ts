@@ -67,69 +67,81 @@ function failedCallCost(error: unknown, feature: CreditFeature) {
   return { path: path ? path.split("/").filter(Boolean) : [feature], costUsd };
 }
 
+// Prompt Research already holds credits for the entire search. Its workers
+// report actual costs to that admission instead of reserving a second time.
+export interface ResearchMeter {
+  recordResearchCost: (costUsd: number) => void;
+}
+
 /** One reservation per balance, with independent refusals and prices per call. */
 export async function meterProviderCalls<T>(
-  billing: Billing,
+  billing: Billing | ResearchMeter,
   calls: Call<T>[],
   onBilled?: (costUsd: number) => void,
 ): Promise<PromiseSettledResult<T>[]> {
   if (!calls.length) return [];
-  if (!(await isHostedServerAuthMode()))
+  const research = "recordResearchCost" in billing;
+  if (!research && !(await isHostedServerAuthMode()))
     return Promise.allSettled(
       calls.map(async ({ execute }) => (await execute()).data),
     );
 
-  const { holds, refusedCalls } = await reserve(
-    billing,
-    calls.map((c) => c.estimatedUsd),
-  );
-  const billed: Array<DataforseoApiCallCost | null> = calls.map(() => null);
-  return settleAfterCalls(
-    Promise.allSettled(
-      calls.map(async ({ execute }, index) => {
-        if (refusedCalls.includes(index))
-          throw new AppError("INSUFFICIENT_CREDITS");
-        try {
-          const result = await execute();
-          billed[index] = result.billing;
-          return result.data;
-        } catch (error) {
-          billed[index] = failedCallCost(error, billing.creditFeature);
-          if (
-            error instanceof DataforseoChargedTaskError &&
-            error.isInvalidField &&
-            !billed[index]
-          ) {
-            console.warn("dataforseo.invalid-field", {
-              event: "dataforseo.invalid-field",
-              path: `/${error.billing.path.join("/")}`,
-              field: invalidFieldName(error.message),
-            });
-            throw new AppError("VALIDATION_ERROR", error.message);
-          }
-          throw error;
-        } finally {
-          if (billed[index]) onBilled?.(billed[index].costUsd);
-        }
-      }),
-    ),
-    async () => {
-      await Promise.all(
-        holds.map((hold) =>
-          settleUsageCredits({
-            ...billing,
-            hold,
-            costs: hold.callIndexes
-              .map((index) => billed[index])
-              .filter(
-                (cost): cost is DataforseoApiCallCost =>
-                  cost !== null && cost.costUsd > 0,
-              ),
-          }),
-        ),
+  const reservation = research
+    ? null
+    : await reserve(
+        billing,
+        calls.map((c) => c.estimatedUsd),
       );
-    },
+  const billed: Array<DataforseoApiCallCost | null> = calls.map(() => null);
+  const report = research ? billing.recordResearchCost : onBilled;
+  const results = Promise.allSettled(
+    calls.map(async ({ execute }, index) => {
+      if (reservation?.refusedCalls.includes(index))
+        throw new AppError("INSUFFICIENT_CREDITS");
+      try {
+        const result = await execute();
+        billed[index] = result.billing;
+        return result.data;
+      } catch (error) {
+        billed[index] = failedCallCost(
+          error,
+          research ? "ai_prompt_responses" : billing.creditFeature,
+        );
+        if (
+          error instanceof DataforseoChargedTaskError &&
+          error.isInvalidField &&
+          !billed[index]
+        ) {
+          console.warn("dataforseo.invalid-field", {
+            event: "dataforseo.invalid-field",
+            path: `/${error.billing.path.join("/")}`,
+            field: invalidFieldName(error.message),
+          });
+          throw new AppError("VALIDATION_ERROR", error.message);
+        }
+        throw error;
+      } finally {
+        if (billed[index]) report?.(billed[index].costUsd);
+      }
+    }),
   );
+  if (research || !reservation) return results;
+  return settleAfterCalls(results, async () => {
+    await Promise.all(
+      reservation.holds.map((hold) =>
+        settleUsageCredits({
+          ...billing,
+          hold,
+          costs: hold.callIndexes
+            .map((index) => billed[index])
+            .filter(
+              (cost): cost is DataforseoApiCallCost =>
+                cost !== null && cost.costUsd > 0,
+            ),
+        }),
+      ),
+    );
+  });
 }
 
 // Leave a minute of clock skew below Autumn's longest lock for late reads.

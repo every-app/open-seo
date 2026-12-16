@@ -120,9 +120,7 @@ vi.mock("@/server/lib/dataforseo/lighthouse", () => ({
   fetchLighthouseResult: vi.fn(),
 }));
 vi.mock("@/server/lib/dataforseo/ai", () => ({
-  fetchLlmMentionsSearch: vi.fn(),
   fetchLlmResponse: vi.fn(),
-  LLM_MENTIONS_LIMIT: 100,
   LLM_RESPONSE_WEB_SEARCH_DEFAULT: true,
 }));
 

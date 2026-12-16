@@ -3,6 +3,7 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
   meterProviderCalls,
   postSearchBatch,
+  type ResearchMeter,
   type SearchHold,
 } from "@/server/billing/search";
 import type { DataforseoApiResponse } from "@/server/lib/dataforseo/envelope";
@@ -46,10 +47,7 @@ import {
 } from "@/server/lib/dataforseo/serp";
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
-import {
-  fetchLlmMentionsSearch,
-  fetchLlmResponse,
-} from "@/server/lib/dataforseo/ai";
+import { fetchLlmResponse } from "@/server/lib/dataforseo/ai";
 import {
   fetchAiTrackingLiveAnswer,
   postAiTrackingTasks,
@@ -321,12 +319,6 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       ),
     },
     aiSearch: {
-      mentionsSearch: meter(
-        customer,
-        fetchLlmMentionsSearch,
-        dataforseoPricing.aiSearch.mentionsSearch,
-        "ai_citations",
-      ),
       llmResponse: meter(
         customer,
         fetchLlmResponse,
@@ -352,9 +344,10 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       // meterProviderCalls). Resolves per call, in order.
       trackingLiveBatch: (
         inputs: Parameters<typeof fetchAiTrackingLiveAnswer>[0][],
+        research?: ResearchMeter,
       ) =>
         meterProviderCalls(
-          {
+          research ?? {
             customer,
             provider: "dataforseo",
             creditFeature: "ai_prompt_responses",

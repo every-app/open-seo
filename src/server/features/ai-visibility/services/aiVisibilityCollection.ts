@@ -2,7 +2,6 @@ import { groupBy } from "remeda";
 import { NonRetryableError } from "cloudflare:workflows";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
   AI_LIVE_ANSWERS_PER_STEP,
   AI_SEARCH_ATTEMPTS,
@@ -16,6 +15,7 @@ import {
   type AiPendingTask,
   type AiLiveTask,
   type AiRunMarket,
+  requiresSerialChecks,
   searchLive,
   submitSearch,
 } from "../providers/search";
@@ -73,11 +73,9 @@ export async function prepareAiRun(
     });
   if (live) {
     const batches: AiLiveTask[][] = [];
-    // A self-hoster's Cloro plan can have only one concurrent slot.
-    const size =
-      provider === "cloro" && !(await isHostedServerAuthMode())
-        ? 1
-        : AI_LIVE_ANSWERS_PER_STEP;
+    const size = (await requiresSerialChecks(provider))
+      ? 1
+      : AI_LIVE_ANSWERS_PER_STEP;
     for (let i = 0; i < answers.length; i += size)
       batches.push(answers.slice(i, i + size));
     return { market, modelBatches, live, batches };
