@@ -57,6 +57,11 @@ export type FeaturePage = {
     related?: string;
     faq?: string;
   };
+  /** Optional secondary CTA shown beside the primary hero button above the screenshot. */
+  secondaryCta?: {
+    label: string;
+    href: string;
+  };
   /** Free tools shown as cards under the hero. Takes the place of `featuredLink`. */
   toolCallout?: {
     title: string;
@@ -146,23 +151,15 @@ export const featurePages = {
       related: "Where the research goes next",
       faq: "Keyword research questions",
     },
-    toolCallout: {
-      title: "Start with one topic before you sign up",
-      description: "Two free tools from OpenSEO. No signup required.",
-      links: [
-        {
-          title: "Free keyword generator",
-          description:
-            "Type a topic and get up to 20 keyword ideas with search volume and difficulty.",
-          href: "/keyword-generator",
-        },
-        {
-          title: "Free competitor analysis",
-          description:
-            "See a competitor's top 20 keywords and up to 20 they rank for that you don't.",
-          href: "/competitor-analysis",
-        },
-      ],
+    secondaryCta: {
+      label: "Try the free keyword research tool",
+      href: "/keyword-generator",
+    },
+    featuredLink: {
+      title: "Free competitor analysis",
+      description:
+        "See a competitor's top 20 keywords and up to 20 they rank for that you don't.",
+      href: "/competitor-analysis",
     },
     contextSections: [
       {
@@ -171,7 +168,7 @@ export const featurePages = {
       },
       {
         title: "How it compares with Google Keyword Planner and free tools",
-        body: "Google Keyword Planner is the free option most guides point to, and it sits inside Google Ads. OpenSEO's free keyword generator is the quick version of this tool: one topic in, up to 20 ideas out, with volume and difficulty and no account. The full tool returns up to 500 ideas per search and adds CPC, search intent and the live results page for each keyword. Keyword data covers 211 countries. 94 of them have full metrics. In the other 117 the data comes from Google Ads, which has volume and CPC but no difficulty or intent.",
+        body: "Google Keyword Planner is the free option most guides point to, and it sits inside Google Ads. OpenSEO’s free keyword research tool shows estimated search volume and difficulty for your keyword and up to 20 related ideas. You can try it without an account. The full tool returns up to 500 ideas per search and adds CPC, search intent and the live results page for each keyword. Keyword data covers 211 countries. 94 of them have full metrics. In the other 117 the data comes from Google Ads, which has volume and CPC but no difficulty or intent.",
       },
       {
         title: "Keyword research MCP for Claude and ChatGPT",
@@ -226,7 +223,7 @@ export const featurePages = {
       {
         question: "How many keyword ideas does one search return?",
         answer:
-          "Up to 500. You pick 150, 300 or 500 before you run the search. The free keyword generator returns up to 20 without signup.",
+          "Up to 500. You pick 150, 300 or 500 before you run the search. The free keyword research tool shows your keyword and up to 20 related ideas without signup.",
       },
       {
         question: "Which countries have keyword data?",

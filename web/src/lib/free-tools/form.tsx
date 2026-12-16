@@ -6,7 +6,10 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { TOOL_COUNTRIES } from "@/lib/free-tools/countries";
+import {
+  DEFAULT_COUNTRY_CODE,
+  TOOL_COUNTRIES,
+} from "@/lib/free-tools/countries";
 import { useTurnstile } from "@/lib/free-tools/turnstile";
 
 const SITE_KEY =
@@ -44,8 +47,8 @@ export function CountrySelect({
   disabled,
 }: {
   id: string;
-  value: number;
-  onChange: (code: number) => void;
+  value?: number;
+  onChange?: (code: number) => void;
   disabled?: boolean;
 }) {
   return (
@@ -53,8 +56,9 @@ export function CountrySelect({
       id={id}
       name="country"
       value={value}
+      defaultValue={value === undefined ? DEFAULT_COUNTRY_CODE : undefined}
       disabled={disabled}
-      onChange={(event) => onChange(Number(event.target.value))}
+      onChange={(event) => onChange?.(Number(event.target.value))}
       className={FIELD_CLASS}
     >
       {TOOL_COUNTRIES.map((country) => (
@@ -105,7 +109,9 @@ export function ToolForm({
   children,
 }: {
   onSubmit: (input: Record<string, unknown>, token: string) => Promise<void>;
-  input: Record<string, unknown>;
+  input:
+    | Record<string, unknown>
+    | ((fields: FormData) => Record<string, unknown>);
   status: ToolStatus;
   errorMessage: string;
   cacheDuration?: string;
@@ -132,7 +138,7 @@ export function ToolForm({
     updateToken();
     widget.reset();
   };
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting.current || !token.current) return;
     if (widget.isExpired()) return retry();
@@ -140,7 +146,11 @@ export function ToolForm({
     updateToken();
     submitting.current = true;
     try {
-      await onSubmit(input, verifiedToken);
+      const body =
+        typeof input === "function"
+          ? input(new FormData(event.currentTarget))
+          : input;
+      await onSubmit(body, verifiedToken);
     } finally {
       submitting.current = false;
       updateToken();
