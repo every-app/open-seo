@@ -35,7 +35,7 @@ export function PositionValue({
         className="rt-pos-note"
         title={`Not in Google's top ${depth} on ${shortDate(result.checkedAt)}`}
       >
-        Not in top {depth}
+        Outside top {depth}
       </span>
     );
   }
@@ -65,8 +65,6 @@ function changeTitle(
       return `No change since ${since}`;
     case "new":
       return `Not ranking ${since}, ranking now`;
-    case "lost":
-      return `Was ${previous} ${since}, out of the results now`;
     default:
       return undefined;
   }
@@ -118,12 +116,6 @@ export function MoveBadge({ move, title }: { move: Movement; title?: string }) {
       return (
         <span className="rt-move rt-word" data-dir="up" title={title}>
           New
-        </span>
-      );
-    case "lost":
-      return (
-        <span className="rt-move rt-word" data-dir="down" title={title}>
-          Lost
         </span>
       );
     default:

@@ -203,6 +203,7 @@ function PinButton({
 }
 
 function makeDeviceColumn(
+  depth: number,
   device: "desktop" | "mobile",
 ): ColumnDef<RankTrackingRow> {
   const id = device === "desktop" ? "desktopPosition" : "mobilePosition";
@@ -219,7 +220,9 @@ function makeDeviceColumn(
     ),
     size: 120,
     maxSize: 140,
-    cell: ({ row }) => <DeviceRankCell result={row.original[device]} />,
+    cell: ({ row }) => (
+      <DeviceRankCell depth={depth} result={row.original[device]} />
+    ),
     sortUndefined: "last",
   };
 }
@@ -270,13 +273,15 @@ function makeSerpColumn(
 
 /** Without `actions` the table is read-only: no selection, pins or history. */
 export function useRankTrackingColumns(options: {
+  depth: number;
   showDesktop: boolean;
   showMobile: boolean;
   domain: string;
   actions?: RankTrackingActions;
   locationName?: string | null;
 }): ColumnDef<RankTrackingRow>[] {
-  const { showDesktop, showMobile, domain, actions, locationName } = options;
+  const { depth, showDesktop, showMobile, domain, actions, locationName } =
+    options;
   const locationLabel = locationName
     ? formatLocationLabel(locationName, 2)
     : undefined;
@@ -287,11 +292,11 @@ export function useRankTrackingColumns(options: {
     }
     cols.push(makeKeywordColumn(actions));
     if (showDesktop) {
-      cols.push(makeDeviceColumn("desktop"));
+      cols.push(makeDeviceColumn(depth, "desktop"));
       cols.push(makeUrlColumn("desktop", domain));
     }
     if (showMobile) {
-      cols.push(makeDeviceColumn("mobile"));
+      cols.push(makeDeviceColumn(depth, "mobile"));
       cols.push(makeUrlColumn("mobile", domain));
     }
     cols.push(makeVolumeColumn(locationLabel), kdColumn, cpcColumn);
@@ -302,5 +307,5 @@ export function useRankTrackingColumns(options: {
       cols.push(makeSerpColumn("mobile"));
     }
     return cols;
-  }, [showDesktop, showMobile, domain, actions, locationLabel]);
+  }, [depth, showDesktop, showMobile, domain, actions, locationLabel]);
 }

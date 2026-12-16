@@ -75,8 +75,8 @@ describe("dataforseoPricing", () => {
         ...location,
         depth: 100,
       }),
-      rawUsd: 0.0105,
-      credits: 14,
+      rawUsd: 0.0042,
+      credits: 6,
     },
     {
       name: "SERP search for a keyword with a search operator (billed 5x)",
@@ -195,7 +195,7 @@ describe("dataforseoPricing", () => {
         ...location,
         depth: 40,
       }),
-      billedUsd: 0.00255,
+      billedUsd: 0.0021,
     },
     {
       name: "rank check read of an operator keyword, poisoned-page check included",

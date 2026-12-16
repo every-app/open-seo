@@ -265,7 +265,6 @@ function HistoryBody({
       <CheckList
         rows={historyRows}
         devices={trackedDevices}
-        depth={config.serpDepth}
         keyword={row.keyword}
       />
     </>

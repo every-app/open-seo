@@ -24,15 +24,12 @@ export type Movement =
   | { kind: "same" }
   /** Ranks now, and didn't at the comparison check. */
   | { kind: "new" }
-  /** Ranked at the comparison check, and dropped out of the tracked depth. */
-  | { kind: "lost" }
   /** Nothing to compare: never ranked, or not checked yet. */
   | { kind: "none" };
 
 export function movement(result: RankTrackingDeviceResult): Movement {
   const { position, previousPosition } = result;
-  if (position === null && previousPosition === null) return { kind: "none" };
-  if (position === null) return { kind: "lost" };
+  if (position === null) return { kind: "none" };
   if (previousPosition === null) return { kind: "new" };
   const by = previousPosition - position;
   if (by > 0) return { kind: "up", by };
@@ -40,7 +37,7 @@ export function movement(result: RankTrackingDeviceResult): Movement {
   return { kind: "same" };
 }
 
-/** Bigger is a bigger gain; drops are negative. Lost and new count as the whole depth. */
+/** Bigger is a bigger gain; drops are negative. New rankings count as the whole depth. */
 function movementScore(move: Movement, depth: number) {
   switch (move.kind) {
     case "up":
@@ -49,8 +46,6 @@ function movementScore(move: Movement, depth: number) {
       return -move.by;
     case "new":
       return depth;
-    case "lost":
-      return -depth;
     default:
       return 0;
   }
@@ -85,7 +80,6 @@ type TrackerSummary = {
   down: number;
   same: number;
   entered: number;
-  lost: number;
   /** Rows with a change to compare at all. */
   compared: number;
 };
@@ -108,7 +102,6 @@ export function summarize(
     down: 0,
     same: 0,
     entered: 0,
-    lost: 0,
     compared: 0,
   };
   for (const row of rows) {
@@ -127,12 +120,11 @@ export function summarize(
       if (previousPosition <= 3) s.prevTop3++;
     }
     const move = movement(result);
-    if (move.kind !== "none") s.compared++;
+    if (position !== null || previousPosition !== null) s.compared++;
     if (move.kind === "up") s.up++;
     else if (move.kind === "down") s.down++;
     else if (move.kind === "same") s.same++;
     else if (move.kind === "new") s.entered++;
-    else if (move.kind === "lost") s.lost++;
   }
   return s;
 }

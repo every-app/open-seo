@@ -1,3 +1,4 @@
+import { clampSerpDepth } from "@/server/lib/serp-results";
 import { env } from "cloudflare:workers";
 import { sortBy } from "remeda";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
@@ -235,7 +236,11 @@ async function updateConfig(
   if (input.domain !== undefined)
     updates.domain = normalizeDomain(input.domain);
   if (input.devices !== undefined) updates.devices = input.devices;
-  if (input.serpDepth !== undefined) updates.serpDepth = input.serpDepth;
+  if (
+    input.serpDepth !== undefined &&
+    input.serpDepth !== clampSerpDepth(existing.serpDepth)
+  )
+    updates.serpDepth = input.serpDepth;
   if (input.isActive !== undefined) updates.isActive = input.isActive;
 
   const scheduleInterval = input.scheduleInterval ?? existing.scheduleInterval;
@@ -251,6 +256,7 @@ async function updateConfig(
     updates.nextCheckAt = resolveNextCheckAt(scheduleInterval, scheduleTime);
   }
 
+  if (Object.keys(updates).length === 0) return;
   await RankTrackingRepository.updateConfig(configId, projectId, updates);
 }
 
@@ -391,7 +397,10 @@ async function getConfigs(projectId: string, projectDomain: string | null) {
 async function getTracker(configId: string, projectId: string) {
   const config = await getValidatedConfig(configId, projectId);
   const results = await getLatestResults(configId, projectId);
-  return { config, results };
+  return {
+    config: { ...config, serpDepth: clampSerpDepth(config.serpDepth) },
+    results,
+  };
 }
 
 /**

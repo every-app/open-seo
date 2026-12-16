@@ -91,7 +91,7 @@ describe("getSerpAnalysis cache depth", () => {
     mocks.readSerps.mockResolvedValue([{ status: "completed", items: [] }]);
 
     const result = await getSerpAnalysis(
-      { ...input, depth: 100 },
+      { ...input, depth: 30 },
       billingCustomer,
     );
 
@@ -114,17 +114,17 @@ describe("getSerpAnalysis cache depth", () => {
     expect(result.items[0]?.title).toBe("Cached");
   });
 
-  it("refetches at depth 100 when only a page 1 snapshot is cached", async () => {
+  it("refetches at depth 30 when only a page 1 snapshot is cached", async () => {
     mocks.getCachedStrict.mockResolvedValue(cachedSnapshot(10));
     mockSerp();
 
     const result = await getSerpAnalysis(
-      { ...input, depth: 100 },
+      { ...input, depth: 30 },
       billingCustomer,
     );
 
     expect(mocks.readSerps.mock.lastCall?.[1][0].query).toMatchObject({
-      depth: 100,
+      depth: 30,
     });
     // Organic rows only, numbered in page order.
     expect(result.items.map(({ rank, title }) => [rank, title])).toEqual([
@@ -134,7 +134,7 @@ describe("getSerpAnalysis cache depth", () => {
     // The deeper snapshot replaces the shallow entry under the same key.
     expect(mocks.setCached).toHaveBeenCalledWith(
       "serp:analysis:key",
-      expect.objectContaining({ depth: 100 }),
+      expect.objectContaining({ depth: 30 }),
       expect.any(Number),
     );
   });

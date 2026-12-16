@@ -162,6 +162,24 @@ export function costPerSerpRead(depth: number): number {
   );
 }
 
+export const MAX_ORGANIC_DEPTH = 30;
+
+// Both databases store UTC timestamps beginning with the date. Google started
+// restricting page four at midnight on this date. Earlier misses are still losses.
+const ORGANIC_LIMIT_START_DATE = "2026-12-16";
+
+export function comparablePreviousPosition(
+  current: { position: number | null; checkedAt: string },
+  previous: number | null,
+) {
+  return current.position === null &&
+    current.checkedAt >= ORGANIC_LIMIT_START_DATE &&
+    previous !== null &&
+    previous > MAX_ORGANIC_DEPTH
+    ? null
+    : previous;
+}
+
 export function pagesToDepth(pages: number): number {
   return pages * 10;
 }

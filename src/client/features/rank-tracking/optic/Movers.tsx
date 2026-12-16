@@ -47,7 +47,9 @@ export function MoversColumn({
             Nothing to compare yet. Moves show after the next check.
           </p>
         ) : none ? (
-          <p className="rt-movers-empty">No keyword moved since {since}.</p>
+          <p className="rt-movers-empty">
+            No measured position changes since {since}.
+          </p>
         ) : (
           <>
             {gains.length > 0 ? (

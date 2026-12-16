@@ -88,7 +88,6 @@ export function HistoryMatrix({
         cell: (row) => (
           <MatrixCell
             cell={byKeyword.get(row.trackingKeywordId)?.get(run.runId)}
-            depth={depth}
           />
         ),
       };
@@ -118,7 +117,7 @@ export function HistoryMatrix({
               serpFeatures: [],
               checkedAt: to.checkedAt,
             })}
-            title={`${from.position ?? `Not in top ${depth}`} on ${shortDate(from.checkedAt)}, ${to.position ?? `not in top ${depth}`} on ${shortDate(to.checkedAt)}`}
+            title={`${from.position ?? "Outside tracked range"} on ${shortDate(from.checkedAt)}, ${to.position ?? "outside tracked range"} on ${shortDate(to.checkedAt)}`}
           />
         );
       },
@@ -155,7 +154,7 @@ export function HistoryMatrix({
           </span>
         ) : null}
         <span>
-          <b className="rt-mx rt-mx-nil">–</b> Not in top {depth}
+          <b className="rt-mx rt-mx-nil">–</b> Outside tracked range
         </span>
         <span>
           <ProhibitIcon aria-hidden /> No result from Google
@@ -173,13 +172,7 @@ export function HistoryMatrix({
   );
 }
 
-function MatrixCell({
-  cell,
-  depth,
-}: {
-  cell: RankPositionMatrixCell | undefined;
-  depth: number;
-}) {
+function MatrixCell({ cell }: { cell: RankPositionMatrixCell | undefined }) {
   // No cell at all means the keyword wasn't tracked yet.
   if (!cell) return null;
   if (!cell.checked) {
@@ -191,7 +184,7 @@ function MatrixCell({
   }
   if (cell.position === null) {
     return (
-      <span className="rt-mx rt-mx-nil" title={`Not in the top ${depth}`}>
+      <span className="rt-mx rt-mx-nil" title="Outside tracked range">
         –
       </span>
     );

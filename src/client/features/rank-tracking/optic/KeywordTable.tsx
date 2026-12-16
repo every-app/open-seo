@@ -110,7 +110,7 @@ export function KeywordTable({
     {
       id: "keyword",
       header: "Keyword",
-      width: "minmax(220px, 1.3fr)",
+      width: "minmax(0, 1.3fr)",
       sortable: true,
       cell: (row) => (
         <span className="rt-kw">
@@ -159,12 +159,20 @@ export function KeywordTable({
       align: "end",
       sortable: true,
       help: `Google position on the latest check. We look through the top ${depth}.`,
-      cell: (row) => <PositionValue result={row[device]} depth={depth} />,
+      cell: (row) => (
+        <>
+          <PositionValue result={row[device]} depth={depth} />
+          <span className="rt-inline-change">
+            <ChangeValue result={row[device]} since={since} />
+          </span>
+        </>
+      ),
     },
     {
       id: "change",
       header: "Change",
       width: "84px",
+      hideBelow: 480,
       align: "end",
       help: `Places gained or lost since ${since}`,
       cell: (row) => <ChangeValue result={row[device]} since={since} />,

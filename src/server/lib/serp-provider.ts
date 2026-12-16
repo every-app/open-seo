@@ -1,3 +1,4 @@
+import { clampSerpDepth } from "./serp-results";
 import {
   getFeatureFlagNumber,
   hasFlagshipBinding,
@@ -72,8 +73,9 @@ type RankSettings = Pick<
 export function quoteRankCheck(
   pricing: SerpPricing | SerpProvider,
   keywords: readonly string[],
-  { devices, serpDepth }: RankSettings,
+  { devices, serpDepth: requestedDepth }: RankSettings,
 ) {
+  const serpDepth = clampSerpDepth(requestedDepth);
   if (pricing === SerpPricing.Cloro)
     return estimateCloroRankCheckCredits(keywords.length, devices, serpDepth);
   const dataforseo = estimateRankCheckCredits(keywords, devices, serpDepth);

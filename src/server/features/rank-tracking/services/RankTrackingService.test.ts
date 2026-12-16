@@ -266,6 +266,18 @@ describe("RankTrackingService.updateConfig schedule", () => {
     });
   });
 
+  it("preserves a deeper saved setting when the form resends the current limit", async () => {
+    mocks.getConfigById.mockResolvedValueOnce({
+      ...archivedConfig,
+      serpDepth: 50,
+      scheduleInterval: "manual",
+    });
+    await RankTrackingService.updateConfig("config_archived", "project_1", {
+      serpDepth: 30,
+    });
+    expect(mocks.updateConfig).not.toHaveBeenCalled();
+  });
+
   it("keeps the run time when a save resends an unchanged interval", async () => {
     await RankTrackingService.updateConfig("config_archived", "project_1", {
       devices: "mobile",

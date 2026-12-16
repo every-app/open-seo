@@ -1,3 +1,4 @@
+import { clampSerpDepth } from "@/server/lib/serp-results";
 import { and, asc, eq, inArray, isNull, lte, max, ne } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { db } from "@/db";
@@ -49,7 +50,7 @@ import {
 // ---------------------------------------------------------------------------
 
 async function getConfigsForProject(projectId: string) {
-  return db
+  const configs = await db
     .select()
     .from(rankTrackingConfigs)
     .where(
@@ -59,6 +60,10 @@ async function getConfigsForProject(projectId: string) {
       ),
     )
     .orderBy(rankTrackingConfigs.createdAt);
+  return configs.map((config) => ({
+    ...config,
+    serpDepth: clampSerpDepth(config.serpDepth),
+  }));
 }
 
 async function getConfigById({

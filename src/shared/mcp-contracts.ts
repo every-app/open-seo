@@ -130,6 +130,7 @@ const rankTrackerDeviceSchema = z.looseObject({
 });
 
 const rankTrackerConfigSchema = z.looseObject({
+  serpDepth: z.number(),
   id: z.string(),
   domain: z.string(),
   devices: z.enum(RANK_DEVICE_OPTIONS),

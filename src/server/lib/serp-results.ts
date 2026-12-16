@@ -1,4 +1,5 @@
 import type { TerminalSearchCost } from "@/server/billing/searchCharges";
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import type {
   RankCheckResult,
   SerpLiveItem,
@@ -16,9 +17,9 @@ export type RankCheckTaskOutcome =
     })
   | (RankCheckCost & { status: "completed"; result: RankCheckResult });
 
-// Both providers page Google results in tens, up to ten pages.
+// Google requires sign-in beyond page three.
 export function clampSerpDepth(depth: number): number {
-  return Math.min(100, Math.max(10, depth));
+  return Math.min(MAX_ORGANIC_DEPTH, Math.max(10, depth));
 }
 
 export function buildRankCheckResult(

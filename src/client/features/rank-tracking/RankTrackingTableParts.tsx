@@ -63,28 +63,18 @@ export function SerpFeatureTags({ features }: { features: string[] }) {
 }
 
 export function DeviceRankCell({
+  depth,
   result,
 }: {
+  depth: number;
   result: RankTrackingDeviceResult;
 }) {
   const { position, previousPosition } = result;
 
-  // Nothing at all
-  if (position === null && previousPosition === null) {
-    return <span className="text-muted-foreground">-</span>;
-  }
-
-  // Was ranking, now lost
-  if (position === null && previousPosition !== null) {
+  if (position === null) {
     return (
-      <span className="inline-flex items-center gap-1.5">
-        <span className="w-6 text-right font-mono text-xs text-muted-foreground">
-          {previousPosition}
-        </span>
-        <span className="text-muted-foreground/60">→</span>
-        <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-destructive/15 text-destructive">
-          lost
-        </span>
+      <span className="text-xs text-muted-foreground">
+        {result.checkedAt ? "Outside top " + depth : "Not checked"}
       </span>
     );
   }
@@ -95,7 +85,7 @@ export function DeviceRankCell({
   }
 
   // Both exist — show old → new with colored badge
-  const change = previousPosition - position!;
+  const change = previousPosition - position;
   let badgeClass = "bg-muted text-foreground";
   if (change > 0) badgeClass = "bg-success/20 text-success";
   if (change < 0) badgeClass = "bg-warning/20 text-warning";
@@ -178,21 +168,30 @@ export function CpcCell({ value }: { value: number | null }) {
 
 /** Numeric change for CSV export — numbers bypass the CSV formula-injection sanitizer */
 export function csvChange(
-  current: number | null,
-  previous: number | null,
+  {
+    position,
+    previousPosition,
+    checkedAt,
+  }: Pick<
+    RankTrackingDeviceResult,
+    "position" | "previousPosition" | "checkedAt"
+  >,
+  depth: number | null,
 ): number | string {
-  if (previous === null) return current !== null ? "new" : "";
-  if (current === null) return "lost";
-  return previous - current;
+  if (!checkedAt) return "";
+  if (position === null)
+    return depth === null ? "Outside tracked range" : `Outside top ${depth}`;
+  return previousPosition === null ? "new" : previousPosition - position;
 }
 
-function buildRankTrackingExport(
-  sorted: RankTrackingRow[],
-  money: Money,
-  showDesktop: boolean,
-  showMobile: boolean,
-  locationName?: string | null,
-): { headers: string[]; rows: (string | number)[][] } {
+function buildRankTrackingExport({
+  rows: sorted,
+  money,
+  showDesktop,
+  showMobile,
+  depth,
+  locationName,
+}: RankExportOptions): { headers: string[]; rows: (string | number)[][] } {
   const headers = [
     "Keyword",
     // Exports lack the table's tooltip, so name the city inline.
@@ -230,7 +229,7 @@ function buildRankTrackingExport(
     ...(showDesktop
       ? [
           row.desktop.position ?? "",
-          csvChange(row.desktop.position, row.desktop.previousPosition),
+          csvChange(row.desktop, depth),
           row.desktop.rankingUrl ?? "",
           row.desktop.serpFeatures.join(", "),
           row.desktop.checkedAt
@@ -241,7 +240,7 @@ function buildRankTrackingExport(
     ...(showMobile
       ? [
           row.mobile.position ?? "",
-          csvChange(row.mobile.position, row.mobile.previousPosition),
+          csvChange(row.mobile, depth),
           row.mobile.rankingUrl ?? "",
           row.mobile.serpFeatures.join(", "),
           row.mobile.checkedAt
@@ -253,24 +252,21 @@ function buildRankTrackingExport(
   return { headers, rows };
 }
 
-export function exportRankTracking(args: {
+type RankExportOptions = {
   format: "csv" | "sheets";
   rows: RankTrackingRow[];
   money: Money;
   showDesktop: boolean;
   showMobile: boolean;
+  depth: number;
   domain: string;
   locationName?: string | null;
   scope?: "selection";
-}) {
+};
+
+export function exportRankTracking(args: RankExportOptions) {
   const { format, scope } = args;
-  const { headers, rows } = buildRankTrackingExport(
-    args.rows,
-    args.money,
-    args.showDesktop,
-    args.showMobile,
-    args.locationName,
-  );
+  const { headers, rows } = buildRankTrackingExport(args);
   // CSV file download keeps cents-formatted CPC for human readability;
   // clipboard/Sheets export uses raw numbers (see buildRankTrackingExport).
   const exportedRows =

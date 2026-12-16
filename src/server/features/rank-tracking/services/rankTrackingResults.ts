@@ -1,3 +1,4 @@
+import { comparablePreviousPosition } from "@/shared/rank-tracking";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { toRankTrackingTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
 import { AppError } from "@/server/lib/errors";
@@ -187,7 +188,7 @@ function toDeviceResult(
 ): RankTrackingDeviceResult {
   return {
     position: snapshot.position,
-    previousPosition,
+    previousPosition: comparablePreviousPosition(snapshot, previousPosition),
     rankingUrl: snapshot.url,
     serpFeatures: parseSerpFeatures(snapshot.serpFeatures),
     checkedAt: snapshot.checkedAt,

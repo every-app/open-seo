@@ -1,3 +1,4 @@
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import { z } from "zod";
 import type { InferSelectModel } from "drizzle-orm";
 import {
@@ -93,7 +94,7 @@ export const createConfigSchema = z.object({
   languageCode: languageCodeField.optional(),
   locationName: z.string().min(1).max(200).optional(),
   devices: devicesEnum.optional(),
-  serpDepth: z.number().int().min(10).max(100).multipleOf(10),
+  serpDepth: z.number().int().min(10).max(MAX_ORGANIC_DEPTH).multipleOf(10),
   scheduleInterval: scheduleEnum.optional(),
   scheduleTime: scheduleTimeSchema.optional(),
   copyKeywordsFromConfigId: z.string().uuid().optional(),
@@ -109,7 +110,13 @@ export const updateConfigSchema = z.object({
   languageCode: languageCodeField.optional(),
   locationName: z.string().min(1).max(200).nullable().optional(),
   devices: devicesEnum.optional(),
-  serpDepth: z.number().int().min(10).max(100).multipleOf(10).optional(),
+  serpDepth: z
+    .number()
+    .int()
+    .min(10)
+    .max(MAX_ORGANIC_DEPTH)
+    .multipleOf(10)
+    .optional(),
   scheduleInterval: scheduleEnum.optional(),
   scheduleTime: scheduleTimeSchema.optional(),
   isActive: z.boolean().optional(),

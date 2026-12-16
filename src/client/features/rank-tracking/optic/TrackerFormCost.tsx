@@ -1,3 +1,4 @@
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import { useQuery } from "@tanstack/react-query";
 import { previewRankCheckCost } from "@/serverFunctions/rank-tracking";
 import { CountryFlag } from "@/client/components/CountryFlag";
@@ -60,7 +61,8 @@ export function buildTrackerFormDefaults({
         ? parseDbTimestamp(existingConfig.nextCheckAt)
         : randomScheduleDate(),
     ),
-    serpDepth: existingConfig?.serpDepth ?? sourceConfig?.serpDepth ?? 40,
+    serpDepth:
+      existingConfig?.serpDepth ?? sourceConfig?.serpDepth ?? MAX_ORGANIC_DEPTH,
   };
 }
 

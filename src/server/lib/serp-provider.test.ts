@@ -101,12 +101,12 @@ describe("chooseSerpProvider", () => {
   });
 
   it.each([
-    // DataForSEO costs more at depth 10, Cloro at depth 50.
-    [0, 50, 35, 35],
+    // DataForSEO costs more at depth 10, Cloro at the capped depth of 30.
+    [0, 50, 25, 25],
     [50, 10, 13, 17],
-    [5, 50, 35, 39],
+    [5, 50, 25, 27],
     [100, 10, 13, 13],
-    [100, 50, 39, 39],
+    [100, 50, 27, 27],
   ])(
     "prices the selected provider and eligible maximum at %i%% Cloro and depth %i",
     async (percent, serpDepth, next, scheduled) => {
@@ -135,21 +135,23 @@ describe("chooseSerpProvider", () => {
       id: "config_1",
       lastCheckedAt: null,
       locationCode: 2840,
-      devices: "desktop" as const,
+      devices: "both" as const,
       serpDepth: 50,
     };
-    const first = await resolveRankCheckSerpPlan(config, ["seo"]);
-    expect(first).toMatchObject({ serpProvider: "cloro", costCredits: 12 });
+    const keywords = ["seo", "audit"];
+    const first = await resolveRankCheckSerpPlan(config, keywords);
+    expect(first).toMatchObject({ serpProvider: "cloro", costCredits: 27 });
     await expect(
-      resolveRankCheckSerpPlan(config, ["seo"], 12),
+      resolveRankCheckSerpPlan(config, keywords, 27),
     ).resolves.toEqual(first);
     await expect(
-      resolveRankCheckSerpPlan(config, ["seo"], 10),
-    ).resolves.toMatchObject({ serpProvider: "dataforseo", costCredits: 10 });
+      resolveRankCheckSerpPlan(config, keywords, 25),
+    ).resolves.toMatchObject({ serpProvider: "dataforseo", costCredits: 25 });
     await expect(
-      resolveRankCheckSerpPlan({ ...config, lastCheckedAt: "2026-12-12" }, [
-        "seo",
-      ]),
-    ).resolves.toMatchObject({ serpProvider: "dataforseo", costCredits: 10 });
+      resolveRankCheckSerpPlan(
+        { ...config, lastCheckedAt: "2026-12-12" },
+        keywords,
+      ),
+    ).resolves.toMatchObject({ serpProvider: "dataforseo", costCredits: 25 });
   });
 });

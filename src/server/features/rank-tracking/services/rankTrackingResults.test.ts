@@ -26,6 +26,25 @@ describe("getLatestResults", () => {
     mocks.getEarliestSnapshotsForKeywords.mockResolvedValue([]);
   });
 
+  it.each([
+    [45, "2026-12-15 23:59:59", 45],
+    [45, "2026-12-16 00:00:00", null],
+    [45, "2026-12-16T00:00:00.000Z", null],
+    [30, "2026-12-16 09:00:00", 30],
+  ])(
+    "compares a miss only with a visible former rank (%i at %s)",
+    async (position, checkedAt, expected) => {
+      const key = { trackingKeywordId: "kw", device: "desktop" };
+      mocks.getKeywordsForConfig.mockResolvedValue([{ id: "kw" }]);
+      mocks.getSnapshotsBeforeDate.mockResolvedValue([{ ...key, position }]);
+      mocks.getLatestSnapshotsForKeywords.mockResolvedValue([
+        { ...key, position: null, checkedAt },
+      ]);
+      const result = await getLatestResults("config_1", "project_1");
+      expect(result.rows[0]?.desktop.previousPosition).toBe(expected);
+    },
+  );
+
   it("keeps snapshot freshness when a newer run fails before writing snapshots", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue([
       {

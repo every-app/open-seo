@@ -670,6 +670,15 @@
 }
 
 /* ═══════════════ Positions and change ═══════════════ */
+.o-area-rank-tracking .rt-inline-change {
+  display: none;
+}
+@container (width < 480px) {
+  .o-area-rank-tracking .rt-inline-change:not(:empty) {
+    display: inline-flex;
+    margin-left: 8px;
+  }
+}
 .o-area-rank-tracking .rt-pos {
   display: inline-flex;
   align-items: center;
@@ -1580,6 +1589,13 @@
   }
 }
 @media (max-width: 767px) {
+  .o-area-rank-tracking .rt-meta {
+    margin-left: -15px;
+    clip-path: inset(-4px -4px -4px 15px);
+  }
+  .o-area-rank-tracking .rt-meta > span::before {
+    margin-left: 4px;
+  }
   /* Keep the location switcher reachable on narrow screens. */
   .o-area-rank-tracking .o-trail {
     flex-wrap: wrap;
