@@ -292,6 +292,7 @@ describe("cloro async rank check tasks", () => {
               index: 1,
               error: { code: "VALIDATION_ERROR", message: "bad query" },
             },
+            { success: false, index: 2, error: { code: "UPSTREAM_ERROR" } },
           ],
         }),
       )
@@ -320,16 +321,22 @@ describe("cloro async rank check tasks", () => {
       );
     vi.stubGlobal("fetch", fetchMock);
 
+    const onUpstreamFailure = vi.fn();
     const posted = await postCloroRankCheckTasks({
+      onUpstreamFailure,
       tasks: [
         { keyword: "alpha", keywordId: "kw-1", device: "desktop" },
         { keyword: "beta", keywordId: "kw-2", device: "mobile" },
+        { keyword: "gamma", keywordId: "kw-3", device: "mobile" },
       ],
       locationCode: 2840,
       languageCode: "en",
       depth: 20,
     });
 
+    expect(onUpstreamFailure.mock.calls).toEqual([
+      [{ keyword: "gamma", keywordId: "kw-3", device: "mobile" }],
+    ]);
     expect(posted.data).toEqual([
       {
         keyword: "alpha",
@@ -386,6 +393,8 @@ describe("cloro async rank check tasks", () => {
     await expect(fetchCloroRankCheckTaskResult(rankQuery)).resolves.toEqual({
       status: "failed",
       message: "Google returned 503",
+      upstreamFailure: true,
+      providerCode: "UPSTREAM_ERROR",
       costUsd: 0,
     });
     await expect(

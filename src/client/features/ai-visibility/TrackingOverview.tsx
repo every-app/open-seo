@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
 import { cssVars, Seg } from "@/client/components/optic";
@@ -42,15 +42,12 @@ export function TrackingOverview({
   brand,
   collecting,
   share,
-  notices,
 }: {
   projectId: string;
   brand: string;
   collecting: boolean;
   /** undefined while the latest answers load. */
   share: ShareOfVoice | null | undefined;
-  /** Notices about the latest run, shown under the numbers. */
-  notices?: ReactNode;
 }) {
   const [days, setDays] = useState<Days>(DEFAULT_AI_TREND_DAYS);
   const query = useQuery(aiTrendQueryOptions(projectId, days));
@@ -164,7 +161,6 @@ export function TrackingOverview({
               <span>{message}</span>
             </p>
           ) : null}
-          {notices}
         </div>
         <div className="o-trend-wrap">
           <div className="o-sub-head">

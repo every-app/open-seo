@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { cloroPost, getCloroTask, type CloroMonitor } from "./client";
+import {
+  cloroErrorCode,
+  cloroPost,
+  getCloroTask,
+  type CloroMonitor,
+} from "./client";
 import { CLORO_USD_PER_CREDIT } from "./pricing";
 import {
   DataforseoChargedTaskError,
@@ -33,6 +38,7 @@ export async function monitorCloro<T>(
       throw new AppError(
         "INTERNAL_ERROR",
         "Cloro returned an invalid monitor response",
+        { kind: "invalid_response" },
       );
     return { data: parse(envelope.data.result), billing: { path, costUsd } };
   } catch (error) {
@@ -75,6 +81,10 @@ const taskStatusResponseSchema = z.object({
   task: z
     .object({
       id: z.string(),
+      taskType: z
+        .enum(["GOOGLE", "CHATGPT", "GEMINI", "AIMODE"])
+        .optional()
+        .catch(undefined),
       status: z.enum(["QUEUED", "PROCESSING", "COMPLETED", "FAILED"]),
     })
     .passthrough(),
@@ -90,8 +100,8 @@ const taskStatusResponseSchema = z.object({
 const failedTaskPayloadSchema = z.object({
   error: z
     .object({
-      code: z.string().optional(),
-      message: z.string().optional(),
+      code: cloroErrorCode.optional().catch(undefined),
+      message: z.string().optional().catch(undefined),
     })
     .optional(),
 });
@@ -102,10 +112,15 @@ interface Receipt {
   costUsd: number;
 }
 
+function isUpstreamError(code: string | undefined) {
+  return code === "INTERNAL_SERVER_ERROR" || code === "UPSTREAM_ERROR";
+}
+
 /** Cloro may reject individual entries or return them out of order. */
 export async function postCloroTasks(
   monitor: CloroMonitor,
   payloads: object[],
+  onRejected?: (index: number, upstream: boolean, code?: string) => void,
 ): Promise<DataforseoApiResponse<Receipt[]>> {
   if (payloads.length === 0 || payloads.length > MAX_TASKS_PER_POST) {
     throw new AppError(
@@ -126,6 +141,7 @@ export async function postCloroTasks(
     throw new AppError(
       "INTERNAL_ERROR",
       "Cloro returned an invalid batch task response",
+      { kind: "invalid_response" },
     );
   }
 
@@ -137,7 +153,16 @@ export async function postCloroTasks(
     const task = payloads[entry.index];
     if (!entry.success || !task) {
       if (!entry.success) {
-        console.warn("cloro.batch.rejected-entry", entry.error?.code);
+        const code = cloroErrorCode.safeParse(entry.error?.code).data;
+        const upstream = isUpstreamError(code);
+        if (task) onRejected?.(entry.index, upstream, code);
+        if (task && upstream) {
+          console.warn("cloro.upstream-task-failed", {
+            event: "cloro.upstream-task-failed",
+            path: "/v1/async/task/batch",
+            code: entry.error?.code,
+          });
+        } else console.warn("cloro.batch.rejected-entry");
       }
       continue;
     }
@@ -168,6 +193,7 @@ export async function fetchCloroTaskResult(taskId: string) {
     throw new AppError(
       "INTERNAL_ERROR",
       "Cloro returned an invalid async task status response",
+      { kind: "invalid_response" },
     );
   }
 
@@ -183,7 +209,29 @@ export async function fetchCloroTaskResult(taskId: string) {
     // Cloro charges 0 for failed tasks; honor creditsCharged if ever non-zero.
     const costUsd =
       (parsed.data.credits?.creditsCharged ?? 0) * CLORO_USD_PER_CREDIT;
-    return { status: "failed", message, costUsd } as const;
+    // Keep vendor messages and paid task receipts out of workflow logs.
+    const latency = parsed.data.task.latencyMs;
+    const code = errorBody.data?.error?.code;
+    const upstreamFailure = isUpstreamError(code);
+    const event = upstreamFailure
+      ? "cloro.upstream-task-failed"
+      : "cloro.task-failed";
+    console.warn(event, {
+      event,
+      path: "/v1/async/task",
+      taskType: parsed.data.task.taskType,
+      status: code ?? status,
+      retriesExhausted:
+        message === "Task failed after max retries" ? true : undefined,
+      latencyMs: typeof latency === "number" ? latency : undefined,
+    });
+    return {
+      status: "failed",
+      message,
+      costUsd,
+      upstreamFailure,
+      providerCode: code,
+    } as const;
   }
 
   const chargedCredits =

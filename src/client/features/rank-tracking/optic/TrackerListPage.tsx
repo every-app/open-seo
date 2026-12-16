@@ -31,7 +31,7 @@ import {
   countActiveDomainListFilters,
   type DomainListFilters,
 } from "../RankTrackingFilters";
-import { Notice } from "./cells";
+import { Notice } from "@/client/components/optic";
 import { ScheduledChecksNotice } from "./notices";
 import { ArchiveDialog } from "./dialogs";
 import { ListFilters, TrackerGrid, type ConfigSummary } from "./TrackerGrid";

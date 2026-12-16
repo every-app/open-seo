@@ -17,6 +17,7 @@ import {
   runQueuedCheck,
   SINGLE_ATTEMPT_STEP_CONFIG,
   type CloroHoldLedger,
+  type CheckContext,
 } from "@/server/workflows/rankCheckPaths";
 import {
   READ_WINDOW_MS,
@@ -39,6 +40,7 @@ import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
 import { describeError } from "@/server/lib/errors";
 import {
   RANK_CHECK_DELAYED_ERROR,
+  RANK_CHECK_PROVIDER_ERROR,
   rankCheckCostApprovalError,
 } from "@/shared/rank-tracking";
 import { failRunOnUnsupportedLocation } from "@/server/workflows/rankCheckLocation";
@@ -153,6 +155,7 @@ async function finalizeRankCheckRun(input: {
   serpProvider: SerpProvider;
   keywords: Array<{ id: string; keyword: string }>;
   batchError: string | null;
+  providerFailures: CheckContext["providerFailures"];
 }) {
   // If stale-cleanup already marked our run failed, don't overwrite that
   // decision with a completed status — a replacement run may already be
@@ -198,6 +201,14 @@ async function finalizeRankCheckRun(input: {
 
   const keywordsTotal = run.keywordsTotal || keywordsChecked;
   const isPartial = checkedByDevice.some((d) => d.count < keywordsTotal);
+  // A later read can recover a failed task, including a valid unranked result.
+  if (isPartial && input.providerFailures.size) {
+    for (const s of snapshots)
+      input.providerFailures.delete(`${s.trackingKeywordId}:${s.device}`);
+  }
+  const providerError = input.providerFailures.size
+    ? RANK_CHECK_PROVIDER_ERROR
+    : null;
 
   const status =
     keywordsChecked === 0 && keywordsTotal > 0 ? "failed" : "completed";
@@ -209,9 +220,10 @@ async function finalizeRankCheckRun(input: {
       : `${keywordsChecked} of ${keywordsTotal}`;
   const errorMessage =
     status === "failed"
-      ? (input.batchError ?? "No keywords could be checked.")
+      ? (providerError ?? input.batchError ?? "No keywords could be checked.")
       : isPartial
         ? [
+            providerError,
             `Checked ${checkedSummary} keyword(s).`,
             describeUnchecked(input.keywords, devices, snapshots),
           ]
@@ -236,6 +248,14 @@ async function finalizeRankCheckRun(input: {
   // before starting the workflow to prevent retry storms.
   if (status === "completed") await markConfigChecked();
 
+  // Count keyword/device pairs. A checked site outside the search depth
+  // has a snapshot with a null position. An unchecked pair has no snapshot.
+  const checks = {
+    ranked: snapshots.filter((s) => s.position !== null).length,
+    notFound: snapshots.filter((s) => s.position === null).length,
+    unchecked: keywordsTotal * devices.length - snapshots.length,
+  };
+
   // One-line summary per run, visible in Workers Logs.
   // Error text can echo vendor/user content — keep it one line and bounded.
   const errorSummary = errorMessage
@@ -243,6 +263,7 @@ async function finalizeRankCheckRun(input: {
     : "";
   console.log(
     `[rank-check] ${input.runId} ${status} org=${input.billingCustomer.organizationId} project=${input.projectId} trigger=${input.trigger} provider=${input.serpProvider} keywords=${keywordsChecked}/${keywordsTotal}${errorSummary}`,
+    checks,
   );
 
   await captureServerEvent({
@@ -393,9 +414,11 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
 
       let batchError: string | null = null;
       const cloroHolds: CloroHoldLedger = { openHolds: [], chargedByHold: {} };
+      const providerFailures: CheckContext["providerFailures"] = new Map();
 
       try {
         const checkContext = {
+          providerFailures,
           client,
           postCloroRankCheckTasks: (
             postInput: Parameters<typeof postCloroRankCheckTasksOnHold>[1],
@@ -472,6 +495,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           serpProvider,
           keywords,
           batchError,
+          providerFailures,
         }),
       );
     } catch (error) {

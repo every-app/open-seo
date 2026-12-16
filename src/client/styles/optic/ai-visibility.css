@@ -848,9 +848,6 @@
   opacity: 1;
   transform: none;
 }
-.o-area-ai-visibility .av-status-warn {
-  color: var(--o-warn);
-}
 .o-area-ai-visibility .av-key-sm {
   gap: 12px;
 }

@@ -260,7 +260,12 @@ function PromptTrackingContent({
           </Panel>
         ) : (
           <>
-            {!liveRun ? (
+            <RunNotices
+              run={liveRun}
+              error={progress.error}
+              skipReason={busy ? null : (tracker?.lastSkipReason ?? null)}
+            />
+            {!liveRun && !tracker?.lastSkipReason && (
               <Panel>
                 <SectionMessage
                   icon={ChatCenteredTextIcon}
@@ -273,18 +278,13 @@ function PromptTrackingContent({
                   on a schedule.
                 </SectionMessage>
               </Panel>
-            ) : (
+            )}
+            {liveRun && (
               <TrackingOverview
                 projectId={projectId}
                 brand={ownBrand ? aiBrandLabel(ownBrand) : "Your brand"}
                 collecting={busy}
                 share={share}
-                notices={
-                  <RunNotices
-                    error={progress.error}
-                    skipReason={busy ? null : (tracker?.lastSkipReason ?? null)}
-                  />
-                }
               />
             )}
             {tab === "prompts" && (

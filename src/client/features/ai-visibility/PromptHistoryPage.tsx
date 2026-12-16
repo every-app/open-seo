@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { PageFrame, PageHead, Panel } from "@/client/components/optic";
 import type { AiPrompt, AiRun } from "@/shared/ai-visibility";
 import { PromptAnalysis } from "./PromptAnalysis";
-import { RunNowAction } from "./TrackingParts";
+import { RunNowAction, RunFailureNotice } from "./TrackingParts";
 import { prefetchRunNowCost, TrackingCostReview } from "./TrackingCostReview";
 import {
   AiLoadFailed,
@@ -28,7 +28,11 @@ export function PromptHistoryPage({
   const trackerQuery = useAiVisibilityTracker(projectId);
   const [checking, setChecking] = useState(false);
   const [startedRun, setStartedRun] = useState<AiRun | null>(null);
-  const progress = useAiRunProgress(projectId, startedRun);
+  const progress = useAiRunProgress(
+    projectId,
+    trackerQuery.data?.recentRuns.find((run) => run.id === startedRun?.id) ??
+      startedRun,
+  );
   const history = useQuery(aiPromptHistoryQueryOptions(projectId, promptId));
   const state = trackerQuery.data;
   const prompt = state?.prompts.find((item) => item.id === promptId);
@@ -56,7 +60,7 @@ export function PromptHistoryPage({
     (state && !prompt) ||
     prompt?.branded ||
     prompt?.paused ||
-    Boolean(finishedRun);
+    Boolean(finishedRun && !finishedRun.failureNotice);
 
   return (
     <>
@@ -85,7 +89,9 @@ export function PromptHistoryPage({
               showMeta ? (
                 <span className="av-pmeta">
                   <PromptMeta prompt={prompt} />
-                  {finishedRun ? <RunLine run={finishedRun} /> : null}
+                  {finishedRun && !finishedRun.failureNotice ? (
+                    <RunLine run={finishedRun} />
+                  ) : null}
                 </span>
               ) : null
             }
@@ -112,6 +118,7 @@ export function PromptHistoryPage({
             </div>
           </Panel>
         ) : null}
+        {finishedRun ? <RunFailureNotice run={finishedRun} /> : null}
         {progress.error ? (
           <Panel>
             <div className="av-strip-only">

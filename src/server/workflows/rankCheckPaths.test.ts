@@ -56,6 +56,7 @@ function checkContext(
     locationCode: 2840,
     languageCode: "en",
     runId: "run_1",
+    providerFailures: new Map(),
   };
 }
 
@@ -111,6 +112,17 @@ beforeEach(() => {
 });
 
 describe("retryRankChecks", () => {
+  it("keeps the device of a confirmed upstream task failure", async () => {
+    const ctx = checkContext(["kw_0"], "both");
+    mocks.fetchRankCheckTaskResult
+      .mockResolvedValueOnce({ status: "failed", upstreamFailure: true })
+      .mockResolvedValueOnce({ status: "failed", upstreamFailure: false });
+    await runQueuedCheck(step, ctx, Infinity);
+    expect([...ctx.providerFailures.values()]).toEqual([
+      { keywordId: "kw_0", device: "desktop" },
+    ]);
+  });
+
   it("reads a keyword its first read found only once", async () => {
     mocks.getSnapshotsForRun.mockResolvedValue([snapshot("kw_0", 5)]);
 

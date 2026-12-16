@@ -1,7 +1,6 @@
 import { shortDate } from "./positions";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowDownIcon, ArrowUpIcon, SparkleIcon } from "@phosphor-icons/react";
-import { cn } from "cn";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
 import type { RankTrackingDeviceResult } from "@/types/schemas/rank-tracking";
 import {
@@ -174,42 +173,6 @@ export function SerpTags({ features }: { features: string[] }) {
         </span>
       ))}
     </span>
-  );
-}
-
-/**
- * A page-level message in a strip of glass: what happened, in one or two
- * sentences, and at most one action. Info for news, warn for something that
- * needs attention, bad for a failure.
- */
-export function Notice({
-  tone = "info",
-  icon: Icon,
-  title,
-  children,
-  action,
-}: {
-  tone?: "info" | "warn" | "bad";
-  icon: ComponentType<{ "aria-hidden"?: boolean }>;
-  title: ReactNode;
-  children?: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <div
-      className={cn("rt-notice o-panel o-thick o-cast")}
-      data-tone={tone}
-      role={tone === "bad" ? "alert" : "status"}
-    >
-      <span className="rt-notice-ic">
-        <Icon aria-hidden />
-      </span>
-      <p>
-        <b>{title}</b>
-        {children ? <> {children}</> : null}
-      </p>
-      {action ? <div className="rt-notice-act">{action}</div> : null}
-    </div>
   );
 }
 

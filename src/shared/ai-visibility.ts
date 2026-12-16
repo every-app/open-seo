@@ -123,6 +123,7 @@ export interface AiCapability {
 }
 export interface AiRun {
   id: string;
+  failureNotice: { title: string; detail: string } | null;
   status: "queued" | "running" | "completed" | "partial" | "failed";
   trigger: "baseline" | "scheduled" | "manual";
   expected: number;

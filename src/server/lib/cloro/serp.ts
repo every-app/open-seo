@@ -10,7 +10,7 @@ import {
   SERP_ANALYSIS_DEPTH,
   type PostedRankCheckTask,
   type RankCheckResult,
-  type RankCheckTaskInput,
+  type RankCheckPostInput,
   type SerpLiveItem,
   type SerpQuery,
 } from "@/server/lib/dataforseo/serp";
@@ -94,16 +94,17 @@ export async function fetchCloroLiveSerp(
 
 export type CloroRankCheckTaskOutcome =
   | { status: "pending" }
-  | { status: "failed"; message: string; costUsd: number }
+  | {
+      status: "failed";
+      message: string;
+      costUsd: number;
+      upstreamFailure: boolean;
+    }
   | { status: "completed"; result: RankCheckResult; costUsd: number };
 
-export async function postCloroRankCheckTasks(input: {
-  tasks: RankCheckTaskInput[];
-  locationCode: number;
-  languageCode: string;
-  locationName?: string;
-  depth: number;
-}): Promise<DataforseoApiResponse<PostedRankCheckTask[]>> {
+export async function postCloroRankCheckTasks(
+  input: RankCheckPostInput,
+): Promise<DataforseoApiResponse<PostedRankCheckTask[]>> {
   const { data, billing } = await postCloroTasks(
     "google",
     input.tasks.map((task) =>
@@ -116,6 +117,9 @@ export async function postCloroRankCheckTasks(input: {
         depth: input.depth,
       }),
     ),
+    (index, upstream) => {
+      if (upstream) input.onUpstreamFailure?.(input.tasks[index]);
+    },
   );
   return {
     data: data.map(({ index, taskId }) => ({
@@ -149,6 +153,7 @@ export async function fetchCloroRankCheckTaskResult(input: {
     // along with the billed cost so the hold settles accurately without re-polling.
     return {
       status: "failed",
+      upstreamFailure: false,
       message:
         error instanceof Error ? error.message : "Failed to parse Cloro SERP",
       costUsd,

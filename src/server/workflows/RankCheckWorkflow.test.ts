@@ -305,6 +305,61 @@ describe("rank check finalization", () => {
     });
   });
 
+  it.each(["cloro", "dataforseo"] as const)(
+    "separates %s misses from unchecked device pairs",
+    async (serpProvider) => {
+      const log = vi.spyOn(console, "log");
+      mocks.getSnapshotsForRun.mockResolvedValue([
+        { trackingKeywordId: "kw_0", device: "desktop", position: 1 },
+        { trackingKeywordId: "kw_0", device: "mobile", position: null },
+      ]);
+      await runWorkflow({ serpProvider, devices: "both" });
+      expect(log).toHaveBeenCalledWith(
+        expect.stringContaining(`provider=${serpProvider} keywords=1/3`),
+        { ranked: 1, notFound: 1, unchecked: 4 },
+      );
+    },
+  );
+
+  it.each(["full", "partial", "recovered"])(
+    "reports a %s provider failure based on final snapshots",
+    async (scenario) => {
+      mocks.runQueuedCheck.mockImplementationOnce(
+        async (_step: unknown, ctx: CheckContext) => {
+          for (const device of ["desktop", "mobile"] as const)
+            ctx.providerFailures.set(`kw_0:${device}`, {
+              keywordId: "kw_0",
+              device,
+            });
+          return { stragglers: [], timedOut: scenario === "full" };
+        },
+      );
+      const snapshots = ["mobile", "desktop"].map((device) => ({
+        trackingKeywordId: "kw_0",
+        device,
+        position: null,
+      }));
+      mocks.getSnapshotsForRun.mockResolvedValue(
+        snapshots.slice(
+          0,
+          scenario === "full" ? 0 : scenario === "partial" ? 1 : 2,
+        ),
+      );
+      await runWorkflow({ devices: "both" });
+      expect(mocks.updateRun).toHaveBeenCalledWith(
+        "run_1",
+        expect.objectContaining({
+          status: scenario === "full" ? "failed" : "completed",
+          errorMessage: expect.stringMatching(
+            scenario === "recovered"
+              ? /^Checked /
+              : /^Our search data provider/,
+          ) as unknown,
+        }),
+      );
+    },
+  );
+
   it("fails a run where no keyword produced a snapshot", async () => {
     await runWorkflow({});
 

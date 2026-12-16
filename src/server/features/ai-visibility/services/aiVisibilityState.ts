@@ -14,6 +14,7 @@ import {
   trackerEngines,
 } from "./aiVisibilityConfiguration";
 import { aiRunView } from "./aiVisibilityResults";
+import { AI_ANSWER_FAILURES } from "./aiVisibilityErrors";
 import { reconcileAiRun } from "./aiVisibilityRuns";
 import { hasDataforseoAccess } from "@/server/lib/provider-access";
 
@@ -86,7 +87,11 @@ export async function getTracker(input: {
       languageCode: tracker.languageCode,
       scheduleInterval: tracker.scheduleInterval,
       nextCheckAt: tracker.nextCheckAt,
-      lastSkipReason: tracker.lastSkipReason,
+      lastSkipReason:
+        tracker.lastSkipReason === AI_ANSWER_FAILURES.runFailed ||
+        tracker.lastSkipReason === AI_ANSWER_FAILURES.notCollected
+          ? null
+          : tracker.lastSkipReason,
       createdAt: tracker.createdAt,
     },
     topics: aiTopics(config),

@@ -1,5 +1,6 @@
 import { AppError } from "@/server/lib/errors";
 import { isErrorCode } from "@/shared/error-codes";
+import type { AiRun } from "@/shared/ai-visibility";
 
 export class AiVisibilityError extends AppError {
   constructor(
@@ -27,6 +28,58 @@ export const AI_ANSWER_FAILURES = {
 } as const;
 
 const FAILURE_COPY = new Set<string>(Object.values(AI_ANSWER_FAILURES));
+
+const answerCount = (n: number) => (n === 1 ? "1 answer" : `${n} answers`);
+
+/** Classify stored codes before older free-form errors are mapped for display. */
+export function aiRunFailureNotice(
+  status: AiRun["status"],
+  expected: number,
+  errors: (string | null)[],
+): AiRun["failureNotice"] {
+  if (status !== "partial" && status !== "failed") return null;
+  const failed = errors.length;
+  const all = failed > 0 && failed === expected;
+  const provider = errors.filter(
+    (error) => error === "UPSTREAM_UNAVAILABLE",
+  ).length;
+  const delayed = errors.filter(
+    (error) => error === AI_ANSWER_FAILURES.notArrived,
+  ).length;
+  if (delayed && delayed === failed)
+    return {
+      title: `${answerCount(delayed)} ${delayed === 1 ? "hasn't" : "haven't"} arrived yet.`,
+      detail:
+        "We'll show any late answers here. You only pay for answers we receive.",
+    };
+  if (all && provider === failed)
+    return {
+      title: "We couldn't update your AI visibility.",
+      detail:
+        "Our data provider couldn't return the answers. Please try again later.",
+    };
+  const title =
+    all || !failed
+      ? "We couldn't finish your last check."
+      : `We couldn't collect ${failed} of ${expected} answers.`;
+  const reasons: string[] = [];
+  if (provider)
+    reasons.push(
+      provider === failed
+        ? "Our data provider couldn't return all the answers."
+        : `Our data provider couldn't return ${answerCount(provider)}.`,
+    );
+  if (delayed) reasons.push(`${answerCount(delayed)} may still arrive.`);
+  if (errors.includes("RATE_LIMITED"))
+    reasons.push("We reached a request limit. Please try again later.");
+  if (errors.includes("INSUFFICIENT_CREDITS"))
+    reasons.push("There weren't enough credits to finish this check.");
+  if (!reasons.length && (all || !failed))
+    reasons.push("Please try again later.");
+  if (!all && failed)
+    reasons.push("We exclude missing answers from visibility rates.");
+  return { title, detail: reasons.join(" ") };
+}
 
 /**
  * The error results show for an answer: an error code the client maps to its

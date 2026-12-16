@@ -2,7 +2,6 @@ import { NonRetryableError } from "cloudflare:workflows";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import {
   createDataforseoClient,
-  fetchAiTrackingTaskResult,
   MAX_TASKS_PER_POST,
   type PostedAiTrackingTask,
 } from "@/server/lib/dataforseo";
@@ -21,12 +20,15 @@ import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepo
 import { parseLlmResponseAnswer } from "../providers/aiEvidence";
 import {
   cloroLiveAnswers,
+  cloroRequestFailure,
+  logCloroAnswerFailure,
+  type CloroFailure,
   postCloroAnswers,
-  readCloroAnswer,
 } from "../providers/cloro";
 import type { AiPostedHold } from "./aiVisibilityBilling";
 import {
   runBrands,
+  readAiTasks,
   saveAiOutcome,
   saveAiAnswer,
   type Answer,
@@ -170,10 +172,14 @@ export async function postAiBatch(
   let hold: AiPostedHold | null = null;
   // A rejected entry is logged where it is parsed.
   let error: ErrorCode = "INTERNAL_ERROR";
+  const failures = new Map<string, CloroFailure>();
+  let batchFailure: CloroFailure = { kind: "missing_receipt" };
   try {
     const result =
       market.provider === "cloro"
-        ? await postCloroAnswers(customer, market, batch)
+        ? await postCloroAnswers(customer, market, batch, (tag, providerCode) =>
+            failures.set(tag, { kind: "rejected", providerCode }),
+          )
         : await createDataforseoClient(customer).aiSearch.trackingTaskPost({
             engine: batch.engine,
             tasks: batch.tasks,
@@ -183,12 +189,22 @@ export async function postAiBatch(
     if (result.hold) hold = { ...result.hold, tasks: posted };
   } catch (cause) {
     error = asAppError(cause)?.code ?? "INTERNAL_ERROR";
-    console.warn(`[ai-visibility] ${runId} task_post failed:`, cause);
+    if (market.provider === "cloro") batchFailure = cloroRequestFailure(cause);
+    else console.warn(`[ai-visibility] ${runId} task_post failed:`, cause);
   }
   const postedByTag = new Map(posted.map((task) => [task.tag, task]));
   const rejected = batch.tasks
     .map((task) => task.tag)
     .filter((tag) => !postedByTag.has(tag));
+  if (market.provider === "cloro")
+    for (const tag of rejected)
+      logCloroAnswerFailure(
+        runId,
+        { tag, engine: batch.engine },
+        "post",
+        error,
+        failures.get(tag) ?? batchFailure,
+      );
   if (rejected.length)
     await repo.failPendingObservations(runId, error, rejected);
   const pending = batch.tasks.flatMap((task) => {
@@ -240,7 +256,7 @@ export async function collectAiLiveBatch(
       // one failed write must not drop the rest. finalizeAiRun fails the
       // answer that stays pending.
       try {
-        await saveAiOutcome(runId, task, result, brands);
+        await saveAiOutcome(runId, task, result, brands, "live");
       } catch (error) {
         console.error(
           `[ai-visibility] ${runId} could not save answer ${task.tag}:`,
@@ -275,6 +291,10 @@ async function fetchLiveAnswers(
       : {
           status: "failed",
           message: errorMessage(outcome.reason),
+          cloro:
+            market.provider === "cloro"
+              ? cloroRequestFailure(outcome.reason)
+              : undefined,
           code: asAppError(outcome.reason)?.code ?? "INTERNAL_ERROR",
           retryable: false,
         },
@@ -347,9 +367,6 @@ export async function collectAiModelBatch(
  */
 const MODEL_MAX_OUTPUT_TOKENS = 4096;
 
-/** Concurrent task_get requests within a collect step. */
-const TASK_GET_CONCURRENCY = 25;
-
 /**
  * Reads each pending answer once (task_get is free) and saves finished ones
  * with their citations and brand results. Returns the tasks still pending, and
@@ -374,6 +391,7 @@ export async function collectAiRound(
   const pending: AiPendingTask[] = [];
   const retry: AiPendingTask[] = [];
   const cloroCosts = await readAiTasks(
+    runId,
     tasks,
     stillPending,
     async (task, result) => {
@@ -385,7 +403,7 @@ export async function collectAiRound(
         task.attempts < AI_ANSWER_ATTEMPTS
       )
         return retry.push(task);
-      await saveAiOutcome(runId, task, result, brands);
+      await saveAiOutcome(runId, task, result, brands, "read");
     },
   );
   return {
@@ -409,55 +427,23 @@ export async function collectLateAiAnswers(
     await repo.listFailedObservationIds(runId, AI_ANSWER_FAILURES.notArrived),
   );
   const pending: AiPendingTask[] = [];
-  const cloroCosts = await readAiTasks(tasks, missing, async (task, result) => {
-    if (result.status === "pending") return pending.push(task);
-    // The provider failed it: the answer keeps its not-arrived message.
-    if (result.status === "failed") return;
-    await saveAiOutcome(runId, task, result, brands);
-  });
+  const cloroCosts = await readAiTasks(
+    runId,
+    tasks,
+    missing,
+    async (task, result) => {
+      if (result.status === "pending") return pending.push(task);
+      // The provider failed it: the answer keeps its not-arrived message.
+      if (result.status === "failed") {
+        if (result.cloro)
+          logCloroAnswerFailure(runId, task, "late", result.code, result.cloro);
+        return;
+      }
+      await saveAiOutcome(runId, task, result, brands, "late");
+    },
+  );
   // Every read, not only one that saved: a retried step skips the answers an
   // earlier attempt saved before failing here.
   await recordAiRunOutcome(runId);
   return { pending, cloroCosts };
-}
-
-/**
- * Reads each task once (task_get is free), a chunk at a time, and hands each
- * result over as it comes. A failed read counts as pending, to be read again.
- */
-async function readAiTasks(
-  tasks: AiPendingTask[],
-  unsaved: Set<string>,
-  onResult: (
-    task: AiPendingTask,
-    result: Answer | { status: "pending" },
-  ) => Promise<unknown>,
-) {
-  const cloroCosts: Record<string, number> = {};
-  // A retried step can have saved an answer before checkpointing the price.
-  // Read its free Cloro receipt again without overwriting saved evidence.
-  const reads = tasks.filter(
-    (task) => task.provider === "cloro" || unsaved.has(task.tag),
-  );
-  for (let i = 0; i < reads.length; i += TASK_GET_CONCURRENCY) {
-    const chunk = reads.slice(i, i + TASK_GET_CONCURRENCY);
-    const outcomes = await Promise.allSettled(
-      chunk.map((task) =>
-        task.provider === "cloro"
-          ? readCloroAnswer(task)
-          : fetchAiTrackingTaskResult(task),
-      ),
-    );
-    for (const [index, outcome] of outcomes.entries()) {
-      const task = chunk[index];
-      const result =
-        outcome.status === "fulfilled"
-          ? outcome.value
-          : ({ status: "pending" } as const);
-      if (unsaved.has(task.tag)) await onResult(task, result);
-      if ("costUsd" in result && result.costUsd !== undefined)
-        cloroCosts[task.tag] = result.costUsd;
-    }
-  }
-  return Object.keys(cloroCosts).length ? cloroCosts : undefined;
 }

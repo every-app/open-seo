@@ -34,7 +34,11 @@ export const STRAGGLER_SHARE = 0.02;
 export const RANK_CHECK_DURATION_COPY =
   "Usually takes about an hour, up to 2 hours.";
 
-/** A failed run's error when DataForSEO never returned any of its results. */
+/** Prefix for confirmed provider failures, followed by check counts on partial runs. */
+export const RANK_CHECK_PROVIDER_ERROR =
+  "Our search data provider couldn't return all requested results.";
+
+/** The queue deadline elapsed without a result. */
 export const RANK_CHECK_DELAYED_ERROR =
   "Our search data provider didn't return results in time.";
 

@@ -24,7 +24,7 @@ import {
 import {
   SERP_ANALYSIS_DEPTH,
   type PostedRankCheckTask,
-  type RankCheckTaskInput,
+  type RankCheckPostInput,
   type SerpLiveItem,
   type SerpQuery,
 } from "@/server/lib/dataforseo/serp";
@@ -175,13 +175,7 @@ export async function fetchCloroLiveSerpsBatch(
 
 export async function postCloroRankCheckTasksOnHold(
   customer: BillingCustomerContext,
-  input: {
-    tasks: RankCheckTaskInput[];
-    locationCode: number;
-    languageCode: string;
-    locationName?: string;
-    depth: number;
-  },
+  input: RankCheckPostInput,
 ): Promise<{ tasks: PostedRankCheckTask[]; hold: CloroCreditHold | null }> {
   const { tasks, hold } = await postCloroOnHold(
     customer,

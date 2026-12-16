@@ -38,13 +38,15 @@ import {
 } from "./ai-visibility-output-schemas";
 
 function runNextAction(run: {
+  failureNotice: { title: string; detail: string } | null;
   status: string;
   id: string;
   pollAfterSeconds: number;
 }) {
   if (run.status === "queued" || run.status === "running")
     return `Next read after ${run.pollAfterSeconds}s with get_ai_visibility_run; do not submit another check to poll.`;
-  return `Collection has finished. Read get_ai_visibility_results for run ${run.id} to inspect answers and per-engine failures; no further polling is needed.`;
+  const notice = run.failureNotice;
+  return `${notice ? `${notice.title} ${notice.detail}` : "Collection has finished."} Read get_ai_visibility_results for run ${run.id} to inspect answers and per-engine failures.`;
 }
 
 function recoveryFor(error: AiVisibilityError, tool: string) {

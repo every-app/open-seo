@@ -13,10 +13,17 @@ const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;
 const CLORO_GET_MAX_RETRIES = 2;
 const CLORO_RETRY_BACKOFF_MS = 250;
 
+export const cloroErrorCode = z.enum([
+  "INTERNAL_SERVER_ERROR",
+  "CONCURRENCY_LIMIT_EXCEEDED",
+  "UPSTREAM_ERROR",
+  "VALIDATION_ERROR",
+]);
+
 const cloroErrorSchema = z.object({
   error: z
     .object({
-      code: z.string().optional(),
+      code: cloroErrorCode.optional().catch(undefined),
       message: z.string().optional(),
     })
     .optional(),
@@ -69,6 +76,11 @@ function classifyHttpError(
   const parsed = cloroErrorSchema.safeParse(json);
   const code = parsed.success ? parsed.data.error?.code : undefined;
   const message = parsed.success ? parsed.data.error?.message : undefined;
+  const details = {
+    provider: "cloro",
+    httpStatus: String(status),
+    ...(code && { providerCode: code }),
+  };
 
   if (status === 400) {
     console.warn("cloro.validation-error", {
@@ -79,6 +91,7 @@ function classifyHttpError(
     return new AppError(
       "VALIDATION_ERROR",
       message || "The search request was rejected.",
+      details,
     );
   }
   if (status === 429) {
@@ -90,6 +103,7 @@ function classifyHttpError(
     return new AppError(
       "RATE_LIMITED",
       "Search data provider is busy right now. Try again in a moment.",
+      details,
     );
   }
   if (status === 401 || status === 403) {
@@ -102,6 +116,7 @@ function classifyHttpError(
     return new AppError(
       "UPSTREAM_UNAVAILABLE",
       "Search data provider is temporarily unavailable. Try again later.",
+      details,
     );
   }
   if (status >= 500) {
@@ -114,6 +129,7 @@ function classifyHttpError(
     return new AppError(
       "UPSTREAM_UNAVAILABLE",
       "Search data provider is temporarily unavailable. Try again later.",
+      details,
     );
   }
   console.error("cloro.http-failed", {
@@ -125,6 +141,7 @@ function classifyHttpError(
   return new AppError(
     "INTERNAL_ERROR",
     `Search data provider returned HTTP ${status}.`,
+    details,
   );
 }
 

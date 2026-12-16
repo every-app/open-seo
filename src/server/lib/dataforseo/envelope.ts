@@ -207,6 +207,19 @@ export function dataforseoOperation(path: string): string {
   return path.split("?")[0].replace(/\/(task_get|locations)\/.*/, "/$1");
 }
 
+export function warnIfUpstreamTaskFailed(
+  status: number | undefined,
+  path: string,
+) {
+  if (!isUpstreamFailureStatus(status)) return false;
+  console.warn("dataforseo.upstream-task-failed", {
+    event: "dataforseo.upstream-task-failed",
+    path: dataforseoOperation(path),
+    status,
+  });
+  return true;
+}
+
 // A failed response has no task path. Use the operation from the request.
 export function warnIfUpstreamResponseFailed(
   response: DataforseoResponseLike<DataforseoTaskLike> | null,
@@ -287,15 +300,9 @@ export function assertOk<T extends DataforseoTaskLike>(
     if (classified) throw classified;
 
     const detailedMessage = describeInvalidField(message, task);
-    const isUpstreamFailure = isUpstreamFailureStatus(task.status_code);
     // Non-reportable outages still count toward the provider's failure rate.
     // Free-form messages can echo the customer's search.
-    if (isUpstreamFailure)
-      console.warn("dataforseo.upstream-task-failed", {
-        event: "dataforseo.upstream-task-failed",
-        path: dataforseoOperation(path),
-        status: task.status_code,
-      });
+    const isUpstreamFailure = warnIfUpstreamTaskFailed(task.status_code, path);
     const code: ErrorCode = isUpstreamFailure
       ? "UPSTREAM_UNAVAILABLE"
       : "INTERNAL_ERROR";

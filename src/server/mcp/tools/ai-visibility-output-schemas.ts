@@ -15,6 +15,7 @@ const coverage = z.looseObject({
 });
 export const aiRunOutput = z.looseObject({
   id: text,
+  failureNotice: z.looseObject({ title: text, detail: text }).nullable(),
   status: z.enum(["queued", "running", "completed", "partial", "failed"]),
   trigger: z.enum(["baseline", "scheduled", "manual"]),
   ...coverage.shape,

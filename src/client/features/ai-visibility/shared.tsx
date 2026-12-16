@@ -41,12 +41,14 @@ export const aiTrackerQueryOptions = (projectId: string) =>
       const state = await getAiVisibilityTracker({ data: { projectId } });
       // Answers, trend and sources read while a run was collecting are
       // incomplete, wherever they were read (a hover preload, another tab), so
-      // the read that first sees the run finish refreshes them.
+      // refresh them at completion and when late answers arrive.
       const finished = state.recentRuns.some(
         (run) =>
           !isRunPending(run) &&
           before?.recentRuns.some(
-            (prior) => prior.id === run.id && isRunPending(prior),
+            (prior) =>
+              prior.id === run.id &&
+              (isRunPending(prior) || prior.completed !== run.completed),
           ),
       );
       if (finished) {
@@ -131,7 +133,7 @@ export function useAiRunProgress(projectId: string, initialRun: AiRun | null) {
     queryFn: () => getAiVisibilityRun({ data: { projectId, runId: runId! } }),
     enabled: Boolean(runId),
     initialData: initialRun ?? undefined,
-    // A finished run never changes, so only an unfinished one is read again.
+    // Late answers can change a partial or failed run after the tracker refreshes.
     staleTime: (current) => (isRunPending(current.state.data) ? 0 : Infinity),
     refetchInterval: (current) => {
       const run = current.state.data;
@@ -140,7 +142,10 @@ export function useAiRunProgress(projectId: string, initialRun: AiRun | null) {
         : false;
     },
   });
-  const run = query.data ?? initialRun;
+  const run =
+    initialRun && !isRunPending(initialRun)
+      ? initialRun
+      : (query.data ?? initialRun);
   const previous = useRef(run);
   // Refresh what an unfinished run writes as its answers arrive. Once it
   // finishes, re-read the tracker, which sees the finish and refreshes the

@@ -12,6 +12,7 @@ import type {
   RankCheckResult,
   RankCheckTaskInput,
 } from "@/server/lib/dataforseo";
+import type { RankCheckPostInput } from "@/server/lib/dataforseo/serp";
 import { asAppError } from "@/server/lib/errors";
 import type { SerpProvider } from "@/server/lib/serp-provider";
 import { STRAGGLER_SHARE } from "@/shared/rank-tracking";
@@ -46,15 +47,18 @@ export function mapResultsToSnapshotRows(
   }));
 }
 
+type FailedPair = Pick<RankCheckTaskInput, "keywordId" | "device">;
+
+function failedPair({ keywordId, device }: RankCheckTaskInput) {
+  return { keywordId, device };
+}
+
 export interface CheckContext {
+  providerFailures: Map<string, FailedPair>;
   client: ReturnType<typeof createDataforseoClient>;
-  postCloroRankCheckTasks?: (input: {
-    tasks: RankCheckTaskInput[];
-    locationCode: number;
-    languageCode: string;
-    locationName?: string;
-    depth: number;
-  }) => Promise<{ tasks: PostedRankCheckTask[]; hold: CloroCreditHold | null }>;
+  postCloroRankCheckTasks?: (
+    input: RankCheckPostInput,
+  ) => Promise<{ tasks: PostedRankCheckTask[]; hold: CloroCreditHold | null }>;
   /** Defaults to "dataforseo" so in-flight runs replayed across a deploy stay on DataForSEO. */
   serpProvider?: SerpProvider;
   /**
@@ -184,11 +188,8 @@ async function fetchQueuedRound(
   ctx: CheckContext,
   tasks: PostedRankCheckTask[],
   paced: boolean,
-): Promise<{
-  completed: RankCheckResultWithDevice[];
-  stillPending: PostedRankCheckTask[];
-  chargedByHold: Record<string, number>;
-}> {
+) {
+  const providerFailures: FailedPair[] = [];
   const completed: RankCheckResultWithDevice[] = [];
   const stillPending: PostedRankCheckTask[] = [];
   const chargedByHold: Record<string, number> = {};
@@ -215,6 +216,8 @@ async function fetchQueuedRound(
     settled.forEach((result, index) => {
       const task = chunk[index];
       if (result.status === "rejected") {
+        if (asAppError(result.reason)?.code === "UPSTREAM_UNAVAILABLE")
+          providerFailures.push(failedPair(task));
         // Transient fetch failure — try again next round.
         console.warn(
           `[rank-check] ${ctx.runId} task_get failed:`,
@@ -238,6 +241,7 @@ async function fetchQueuedRound(
           (chargedByHold[task.holdLockId] ?? 0) + outcome.costUsd;
       }
       if (outcome.status === "failed") {
+        if (outcome.upstreamFailure) providerFailures.push(failedPair(task));
         console.warn(
           `[rank-check] ${ctx.runId} ${task.provider ?? "dataforseo"} task failed`,
         );
@@ -246,7 +250,7 @@ async function fetchQueuedRound(
       }
     });
   }
-  return { completed, stillPending, chargedByHold };
+  return { completed, stillPending, chargedByHold, providerFailures };
 }
 
 /**
@@ -288,7 +292,9 @@ export async function runQueuedTasks(
     const chunk = tasks.slice(i, i + MAX_TASKS_PER_POST);
     const postLabel = `${label}post-tasks-${Math.floor(i / MAX_TASKS_PER_POST)}`;
     try {
-      const postInput = {
+      const failures: FailedPair[] = [];
+      const postInput: RankCheckPostInput = {
+        onUpstreamFailure: (task) => failures.push(failedPair(task)),
         tasks: chunk,
         locationCode: ctx.locationCode,
         languageCode: ctx.languageCode,
@@ -297,21 +303,35 @@ export async function runQueuedTasks(
       };
       const postCloro =
         ctx.serpProvider === "cloro" ? ctx.postCloroRankCheckTasks : undefined;
-      if (postCloro) {
-        const posted = await pgStep(
-          step,
-          postLabel,
-          SINGLE_ATTEMPT_STEP_CONFIG,
-          () => postCloro(postInput),
-        );
+      const posted = await pgStep(
+        step,
+        postLabel,
+        SINGLE_ATTEMPT_STEP_CONFIG,
+        async () => {
+          try {
+            const batch = postCloro
+              ? await postCloro(postInput)
+              : {
+                  tasks: await ctx.client.serp.rankCheckTaskPost(postInput),
+                  hold: null,
+                };
+            return { ...batch, failures };
+          } catch (error) {
+            // Preserve the code before the workflow engine rebuilds thrown errors.
+            if (asAppError(error)?.code === "UPSTREAM_UNAVAILABLE")
+              return { tasks: [], hold: null, failures: chunk.map(failedPair) };
+            throw error;
+          }
+        },
+      );
+      // Previously persisted DataForSEO steps returned just the task array.
+      if (Array.isArray(posted)) {
+        pending.push(...posted);
+      } else {
+        for (const pair of posted.failures ?? [])
+          ctx.providerFailures.set(`${pair.keywordId}:${pair.device}`, pair);
         pending.push(...posted.tasks);
         if (posted.hold) ctx.cloroLedger?.openHolds.push(posted.hold);
-      } else {
-        pending.push(
-          ...(await pgStep(step, postLabel, SINGLE_ATTEMPT_STEP_CONFIG, () =>
-            ctx.client.serp.rankCheckTaskPost(postInput),
-          )),
-        );
       }
     } catch (error) {
       console.warn(
@@ -380,6 +400,9 @@ export async function runQueuedTasks(
         collected.push(...outcome.completed);
         stillPending.push(...outcome.stillPending);
         recordChargedCosts(ctx.cloroLedger, outcome.chargedByHold);
+        // Rebuild the ledger outside the step so retries and workflow replays agree.
+        for (const pair of outcome.providerFailures ?? [])
+          ctx.providerFailures.set(`${pair.keywordId}:${pair.device}`, pair);
         canMoveOn = outcome.canMoveOn;
       } catch (error) {
         console.warn(

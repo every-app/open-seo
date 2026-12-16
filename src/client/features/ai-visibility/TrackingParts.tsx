@@ -1,7 +1,12 @@
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { WarningIcon, PlayIcon } from "@phosphor-icons/react";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
-import { JobMeter, PageFrame, PageHead } from "@/client/components/optic";
+import {
+  JobMeter,
+  Notice,
+  PageFrame,
+  PageHead,
+} from "@/client/components/optic";
 import {
   AI_ENGINE_LABELS,
   aiLiveRunDuration,
@@ -122,14 +127,8 @@ export function StatusLine({
       ) : null}
       {run ? (
         <span className="av-status-dim av-then">
-          Updated {aiDate(run.completedAt ?? run.createdAt)}
-        </span>
-      ) : null}
-      {run?.status === "failed" || run?.status === "partial" ? (
-        <span className="av-status-warn av-then">
-          {run.status === "failed"
-            ? "The last run failed"
-            : `${run.failed} ${run.failed === 1 ? "answer" : "answers"} failed in the last run`}
+          {run.status === "failed" ? "Last check" : "Updated"}{" "}
+          {aiDate(run.completedAt ?? run.createdAt)}
         </span>
       ) : null}
     </span>
@@ -191,11 +190,22 @@ export function TrackingSkeleton() {
   );
 }
 
-/** Under the overview's numbers: a failed progress read, a skipped run. */
+export function RunFailureNotice({ run }: { run: AiRun }) {
+  const notice = run.failureNotice;
+  if (!notice) return null;
+  return (
+    <Notice icon={WarningIcon} tone="warn" title={notice.title}>
+      {notice.detail}
+    </Notice>
+  );
+}
+
 export function RunNotices({
+  run,
   error,
   skipReason,
 }: {
+  run: AiRun | null;
   error: unknown;
   /** Why the last scheduled run was skipped; stale while a run collects. */
   skipReason: string | null;
@@ -207,16 +217,24 @@ export function RunNotices({
           <AiQueryError error={error} />
         </div>
       ) : null}
+      {run && <RunFailureNotice run={run} />}
       {skipReason ? (
-        <p className="o-notice av-notice" role="status">
-          <WarningIcon aria-hidden />
-          <span>
-            {skipReason === "INSUFFICIENT_CREDITS"
-              ? "The last scheduled run was skipped: you were out of credits."
-              : `The last scheduled run was skipped: ${skipReason}`}
-          </span>
-          {skipReason === "INSUFFICIENT_CREDITS" ? <GetCreditsButton /> : null}
-        </p>
+        <Notice
+          icon={WarningIcon}
+          tone="warn"
+          title={
+            skipReason === "INSUFFICIENT_CREDITS"
+              ? "A check couldn't start."
+              : "The scheduled check couldn't start."
+          }
+          action={
+            skipReason === "INSUFFICIENT_CREDITS" ? <GetCreditsButton /> : null
+          }
+        >
+          {skipReason === "INSUFFICIENT_CREDITS"
+            ? "There weren't enough credits."
+            : skipReason}
+        </Notice>
       ) : null}
     </>
   );
