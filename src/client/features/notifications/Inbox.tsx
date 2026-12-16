@@ -96,14 +96,12 @@ function Row({ item, open }: { item: Item; open: () => void }) {
 }
 
 export default function Inbox({
-  title,
-  close,
+  header,
   loading,
   dismiss,
   status,
 }: {
-  title: ReactNode;
-  close: ReactNode;
+  header: (action: ReactNode) => ReactNode;
   loading: ReactNode;
   dismiss: () => void;
   status?: Awaited<ReturnType<typeof getNotificationStatus>>;
@@ -115,7 +113,8 @@ export default function Inbox({
     queryFn: ({ pageParam }) =>
       getNotifications({ data: { before: pageParam ?? undefined } }),
     getNextPageParam: (last) => last.next,
-    gcTime: 0,
+    gcTime: status ? 5 * 60_000 : 0,
+    staleTime: status?.unread ? 0 : 30_000,
     retry: 1,
   });
   const mark = useMutation({
@@ -132,9 +131,8 @@ export default function Inbox({
   }
   return (
     <>
-      <div className="flex shrink-0 items-center gap-1 py-2 pr-2 pl-4">
-        {title}
-        {newest && (status?.unread || items.some((item) => !item.read)) && (
+      {header(
+        newest && (status?.unread || items.some((item) => !item.read)) && (
           <Btn
             size="sm"
             variant="quiet"
@@ -148,16 +146,15 @@ export default function Inbox({
           >
             Mark all as read
           </Btn>
-        )}
-        {close}
-      </div>
+        ),
+      )}
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         {mark.isError && (
           <p role="alert" className="px-4 py-1 text-xs text-(--o-bad)">
             Couldn’t save read status. Try again.
           </p>
         )}
-        {feed.isError && !feed.isFetchNextPageError ? (
+        {feed.isLoadingError ? (
           <div className="p-4">
             Couldn’t load notifications.{" "}
             <Btn size="sm" onClick={() => void feed.refetch()}>

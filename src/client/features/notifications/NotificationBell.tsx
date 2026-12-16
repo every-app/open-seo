@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { BellIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Btn, btnClass, Spinner } from "@/client/components/optic";
@@ -48,20 +48,20 @@ export function NotificationBell({ mobile }: { mobile: boolean }) {
       <XIcon aria-hidden />
     </Btn>
   );
-  const loading = (
-    <div className="flex items-center gap-2 p-3">
+  const header = (action: ReactNode) => (
+    <div className="flex shrink-0 items-center gap-1 py-2 pr-2 pl-4">
       {title}
-      <Spinner label="Loading notifications" />
+      {action}
       {close}
     </div>
   );
+  const loading = header(<Spinner label="Loading notifications" />);
   const content = status.isPending ? (
     loading
   ) : (
     <Suspense fallback={loading}>
       <Inbox
-        title={title}
-        close={close}
+        header={header}
         loading={loading}
         dismiss={() => setOpen(false)}
         status={status.data}
