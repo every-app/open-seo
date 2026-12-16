@@ -37,7 +37,12 @@ export function getWeeklyReportWeek(now: Date): WeeklyReportWeek | null {
   const elapsed = now.getTime() - sendStart;
   if (elapsed < 0 || elapsed >= SEND_WINDOW_MS) return null;
 
-  const range = resolveDateRange({ dateRange: "last_7_days" }, monday);
+  // Midnight UTC is still Sunday in Pacific time. The send window opens
+  // on Monday in both zones, even for reports retried on Tuesday.
+  const range = resolveDateRange(
+    { dateRange: "last_7_days" },
+    new Date(sendStart),
+  );
   return {
     weekStart: monday.toISOString().slice(0, 10),
     range,
