@@ -139,7 +139,9 @@ it("shows a subdomain's summary without trends when its history fails", async ()
 it("profiles backlink rows per page with offset and total count", async () => {
   mockTarget();
   backlinksRowsMock.mockResolvedValue({
-    items: [{ url_from: "https://source.example/post" }],
+    items: Array.from({ length: pageInputDefaults.pageSize }, () => ({
+      url_from: "https://source.example/post",
+    })),
     totalCount: 450,
   });
 
@@ -167,10 +169,48 @@ it("profiles backlink rows per page with offset and total count", async () => {
       filters: [["url_from", "ilike", "%blog%"]],
     }),
   );
-  expect(result.rows).toHaveLength(1);
+  expect(result.rows).toHaveLength(100);
   expect(result.totalCount).toBe(450);
   expect(result.hasMore).toBe(true);
   expect(result.page).toBe(2);
+});
+
+it("stops paging when a short or empty page disagrees with an inflated totalCount", async () => {
+  mockTarget();
+  const base = {
+    ...pageInputDefaults,
+    target: "example.com",
+    pageSize: 200,
+    sortField: "domainRank",
+    mode: "one_per_domain",
+  } as const;
+
+  // DataForSEO one_per_domain can report total_count > actual rows returned.
+  backlinksRowsMock.mockResolvedValueOnce({
+    items: Array.from({ length: 196 }, () => ({
+      url_from: "https://source.example/post",
+    })),
+    totalCount: 208,
+  });
+  const page1 = await service.profileBacklinksPage(
+    { ...base, page: 1 },
+    billingCustomer,
+  );
+  expect(page1.hasMore).toBe(false);
+  expect(page1.totalCount).toBe(196);
+
+  // Requesting page 2 directly still must not claim more pages exist, while
+  // keeping the provider's totalCount since the true end wasn't observed.
+  backlinksRowsMock.mockResolvedValueOnce({
+    items: [],
+    totalCount: 208,
+  });
+  const page2 = await service.profileBacklinksPage(
+    { ...base, page: 2 },
+    billingCustomer,
+  );
+  expect(page2.hasMore).toBe(false);
+  expect(page2.totalCount).toBe(208);
 });
 
 it("does not fall back to target spam score for referring domains", async () => {
