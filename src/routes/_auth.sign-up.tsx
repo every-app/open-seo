@@ -30,13 +30,7 @@ import {
 } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
-
-const UTM_PARAMS = [
-  "utm_source",
-  "utm_medium",
-  "utm_campaign",
-  "utm_content",
-] as const;
+import { signupSourceSchema } from "@/shared/signup-source";
 
 const signUpSchema = z
   .object({
@@ -52,16 +46,10 @@ const signUpSchema = z
 export const Route = createFileRoute("/_auth/sign-up")({
   head: () => pageHead("Sign up"),
   validateSearch: signUpPlanSearchSchema.extend({
+    ...signupSourceSchema.shape,
     // A site checked with the marketing site's free tool; onboarding
     // prefills it, and the website step validates it on save.
     domain: z.string().optional().catch(undefined),
-    // An ad's campaign tags, which the marketing site's landing pages carry
-    // onto the sign-up link. Passed on through the post-signup redirect so the
-    // server can save the campaign on the new account.
-    utm_source: z.string().optional().catch(undefined),
-    utm_medium: z.string().optional().catch(undefined),
-    utm_campaign: z.string().optional().catch(undefined),
-    utm_content: z.string().optional().catch(undefined),
     // The method a visitor already picked on the marketing site's ad landing
     // page, so they don't have to pick it again here.
     method: z.enum(["google", "email"]).optional().catch(undefined),
@@ -82,10 +70,8 @@ function SignUpPage() {
   );
   const onboardingSearch = new URLSearchParams();
   if (search.domain) onboardingSearch.set("domain", search.domain);
-  for (const name of UTM_PARAMS) {
-    const value = search[name];
-    if (value) onboardingSearch.set(name, value);
-  }
+  // Keep attribution out of checkout redirects and email verification links.
+  const signupSource = signupSourceSchema.parse(search);
   const postSignupRedirect =
     redirectTo !== "/"
       ? redirectTo
@@ -94,10 +80,12 @@ function SignUpPage() {
         : "/onboarding";
   const [showEmailForm, setShowEmailForm] = useState(search.method === "email");
   const google = useSocialAuth("google", {
+    signupSource,
     redirectTo: existingAccountRedirect,
     postSignupRedirect,
   });
   const chatGpt = useSocialAuth("chatgpt", {
+    signupSource,
     redirectTo: existingAccountRedirect,
     postSignupRedirect,
   });
@@ -165,6 +153,8 @@ function SignUpPage() {
           );
         }
         const result = await authClient.signUp.email({
+          ...(isHostedMode &&
+            Object.keys(signupSource).length > 0 && { signupSource }),
           name: email.split("@")[0] || "OpenSEO User",
           email,
           password: value.password,
@@ -297,7 +287,7 @@ function SignUpPage() {
               Already have an account?{" "}
               <Link
                 to="/sign-in"
-                search={getSignInSearch(redirectTo)}
+                search={{ ...getSignInSearch(redirectTo), ...signupSource }}
                 className="o-auth-link"
               >
                 Sign in

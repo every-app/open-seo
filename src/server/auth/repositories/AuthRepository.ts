@@ -333,19 +333,20 @@ async function isAnalyticsOptedOut(userId: string) {
   return record?.analyticsOptedOut === true;
 }
 
+type Signup = typeof userSignupCampaigns.$inferSelect;
+
+// Google can create the workspace before the signup hook runs. Email
+// verification can create it later. Each hook writes only its own columns.
 async function saveSignupCampaign(
   userId: string,
-  campaign: {
-    entry: "mcp" | "app";
-    wasGuest: boolean;
-    agent: string | null;
-    utmMedium: string | null;
-    utmSource: string | null;
-    utmCampaign: string | null;
-    utmContent: string | null;
-  },
+  campaign:
+    | { organizationId: string }
+    | (Omit<Signup, "userId" | "organizationId"> & { entry: "mcp" | "app" }),
 ) {
-  await db.insert(userSignupCampaigns).values({ userId, ...campaign });
+  await db
+    .insert(userSignupCampaigns)
+    .values({ userId, ...campaign })
+    .onConflictDoUpdate({ target: userSignupCampaigns.userId, set: campaign });
 }
 
 async function setTermsAcceptance(

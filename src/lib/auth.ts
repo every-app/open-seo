@@ -115,7 +115,18 @@ function createAuth() {
             // invitation but emails nobody.
             organizationHooks: {
               afterCreateOrganization: isHostedAuthMode(env.AUTH_MODE)
-                ? initializeOrganizationBilling
+                ? async ({ organization, user }) => {
+                    // Only the creator gets this customer, never an invitee
+                    // or someone who takes over billing later.
+                    await Promise.all([
+                      initializeOrganizationBilling({ organization, user }),
+                      AuthRepository.saveSignupCampaign(user.id, {
+                        organizationId: organization.id,
+                      }).catch((error) =>
+                        console.error("signup workspace link failed", error),
+                      ),
+                    ]);
+                  }
                 : undefined,
               // The invite UI offers "admin" (every project) or "member"
               // (picked projects), but the endpoint accepts any role string;

@@ -77,6 +77,14 @@ export const userSignupCampaigns = pgTable("user_signup_campaigns", {
     .references(() => user.id, { onDelete: "cascade" }),
   // Sign-up source, "mcp" or "app". Null on older rows.
   entry: text("entry"),
+  // Public pages and referring domain carried by the signup link.
+  landingPage: text("landing_page"),
+  lastPage: text("last_page"),
+  referrerDomain: text("referrer_domain"),
+  // The workspace this user founded, also its Autumn customer ID.
+  organizationId: text("organization_id").references(() => organization.id, {
+    onDelete: "set null",
+  }),
   // Whether an mcp sign-up used a guest account first.
   wasGuest: boolean("was_guest"),
   // The agent behind an mcp sign-up, from where its connection sends the code

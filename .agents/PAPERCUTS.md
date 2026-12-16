@@ -10,6 +10,8 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-15T15:49:51-08:00` — `codex` — Drizzle's SQLite ADD COLUMN drops ON DELETE SET NULL from an inline reference even when the snapshot includes it. Check the applied foreign key with PRAGMA foreign_key_list when adding nullable references.
+
 - [ ] `2026-12-15T08:39:31-08:00` — `codex` — The design-pass hosted setup omits the Google client settings that even local email signup requires. Document those prerequisites so `signup.mjs` doesn't time out after the signup endpoint returns 500.
 
 - [ ] `2026-12-13T00:58:00Z` — `codex` — The design-pass keyword and domain fixtures still let the dashboard request live DataForSEO backlinks for a project with a website. Document that scope in the local setup step and use a fixture for dashboard backlinks before running a survey with real keys.
