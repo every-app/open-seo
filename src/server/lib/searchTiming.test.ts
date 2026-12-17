@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { timeSearch, withKeywordTimings } from "./searchTiming";
 
 it("keeps overlapping searches separate and limits analytics to numeric stage fields", async () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const run = (operation: string) =>
     withKeywordTimings(async () => {
       await Promise.all([

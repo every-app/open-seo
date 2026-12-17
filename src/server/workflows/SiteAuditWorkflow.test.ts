@@ -59,9 +59,9 @@ const locks = [
     callIndexes: [],
   },
 ];
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only step.do is reached; pgStep is mocked
 const step = {
   do: (_name: string, _config: unknown, fn: () => unknown) => fn(),
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only step.do is reached; pgStep is mocked
 } as unknown as WorkflowStep;
 
 function run() {

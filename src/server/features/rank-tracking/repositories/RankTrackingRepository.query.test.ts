@@ -326,6 +326,7 @@ describe("setKeywordsPinned", () => {
         args: [id, configId, id],
       });
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const pinnedIds = async () =>
       (
         await client.execute(

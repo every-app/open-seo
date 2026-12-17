@@ -230,7 +230,8 @@ export function LinksTable({
   const toggle = expansion?.toggleDomain ?? null;
   const linkCell =
     (render: (row: BacklinksRow) => React.ReactNode) =>
-    (item: LinkDisplayRow) => (item.kind === "link" ? render(item.row) : null);
+    (item: LinkDisplayRow) =>
+      item.kind === "link" ? render(item.row) : null;
 
   const columns: GridColumn<LinkDisplayRow>[] = [
     {

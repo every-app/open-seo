@@ -3,12 +3,6 @@ import { everyAppAuxiliaryWorker } from "@every-app/sdk/cloudflare";
 import { withOpenSeoRuntime } from "./cloudflare.config.ts";
 import manifest from "./everyapp.config.ts";
 
-type PluginConfig = NonNullable<Parameters<typeof cloudflare>[0]>;
-type AuxiliaryWorkerConfig = Exclude<
-  NonNullable<PluginConfig["auxiliaryWorkers"]>[number]["config"],
-  (...args: never) => unknown
->;
-
 /**
  * The Cloudflare Vite plugin for OpenSEO on an Every App gateway
  * (AUTH_MODE=everyapp): the app's Worker from cloudflare.config.ts, and the
@@ -28,11 +22,7 @@ export function everyAppCloudflare({ mode }: { mode: string }) {
       {
         // The name vite-plugin-lean-worker-bundle.ts checks.
         viteEnvironment: { name: "open_seo_audit" },
-        // The SDK types the Durable Object references and the gateway
-        // binding more precisely than this plugin beta's input schema does;
-        // the shapes agree at run time (cf validates them on deploy).
         config: ({ entryWorkerConfig }) =>
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
           withOpenSeoRuntime(
             everyAppAuxiliaryWorker({
               manifest,
@@ -41,7 +31,7 @@ export function everyAppCloudflare({ mode }: { mode: string }) {
               ctx: { mode },
             }),
             entryWorkerConfig.name,
-          ) as unknown as AuxiliaryWorkerConfig,
+          ),
       },
     ],
   });

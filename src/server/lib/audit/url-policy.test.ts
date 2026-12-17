@@ -55,6 +55,7 @@ describe("resolveStartUrlRedirects", () => {
   });
 
   /** Route probe fetches by URL; DoH lookups always resolve clean. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function stubFetch(routes: Record<string, () => Response>) {
     vi.mocked(fetch).mockImplementation((input) => {
       const url = String(input instanceof Request ? input.url : input);

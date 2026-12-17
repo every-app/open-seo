@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { getAuth, hasBetterAuthConfig } from "@/lib/auth";
 import { getActiveOrganizationId } from "@/lib/auth-session";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";

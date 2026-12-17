@@ -33,6 +33,7 @@ describe("readSite SSRF guard", () => {
 describe("readSite", () => {
   // Unlisted URLs (sitemaps, DoH lookups) 404; a missing route value throws
   // like a failed TLS handshake.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function stubSite(routes: Record<string, string | null>) {
     vi.stubGlobal(
       "fetch",

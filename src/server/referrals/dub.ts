@@ -170,7 +170,7 @@ function isAutumnNotFound(error: unknown) {
     typeof error === "object" &&
     error !== null &&
     "statusCode" in error &&
-    (error as { statusCode: unknown }).statusCode === 404
+    error.statusCode === 404
   );
 }
 

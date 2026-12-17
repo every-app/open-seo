@@ -152,6 +152,7 @@ describe("findFirstFoundedOrganizationIdForUser", () => {
 });
 
 describe("transferOwnership", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   async function roleOf(userId: string, organizationId = "org") {
     return (await AuthRepository.getMembership(userId, organizationId))?.role;
   }

@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/build",
+    "**/public",
+    "pnpm-lock.yaml",
+    "routeTree.gen.ts",
+    // served verbatim by get_report_format; reformatting it pushes the text
+    // past the MCP text budget (MCP_TEXT_CHAR_BUDGET)
+    "src/server/mcp/report-format.md",
+    // vendored skills are hash-pinned by the skills CLI; don't reformat them
+    ".agents/skills/",
+    // real copies synced from .agents/skills/ via `pnpm sync-plugin-skills`;
+    // they must stay byte-identical to the canonical source
+    "plugins/openseo/skills/",
+    "dist/",
+    // generated migrations; the drizzle-kit configs beside them are formatted
+    "drizzle/sqlite/",
+    "drizzle/pg/",
+    "planning/",
+    "src/worker-configuration.d.ts",
+    "web/",
+    // rewritten by `stripe apps upload` in its own format
+    "deploy/stripe-app/stripe-app.json"
+  ]
+}

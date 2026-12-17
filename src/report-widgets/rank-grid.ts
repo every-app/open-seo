@@ -175,7 +175,6 @@ function addGoogleAttribution(map: L.Map, grant: string) {
     onAdd: () => {
       const box = el("div", "osw-logo");
       const img = el("img");
-      // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment -- the lint program excludes this browser bundle; tsconfig.report-widgets.json types the import
       img.src = googleMapsLogo;
       img.alt = "Google Maps";
       box.appendChild(img);

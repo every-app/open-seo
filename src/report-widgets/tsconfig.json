@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "esModuleInterop": true
   },
-  "include": ["src/report-widgets/**/*.ts", "src/shared/report-map.ts"]
+  "include": ["**/*.ts", "../shared/report-map.ts"]
 }

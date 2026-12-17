@@ -327,6 +327,7 @@ describe("OpenSEO OAuth provider configuration", () => {
   it("sends every signed-out client to sign in and preserves its authorization request", async () => {
     const provider = createOpenSeoOAuthProvider(() => new Response("app"));
     await dispatch(provider, new Request("https://app.openseo.so/health"));
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const authorize = async (query: string, clientId = "client-1") => {
       const response = await invokeDefaultHandler(
         new Request(`https://app.openseo.so/api/auth/oauth2/authorize${query}`),

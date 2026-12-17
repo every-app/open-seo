@@ -320,6 +320,7 @@ describe("project context service", () => {
   // A full log is a truncated log, and an agent judging whether research is
   // stale must not read the newest 20 entries as the whole 90-day window.
   it("says so when the research log is rendered at its limit", () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const render = (entryCount: number) =>
       renderProjectContextMarkdown({
         brandName: null,

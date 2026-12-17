@@ -235,6 +235,7 @@ describe("deleteReport", () => {
 });
 
 describe("sharing", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const share = () =>
     ReportService.shareReport({
       projectId: "project_1",

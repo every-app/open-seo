@@ -307,6 +307,7 @@ describe("AI answer collection", () => {
     });
   });
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const modelFailure = (costUsd: number) =>
     new DataforseoChargedTaskError(
       "Internal Server Error.",

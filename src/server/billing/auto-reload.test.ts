@@ -326,6 +326,7 @@ describe("disableAutoReloadIfUnpaid", () => {
 });
 
 describe("handleAutoReloadWebhook", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const failed = (reason: string) => ({
     type: "billing.auto_topup_failed",
     occurred_at: 1_700_000_000_000,

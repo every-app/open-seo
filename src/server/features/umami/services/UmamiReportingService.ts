@@ -15,6 +15,7 @@ import {
   type ReportRow,
 } from "@/server/features/analytics/keyProviderReports";
 import type { AnalyticsKeyConnection } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { UmamiService } from "@/server/features/umami/services/UmamiService";
 import {
   CONVERSIONS_DEFINITION,
@@ -295,12 +296,10 @@ async function getOrganicOverview(
     ]);
     // Umami labels each day `YYYY-MM-DDT00:00:00Z` in the zone it was asked for.
     // Umami's `sessions` series counts distinct visitors per day.
-    const trend = series.sessions.map(
-      (point): ReportRow => ({
-        date: point.x.slice(0, 10),
-        visitors: point.y,
-      }),
-    );
+    const trend = series.sessions.map((point): ReportRow => ({
+      date: point.x.slice(0, 10),
+      visitors: point.y,
+    }));
     return {
       status: "ok" as const,
       source: keyConnectionSource(connection, AnalyticsProvider.Umami),

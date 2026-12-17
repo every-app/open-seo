@@ -278,6 +278,7 @@ describe("get_local_rank_grid", () => {
     vi.useRealTimers();
   });
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function completeTasks(items: unknown[]) {
     mocks.fetchLocalSerpTaskResult.mockResolvedValue({
       status: "completed",

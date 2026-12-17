@@ -33,7 +33,9 @@ type SiteReadResult = {
 export async function readBoundedText(
   response: Response,
 ): Promise<string | null> {
-  const reader = response.body?.getReader();
+  // The Workers types leave a body's chunks as `any`; they are bytes.
+  const body = response.body as ReadableStream<Uint8Array> | null;
+  const reader = body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder();
   let result = "";

@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
 import { setupProblem } from "@/server/features/analytics/apiKeyProviderErrors";
 import {

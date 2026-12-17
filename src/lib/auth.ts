@@ -29,6 +29,7 @@ import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-or
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { initializeOrganizationBilling } from "@/server/billing/billing-account";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
 import { assertStandaloneSignUpOpen } from "@/server/standalone/sign-up";
 import {

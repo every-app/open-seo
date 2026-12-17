@@ -451,6 +451,7 @@ describe("rank check finalization", () => {
 const gotoUrl = (id: number) => `https://google.com/goto?url=${id}`;
 
 describe("rank check goto URLs", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const gotoSnapshot = (id: number) => ({
     id,
     trackingKeywordId: `kw_${id}`,

@@ -49,6 +49,9 @@
     // export via wrangler (scripts/celld).
     "@better-auth/utils",
     "miniflare",
+    // Oxlint finds this package's `tsrs-lint` and runs its type-aware rules
+    // and type check through it (`pnpm lint`).
+    "tsrs",
     // Its SVG files are loaded through import.meta.glob (CountryFlag.tsx)
     "country-flag-icons",
     // Tailwindcss used via @tailwindcss/vite plugin

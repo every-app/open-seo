@@ -55,6 +55,7 @@ describe("privacy choices", () => {
   });
 
   it("asks again for a Meta yes given under the old wording, but keeps a no", () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const choices = (cookie: string) =>
       effectivePrivacyChoices({
         saved: readPrivacyCookie(cookie),

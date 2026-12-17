@@ -265,6 +265,7 @@ describe("Prompt Explorer countries", () => {
     vi.mocked(setCached).mockImplementation(async (key, value) => {
       cache.set(key, value);
     });
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const run = (cc: string | undefined) =>
       explorePrompt(
         promptExplorerInputSchema.parse({

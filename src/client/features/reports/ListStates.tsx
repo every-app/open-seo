@@ -26,6 +26,7 @@ const PROMPTS = [
 
 /** No reports yet: how they get here, and the prompts that make one. */
 export function ReportsStart({ projectId }: { projectId: string }) {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const copy = async (text: string) => {
     try {
       await copyText(text);

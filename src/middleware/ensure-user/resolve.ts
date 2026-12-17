@@ -3,6 +3,7 @@ import { getAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { resolveCloudflareAccessContext } from "./cloudflareAccess";
 import { resolveLocalNoAuthContext } from "./delegated";
 import { resolveEveryAppContext } from "./everyApp";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { resolveHostedContext } from "./hosted";
 import type { EnsuredUserContext } from "./types";
 
