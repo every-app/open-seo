@@ -120,6 +120,58 @@ it("keeps Cloro citations, skips concurrency retries and settles confirmed spend
   }
 });
 
+it("reports a polling deadline separately from a failed batch", async () => {
+  vi.useFakeTimers();
+  using warn = vi.spyOn(console, "warn");
+  using error = vi.spyOn(console, "error");
+  using info = vi.spyOn(console, "info");
+  try {
+    getWorkflow.mockResolvedValue({
+      status: async () => ({ status: "running" }),
+    });
+    fetchAiTrackingLiveAnswer.mockResolvedValue({
+      billing: { costUsd: 0.004 },
+      data: {
+        status: "completed",
+        result: {
+          markdown: "OpenSEO.",
+          sources: [{ url: "https://openseo.so/" }],
+        },
+      },
+    });
+    const run = collectAnswers(
+      questions.slice(0, 5),
+      customer,
+      "slow",
+      Date.now() + 1000,
+      "dataforseo",
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    expect((await run).partial).toBe(false);
+    expect(info).toHaveBeenCalledWith(
+      "ai-visibility.prompt-answers.summary",
+      expect.objectContaining({
+        requested: 5,
+        returned: 5,
+        uncited: 0,
+        missing: 0,
+        deadlineBatches: 1,
+        failedBatches: 0,
+      }),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "ai-visibility.prompt-batch.deadline",
+      expect.objectContaining({ runId: "slow", batch: 1 }),
+    );
+    expect(error).not.toHaveBeenCalledWith(
+      "ai-visibility.prompt-batch.failed",
+      expect.anything(),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("ends a provider outage after one wave and settles only reported costs", async () => {
   vi.useFakeTimers();
   try {
@@ -154,6 +206,8 @@ it("ends a provider outage after one wave and settles only reported costs", asyn
 });
 
 it("shows early citations while all five groups are working and keeps the final ranking", async () => {
+  using info = vi.spyOn(console, "info");
+  using error = vi.spyOn(console, "error");
   let release!: () => void;
   const slow = new Promise<void>((resolve) => {
     release = resolve;
@@ -173,7 +227,15 @@ it("shows early citations while all five groups are working and keeps the final 
     async ({ task }: { task: { prompt: string } }) => {
       calls++;
       if (task.prompt === questions[0]) await slow;
-      if (questions.slice(1, 7).includes(task.prompt))
+      if (questions.slice(4, 7).includes(task.prompt))
+        return {
+          ...cited,
+          data: {
+            status: "completed",
+            result: { markdown: "OpenSEO.", sources: [] },
+          },
+        };
+      if (questions.slice(1, 4).includes(task.prompt))
         return { ...cited, data: { status: "completed", result: null } };
       return cited;
     },
@@ -227,6 +289,19 @@ it("shows early citations while all five groups are working and keeps the final 
   expect(charges[0].costUsd).toBeCloseTo(0.08, 8);
 
   expect(result.partial).toBe(true);
+  expect(error).toHaveBeenCalledWith(
+    "ai-visibility.prompt-batch.failed",
+    expect.objectContaining({ batch: 1, stage: "poll" }),
+  );
+  expect(info).toHaveBeenCalledWith(
+    "ai-visibility.prompt-answers.summary",
+    expect.objectContaining({
+      returned: 14,
+      uncited: 3,
+      missing: 3,
+      failedBatches: 1,
+    }),
+  );
   expect(result.answers.map((p) => p.question)).toEqual([
     questions[0],
     ...questions.slice(7),

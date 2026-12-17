@@ -17,6 +17,12 @@ import {
 } from "../providers/search";
 
 const BATCH_SIZE = 4;
+enum BatchStage {
+  Check = "check",
+  Start = "start",
+  Poll = "poll",
+  Output = "output",
+}
 export const RESEARCH_MARKET = {
   locationCode: 2840,
   languageCode: "en",
@@ -60,7 +66,8 @@ export async function readAnswers(runId: string, count?: number) {
       .max(MAX_QUESTIONS)
       .nullable()
       .parse(await getCachedStrict(countKey(runId)));
-  if (total === null) return { total, reviewed: false, answers: [] };
+  if (total === null)
+    return { total, reviewed: false, answers: [], uncited: 0 };
   const rows = await Promise.all(
     Array.from({ length: total }, (_, index) =>
       getCachedStrict(answerKey(runId, index)),
@@ -70,6 +77,7 @@ export async function readAnswers(runId: string, count?: number) {
   return {
     total,
     reviewed: reviewed.length > 0,
+    uncited: reviewed.filter((row) => row === "uncited").length,
     answers: answerListSchema.parse(
       reviewed.filter((row) => row !== "uncited"),
     ),
@@ -142,8 +150,13 @@ export async function runPromptBatch(
           60 * 60,
         );
       },
-    ).catch(() =>
-      console.error("ai-visibility.prompt-check.failed", { runId, slot }),
+    ).catch((error: unknown) =>
+      console.error("ai-visibility.prompt-check.failed", {
+        runId,
+        slot,
+        provider: batch.provider,
+        reason: error instanceof AppError ? error.code : "unexpected",
+      }),
     );
   }
   if (batch.serial) {
@@ -175,6 +188,7 @@ export async function collectAnswers(
   deadline: number,
   provider: SearchProvider,
 ) {
+  const startedAt = Date.now();
   const serial = await requiresSerialChecks(provider);
   if (Date.now() >= deadline)
     throw new AppError("UPSTREAM_UNAVAILABLE", "Prompt research timed out.");
@@ -182,6 +196,7 @@ export async function collectAnswers(
   const batches = serial ? [questions] : chunk(questions, BATCH_SIZE);
   // The coordinator handles the first four while up to four siblings get
   // their own outbound connection slots. Never replay a paid batch.
+  const stages: BatchStage[] = [BatchStage.Check];
   const runs = batches.map(async (group, index) => {
     const promptBatch = {
       provider,
@@ -194,6 +209,7 @@ export async function collectAnswers(
     if (index === 0) return runPromptBatch(promptBatch, customer);
     const id = runId + "-" + index;
     const workflow = env.AI_VISIBILITY_WORKFLOW;
+    stages[index] = BatchStage.Start;
     await startWorkflow(
       workflow,
       { id, params: { promptBatch, customer } },
@@ -201,30 +217,47 @@ export async function collectAnswers(
     );
     // Polling can return the published answers at the deadline even if
     // the coordinator is still settling the last provider charges.
+    stages[index] = BatchStage.Poll;
     while (Date.now() < deadline) {
       const status = await readWorkflowStatus(workflow, id);
       if (status && status !== "missing" && !isWorkflowActive(status)) {
-        if (status.status === "complete")
+        if (status.status === "complete") {
+          stages[index] = BatchStage.Output;
           return z
             .object({ costUsd: z.number().nonnegative() })
             .parse(status.output);
+        }
         throw new AppError("UPSTREAM_UNAVAILABLE", "Prompt checks failed.");
       }
       await new Promise((resolve) =>
         setTimeout(resolve, Math.min(5000, deadline - Date.now())),
       );
     }
-    throw new AppError("UPSTREAM_UNAVAILABLE", "Prompt checks timed out.");
+    // Answers may already be published even if we missed the final status.
+    return null;
   });
   const finished = await Promise.allSettled(runs);
   let costUsd = 0;
   const missing: Promise<number>[] = [];
+  let deadlineBatches = 0;
+  let failedBatches = 0;
   for (const [index, result] of finished.entries()) {
-    if (result.status === "fulfilled") {
+    const context = { runId, provider, batch: index };
+    if (result.status === "rejected") {
+      failedBatches++;
+      const error: unknown = result.reason;
+      console.error("ai-visibility.prompt-batch.failed", {
+        ...context,
+        stage: stages[index],
+        reason: error instanceof AppError ? error.code : "unexpected",
+      });
+    } else if (result.value === null) {
+      deadlineBatches++;
+      console.warn("ai-visibility.prompt-batch.deadline", context);
+    } else {
       costUsd += result.value.costUsd;
       continue;
     }
-    console.error("ai-visibility.prompt-batch.failed", result.reason);
     // Read receipts only for missing totals, never in addition to a total.
     for (const slot of batches[index].keys()) {
       missing.push(recoverCost(costKey(runId, index * BATCH_SIZE + slot)));
@@ -234,7 +267,18 @@ export async function collectAnswers(
   // Settle once inside the original admission so the hold counts toward
   // the available balance and credit rounding applies to the whole search.
   try {
-    const { answers } = await readAnswers(runId, questions.length);
+    const { answers, uncited } = await readAnswers(runId, questions.length);
+    console.info("ai-visibility.prompt-answers.summary", {
+      runId,
+      provider,
+      requested: questions.length,
+      returned: answers.length,
+      uncited,
+      missing: questions.length - answers.length - uncited,
+      deadlineBatches,
+      failedBatches,
+      durationMs: Date.now() - startedAt,
+    });
     if (!answers.length)
       throw new AppError(
         "UPSTREAM_UNAVAILABLE",
