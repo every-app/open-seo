@@ -116,7 +116,8 @@ it("exposes the summary's nofollow referring-domain counts", async () => {
   expect(overview.summary.referringMainDomainsNofollow).toBe(17);
 });
 
-it("ends the trend with today's summary totals when subdomains are included", async () => {  vi.useFakeTimers({ now: new Date("2026-11-19T18:00:00Z") });
+it("ends the trend with today's summary totals when subdomains are included", async () => {
+  vi.useFakeTimers({ now: new Date("2026-11-19T18:00:00Z") });
   mockTarget({ scope: "subdomains", includeSubdomains: true });
   backlinksSummaryMock.mockResolvedValue({
     backlinks: 1636,
