@@ -352,6 +352,9 @@ function buildOverviewResult(args: {
       backlinks: args.summary.backlinks ?? null,
       referringPages: args.summary.referring_pages ?? null,
       referringDomains: args.summary.referring_domains ?? null,
+      referringDomainsNofollow: args.summary.referring_domains_nofollow ?? null,
+      referringMainDomainsNofollow:
+        args.summary.referring_main_domains_nofollow ?? null,
       brokenBacklinks: args.summary.broken_backlinks ?? null,
       brokenPages: args.summary.broken_pages ?? null,
       backlinksSpamScore: args.summary.backlinks_spam_score ?? null,

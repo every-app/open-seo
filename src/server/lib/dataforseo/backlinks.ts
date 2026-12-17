@@ -57,6 +57,8 @@ export const backlinksSummaryItemSchema = z
     backlinks: z.number().nullable().optional(),
     referring_pages: z.number().nullable().optional(),
     referring_domains: z.number().nullable().optional(),
+    referring_domains_nofollow: z.number().nullable().optional(),
+    referring_main_domains_nofollow: z.number().nullable().optional(),
     broken_backlinks: z.number().nullable().optional(),
     broken_pages: z.number().nullable().optional(),
     new_backlinks: z.number().nullable().optional(),

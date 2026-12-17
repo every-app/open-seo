@@ -127,6 +127,8 @@ describe("MCP tool text output (service-backed tools)", () => {
           newBacklinks: 30,
           lostBacklinks: 7,
           referringDomains: 340,
+          referringDomainsNofollow: 120,
+          referringMainDomainsNofollow: 80,
           referringPages: 900,
           rank: 55,
         },
@@ -155,6 +157,8 @@ describe("MCP tool text output (service-backed tools)", () => {
       "domain | backlinks | referring pages | rank | spam | broken | first seen",
     );
     expect(out).toContain("- backlinks: 1200 (new 30 / lost 7)");
+    expect(out).toContain("- nofollow referring domains: 120");
+    expect(out).toContain("- nofollow main domains: 80");
     expect(out).toContain("linker.example | 42 | 5 | 30 | 12 | 1 | 2019-03-05");
   });
 
