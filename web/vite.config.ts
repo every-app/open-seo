@@ -53,6 +53,7 @@ export default defineConfig(async ({ mode }) => {
     env.VITE_TURNSTILE_SITE_KEY ?? process.env.VITE_TURNSTILE_SITE_KEY;
 
   return {
+    resolve: { dedupe: ["zod"] },
     server: {
       port: 4322,
       fs: {
