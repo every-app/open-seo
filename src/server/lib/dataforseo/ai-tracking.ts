@@ -228,6 +228,7 @@ export async function fetchAiTrackingLiveAnswer(
     task: AiTrackingTaskInput;
     forceWebSearch?: boolean;
     deadline?: number;
+    retryConcurrency?: () => boolean;
   },
 ): Promise<DataforseoApiResponse<AiTrackingAnswer>> {
   const remaining =
@@ -250,6 +251,7 @@ export async function fetchAiTrackingLiveAnswer(
     {
       // A billed live call must never be replayed on an ambiguous 5xx.
       maxServerErrorRetries: 0,
+      retryLimits: input.retryConcurrency ?? true,
       signal: AbortSignal.timeout(Math.min(remaining, LIVE_REQUEST_TIMEOUT_MS)),
     },
   );

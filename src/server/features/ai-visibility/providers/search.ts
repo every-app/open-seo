@@ -231,33 +231,23 @@ export async function searchLive(
     attempt,
   };
   const retry: AiLiveTask[] = [];
-  async function finish(task: AiLiveTask, result: Answer, used = attempt) {
+  const tasks = Array.isArray(batch) ? batch : batch.tasks;
+  // Free refusals and workflow retries share one budget per prompt.
+  const used = tasks.map((task) => (task.attempts ?? 0) + 1);
+  const retryConcurrency = (index: number) => {
+    if (research || used[index] >= AI_SEARCH_ATTEMPTS) return false;
+    used[index]++;
+    return true;
+  };
+  async function finish(task: AiLiveTask, result: Answer, attempts: number) {
     if (
       result.status === "failed" &&
-      retryFailure({ ...context, attempt: used }, task, result, !research)
+      retryFailure({ ...context, attempt: attempts }, task, result, !research)
     )
-      retry.push({ ...task, attempts: used });
+      retry.push({ ...task, attempts });
     else await save(task, result);
   }
   if (Array.isArray(batch)) {
-    // A concurrency refusal stays on its original credit hold, but counts
-    // toward the same limit if a subsequent request also returns a 5xx.
-    const used = batch.map((task) => (task.attempts ?? 0) + 1);
-    const retryConcurrency = (index: number) => {
-      if (research || used[index] >= AI_SEARCH_ATTEMPTS) return false;
-      return retryFailure(
-        { ...context, attempt: used[index]++ },
-        batch[index],
-        {
-          status: "failed",
-          retryable: true,
-          kind: "http",
-          code: "RATE_LIMITED",
-          httpStatus: 429,
-          providerCode: "CONCURRENCY_LIMIT_EXCEEDED",
-        },
-      );
-    };
     let results: PromiseSettledResult<Answer>[];
     try {
       results = await providers[provider].live(
@@ -286,9 +276,11 @@ export async function searchLive(
   const ask = await modelSearch(customer, market.locationCode, engine);
   // Save each model response independently even if a sibling stalls.
   await Promise.all(
-    batch.tasks.map(async (task) => {
-      const result = await ask(task.prompt).catch(requestFailure);
-      await finish({ ...task, engine }, result);
+    batch.tasks.map(async (task, index) => {
+      const result = await ask(task.prompt, () =>
+        retryConcurrency(index),
+      ).catch(requestFailure);
+      await finish({ ...task, engine }, result, used[index]);
     }),
   );
   return retry.length ? { engine, tasks: retry } : undefined;

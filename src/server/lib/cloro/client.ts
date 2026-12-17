@@ -3,6 +3,11 @@ import { MAX_HTML_BYTES, readTextUpTo } from "@/server/lib/audit/html-response";
 import { withReportedCharge } from "@/server/billing/searchCharges";
 import { AppError } from "@/server/lib/errors";
 import { getCloroFetch } from "@/server/lib/provider-access";
+import {
+  ProviderLimit,
+  ProviderLimitError,
+  withProviderBackoff,
+} from "@/server/lib/provider-retry";
 import { timeSearch } from "@/server/lib/searchTiming";
 import { CLORO_USD_PER_CREDIT } from "./pricing";
 
@@ -222,12 +227,18 @@ async function requestCloro(
         !chargedUsd &&
         cloroErrorSchema.safeParse(json).data?.error?.code ===
           "CONCURRENCY_LIMIT_EXCEEDED" &&
-        options.retryConcurrency?.()
+        operation.startsWith("/v1/monitor/")
       ) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 1000 * 2 ** attempt),
+        throw new ProviderLimitError(
+          ProviderLimit.Concurrency,
+          response.headers,
+          {
+            provider: "cloro",
+            providerPath: `/cloro${operation}`,
+            httpStatus: "429",
+            providerCode: "CONCURRENCY_LIMIT_EXCEEDED",
+          },
         );
-        continue;
       }
       throw withReportedCharge(
         classifyHttpError(response.status, operation, json),
@@ -247,10 +258,17 @@ export type CloroMonitor = "google" | "chatgpt" | "gemini" | "aimode";
 export function cloroPost(
   path: `/v1/monitor/${CloroMonitor}` | "/v1/async/task/batch",
   body: unknown,
-  options?: CloroRequestOptions,
+  options: CloroRequestOptions = {},
 ): Promise<CloroResponse> {
+  const signal =
+    options.signal ??
+    AbortSignal.timeout(options.timeoutMs ?? CLORO_REQUEST_TIMEOUT_MS);
   return timeSearch("provider", path, () =>
-    requestCloro("POST", CLORO_API_BASE + path, path, body, options),
+    withProviderBackoff(
+      signal,
+      () => requestCloro("POST", CLORO_API_BASE + path, path, body, { signal }),
+      options.retryConcurrency,
+    ),
   );
 }
 

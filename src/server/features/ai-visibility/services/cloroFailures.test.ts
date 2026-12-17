@@ -265,7 +265,7 @@ it("keeps accepted receipts on a partial post and gives only the rejected prompt
   });
 });
 
-it("recovers on the third DataForSEO request without replaying a successful answer", async () => {
+it("counts DataForSEO concurrency refusals toward the three attempts for that answer", async () => {
   const warn = vi.spyOn(console, "warn");
   const success = {
     status_code: 20000,
@@ -279,7 +279,12 @@ it("recovers on the third DataForSEO request without replaying a successful answ
   };
   dataforseoFetch
     .mockResolvedValueOnce(Response.json(success))
-    .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    .mockResolvedValueOnce(
+      Response.json({
+        status_code: 20000,
+        tasks: [{ status_code: 40209, cost: 0 }],
+      }),
+    )
     .mockResolvedValueOnce(Response.json({ status_code: 50000 }))
     .mockResolvedValueOnce(Response.json(success));
   const collecting = collectAiLiveBatch(

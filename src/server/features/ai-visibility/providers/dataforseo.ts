@@ -32,11 +32,12 @@ function normalize(result: AiTrackingAnswer, engine: AiEngine): Answer {
 }
 
 export const dataforseo: AiSearchProvider = {
-  async live(customer, market, tasks, _retryConcurrency, research) {
+  async live(customer, market, tasks, retryConcurrency, research) {
     const results = await createDataforseoClient(
       customer,
     ).aiSearch.trackingLiveBatch(
-      tasks.map((task) => ({
+      tasks.map((task, index) => ({
+        retryConcurrency: () => retryConcurrency(index),
         engine: task.engine,
         task,
         ...market,
@@ -82,11 +83,15 @@ export async function modelSearch(
   const client = createDataforseoClient(customer);
   const modelName = await resolveLatestLlmModelName(modelSlug);
   const webSearchCountryCode = getIsoCountryCode(locationCode).toUpperCase();
-  return async (userPrompt: string): Promise<Answer> => {
+  return async (
+    userPrompt: string,
+    retryConcurrency: () => boolean,
+  ): Promise<Answer> => {
     const result = await client.aiSearch.llmResponse({
       modelSlug,
       modelName,
       userPrompt,
+      retryConcurrency,
       webSearch: true,
       webSearchCountryCode,
       // Leave room for hidden reasoning as well as the visible answer.

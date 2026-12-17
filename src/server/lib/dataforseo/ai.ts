@@ -45,6 +45,7 @@ function firstResult(task: DataforseoTaskLike): Record<string, unknown> | null {
 // ---------------------------------------------------------------------------
 
 type LlmResponsesInput = {
+  retryConcurrency?: () => boolean;
   userPrompt: string;
   modelSlug: LlmResponseModelSlug;
   modelName: string;
@@ -115,7 +116,11 @@ export async function fetchLlmResponse(
     endpoint,
     [fields],
     // A billed live call must never be replayed on an ambiguous 5xx.
-    { classify: classifyAiSearchError, maxServerErrorRetries: 0 },
+    {
+      classify: classifyAiSearchError,
+      maxServerErrorRetries: 0,
+      retryLimits: input.retryConcurrency ?? true,
+    },
   );
 
   const task = assertOk(response, assertOptions(endpoint));

@@ -129,6 +129,7 @@ export async function fetchLiveSerp(
   const response = await dataforseoPost(
     "/v3/serp/google/organic/live/advanced",
     [serpQueryParams(input)],
+    { retryLimits: true },
   );
   // DataForSEO uses a task error for a valid empty SERP. Keep the charged
   // response in the normal billing path and return an empty item list.
@@ -369,6 +370,7 @@ async function postOneSerpTask(
   const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
     path,
     [task],
+    { retryLimits: true },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");

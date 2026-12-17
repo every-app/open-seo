@@ -47,6 +47,49 @@ beforeEach(() => {
 });
 
 describe("cloro SERP metering", () => {
+  it("retries a busy live SERP on the same hold and bills only the result", async () => {
+    mocks.reserveUsageCredits.mockResolvedValueOnce({
+      holds: [{ lockId: "live", callIndexes: [0] }],
+      refusedCalls: [],
+    });
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } },
+          { status: 429, headers: { "Retry-After": "3" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { success: true, result: { organicResults: [] } },
+          { headers: { "X-Credits-Charged": "5" } },
+        ),
+      );
+    vi.stubGlobal("fetch", request);
+    vi.useFakeTimers();
+    try {
+      const results = fetchCloroLiveSerpsBatch(customer, [
+        { keyword: "seo", locationCode: 2840, languageCode: "en" },
+      ]);
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(request).toHaveBeenCalledOnce();
+      await vi.runAllTimersAsync();
+      expect(await results).toEqual([{ status: "fulfilled", value: [] }]);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(mocks.reserveUsageCredits).toHaveBeenCalledOnce();
+      expect(mocks.settleUsageCredits).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          costs: [
+            expect.objectContaining({ costUsd: 5 * CLORO_USD_PER_CREDIT }),
+          ],
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([true, false])(
     "allows five minutes for an interactive Google search (hosted: %s)",
     async (hosted) => {
