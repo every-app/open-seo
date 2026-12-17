@@ -9,6 +9,7 @@ export const Route = createFileRoute("/_marketing/careers/")({
       description: "Explore open roles at OpenSEO.",
       path: "/careers",
       titleSuffix: "OpenSEO",
+      noIndex: true,
     }),
   component: CareersPage,
 });
