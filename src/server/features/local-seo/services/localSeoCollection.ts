@@ -89,7 +89,7 @@ function localPointSearch(
   keyword: string,
   point: { latitude: number; longitude: number },
 ) {
-  const zoom = localGridZoom(tracker.spacingKm, tracker.latitude);
+  const zoom = localGridZoom(tracker, tracker.latitude);
   return {
     keyword,
     locationCoordinate: `${point.latitude},${point.longitude},${zoom}z`,
@@ -213,7 +213,7 @@ export async function postLocalQueuedBatch(
   if (points.length === 0) {
     return { status: "ok", tasks: [], rejectedPointIds: [] };
   }
-  const zoom = localGridZoom(tracker.spacingKm, tracker.latitude);
+  const zoom = localGridZoom(tracker, tracker.latitude);
   let posted;
   try {
     posted = await createDataforseoClient(customer).serp.localRankCheckTaskPost(
