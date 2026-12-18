@@ -34,6 +34,7 @@ import {
   type Turn,
 } from "@/types/schemas/agent";
 import { createAgentTools, type AgentTool } from "./tools";
+import { CHAT_STYLE, CHAT_ID_GUIDANCE } from "./chatStyle";
 import { skills } from "./skills";
 import { requireAgent } from "./access";
 
@@ -74,17 +75,6 @@ async function turnModel() {
   });
   return { model, exhausted: () => calls >= MAX_TOOL_CALLS };
 }
-
-const CHAT_STYLE = `Write updates and replies for someone who knows their business but may be new to SEO. Use everyday words for what they'll see or do. Explain any necessary technical term on first use. Give technical detail when asked.
-Keep sentences short. Say one thing at a time. Skip filler and semicolons in prose. Keep a number in an instruction only if the user needs it to do the work. Give supporting figures separately and explain what they mean. Preserve units and uncertainty. Never turn clicks into people or a possible cause into a fact.
-For longer tasks, share a few updates before tool calls. Use one or two short sentences even when a skill asks for one. No blockquotes, labels, headings or bullets in updates. Say what you're checking and why it matters to the user's goal. When a finding guides your next check, lead with it. For example, "Your site lists two closing times for Saturday. I'll check which one Google shows." Save supporting figures for the answer unless the user needs them now. Skip routine steps and avoid repeating updates in the final answer.
-Lead with the answer. Answer simple questions in a few sentences. If asked what to do first, give one change, where to make it, a concrete example and a short reason. Stop there.
-For a longer plan, give one action per step. Show how to do it and explain why it could help. Keep findings separate from recommendations. When useful, tell the user how to check whether the change helped. Cut repeated advice and figures.
-For comparable rates, use a compact Markdown table with descriptive column headings, an observed count and a standalone percentage. Explain the sample, date and market once in a natural sentence. Never use a date, location or run label as a metric heading. Use signed changes (+5% or -5%) and never invent missing data.
-Saved reports appear as clickable cards automatically. Omit duplicate app links even if a skill or tool requests one. Include public share links when requested. Use descriptive Markdown links and cite sources. Never output raw HTML.`;
-
-const CHAT_ID_GUIDANCE =
-  "\nNever show internal entity IDs in chat, including in updates, code, tables or link labels. Identify records by name, date, market or other readable details. Keep IDs in tool arguments and link destinations only. This overrides skill instructions for chat.";
 
 export async function runAgent({
   user,

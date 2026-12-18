@@ -628,10 +628,46 @@
   background: none;
   padding: 0;
 }
+.agent-prose > :is(.agent-table, .agent-chart) {
+  margin-block: 20px;
+}
+.agent-chart {
+  border: 1px solid var(--o-line-2);
+  border-radius: var(--o-r-ctl);
+  padding: 16px;
+}
+.agent-chart .o-dash-legend {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
 .agent-table {
+  container-type: inline-size;
   overflow: auto;
   border: 1px solid var(--o-line-2);
   border-radius: var(--o-r-ctl);
+}
+.agent-domain,
+.agent-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.agent-spark {
+  display: block;
+  width: 100px;
+}
+.agent-spark svg {
+  width: 100%;
+  height: 26px;
+}
+.agent-spark .wr-line {
+  stroke: var(--o-accent-text);
+  stroke-width: 1.5;
+  fill: none;
+}
+.agent-spark .wr-area {
+  fill: var(--o-accent-tint);
 }
 .agent-rate {
   display: grid;
@@ -639,6 +675,19 @@
   align-items: center;
   gap: 8px;
   min-width: clamp(80px, 16vw, 144px);
+}
+.agent-count {
+  display: grid;
+  text-align: right;
+}
+.agent-count::before,
+.agent-count > span {
+  grid-area: 1 / 1;
+}
+/* Reserve the exact width of the largest formatted count, including commas. */
+.agent-count::before {
+  content: attr(data-max);
+  visibility: hidden;
 }
 .agent-table table {
   width: 100%;
@@ -659,6 +708,41 @@
   border-top: 1px solid var(--o-line);
 }
 
+@container (max-width: 480px) {
+  .agent-table :is(td, th) {
+    padding: 8px 6px;
+    font-size: var(--o-t-xs);
+  }
+  .agent-table .agent-rate {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    min-width: 44px;
+    gap: 4px;
+    text-align: left;
+  }
+  .agent-table .agent-count {
+    text-align: left;
+  }
+  .agent-table .o-kd {
+    flex-direction: column-reverse;
+    gap: 4px;
+    align-items: flex-start;
+  }
+  .agent-table .o-kd .o-n {
+    text-align: left;
+  }
+  .agent-table .o-intent {
+    gap: 4px;
+  }
+  .agent-table .agent-spark {
+    width: 72px;
+  }
+  .agent-table .agent-move {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
 .agent-issue,
 .agent-error {
   font-size: var(--o-t-sm);

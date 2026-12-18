@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cssVars, fmtInt } from "@/client/components/optic";
 
@@ -31,22 +31,25 @@ function value(point: Point | undefined, key: string) {
 }
 
 /**
- * Daily lines, one per series, each on its own scale so a small series stays
+ * Daily lines, one per series, by default each on its own scale so a small series stays
  * readable beside a large one. Hover or arrow keys show the day's exact values
  * in a glass tooltip; a hairline marks the day.
  */
 export function TrendLines({
   series,
+  sharedScale = false,
   data,
   label,
 }: {
   series: Series[];
+  sharedScale?: boolean;
   data: Point[];
   label: string;
 }) {
   const [active, setActive] = useState(-1);
   const [tipAt, setTipAt] = useState<{ x: number; y: number } | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
+  const chartId = useId();
   const count = data.length;
   const max = Object.fromEntries(
     series.map((s) => [
@@ -54,10 +57,11 @@ export function TrendLines({
       Math.max(1, ...data.map((point) => value(point, s.key))),
     ]),
   );
+  const peak = Math.max(...Object.values(max));
   const x = (index: number) => (count <= 1 ? 50 : (index / (count - 1)) * 100);
   // Lines use the top 88%, so a peak never touches the panel's edge.
   const y = (key: string, index: number) =>
-    H - (value(data[index], key) / max[key]) * H * 0.88;
+    H - (value(data[index], key) / (sharedScale ? peak : max[key])) * H * 0.88;
 
   const place = (index: number) => {
     const plot = plotRef.current?.getBoundingClientRect();
@@ -110,7 +114,7 @@ export function TrendLines({
             {series.map((s) => (
               <linearGradient
                 key={s.key}
-                id={`dash-fill-${s.key}`}
+                id={`${chartId}-fill-${s.key}`}
                 x1="0"
                 y1="0"
                 x2="0"
@@ -124,7 +128,7 @@ export function TrendLines({
           {/* Only the first series gets a fill, so two lines never muddy. */}
           <path
             d={`M0 ${H} ${data.map((_, i) => `L${x(i)} ${y(series[0].key, i)}`).join(" ")} L100 ${H} Z`}
-            fill={`url(#dash-fill-${series[0].key})`}
+            fill={`url(#${chartId}-fill-${series[0].key})`}
           />
           {series.map((s) => (
             <path

@@ -6,9 +6,10 @@ import {
   FileTextIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
-import { Btn, CopyButton, RateBar } from "@/client/components/optic";
+import { Btn, CopyButton } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { isChatLink, projectChangeUrl } from "./chatLinks";
+import { AgentCell, AgentTable } from "./AgentTable";
 import { Progress } from "./Progress";
 import {
   TurnStatus,
@@ -46,30 +47,8 @@ const Answer = memo(function Answer({ text }: { text: string }) {
             ) : (
               <>{children}</>
             ),
-          td: ({ children, style }) => {
-            const rate =
-              typeof children === "string" &&
-              /^\d{1,3}(?:\.\d+)?%$/.test(children)
-                ? Number(children.slice(0, -1))
-                : null;
-            return (
-              <td style={style}>
-                {rate !== null && rate <= 100 ? (
-                  <span className="agent-rate">
-                    <RateBar value={rate} />
-                    {children}
-                  </span>
-                ) : (
-                  children
-                )}
-              </td>
-            );
-          },
-          table: ({ children }) => (
-            <div className="agent-table">
-              <table>{children}</table>
-            </div>
-          ),
+          td: AgentCell,
+          table: AgentTable,
         }}
       >
         {text}
