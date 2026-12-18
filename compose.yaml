@@ -21,6 +21,8 @@ services:
       - DATAFORSEO_API_KEY=${DATAFORSEO_API_KEY}
       # Optional: buy DataForSEO calls through treg.to instead of your own key.
       - TREG_API_TOKEN=${TREG_API_TOKEN:-}
+      - AGENTROUTER_API_KEY=${AGENTROUTER_API_KEY:-}
+      - AGENTROUTER_BASE_URL=${AGENTROUTER_BASE_URL:-}
       # Optional: Google Search Console. See
       # docs/SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}

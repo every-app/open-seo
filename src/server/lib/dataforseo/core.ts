@@ -138,7 +138,7 @@ function createAuthenticatedFetch(
   maxServerErrorRetries = DATAFORSEO_MAX_RETRIES,
 ) {
   return async (url: RequestInfo, init?: RequestInit): Promise<Response> => {
-    const providerFetch = await getDataforseoFetch();
+    const providerFetch = await getDataforseoFetch(init?.method);
     // Resolve the signal once so retries share the overall request timeout
     // rather than restarting a fresh 60s budget on each attempt.
     const signal =
@@ -178,7 +178,11 @@ function createAuthenticatedFetch(
       if (
         response.status >= 500 &&
         attempt < maxServerErrorRetries &&
-        !/\/task_post\/?$/.test(path)
+        !/\/task_post\/?$/.test(path) &&
+        !(
+          init?.method === "POST" &&
+          response.headers.has("X-AgentRouter-Run-Id")
+        )
       ) {
         await new Promise((resolve) =>
           setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),

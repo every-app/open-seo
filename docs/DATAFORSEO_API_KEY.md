@@ -32,3 +32,9 @@ treg suits trying OpenSEO and light use. Before you rely on it, know that:
 - Your calls run on treg's DataForSEO account, which its other customers share, and treg publishes no request limits. Large rank trackers (thousands of keywords) are sized for a DataForSEO account of your own and are untested through treg.
 - Rank tracking cannot check a custom location name when you save a tracker, because that check uses DataForSEO's free sandbox. A name Google does not recognise shows up as failed checks instead.
 - When the balance runs out, SEO data requests fail until you top up. The server log says so in a `treg.refused` line.
+
+## Use AgentRouter
+
+Set `AGENTROUTER_API_KEY` to a key with invoke access and leave other SEO data credentials unset. Use `.env.selfhost` for [standalone Cloudflare](./SELF_HOSTING_CLOUDFLARE.md), the Compose environment file for Docker, or `.env.local` for local development. OpenSEO sends supported DataForSEO v3 requests through the [AgentRouter native API](https://docs.agentrouter.to/providers#native-api). The returned costs show the amount charged to your wallet. Queued results belong to the AgentRouter account that submitted them.
+
+AgentRouter has no free DataForSEO sandbox. OpenSEO skips the location check when you save a tracker. With a local AgentRouter server, set `AGENTROUTER_BASE_URL` to its origin and use a key issued by that server.

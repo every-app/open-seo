@@ -28,6 +28,8 @@ Configure `.env.local`:
 
    `printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64`
 
+   Alternatively, set [`AGENTROUTER_API_KEY`](./DATAFORSEO_API_KEY.md#use-agentrouter) to use your AgentRouter wallet.
+
 3. Set `AUTH_MODE=local_noauth` for normal local development.
 
 Run locally:

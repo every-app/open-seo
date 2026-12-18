@@ -131,6 +131,8 @@ declare namespace Cloudflare {
     DATAFORSEO_API_KEY: string;
     // Alternative to DATAFORSEO_API_KEY: buy DataForSEO calls through treg.to.
     TREG_API_TOKEN?: string;
+    AGENTROUTER_API_KEY?: string;
+    AGENTROUTER_BASE_URL?: string;
     // Optional cloro.dev API key for Google organic SERP data. Hosted prod
     // gates traffic via Flagship (`cloro-serp-traffic-percent`); self-hosted
     // opts in with SERP_PROVIDER=cloro.
