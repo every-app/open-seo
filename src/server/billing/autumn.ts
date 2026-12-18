@@ -11,10 +11,9 @@ function loadAutumn(): Promise<Autumn> {
     ({ Autumn }) =>
       new Autumn({
         secretKey: () => getRequiredEnvValue("AUTUMN_SECRET_KEY"),
-        // Without this client-wide value the SDK aborts check/track after
-        // 5s; a per-call timeoutMs cannot raise it. A timed-out call fails
-        // open: track then never charges the usage, and check returns no
-        // balance.
+        // Without a timeout set the SDK aborts check/track after 5s. A
+        // timed-out call fails open: track then never charges the usage,
+        // and check returns no balance.
         timeoutMs: 10_000,
         // Retries 429/500/502/503/504 (per-operation retryCodes) plus
         // connection errors. Cloudflare 52x statuses are not in the SDK's
@@ -111,3 +110,10 @@ export const AUTUMN_TRACK_RETRY_OPTIONS: Parameters<Autumn["track"]>[1] = {
     retryConnectionErrors: false,
   },
 };
+
+// A billing.attach that charges the saved card answers only once Stripe has
+// taken the payment: 7 to 12s for a plan upgrade (20 measured in December
+// 2026). At the client-wide 10s the customer was shown a failure for a
+// charge that went through. Not replayed, for the reason above.
+export const AUTUMN_CHARGE_OPTIONS: Parameters<Autumn["billing"]["attach"]>[1] =
+  { ...AUTUMN_TRACK_RETRY_OPTIONS, timeoutMs: 30_000 };
