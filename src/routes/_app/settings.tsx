@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
@@ -24,8 +25,9 @@ function SettingsLayout() {
     <WorkspacePage
       title="Settings"
       actions={
-        <Link className="o-btn o-btn-secondary" to="/ai">
+        <Link className="o-ws-link" to="/ai">
           Agent setup
+          <CaretRightIcon aria-hidden />
         </Link>
       }
       nav={

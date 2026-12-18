@@ -141,7 +141,7 @@ export function Sidebar({
           <Link
             to="/"
             onClick={() => setOpenMobile(false)}
-            className="o-brand o-brand-sm px-2"
+            className="o-brand o-brand-sm min-h-(--o-h-sm) px-2"
           >
             <Wordmark />
           </Link>

@@ -73,6 +73,11 @@ function AiPage() {
   return (
     <WorkspacePage
       title="Agent setup"
+      parent={
+        <Link className="o-crumb-link" to="/settings">
+          Settings
+        </Link>
+      }
       description="The most powerful way to use OpenSEO is through the AI agent you already use. Set it up once, then ask it anything."
       nav={
         <NavSeg label="Agent setup sections">
