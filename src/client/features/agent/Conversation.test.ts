@@ -44,7 +44,7 @@ it("shows only saved report cards below the response when progress is collapsed"
       ],
     }),
   );
-  expect(html).toContain("Working for 2m");
+  expect(html).toContain("Working for 2m 5s");
   expect(html).toContain("Site audit");
   expect(html).not.toContain("Update project context");
   expect(html).not.toContain(sources.title);

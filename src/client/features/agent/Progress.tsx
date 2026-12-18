@@ -8,7 +8,7 @@ import { projectChangeUrl } from "./chatLinks";
 
 function duration(ms: number) {
   return ms >= 60000
-    ? Math.floor(ms / 60000) + "m"
+    ? `${Math.floor(ms / 60000)}m ${Math.floor(ms / 1000) % 60}s`
     : (Math.floor(Math.max(0, ms) / 100) / 10).toFixed(1) + "s";
 }
 

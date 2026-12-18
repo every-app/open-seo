@@ -457,10 +457,6 @@
   background-clip: content-box;
   border-radius: 50%;
 }
-.agent-action-name:not(:last-child) {
-  flex: none;
-  width: min(48%, 148px);
-}
 .agent-action-detail {
   display: flex;
   align-items: center;
@@ -515,10 +511,34 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--o-t-sm);
   display: flex;
+  width: fit-content;
   align-items: center;
   height: 24px;
   padding-inline-start: 2px;
   color: var(--o-ink-2);
+}
+@media (forced-colors: none) {
+  .o-page .agent-pending {
+    background-image: linear-gradient(
+      105deg,
+      var(--o-ink-2) 38%,
+      var(--o-ink) 50%,
+      var(--o-ink-2) 62%
+    );
+    background-size: 250% 100%;
+    background-clip: text;
+    color: transparent;
+    /* Keep the working indicator active under Optic's reduced-motion reset. */
+    animation: agent-shimmer 2.4s linear infinite !important;
+  }
+}
+@keyframes agent-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 .agent-turn {
   display: flex;
