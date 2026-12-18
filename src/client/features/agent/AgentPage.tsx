@@ -189,6 +189,11 @@ function Chat({ project }: { project: Project }) {
             : getStandardErrorMessage(error)}
         </div>
       ) : null}
+      <SkillOptions
+        lastTurn={lastTurn}
+        disabled={pending || loading}
+        run={runSkill}
+      />
       <form
         className="agent-compose"
         onSubmit={(e) => {
@@ -287,11 +292,6 @@ function Chat({ project }: { project: Project }) {
           )}
         </div>
       </form>
-      <SkillOptions
-        lastTurn={lastTurn}
-        disabled={pending || loading}
-        run={runSkill}
-      />
     </div>
   );
 

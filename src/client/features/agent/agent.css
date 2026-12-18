@@ -95,6 +95,13 @@
   font-size: var(--o-t-md);
   line-height: 1.5;
 }
+.agent-setup .agent-manual-goal {
+  justify-self: center;
+  color: var(--o-ink-2);
+}
+.agent-setup .agent-manual-goal:hover {
+  color: var(--o-ink);
+}
 .agent-setup .agent-compose {
   padding: 20px 14px 14px;
 }
@@ -118,7 +125,11 @@
   border-radius: var(--o-r-panel);
   box-shadow: inset 0 0 0 1px var(--o-line-2);
   align-content: start;
+  background: var(--o-slab);
   overflow-wrap: anywhere;
+}
+.agent-setup .o-tiles .o-tile:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--o-accent-text);
 }
 .agent-setup .o-tile > svg:first-child {
   color: var(--o-accent-text);
@@ -235,13 +246,13 @@
   container-type: inline-size;
 }
 .agent-starters {
-  margin-top: 20px;
+  margin-bottom: 20px;
   display: flex;
   justify-content: center;
   gap: 8px;
 }
 .agent-dock .agent-starters {
-  margin-top: 12px;
+  margin-bottom: 12px;
 }
 .agent-starters .o-btn {
   border-radius: 999px;
@@ -276,7 +287,7 @@
     gap: 8px;
   }
   .agent-dock .agent-starters {
-    margin-top: 16px;
+    margin-bottom: 16px;
   }
 }
 .agent-skill-short {
@@ -394,8 +405,92 @@
   margin-left: auto;
   flex: none;
 }
+.agent-progress {
+  scroll-margin-bottom: 72px;
+  color: var(--o-ink-2);
+  min-width: 0;
+}
+.agent-progress summary {
+  cursor: pointer;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.agent-progress summary::-webkit-details-marker {
+  display: none;
+}
+.agent-progress summary svg {
+  width: 14px;
+  height: 14px;
+}
+.agent-progress[open] summary svg {
+  transform: rotate(180deg);
+}
+.agent-progress ul {
+  font-size: var(--o-t-sm);
+  padding-inline: 2px 8px;
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.agent-progress ul:has(li:nth-child(6)) {
+  mask-image: linear-gradient(black 82%, transparent);
+  padding-bottom: 32px;
+}
+.agent-progress li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+}
+.agent-progress li svg,
+.agent-active-dot {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.agent-active-dot {
+  background: currentColor;
+  border: 4px solid transparent;
+  background-clip: content-box;
+  border-radius: 50%;
+}
+.agent-progress li span:nth-child(2):not(:last-child) {
+  max-width: 48%;
+  flex: none;
+}
+.agent-changes a.agent-report {
+  color: var(--o-ink);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: min(100%, 400px);
+  background: var(--o-well);
+  border-radius: var(--o-r-panel);
+  padding: 14px 16px;
+  font-weight: 500;
+}
+.agent-report time {
+  display: block;
+  font-weight: 400;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.agent-report svg:first-child {
+  width: 24px;
+  height: 24px;
+  color: var(--o-accent-text);
+}
+.agent-report svg:last-child {
+  margin-left: auto;
+  color: var(--o-ink-2);
+}
+.agent-report:hover span {
+  color: var(--o-accent-text);
+}
 .agent-duration {
-  margin-inline-start: auto;
   font-size: var(--o-t-xs);
   color: var(--o-ink-2);
 }
@@ -405,45 +500,8 @@
   display: flex;
   align-items: center;
   height: 24px;
-  gap: 3px;
   padding-inline-start: 2px;
   color: var(--o-ink-2);
-}
-.agent-pending > span {
-  width: 3px;
-  height: 3px;
-  background: currentColor;
-  border-radius: 50%;
-  animation: agent-dot-pulse 1.35s ease-in-out var(--dot-delay, 0s) infinite;
-}
-.agent-pending > span:first-child {
-  margin-inline-start: 5px;
-}
-.agent-pending > span:nth-child(2) {
-  --dot-delay: 150ms;
-}
-.agent-pending > span:nth-child(3) {
-  --dot-delay: 300ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  /* Like Optic's spinner, keep the loading cue at a gentler pace. */
-  .agent-page .agent-pending > span {
-    --dot-lift: -1px;
-    --dot-opacity: 0.65;
-    animation: agent-dot-pulse 2s ease-in-out var(--dot-delay, 0s) infinite !important;
-  }
-}
-@keyframes agent-dot-pulse {
-  0%,
-  62%,
-  100% {
-    opacity: var(--dot-opacity, 0.4);
-    transform: translateY(0);
-  }
-  31% {
-    opacity: 1;
-    transform: translateY(var(--dot-lift, -2px));
-  }
 }
 .agent-turn {
   display: flex;

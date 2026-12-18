@@ -70,30 +70,18 @@ async function listSections(projectId: string) {
     .orderBy(asc(projectContextSections.key));
 }
 
-// A teammate may set or change the shared goal while the welcome screen is open.
-async function saveGoal(projectId: string, content: string, expected: string) {
-  const values = {
-    content,
-    updatedBy: "user" as const,
-    updatedAt: new Date().toISOString(),
-  };
-  const write = expected
-    ? db
-        .update(projectContextSections)
-        .set(values)
-        .where(
-          and(
-            eq(projectContextSections.projectId, projectId),
-            eq(projectContextSections.key, "current_goal"),
-            eq(projectContextSections.content, expected),
-          ),
-        )
-    : db
-        .insert(projectContextSections)
-        .values({ projectId, key: "current_goal", ...values })
-        .onConflictDoNothing();
-  const [saved] = await write.returning();
-  return Boolean(saved);
+// The first teammate to choose a goal wins, even if two setup screens are open.
+async function saveGoal(projectId: string, content: string) {
+  await db
+    .insert(projectContextSections)
+    .values({
+      projectId,
+      key: "current_goal",
+      content,
+      updatedBy: "user",
+      updatedAt: new Date().toISOString(),
+    })
+    .onConflictDoNothing();
 }
 
 function upsertSection(

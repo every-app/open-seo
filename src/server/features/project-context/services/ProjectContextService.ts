@@ -345,19 +345,8 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
   return lines.join("\n");
 }
 
-async function saveGoal(projectId: string, goal: string, expected: string) {
-  if (
-    goal !== expected &&
-    (await ProjectContextRepository.saveGoal(projectId, goal, expected))
-  )
-    return null;
-  const sections = await ProjectContextRepository.listSections(projectId);
-  const current = sections.find((section) => section.key === "current_goal");
-  return current?.content ?? "";
-}
-
 export const ProjectContextService = {
-  saveGoal,
+  saveGoal: ProjectContextRepository.saveGoal,
   getProjectContext,
   applyContextUpdates,
   renderProjectContextMarkdown,

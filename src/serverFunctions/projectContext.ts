@@ -20,11 +20,10 @@ export const saveProjectGoal = createServerFn({ method: "POST" })
   .validator(
     getProjectContextSchema.extend({
       goal: z.string().trim().min(1).max(PROSE_MAX_CHARS),
-      expected: z.string().max(PROSE_MAX_CHARS),
     }),
   )
   .handler(({ data, context }) =>
-    ProjectContextService.saveGoal(context.projectId, data.goal, data.expected),
+    ProjectContextService.saveGoal(context.projectId, data.goal),
   );
 
 export const updateProjectContext = createServerFn({ method: "POST" })

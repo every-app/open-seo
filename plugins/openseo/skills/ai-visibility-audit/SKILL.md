@@ -31,6 +31,16 @@ The project-context tools are free and shared with the app and other agents.
 - `get_ranked_keywords`, `get_serp_results`, `get_backlinks_overview`: optional context when an owned page's search performance or authority could change a recommendation.
 - Web reading (fetch, scrape or search): `robots.txt`, the owned pages that should be cited, and the pages AI answers cite instead.
 
+## Progress in chat
+
+During a full audit, give up to three short updates as you work. Write each as one sentence in chat before the next tool call. Skip any update that would repeat an earlier one.
+
+- When you choose the evidence, say which saved run you can reuse and how many answers it covers. Combine this with the credit notice if spot-checks are next.
+- Once you verify a gap, give one concrete finding and say what you’ll check to test it. Keep spot-checks separate from measured rates.
+- Before writing the report, name the change the evidence supports and say you’re putting the evidence into the report.
+
+Keep these updates separate from the final verdict. Never claim a report is saved until the save succeeds.
+
 ## Workflow
 
 ### 1. Get evidence

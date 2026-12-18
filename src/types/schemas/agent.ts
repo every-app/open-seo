@@ -91,6 +91,8 @@ export type ChatRequest = Pick<SendInput, "text" | "skill"> & {
 
 export const activitySchema = z.object({
   title: z.string(),
+  detail: z.string().optional(),
+  report: z.object({ title: z.string(), savedAt: z.number() }).optional(),
   quote: z.boolean().optional(),
   changesProject: z.boolean().optional(),
   changedGoogleConnection: z.enum(["gsc", "ga4"]).optional(),

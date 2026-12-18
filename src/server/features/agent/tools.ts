@@ -45,7 +45,47 @@ const projectWrites = new Set([
   "update_project_context",
 ]);
 
+// Only expose useful search subjects. Never copy arbitrary arguments into chat.
+function activityDetail(name: string, input: unknown) {
+  const args = z.looseObject({}).safeParse(input).data;
+  if (!args) return;
+  if (name === "scrape_page" && typeof args.url === "string") {
+    const url = URL.parse(args.url);
+    if (url && ["http:", "https:"].includes(url.protocol))
+      return (url.host + url.pathname).slice(0, 120);
+  }
+  if (name === "explore_prompt" && typeof args.prompt === "string")
+    return args.prompt.slice(0, 120);
+  if (name === "search_web" && typeof args.query === "string")
+    return args.query.slice(0, 120);
+  if (name === "get_serp_results" && Array.isArray(args.queries)) {
+    return args.queries
+      .map((q) =>
+        typeof q === "string"
+          ? q
+          : z.object({ keyword: z.string() }).safeParse(q).data?.keyword,
+      )
+      .join(" · ")
+      .slice(0, 120);
+  }
+  if (
+    name === "get_ai_visibility_results" ||
+    name === "get_ai_visibility_sources"
+  ) {
+    return [
+      args.competitorGap ? "Competitor gaps" : undefined,
+      typeof args.topic === "string" ? args.topic : undefined,
+      args.groupBy === "domain" ? "Domains" : undefined,
+      args.cursor ? "Next page" : undefined,
+    ]
+      .filter(Boolean)
+      .join(" · ")
+      .slice(0, 120);
+  }
+}
+
 export type AgentTool = {
+  detail?: (input: unknown) => string | undefined;
   title: string;
   changesProject?: boolean;
   run: (
@@ -151,6 +191,7 @@ export function createAgentTools(
       });
       actions.set(def.name, {
         title,
+        detail: (input) => activityDetail(def.name, input),
         changesProject: projectWrites.has(def.name) || undefined,
         async run(input, context, item) {
           const args = z.record(z.string(), z.unknown()).parse(input);
@@ -188,7 +229,27 @@ export function createAgentTools(
               (def.name === "run_rank_tracker" && data?.started !== true)
             )
               item.failed = true;
-            else if (def.name === "complete_ai_research_setup") {
+            else if (
+              def.name === "save_report" &&
+              item.url &&
+              typeof data?.title === "string"
+            ) {
+              item.report = { title: data.title, savedAt: Date.now() };
+            } else if (def.name === "get_ai_visibility_answer") {
+              const answer = z
+                .object({
+                  observation: z.object({
+                    engine: z.string(),
+                    prompt: z.string(),
+                  }),
+                })
+                .safeParse(data?.data).data?.observation;
+              if (answer)
+                item.detail = (answer.engine + " · " + answer.prompt).slice(
+                  0,
+                  120,
+                );
+            } else if (def.name === "complete_ai_research_setup") {
               const setup = z.object({
                 started: z.literal(true),
                 status: z.literal("running"),

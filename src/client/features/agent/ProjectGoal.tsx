@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRightIcon,
@@ -75,7 +75,6 @@ export function ProjectGoal({ projectId, site }: GoalProps) {
             site={site}
             goal={goal}
             title={title}
-            keyPages={context.data.keyPages}
             close={close}
           />
         ) : (
@@ -101,12 +100,10 @@ function GoalEditor({
   site,
   title,
   goal,
-  keyPages,
   close,
 }: GoalProps & {
   title: string;
   goal: string;
-  keyPages: ProjectContextData["keyPages"];
   close: () => void;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -160,7 +157,6 @@ function GoalEditor({
       <div className="agent-goal-suggestions">
         <GoalSuggestions
           projectId={projectId}
-          keyPages={keyPages}
           onSelect={(suggestion) => {
             setDraft(suggestion);
             field.current?.focus();
@@ -188,28 +184,57 @@ export function AgentWelcome({
   children: ReactNode;
 }) {
   const context = useGoalContext(projectId);
-  const [edit, setEdit] = useState<{ original: string; value: string }>();
-  const original = edit?.original ?? savedGoal(context.data);
-  const draft = edit?.value ?? original;
-  const setDraft = (value: string) => setEdit({ original, value });
-  const field = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState("");
+  const [manual, setManual] = useState(false);
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (goal: string) =>
       saveProjectGoal({
-        data: { projectId, goal: draft.trim(), expected: original },
+        data: { projectId, goal },
       }),
-    onSuccess(current) {
+    onSuccess() {
       void client.invalidateQueries({
         queryKey: projectContextQueryKey(projectId),
       });
-      if (current !== null && current !== draft.trim()) {
-        setEdit({ original: current, value: draft });
-        return;
-      }
       introduce();
     },
   });
+  const hasGoal = Boolean(savedGoal(context.data));
+  const requested = useRef(false);
+  useEffect(() => {
+    if (
+      started ||
+      requested.current ||
+      !hasGoal ||
+      context.isFetching ||
+      context.isError ||
+      save.isPending
+    )
+      return;
+    requested.current = true;
+    introduce();
+  }, [
+    started,
+    hasGoal,
+    context.isFetching,
+    context.isError,
+    save.isPending,
+    introduce,
+  ]);
+
+  if (!started && context.isError)
+    return (
+      <SectionMessage
+        title="Couldn’t load your SEO goal"
+        actions={<Btn onClick={() => void context.refetch()}>Retry</Btn>}
+      />
+    );
+  if (!started && (context.isPending || hasGoal))
+    return (
+      <div className="agent-loading">
+        <Spinner />
+      </div>
+    );
   return (
     <div className="o-scroll agent-welcome">
       <div className="agent-column">
@@ -231,70 +256,72 @@ export function AgentWelcome({
                 Google and get cited in AI answers.
               </p>
             </header>
-            <form
-              className="agent-compose"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!draft.trim() || save.isPending) return;
-                save.mutate();
-              }}
-            >
-              <div className="agent-input">
-                <Textarea
-                  ref={field}
-                  aria-label="SEO goal"
-                  rows={2}
-                  maxLength={PROSE_MAX_CHARS}
-                  disabled={save.isPending}
-                  placeholder="Type your SEO goal or choose one below…"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                />
-              </div>
-              <div className="agent-controls">
-                <Btn
-                  variant="primary"
-                  type="submit"
-                  pending={save.isPending}
-                  disabled={!draft.trim()}
-                >
-                  {original
-                    ? draft.trim() === original
-                      ? "Continue"
-                      : "Update goal"
-                    : "Save goal"}{" "}
-                  <ArrowRightIcon aria-hidden />
-                </Btn>
-              </div>
-            </form>
-            {save.data != null && (
-              <p role="alert" className="agent-error wrap-anywhere">
-                {save.data ? (
-                  <>
-                    The project goal changed to “{save.data}”. Update again to
-                    replace it.
-                  </>
-                ) : (
-                  "The project goal was cleared. Save again to set a new goal."
-                )}
-              </p>
+            <div className="agent-goal-suggestions">
+              <GoalSuggestions
+                projectId={projectId}
+                disabled={save.isPending}
+                onSelect={(goal) => save.mutate(goal)}
+              />
+            </div>
+            {!manual ? (
+              <Btn
+                variant="quiet"
+                className="agent-manual-goal"
+                disabled={save.isPending}
+                onClick={() => setManual(true)}
+              >
+                Or enter a new goal
+              </Btn>
+            ) : (
+              <form
+                className="agent-compose"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!draft.trim() || save.isPending) return;
+                  save.mutate(draft.trim());
+                }}
+              >
+                <div className="agent-input">
+                  <Textarea
+                    autoFocus
+                    aria-label="SEO goal"
+                    rows={2}
+                    maxLength={PROSE_MAX_CHARS}
+                    disabled={save.isPending}
+                    placeholder="What would you like to improve?"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                </div>
+                <div className="agent-controls">
+                  <Btn
+                    type="button"
+                    variant="quiet"
+                    disabled={save.isPending}
+                    onClick={() => {
+                      setDraft("");
+                      setManual(false);
+                      save.reset();
+                    }}
+                  >
+                    Cancel
+                  </Btn>
+                  <Btn
+                    variant="primary"
+                    type="submit"
+                    pending={save.isPending}
+                    disabled={!draft.trim()}
+                  >
+                    Continue <ArrowRightIcon aria-hidden />
+                  </Btn>
+                </div>
+              </form>
             )}
             {save.isError && (
               <p className="agent-error" role="alert">
                 {getStandardErrorMessage(save.error)}
               </p>
             )}
-            <div className="agent-goal-suggestions">
-              <GoalSuggestions
-                projectId={projectId}
-                disabled={save.isPending}
-                keyPages={context.data?.keyPages ?? []}
-                onSelect={(goal) => {
-                  setDraft(goal);
-                  field.current?.focus();
-                }}
-              />
-            </div>
           </div>
         )}
       </div>
@@ -305,12 +332,10 @@ export function AgentWelcome({
 function GoalSuggestions({
   disabled,
   projectId,
-  keyPages,
   onSelect,
 }: {
   projectId: string;
   disabled?: boolean;
-  keyPages: ProjectContextData["keyPages"];
   onSelect: (goal: string) => void;
 }) {
   const query = useQuery({
@@ -320,10 +345,7 @@ function GoalSuggestions({
   if (query.isPending)
     return <SkeletonRows label="Loading suggested goals" rows={3} />;
 
-  const [first, second] = query.data?.suggestions ?? [];
-  const topic =
-    keyPages.find((page) => page.topic && page.topic !== first?.keyword)
-      ?.topic ?? second?.keyword;
+  const first = query.data?.goalKeyword;
   const goals = [
     {
       icon: MagnifyingGlassIcon,
@@ -336,9 +358,7 @@ function GoalSuggestions({
     },
     {
       icon: ChartLineUpIcon,
-      text: topic
-        ? `Grow organic traffic for “${topic}”`
-        : "Grow traffic to my most important pages",
+      text: "Grow traffic to my most important pages",
     },
     { icon: SparkleIcon, text: "Get my site cited more often in AI answers" },
   ];
@@ -354,7 +374,7 @@ function GoalSuggestions({
           >
             <Icon aria-hidden />
             <span className="o-tile-main">
-              <b>{goal}</b>
+              <b className="line-clamp-3">{goal}</b>
             </span>
             <ArrowUpRightIcon className="o-chev" aria-hidden />
           </button>

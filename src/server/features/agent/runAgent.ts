@@ -140,6 +140,7 @@ export async function runAgent({
     const context = await authorize();
     const item: Activity = {
       title: handler.title,
+      detail: handler.detail?.(input),
       changesProject: handler.changesProject,
       startedAt: Date.now(),
     };
@@ -183,7 +184,8 @@ Use the saved SEO goal to guide recommendations. Only save, change or clear it w
 For tools that require a cost ceiling, use their estimate first and pass that amount within the user's limit. Make one change at a time. Summarize what changed, including any recurring costs, and link to it. Never display raw tool arguments or claim success without a successful result.
 When an audit or other job starts, link to its progress and finish the turn. Do not poll. Only share publicly on explicit request.
 Keep routine tool calls, retries and individual failures out of the reply. Explain any missing evidence or incomplete action that affects the user.
-Lead with a concise recommendation, cite the dates and sources, and link to saved reports. Use Markdown links and small tables. Never output raw HTML.
+For long skills, send a few short progress updates as ordinary chat text before the next tool call. Each update stays in chat. Share a verified finding or a decision that changes what you check next. Skip narration of individual calls and never repeat an update in the final answer.
+Lead the final answer with a concise recommendation and cite dates and sources. Saved reports appear as clickable cards automatically. Omit duplicate app links even if a skill or tool requests one. Include public share links when requested. Use Markdown links and small tables. Never output raw HTML.
 Today is ${new Date().toISOString().slice(0, 10)}. Available skills:
 ${skills.map((s) => s.name + " — " + s.description).join("\n")}`;
   const messages: ModelMessage[] = [];
@@ -279,6 +281,7 @@ ${skills.map((s) => s.name + " — " + s.description).join("\n")}`;
   while (true) {
     await authorize();
     await checkpoint();
+    const answerOffset = turn.answer.length;
     const generated = await withResearchAdmission(
       user,
       "You need usage credits to chat.",
@@ -360,7 +363,7 @@ A skill is a guided SEO task. You can run any skill below with one click.`;
     if (generated.finish === "error" || generated.finish === "length")
       throw new AppError("UPSTREAM_UNAVAILABLE");
     if (!generated.calls.length) {
-      if (!turn.answer.trim()) throw new Error("No answer");
+      if (!turn.answer.slice(answerOffset).trim()) throw new Error("No answer");
       return;
     }
     messages.push(...generated.response.messages);

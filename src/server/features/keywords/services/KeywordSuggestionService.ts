@@ -19,6 +19,7 @@ import { AppError } from "@/server/lib/errors";
 import { KeywordSuggestionReason } from "@/shared/keyword-suggestions";
 
 const MAX_SUGGESTIONS = 10;
+const MIN_GOAL_CLICKS_28_DAYS = 100;
 // A longer search returns results that drift off topic, so only short seed
 // phrases are suggested. The long tail is in their results.
 const MAX_SEED_WORDS = 3;
@@ -53,15 +54,27 @@ async function listSearchConsoleSuggestions(projectId: string) {
       bestPagePerQuery(rows).filter((row) => isSeedPhrase(row.query)),
       [(row) => row.impressions, "desc"],
     );
-    return SEARCH_CONSOLE_BANDS.flatMap(({ reason, first, last }) =>
+    const bands = SEARCH_CONSOLE_BANDS.map(({ reason, first, last }) =>
       searches
         .filter((row) => {
           const rank = Math.round(row.position);
           return rank >= first && rank <= last;
         })
-        .slice(0, MAX_PER_SEARCH_CONSOLE_BAND)
-        .map((row) => ({ keyword: row.query, reason })),
+        .map(({ query, clicks }) => ({
+          suggestion: { keyword: query, reason },
+          clicks,
+        })),
     );
+    const top = sortBy(bands.flat(), [(row) => row.clicks, "desc"])[0];
+    return {
+      suggestions: bands.flatMap((band) =>
+        band
+          .slice(0, MAX_PER_SEARCH_CONSOLE_BAND)
+          .map(({ suggestion }) => suggestion),
+      ),
+      goalKeyword:
+        top && top.clicks >= MIN_GOAL_CLICKS_28_DAYS ? top.suggestion : null,
+    };
   } catch (error) {
     if (error instanceof GscNotConnectedError || isExpectedGrantFailure(error))
       return null;
@@ -76,7 +89,7 @@ async function getSuggestions(project: Pick<EnsuredProject, "id" | "domain">) {
   ]);
   const suggested = new Set<string>();
   const suggestions = [
-    ...(searchConsoleSuggestions ?? []),
+    ...(searchConsoleSuggestions?.suggestions ?? []),
     ...topics.filter(isSeedPhrase).map((keyword) => ({
       keyword,
       reason: KeywordSuggestionReason.FromYourSite,
@@ -94,6 +107,7 @@ async function getSuggestions(project: Pick<EnsuredProject, "id" | "domain">) {
       return true;
     });
   return {
+    goalKeyword: searchConsoleSuggestions?.goalKeyword ?? null,
     suggestions: suggestions.slice(0, MAX_SUGGESTIONS),
     // Topics come from the website, so a project needs one to generate them.
     canGenerate: Boolean(project.domain) && topics.length === 0,

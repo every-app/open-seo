@@ -1,7 +1,21 @@
-import { Fragment, memo, useEffect, useState } from "react";
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { reverse } from "remeda";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowBendUpLeftIcon, CheckIcon } from "@phosphor-icons/react";
+import {
+  ArrowBendUpLeftIcon,
+  CheckIcon,
+  CaretDownIcon,
+  FileTextIcon,
+  ArrowUpRightIcon,
+} from "@phosphor-icons/react";
 import { Btn, CopyButton } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { safeHttpUrl } from "@/shared/safe-url";
@@ -47,8 +61,14 @@ const Answer = memo(function Answer({ text }: { text: string }) {
   );
 });
 
-function ProjectChanges({ turn }: { turn: Turn }) {
-  const changes = turn.activity.filter(
+const reportDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function projectChanges(turn: Turn) {
+  return turn.activity.filter(
     (item) =>
       item.changesProject &&
       !item.failed &&
@@ -58,21 +78,52 @@ function ProjectChanges({ turn }: { turn: Turn }) {
         item.title,
       ),
   );
+}
+
+function copyReply(turn: Turn) {
+  const links = new Set<string>();
+  for (const item of projectChanges(turn)) {
+    if (item.report && isChatLink(item.url) && !turn.answer.includes(item.url))
+      links.add(item.url);
+  }
+  return [turn.answer, ...links].join("\n\n");
+}
+
+function ProjectChanges({ turn }: { turn: Turn }) {
+  const changes = projectChanges(turn);
   if (!changes.length) return null;
   return (
     <ul className="agent-changes">
-      {changes.map((item, i) => (
-        <li key={i}>
-          <CheckIcon aria-hidden />
-          {isChatLink(item.url) ? (
-            <a href={item.url} target="_blank" rel="noreferrer">
-              {item.title}
+      {changes.map((item, i) =>
+        item.report && isChatLink(item.url) ? (
+          <li key={i}>
+            <a
+              className="agent-report"
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <FileTextIcon aria-hidden />
+              <span>
+                {item.report.title}
+                <time>{reportDate.format(item.report.savedAt)}</time>
+              </span>
+              <ArrowUpRightIcon aria-hidden />
             </a>
-          ) : (
-            item.title
-          )}
-        </li>
-      ))}
+          </li>
+        ) : (
+          <li key={i}>
+            <CheckIcon aria-hidden />
+            {isChatLink(item.url) ? (
+              <a href={item.url} target="_blank" rel="noreferrer">
+                {item.title}
+              </a>
+            ) : (
+              item.title
+            )}
+          </li>
+        ),
+      )}
     </ul>
   );
 }
@@ -110,11 +161,70 @@ function Working({
       </span>
       <span className="agent-pending" role="timer">
         {startedAt ? "Working for " + duration(elapsed) : "Working"}
-        <span />
-        <span />
-        <span />
       </span>
     </>
+  );
+}
+
+function Progress({ turn }: { turn: Turn }) {
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (open) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  const running = turn.status === TurnStatus.Running;
+  const actions = reverse(
+    turn.activity.filter(
+      (a) =>
+        !a.quote &&
+        !a.starter &&
+        !a.recommendedSkill &&
+        !a.failed &&
+        (!a.startedAt || running),
+    ),
+  );
+  const label = running ? (
+    <Working startedAt={turn.startedAt} updatedAt={turn.updatedAt} />
+  ) : turn.startedAt && turn.status === TurnStatus.Complete ? (
+    <span className="agent-duration">
+      Worked for{" "}
+      {duration(Date.parse(turn.updatedAt) - Date.parse(turn.startedAt))}
+    </span>
+  ) : null;
+  if (!label || !actions.length) return label;
+  return (
+    <details
+      ref={panel}
+      className="agent-progress"
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>
+        {label}
+        <CaretDownIcon aria-hidden />
+      </summary>
+      {open && (
+        <ul aria-label="Recent actions" tabIndex={0}>
+          {actions.map((item, i) => (
+            <li
+              key={actions.length - i}
+              title={[item.title, item.detail].filter(Boolean).join(" · ")}
+            >
+              {item.startedAt ? (
+                <span
+                  className="agent-active-dot"
+                  role="img"
+                  aria-label="In progress"
+                />
+              ) : (
+                <CheckIcon aria-label="Done" />
+              )}
+              <span className="truncate">{item.title}</span>
+              {item.detail && <span className="truncate">{item.detail}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }
 
@@ -226,11 +336,10 @@ const Exchange = memo(function Exchange({
           {turn.question}
         </div>
       )}
-      <ProjectChanges turn={turn} />
+      {turn.status === TurnStatus.Complete && <Progress turn={turn} />}
       {turn.answer ? <Answer text={turn.answer} /> : null}
-      {turn.status === TurnStatus.Running && (
-        <Working startedAt={turn.startedAt} updatedAt={turn.updatedAt} />
-      )}
+      <ProjectChanges turn={turn} />
+      {turn.status === TurnStatus.Running && <Progress turn={turn} />}
       {issue ? (
         <p role="status" className="agent-issue">
           {issue}
@@ -240,7 +349,7 @@ const Exchange = memo(function Exchange({
         <div className="agent-reply-actions">
           {turn.answer ? (
             <CopyButton
-              value={turn.answer}
+              value={copyReply(turn)}
               label="Copy reply"
               variant="quiet"
               iconOnly
@@ -261,14 +370,6 @@ const Exchange = memo(function Exchange({
           )}
           {turn.status === TurnStatus.Complete && turn.answer && (
             <Feedback id={turn.id} rating={turn.rating} />
-          )}
-          {turn.status === TurnStatus.Complete && turn.startedAt && (
-            <span className="agent-duration">
-              Worked for{" "}
-              {duration(
-                Date.parse(turn.updatedAt) - Date.parse(turn.startedAt),
-              )}
-            </span>
           )}
           {retry && issue ? (
             <Btn
