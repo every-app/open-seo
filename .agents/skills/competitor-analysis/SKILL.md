@@ -75,7 +75,7 @@ If a report template applies (see the report format), its sections and tone repl
 
 Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For a competitor analysis:
 
-1. **Verdict**: the biggest lesson in one sentence. What the competitor does that works, and where they can be beaten, with the number behind it.
+1. **Verdict**: lead with where you can compete. Explain what works for the competitor. Put the supporting figure in the plan or facts.
 2. **The moves**: one per opening worth acting on, most winnable first, three at most.
    - **Facts**: the theme's estimated demand, the competitor's position, and the user's position or "No page".
    - **Do this**: the page to build or improve and the angle that answers the same intent better. Never "copy their page".

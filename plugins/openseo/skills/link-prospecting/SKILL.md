@@ -106,7 +106,7 @@ If a report template applies (see the report format), its sections and tone repl
 
 Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For link prospecting:
 
-1. **Verdict**: the best outreach angle and the prospect type to work first, with how many prospects it covers.
+1. **Verdict**: say who to contact first and what to offer them. Put the number of prospects in the plan or facts.
 2. **The moves**: one per outreach angle, in sending order, three at most: resource or list inclusion, an article update, a comparison mention.
    - **Facts**: how many prospects fit the angle, and how many have a contact path.
    - **Do this**: who to write to first, each prospect nested with its page and contact path, then the exact ask.

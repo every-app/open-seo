@@ -67,7 +67,7 @@ If a report template applies (see the report format), its sections and tone repl
 
 Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For a cluster map:
 
-1. **Verdict**: how many clusters, how many pages to create and how many to update, which comes first, and any cannibalization found.
+1. **Verdict**: lead with the page to work on first. Mention any pages competing for the same searches. Put the counts of groups, new pages and updates above the cluster map.
 2. **The moves**: the three highest-priority pages, each a page brief.
    - **Facts**: the cluster's estimated monthly demand, how many keywords it holds, and "New page" or the existing URL to update.
    - **Do this**: the page to create or update, a draft title on the primary keyword, the required sections nested under one step, and the pages to link from nested under another.

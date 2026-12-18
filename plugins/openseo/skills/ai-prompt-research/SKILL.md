@@ -78,7 +78,7 @@ Pick 10–20 neutral prompts across the openings and the groups where the brand 
 
 Deliver through the `seo-report` skill, saving with `skill: "ai-prompt-research"` and a title like "AI prompt research: meeting notes software", naming the market or the keywords researched. If that skill is unavailable, return the same content in chat. Use its report shape: the verdict, "What to do", the moves, then the data. For prompt research:
 
-1. **Verdict**: the strongest opening in one sentence: what people ask, and who the answers cite instead of the brand.
+1. **Verdict**: lead with the strongest opening. Use the question and the source the answer cites instead of the brand to explain it.
 2. **The moves**: one per leading opening, two at most, then a last move to track the prompts.
    - **Facts**: how many prompts the group holds, how many mention or cite the brand, and the kind of source cited most.
    - **Do this**: where to show up, naming the domains and pages. These are proposals; say so once. For the tracking move: open Prompt Research in the app and add the listed prompts with **Track selected**.

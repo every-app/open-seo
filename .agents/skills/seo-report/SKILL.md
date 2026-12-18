@@ -13,7 +13,7 @@ Every OpenSEO skill that produces a recommendation delivers through this skill. 
 
 ## Before you write
 
-1. Get the format: call `get_report_format` once, before drafting. It returns the report's shape (verdict, plan, moves, data), the writing rules, the copy-cleaning pass, the title rules, and the starter page to copy. Follow it exactly. The format lives on the server so every agent writes the current one; this file does not repeat it.
+1. Call `get_report_format` once before drafting. Use its starter page and follow its writing, editing and title instructions through the final check before `save_report`. The server supplies the current rules for every agent.
 2. Check what exists. `get_project_context` lists the project's recent reports. If one already covers the same subject for the same period, you are correcting your own run: pass its `reportId` to `save_report` and replace it. A new month, a new competitor, or a different skill is a new report. Titles are unique within a project, so a second report under a taken title needs its month added. `list_reports` pages through older reports when the recent ones are not enough.
 3. To revise an existing report, work from its summary. `get_report` returns the HTML only with `includeHtml: true`, and an 80 KB report is roughly 20,000 tokens, which most clients truncate. Fetch the HTML only when you need to edit a specific passage, and if what comes back looks cut off, send the user to the app instead of saving over it.
 
@@ -21,7 +21,9 @@ Send `get_report_format` in the same turn as your last research calls; it depend
 
 ### When `get_report_format` is missing
 
-If `get_report_format` is not among your OpenSEO tools, the server or this connection predates it (usually an older self-hosted install). Write a plain self-contained page: the title as `h1`, one verdict sentence naming the first action and the number that decides it, a "What to do" numbered list of one to three actions, a section per action with its steps (the exact words to use when the change is words) and two or three reasons, then "How this report was made". Inline all CSS, no scripts, no external requests, no backticks, and end with `</html>`. After saving, tell the user in one line that updating their OpenSEO server, or refreshing this connection, brings the full report format.
+If `get_report_format` is missing, write a plain self-contained page. Start with the title as `h1` and the first action in a short sentence. Give the reason separately. Follow with a numbered "What to do" list of one to three actions, a section per action with steps and reasons, then "How this report was made". If nothing warrants a change, say so and give the next check instead. Inline all CSS, no scripts, no external requests, no backticks, and end with `</html>`.
+
+Before saving, read the steps alone as someone new to SEO. Give one action per step, name the page and supply any wording to use. Put supporting numbers with the reasons. Split dense sentences and avoid semicolons in prose. Cut repetition, then check the facts against the research. After saving, tell the user that updating their OpenSEO server or refreshing this connection brings the full report format.
 
 ## Public sharing
 
