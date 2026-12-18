@@ -1,4 +1,5 @@
 import { and, count, desc, eq, isNotNull, isNull, ne, sum } from "drizzle-orm";
+import { AppError } from "@/server/lib/errors";
 import { db } from "@/db";
 import { projects, reports } from "@/db/schema";
 import type { ReportMetadata } from "@/types/schemas/reports";
@@ -157,6 +158,7 @@ async function insertReport(params: {
 // replaces the body.
 async function updateReportContent(params: {
   reportId: string;
+  reviewedPublic?: boolean;
   projectId: string;
   title: string;
   summary: string;
@@ -166,7 +168,7 @@ async function updateReportContent(params: {
   sizeBytes: number;
   skillsOutdated: boolean;
 }): Promise<void> {
-  await db
+  const updated = await db
     .update(reports)
     .set({
       title: params.title,
@@ -182,7 +184,18 @@ async function updateReportContent(params: {
       and(
         eq(reports.id, params.reportId),
         eq(reports.projectId, params.projectId),
+        params.reviewedPublic === undefined
+          ? undefined
+          : params.reviewedPublic
+            ? isNotNull(reports.shareToken)
+            : isNull(reports.shareToken),
       ),
+    )
+    .returning({ id: reports.id });
+  if (!updated.length)
+    throw new AppError(
+      "CONFLICT",
+      "The report changed. Review it again before replacing it.",
     );
 }
 

@@ -39,6 +39,8 @@ import {
 // ---------------------------------------------------------------------------
 
 type CreateConfigInput = {
+  /** null means the user only approved an empty, brand-new tracker. */
+  reviewedTracker?: { id: string; keywordIds: string[] } | null;
   projectId: string;
   projectMarket: { locationCode: number; languageCode: string };
   domain: string;
@@ -83,6 +85,10 @@ async function saveConfig(
     languageCode,
     locationName,
   );
+  const reviewed = input.reviewedTracker;
+  if (reviewed !== undefined && reviewed?.id !== existing?.id) {
+    throw new AppError("CONFLICT", "The tracker changed. Review it again.");
+  }
   // The (project, domain, location, language) row still exists when a domain is
   // archived — archiving only flips isActive to false. So re-adding an
   // archived domain reactivates that row (keeping its keyword/ranking
@@ -123,30 +129,31 @@ async function saveConfig(
       })
     : { rows: [], overLimit: undefined };
 
+  const settings = {
+    isActive: true,
+    devices: input.devices ?? "both",
+    serpDepth: input.serpDepth,
+    scheduleInterval,
+    nextCheckAt,
+    // Drop any stale skip reason from before it was archived so the
+    // re-added domain doesn't surface an outdated warning.
+    lastSkipReason: null,
+  };
   if (existing) {
-    const updates = {
-      isActive: true,
-      devices: input.devices ?? "both",
-      serpDepth: input.serpDepth,
-      scheduleInterval,
-      nextCheckAt,
-      // Drop any stale skip reason from before it was archived so the
-      // re-added domain doesn't surface an outdated warning.
-      lastSkipReason: null,
-    };
     if (copied.rows.length > 0) {
       await RankTrackingRepository.reactivateConfigWithKeywords(
         existing.id,
         input.projectId,
-        updates,
+        settings,
         copied.rows,
       );
     } else {
-      await RankTrackingRepository.updateConfig(
-        existing.id,
-        input.projectId,
-        updates,
-      );
+      await RankTrackingRepository.updateConfig(existing.id, input.projectId, {
+        ...settings,
+        reactivation: reviewed
+          ? { domain: normalizedDomain, keywordIds: reviewed.keywordIds }
+          : undefined,
+      });
     }
 
     return {
@@ -163,13 +170,8 @@ async function saveConfig(
     locationCode,
     languageCode,
     locationName,
-    devices: input.devices ?? "both",
-    serpDepth: input.serpDepth,
-    scheduleInterval,
-    nextCheckAt,
-    isActive: true,
+    ...settings,
     lastCheckedAt: null,
-    lastSkipReason: null,
     createdAt: toRankTrackingTimestamp(new Date()),
   };
 

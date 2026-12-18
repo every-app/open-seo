@@ -42,9 +42,7 @@ beforeAll(async () => {
 
   await client.executeMultiple(`
     CREATE TABLE projects (
-      id TEXT PRIMARY KEY,
-      organization_id TEXT NOT NULL,
-      name TEXT NOT NULL,
+      id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, name TEXT NOT NULL,
       domain TEXT,
       location_code INTEGER NOT NULL DEFAULT 2840,
       language_code TEXT NOT NULL DEFAULT 'en',
@@ -52,9 +50,7 @@ beforeAll(async () => {
       archived_at TEXT
     );
     CREATE TABLE rank_tracking_configs (
-      id TEXT PRIMARY KEY,
-      project_id TEXT NOT NULL,
-      domain TEXT NOT NULL,
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL, domain TEXT NOT NULL,
       location_code INTEGER NOT NULL DEFAULT 2840,
       language_code TEXT NOT NULL DEFAULT 'en',
       devices TEXT NOT NULL DEFAULT 'both',
@@ -62,39 +58,25 @@ beforeAll(async () => {
       schedule_interval TEXT NOT NULL DEFAULT 'weekly',
       location_name TEXT,
       is_active INTEGER NOT NULL DEFAULT 1,
-      last_checked_at TEXT,
-      next_check_at TEXT,
-      last_skip_reason TEXT,
+      last_checked_at TEXT, next_check_at TEXT, last_skip_reason TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE rank_tracking_keywords (
-      id TEXT PRIMARY KEY,
-      config_id TEXT NOT NULL,
-      keyword TEXT NOT NULL,
-      search_volume INTEGER,
-      keyword_difficulty INTEGER,
-      cpc REAL,
-      pinned_at TEXT,
+      id TEXT PRIMARY KEY, config_id TEXT NOT NULL, keyword TEXT NOT NULL,
+      search_volume INTEGER, keyword_difficulty INTEGER, cpc REAL, pinned_at TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE rank_check_runs (
-      id TEXT PRIMARY KEY,
-      config_id TEXT NOT NULL,
-      project_id TEXT NOT NULL,
+      id TEXT PRIMARY KEY, config_id TEXT NOT NULL, project_id TEXT NOT NULL,
       status TEXT NOT NULL,
       keywords_total INTEGER NOT NULL DEFAULT 0,
       is_subset_run INTEGER NOT NULL DEFAULT 0,
       started_at TEXT NOT NULL
     );
     CREATE TABLE rank_snapshots (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      run_id TEXT NOT NULL,
-      tracking_keyword_id TEXT NOT NULL,
-      keyword TEXT NOT NULL,
-      device TEXT NOT NULL,
-      position INTEGER,
-      url TEXT,
-      serp_features TEXT,
+      id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL,
+      tracking_keyword_id TEXT NOT NULL, keyword TEXT NOT NULL,
+      device TEXT NOT NULL, position INTEGER, url TEXT, serp_features TEXT,
       checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE UNIQUE INDEX rank_snapshots_run_keyword_device_idx
@@ -163,6 +145,22 @@ async function getConfigRow(id: string) {
     .where(eq(rankTrackingConfigs.id, id));
   return rows[0];
 }
+
+it("requires the reviewed domain at the moment of reactivation", async () => {
+  await seedConfig({ id: "before", isActive: 0 });
+  const reactivate = (domain: string) =>
+    RankTrackingRepository.updateConfig("before", "proj_1", {
+      isActive: true,
+      reactivation: { domain, keywordIds: [] },
+    });
+  await RankTrackingRepository.updateConfig("before", "proj_1", {
+    domain: "after.example.com",
+  });
+  await expect(reactivate("before.example.com")).rejects.toMatchObject({
+    code: "CONFLICT",
+  });
+  await reactivate("after.example.com");
+});
 
 describe("getDueConfigsWithOrganization", () => {
   it("returns due rows oldest-first and excludes manual, inactive, future, and archived rows", async () => {

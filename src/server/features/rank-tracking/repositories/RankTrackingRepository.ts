@@ -1,13 +1,15 @@
 import { clampSerpDepth } from "@/server/lib/serp-results";
-import { and, asc, eq, inArray, isNull, lte, max, ne } from "drizzle-orm";
+import { sortBy } from "remeda";
+import { and, asc, eq, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { db } from "@/db";
 import {
   rankTrackingConfigs,
   rankCheckRuns,
-  type rankTrackingKeywords,
+  rankTrackingKeywords,
   projects,
 } from "@/db/schema";
+import { AppError } from "@/server/lib/errors";
 import { runBatch } from "@/db/runBatch";
 import type { RankTrackingSkipReason } from "@/shared/rank-tracking";
 import {
@@ -133,16 +135,42 @@ async function createConfigWithKeywords(
 async function updateConfig(
   configId: string,
   projectId: string,
-  data: Partial<InferInsertModel<typeof rankTrackingConfigs>>,
+  data: Partial<InferInsertModel<typeof rankTrackingConfigs>> & {
+    reactivation?: { domain: string; keywordIds: string[] };
+  },
 ) {
-  await db
+  const { reactivation, ...updates } = data;
+  // Compare the full set in the same UPDATE that reactivates the tracker.
+  // A single bind handles up to 5,000 UUIDs without exceeding D1's limit.
+  const reviewed =
+    reactivation &&
+    and(
+      eq(rankTrackingConfigs.domain, reactivation.domain),
+      eq(rankTrackingConfigs.isActive, false),
+      sql`(
+        select coalesce(string_agg(${rankTrackingKeywords.id}, ',' order by ${rankTrackingKeywords.id}), '')
+        from ${rankTrackingKeywords} where ${rankTrackingKeywords.configId} = ${configId}
+      ) = ${sortBy(reactivation.keywordIds, (id) => id).join(",")}`,
+    );
+  const query = db
     .update(rankTrackingConfigs)
-    .set(data)
+    .set(updates)
     .where(
       and(
         eq(rankTrackingConfigs.id, configId),
         eq(rankTrackingConfigs.projectId, projectId),
+        reviewed,
       ),
+    );
+  if (!reactivation) {
+    await query;
+    return;
+  }
+  const changed = await query.returning({ id: rankTrackingConfigs.id });
+  if (!changed.length)
+    throw new AppError(
+      "CONFLICT",
+      "The tracker changed. Review it again before scheduling checks.",
     );
 }
 

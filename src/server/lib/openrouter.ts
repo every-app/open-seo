@@ -1,12 +1,13 @@
 import { ConfigurationError, createGatewayFetch } from "@every-app/sdk/server";
 import {
   createOpenRouter,
-  type LanguageModelV3,
+  type LanguageModelV4,
 } from "@openrouter/ai-sdk-provider";
 import { z } from "zod";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import {
   getOptionalEnvValue,
+  getRequiredEnvValue,
   isEveryAppServerAuthMode,
   getWorkersEnv,
   isHostedServerAuthMode,
@@ -42,9 +43,19 @@ export async function getOpenRouterProvider() {
   });
 }
 
+export async function getAgentModel() {
+  const provider = await getOpenRouterProvider();
+  if (!provider) return null;
+  const id =
+    (await getOptionalEnvValue("AGENT_MODEL")) ??
+    (await getOptionalEnvValue("OPENROUTER_MODEL")) ??
+    "openai/gpt-6-luna";
+  return provider.chat(id, { usage: { include: true } });
+}
+
 export async function getResearchModel(
   reasoningEffort: "high" | "low",
-): Promise<LanguageModelV3> {
+): Promise<LanguageModelV4> {
   const openrouter = await getOpenRouterProvider();
   if (!openrouter) {
     throw new Error(
@@ -76,4 +87,38 @@ export async function requireOpenRouterCostUsd(
   if (parsed.success) return parsed.data.openrouter.usage.cost;
   if (await isHostedServerAuthMode()) throw parsed.error;
   return 0;
+}
+
+// Cancelled streams can end before the final usage chunk. Fetch the
+// provider's receipt for this generation only. Never estimate the charge.
+export async function interruptedGenerationCost(id: string): Promise<number> {
+  if (!(await isHostedServerAuthMode())) return 0;
+  const key = await getRequiredEnvValue("OPENROUTER_API_KEY");
+  const base =
+    (await getOptionalEnvValue("OPENROUTER_BASE_URL")) ??
+    "https://openrouter.ai/api/v1";
+  const url = new URL(base.replace(/\/$/, "") + "/generation");
+  url.searchParams.set("id", id);
+  const read = () =>
+    fetch(url, {
+      headers: { Authorization: "Bearer " + key },
+      signal: AbortSignal.timeout(5000),
+    });
+  let response = await read();
+  if (response.status === 404) {
+    // The generation may take a moment to appear after cancellation.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    response = await read();
+  }
+  if (!response.ok)
+    throw new Error("Could not reconcile interrupted generation");
+  const receipt = z
+    .object({
+      data: z.object({
+        id: z.literal(id),
+        total_cost: z.number().nonnegative(),
+      }),
+    })
+    .parse(await response.json());
+  return receipt.data.total_cost;
 }

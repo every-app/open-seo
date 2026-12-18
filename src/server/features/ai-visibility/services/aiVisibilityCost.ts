@@ -1,5 +1,8 @@
 import type { SearchProvider } from "../providers/search";
-import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
+import {
+  AiVisibilityRepository as repo,
+  type ConfigurationRows,
+} from "../repositories/AiVisibilityRepository";
 import { AiVisibilityError } from "./aiVisibilityErrors";
 import { aiScope } from "./aiVisibilityConfiguration";
 import {
@@ -127,8 +130,9 @@ export function aiCostForAnswers(
 
 export async function estimateCost(
   input: EstimateAiCostInput,
+  snapshot?: ConfigurationRows,
 ): Promise<AiCostEstimate> {
-  const current = await repo.getConfiguration(input.projectId);
+  const current = snapshot ?? (await repo.getConfiguration(input.projectId));
   const config = input.patch
     ? (await projectPatch(input.projectId, input.patch, current)).rows
     : current;

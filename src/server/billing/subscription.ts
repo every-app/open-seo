@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- the org billing seam: customer lookup, credit gates, and credit holds with their settlement */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { env } from "cloudflare:workers";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import {
@@ -429,6 +430,10 @@ export async function releaseTaskCredits(
   }
 }
 
+// Share one ceiling across parallel batches and tools in an agent turn.
+// Settling actual provider costs must never be blocked by this limit.
+export const toolCreditBudget = new AsyncLocalStorage<{ remaining: number }>();
+
 /**
  * Reserves credits for a batch of provider calls before they are made, from
  * one estimate per call, and places each call where a hold of its own would
@@ -468,6 +473,15 @@ export async function reserveUsageCredits(args: {
     provider: args.provider ?? "dataforseo",
     estimatedCredits: creditsFor(allCalls),
   };
+  const budget = toolCreditBudget.getStore();
+  if (budget) {
+    if (properties.estimatedCredits > budget.remaining)
+      throw new AppError(
+        "SUBREQUEST_LIMIT",
+        "This lookup would exceed the research budget for this turn. Ask the user to narrow the request.",
+      );
+    budget.remaining -= properties.estimatedCredits;
+  }
   // Holds `featureId` for the calls, in order, that fit `remaining`; null
   // when none does. A refusal here means the balance moved since the read.
   const holdFitting = async (

@@ -234,6 +234,16 @@ export default {
         },
       ],
     },
+    "agent-model": {
+      name: "Agent model",
+      why: "Override the OpenRouter model for agent tasks in OpenSEO.",
+      secrets: [
+        {
+          name: "AGENT_MODEL",
+          how: "An OpenRouter model ID that supports tools and streaming.",
+        },
+      ],
+    },
   },
   // Both Workers, from cloudflare.config.ts and vite-plugin-every-app.ts.
   build: "pnpm build:report-widgets && AUTH_MODE=everyapp pnpm exec vite build",

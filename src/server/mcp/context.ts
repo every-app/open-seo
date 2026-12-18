@@ -1,9 +1,17 @@
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { ReviewedAiSchedule } from "@/server/features/ai-visibility/services/aiVisibilitySchedule";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { resolveClientLabel } from "@/server/mcp/client-label";
 import { isGuestEmail } from "@/shared/guest-account";
 import { buildDashboardUrl } from "@/server/mcp/urls";
+
+/** Server-only conditions checked again by the write, never model inputs. */
+export type ReviewedState = {
+  reportPublic?: boolean;
+  aiSchedule?: ReviewedAiSchedule;
+  archivedTracker?: { id: string; keywordIds: string[] } | null;
+};
 
 export type ToolAuthContext = {
   userId: string;
@@ -27,6 +35,8 @@ export type ToolAuthContext = {
   // into `created_by`; nothing authorizes, filters or bills on it. Always set
   // on the MCP path.
   clientLabel?: string;
+  source?: "agent";
+  reviewed?: ReviewedState;
 };
 
 export type ToolContext = {

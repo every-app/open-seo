@@ -185,6 +185,7 @@ export function registerOpenSeoTools(
   register: <Input extends ToolSchema, Output extends ToolSchema>(
     tool: OpenSeoToolDefinition<Input, Output>,
   ) => void,
+  { aliases = true } = {},
 ) {
   register(whoamiTool);
   register(listProjectsTool);
@@ -268,31 +269,33 @@ export function registerOpenSeoTools(
   register(getSearchOpportunitiesTool);
   register(getAnalyticsOrganicOverviewTool);
   register(getAnalyticsTrafficAcquisitionTool);
-  // The names these four had before PostHog joined Google Analytics.
-  register(
-    underOldName(
-      getAnalyticsOrganicOverviewTool,
-      "get_google_analytics_organic_overview",
-    ),
-  );
-  register(
-    underOldName(
-      getAnalyticsOrganicLandingPagesTool,
-      "get_google_analytics_organic_landing_pages",
-    ),
-  );
-  register(
-    underOldName(
-      getAnalyticsTrafficAcquisitionTool,
-      "get_google_analytics_traffic_acquisition",
-    ),
-  );
-  register(
-    underOldName(
-      getAnalyticsConversionsTool,
-      "get_google_analytics_key_events",
-    ),
-  );
+  if (aliases) {
+    // The names these four had before PostHog joined Google Analytics.
+    register(
+      underOldName(
+        getAnalyticsOrganicOverviewTool,
+        "get_google_analytics_organic_overview",
+      ),
+    );
+    register(
+      underOldName(
+        getAnalyticsOrganicLandingPagesTool,
+        "get_google_analytics_organic_landing_pages",
+      ),
+    );
+    register(
+      underOldName(
+        getAnalyticsTrafficAcquisitionTool,
+        "get_google_analytics_traffic_acquisition",
+      ),
+    );
+    register(
+      underOldName(
+        getAnalyticsConversionsTool,
+        "get_google_analytics_key_events",
+      ),
+    );
+  }
   register(getGoogleAnalyticsMeasurementHealthTool);
   register(getGoogleAnalyticsEcommercePerformanceTool);
   register(getGoogleAnalyticsSiteSearchTool);

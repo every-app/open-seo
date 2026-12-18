@@ -610,6 +610,13 @@
       "when": 1797382600150,
       "tag": "0086_modern_naoko",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "6",
+      "when": 1797535201337,
+      "tag": "0087_fuzzy_paladin",
+      "breakpoints": true
     }
   ]
 }

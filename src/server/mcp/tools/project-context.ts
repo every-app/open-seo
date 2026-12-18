@@ -155,7 +155,7 @@ export const updateProjectContextTool = {
       const projectContext = await ProjectContextService.applyContextUpdates(
         args.projectId,
         args.updates,
-        "mcp",
+        context.auth.source ?? "mcp",
       );
       // The service shortens these; the caller is told, not left to find a
       // cut-off entry later.

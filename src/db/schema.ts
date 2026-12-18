@@ -57,6 +57,8 @@ export const {
   auditIssues,
   auditLighthouseResults,
   retiredChats,
+  agentThreads,
+  agentTurns,
   user,
   session,
   account,
