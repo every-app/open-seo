@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
-import { cssVars, Seg } from "@/client/components/optic";
+import { RateBar, Seg } from "@/client/components/optic";
 import type { AiTrend, AiTrendMetric } from "@/shared/ai-visibility";
 import { Delta, EngineName } from "./marks";
 import { SERIES, trendPoints, VisibilityChart } from "./VisibilityChart";
@@ -313,9 +313,7 @@ function ModelBar({
       className={`av-model-bar ${className}`}
       title={`${label}: ${value == null ? "no answers" : `${value}%`}`}
     >
-      <span className="av-model-track" aria-hidden>
-        <i style={cssVars({ "--v": `${value ?? 0}%` })} />
-      </span>
+      <RateBar value={value ?? 0} />
       <b>{value == null ? "–" : `${value}%`}</b>
       <span className="av-model-delta">
         {compared ? <Delta change={metric.change} short /> : null}

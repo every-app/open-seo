@@ -2492,11 +2492,18 @@ a.o-serp-row:focus-visible .o-ext {
 }
 .o-kd .o-mini {
   width: 28px;
+}
+.o-rate-bar,
+.o-kd .o-mini {
   height: 4px;
   border-radius: 2px;
   background: var(--o-track);
   overflow: hidden;
 }
+.o-rate-bar i {
+  background: var(--o-accent-text);
+}
+.o-rate-bar i,
 .o-kd .o-mini i {
   display: block;
   height: 100%;

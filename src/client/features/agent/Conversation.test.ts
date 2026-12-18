@@ -6,9 +6,13 @@ import { Conversation } from "./Conversation";
 
 vi.mock("@/serverFunctions/agent", () => ({}));
 
-it("shows progress and successful changes without exposing tool calls or failures", () => {
+it("shows only saved report cards below the response when progress is collapsed", () => {
   const sources = { title: "Get AI visibility sources", url: "/sources" };
-  const save = { title: "Save report", changesProject: true };
+  const save = {
+    title: "Save report",
+    changesProject: true,
+    report: { title: "Site audit", savedAt: Date.now() },
+  };
   const html = renderToStaticMarkup(
     createElement(Conversation, {
       retry: vi.fn(),
@@ -26,6 +30,11 @@ it("shows progress and successful changes without exposing tool calls or failure
           status: TurnStatus.Running,
           activity: [
             sources,
+            {
+              title: "Update project context",
+              changesProject: true,
+              url: "/context",
+            },
             { ...save, url: "/saved" },
             { ...sources, failed: true },
             { ...save, failed: true, url: "/failed" },
@@ -36,6 +45,8 @@ it("shows progress and successful changes without exposing tool calls or failure
     }),
   );
   expect(html).toContain("Working for 2m");
+  expect(html).toContain("Site audit");
+  expect(html).not.toContain("Update project context");
   expect(html).not.toContain(sources.title);
   expect(html).not.toContain("Failed");
   expect(html.match(/href="[^"]+"/g)).toEqual(['href="/saved"']);

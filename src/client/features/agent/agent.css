@@ -14,6 +14,7 @@
   margin-top: 0;
 }
 .agent-log {
+  position: relative;
   overflow-anchor: none;
   padding-top: 16px;
   padding-bottom: 8px;
@@ -426,7 +427,7 @@
   height: 14px;
 }
 .agent-progress[open] summary svg {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
 }
 .agent-progress ul {
   font-size: var(--o-t-sm);
@@ -435,9 +436,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.agent-progress ul:has(li:nth-child(6)) {
-  mask-image: linear-gradient(black 82%, transparent);
-  padding-bottom: 32px;
+.agent-progress ul[data-scrolled] {
+  mask-image: linear-gradient(transparent, black 16%);
 }
 .agent-progress li {
   display: flex;
@@ -457,9 +457,26 @@
   background-clip: content-box;
   border-radius: 50%;
 }
-.agent-progress li span:nth-child(2):not(:last-child) {
-  max-width: 48%;
+.agent-action-name:not(:last-child) {
   flex: none;
+  width: min(48%, 148px);
+}
+.agent-action-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border-inline-start: 1px solid var(--o-line-2);
+  padding-inline-start: 9px;
+  line-height: 16px;
+  font-size: var(--o-t-xs);
+}
+.agent-action-count {
+  flex: none;
+  font-size: var(--o-t-xs);
+  background: var(--o-slab);
+  border-radius: var(--o-r-ctl);
+  padding-inline: 6px;
 }
 .agent-changes a.agent-report {
   color: var(--o-ink);
@@ -548,13 +565,14 @@
   width: 16px;
   height: 16px;
 }
-.agent-changes a,
+.agent-action-name a,
 .agent-prose a {
   color: var(--o-accent-text);
 }
 .agent-changes a {
   text-decoration: none;
 }
+.agent-action-name a:focus-visible,
 .agent-changes a:focus-visible {
   outline: 2px solid var(--o-focus);
   outline-offset: 2px;
@@ -614,6 +632,13 @@
   overflow: auto;
   border: 1px solid var(--o-line-2);
   border-radius: var(--o-r-ctl);
+}
+.agent-rate {
+  display: grid;
+  grid-template-columns: minmax(36px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: clamp(80px, 16vw, 144px);
 }
 .agent-table table {
   width: 100%;

@@ -1,24 +1,15 @@
-import {
-  Fragment,
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { reverse } from "remeda";
+import { Fragment, memo } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ArrowBendUpLeftIcon,
-  CheckIcon,
-  CaretDownIcon,
   FileTextIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
-import { Btn, CopyButton } from "@/client/components/optic";
+import { Btn, CopyButton, RateBar } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { safeHttpUrl } from "@/shared/safe-url";
+import { isChatLink, projectChangeUrl } from "./chatLinks";
+import { Progress } from "./Progress";
 import {
   TurnStatus,
   type ChatReference,
@@ -28,8 +19,15 @@ import {
 import { SkillCard } from "./Skills";
 import { Feedback } from "./Feedback";
 
-function isChatLink(href?: string): href is string {
-  return !!href && (/^\/[a-z0-9]/i.test(href) || safeHttpUrl(href) !== null);
+// Older replies sometimes put a run UUID in parentheses. Leave URL paths
+// and query parameters intact so the linked records still open.
+function chatText(text: string) {
+  return text
+    .replace(
+      /(?<![\w/=?#%-])`?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b`?/gi,
+      "…",
+    )
+    .replace(/ \(…\)/g, "");
 }
 
 const Answer = memo(function Answer({ text }: { text: string }) {
@@ -48,6 +46,25 @@ const Answer = memo(function Answer({ text }: { text: string }) {
             ) : (
               <>{children}</>
             ),
+          td: ({ children, style }) => {
+            const rate =
+              typeof children === "string" &&
+              /^\d{1,3}(?:\.\d+)?%$/.test(children)
+                ? Number(children.slice(0, -1))
+                : null;
+            return (
+              <td style={style}>
+                {rate !== null && rate <= 100 ? (
+                  <span className="agent-rate">
+                    <RateBar value={rate} />
+                    {children}
+                  </span>
+                ) : (
+                  children
+                )}
+              </td>
+            );
+          },
           table: ({ children }) => (
             <div className="agent-table">
               <table>{children}</table>
@@ -67,164 +84,46 @@ const reportDate = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function projectChanges(turn: Turn) {
-  return turn.activity.filter(
-    (item) =>
-      item.changesProject &&
-      !item.failed &&
-      !item.startedAt &&
-      // Previous turns also marked paid lookups as project changes.
-      !/^(Read|Get|Search|Research|Explore|Find|Crawl|Map|Generate|Enrich|Who) /.test(
-        item.title,
-      ),
-  );
+function savedReports(turn: Turn) {
+  return turn.activity.flatMap((item) => {
+    if (!item.report) return [];
+    const url = projectChangeUrl(item);
+    return url ? [{ ...item.report, url }] : [];
+  });
 }
 
 function copyReply(turn: Turn) {
-  const links = new Set<string>();
-  for (const item of projectChanges(turn)) {
-    if (item.report && isChatLink(item.url) && !turn.answer.includes(item.url))
-      links.add(item.url);
-  }
-  return [turn.answer, ...links].join("\n\n");
+  const links = new Set(
+    savedReports(turn)
+      .map((report) => report.url)
+      .filter((url) => !turn.answer.includes(url)),
+  );
+  return [chatText(turn.answer), ...links].join("\n\n");
 }
 
-function ProjectChanges({ turn }: { turn: Turn }) {
-  const changes = projectChanges(turn);
-  if (!changes.length) return null;
+function Reports({ turn }: { turn: Turn }) {
+  const reports = savedReports(turn);
+  if (!reports.length) return null;
   return (
     <ul className="agent-changes">
-      {changes.map((item, i) =>
-        item.report && isChatLink(item.url) ? (
-          <li key={i}>
-            <a
-              className="agent-report"
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <FileTextIcon aria-hidden />
-              <span>
-                {item.report.title}
-                <time>{reportDate.format(item.report.savedAt)}</time>
-              </span>
-              <ArrowUpRightIcon aria-hidden />
-            </a>
-          </li>
-        ) : (
-          <li key={i}>
-            <CheckIcon aria-hidden />
-            {isChatLink(item.url) ? (
-              <a href={item.url} target="_blank" rel="noreferrer">
-                {item.title}
-              </a>
-            ) : (
-              item.title
-            )}
-          </li>
-        ),
-      )}
+      {reports.map((report, i) => (
+        <li key={i}>
+          <a
+            className="agent-report"
+            href={report.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <FileTextIcon aria-hidden />
+            <span>
+              {report.title}
+              <time>{reportDate.format(report.savedAt)}</time>
+            </span>
+            <ArrowUpRightIcon aria-hidden />
+          </a>
+        </li>
+      ))}
     </ul>
-  );
-}
-
-function duration(ms: number) {
-  return ms >= 60000
-    ? Math.floor(ms / 60000) + "m"
-    : (Math.floor(Math.max(0, ms) / 100) / 10).toFixed(1) + "s";
-}
-
-function Working({
-  startedAt,
-  updatedAt,
-}: Pick<Turn, "startedAt" | "updatedAt">) {
-  // Anchor once per turn. Stream updates can come from a different clock.
-  const [start] = useState(
-    () =>
-      performance.now() -
-      (startedAt ? Date.parse(updatedAt) - Date.parse(startedAt) : 0),
-  );
-  const [elapsed, setElapsed] = useState(() => performance.now() - start);
-  useEffect(() => {
-    if (!startedAt) return;
-    const interval = elapsed < 60000 ? 100 : 60000;
-    const timer = setTimeout(
-      () => setElapsed(performance.now() - start),
-      interval - (elapsed % interval),
-    );
-    return () => clearTimeout(timer);
-  }, [start, startedAt, elapsed]);
-  return (
-    <>
-      <span className="sr-only" role="status">
-        Working
-      </span>
-      <span className="agent-pending" role="timer">
-        {startedAt ? "Working for " + duration(elapsed) : "Working"}
-      </span>
-    </>
-  );
-}
-
-function Progress({ turn }: { turn: Turn }) {
-  const [open, setOpen] = useState(false);
-  const panel = useRef<HTMLDetailsElement>(null);
-  useLayoutEffect(() => {
-    if (open) panel.current?.scrollIntoView({ block: "nearest" });
-  }, [open]);
-  const running = turn.status === TurnStatus.Running;
-  const actions = reverse(
-    turn.activity.filter(
-      (a) =>
-        !a.quote &&
-        !a.starter &&
-        !a.recommendedSkill &&
-        !a.failed &&
-        (!a.startedAt || running),
-    ),
-  );
-  const label = running ? (
-    <Working startedAt={turn.startedAt} updatedAt={turn.updatedAt} />
-  ) : turn.startedAt && turn.status === TurnStatus.Complete ? (
-    <span className="agent-duration">
-      Worked for{" "}
-      {duration(Date.parse(turn.updatedAt) - Date.parse(turn.startedAt))}
-    </span>
-  ) : null;
-  if (!label || !actions.length) return label;
-  return (
-    <details
-      ref={panel}
-      className="agent-progress"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary>
-        {label}
-        <CaretDownIcon aria-hidden />
-      </summary>
-      {open && (
-        <ul aria-label="Recent actions" tabIndex={0}>
-          {actions.map((item, i) => (
-            <li
-              key={actions.length - i}
-              title={[item.title, item.detail].filter(Boolean).join(" · ")}
-            >
-              {item.startedAt ? (
-                <span
-                  className="agent-active-dot"
-                  role="img"
-                  aria-label="In progress"
-                />
-              ) : (
-                <CheckIcon aria-label="Done" />
-              )}
-              <span className="truncate">{item.title}</span>
-              {item.detail && <span className="truncate">{item.detail}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </details>
   );
 }
 
@@ -336,10 +235,9 @@ const Exchange = memo(function Exchange({
           {turn.question}
         </div>
       )}
-      {turn.status === TurnStatus.Complete && <Progress turn={turn} />}
-      {turn.answer ? <Answer text={turn.answer} /> : null}
-      <ProjectChanges turn={turn} />
-      {turn.status === TurnStatus.Running && <Progress turn={turn} />}
+      <Progress turn={turn} />
+      {turn.answer ? <Answer text={chatText(turn.answer)} /> : null}
+      <Reports turn={turn} />
       {issue ? (
         <p role="status" className="agent-issue">
           {issue}

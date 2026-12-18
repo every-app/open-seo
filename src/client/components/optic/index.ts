@@ -14,6 +14,7 @@ export {
   FilterSheet,
   WordFilter,
 } from "./FilterSheet";
+export { RateBar } from "./RateBar";
 export { JobMeter } from "./JobMeter";
 export { cssVars, fmtCompact, fmtDecimal, fmtInt } from "./format";
 export { Notice } from "./Notice";
