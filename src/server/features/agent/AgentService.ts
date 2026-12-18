@@ -11,10 +11,8 @@ import {
   type Turn,
 } from "@/types/schemas/agent";
 import { AgentRepository } from "./AgentRepository";
-import { requireAgent } from "./access";
+import { requireAgent, type AgentOwner as Owner } from "./access";
 import type { AgentContext } from "./runAgent";
-
-type Owner = Pick<AgentContext, "userId" | "organizationId" | "projectId">;
 
 function record(
   user: Owner,
@@ -33,7 +31,7 @@ async function read(
   user: Owner,
   options: Parameters<typeof AgentRepository.read>[1],
 ) {
-  await requireAgent(user.organizationId);
+  await requireAgent(user);
   const result = await AgentRepository.read(user, options);
   // Only the reader that claimed the stale checkpoint reports the lost Worker.
   if (result.recovered && result.latest)
@@ -204,7 +202,7 @@ export const AgentService = {
   send,
   history,
   async rate(user: Owner, id: string, rating: AgentRating | null) {
-    await requireAgent(user.organizationId);
+    await requireAgent(user);
     await AgentRepository.rate(user, id, rating);
     waitUntil(
       record(user, "agent:feedback", {
@@ -217,7 +215,7 @@ export const AgentService = {
     return (await read(user, { ids })).turns;
   },
   async suggestQuestion(user: AgentContext, parentId: string | null) {
-    await requireAgent(user.organizationId);
+    await requireAgent(user);
     const { suggestQuestion } = await import("./suggestQuestion");
     const work = suggestQuestion(user, parentId);
     // A quick navigation away should still leave the question cached.

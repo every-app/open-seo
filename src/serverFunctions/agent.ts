@@ -15,7 +15,7 @@ import { requireProjectContext } from "./middleware";
 export const getAgentAccess = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(chatScope)
-  .handler(({ context }) => agentEnabled(context.organizationId));
+  .handler(({ context }) => agentEnabled(context));
 
 export const rateAgentReply = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

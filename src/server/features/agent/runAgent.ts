@@ -70,7 +70,7 @@ export async function runAgent({
   const baseUrl = new URL(request.url).origin;
   const authorize = async (): Promise<ToolContext> => {
     signal.throwIfAborted();
-    await requireAgent(user.organizationId);
+    await requireAgent(user);
     const { userId, userEmail, role, organizationId } =
       await resolveUserContextFromHeaders(request.headers);
     if (

@@ -12,19 +12,22 @@ vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn(),
 }));
 
+const target = { userId: "dev", organizationId: "org", projectId: "project" };
+
 beforeEach(() => {
   vi.mocked(isHostedServerAuthMode).mockResolvedValue(true);
   flag.mockImplementation(async (_name, fallback) => fallback);
 });
 
 it("keeps hosted access off until configured and rechecks it on the next operation", async () => {
-  await expect(requireAgent("org")).rejects.toMatchObject({
+  await expect(requireAgent(target)).rejects.toMatchObject({
     code: "NOT_FOUND",
   });
+  expect(flag).toHaveBeenCalledWith("agent-rollout-percent", 0, target);
   flag.mockResolvedValueOnce(100);
-  expect(await agentEnabled("org")).toBe(true);
+  expect(await agentEnabled(target)).toBe(true);
   flag.mockResolvedValueOnce(0);
-  await expect(requireAgent("org")).rejects.toMatchObject({
+  await expect(requireAgent(target)).rejects.toMatchObject({
     code: "NOT_FOUND",
   });
 });
@@ -32,9 +35,9 @@ it("keeps hosted access off until configured and rechecks it on the next operati
 // These workspace IDs land at 17%, 37% and 82% respectively.
 async function sampleAccess() {
   return [
-    await agentEnabled("8"),
-    await agentEnabled("0"),
-    await agentEnabled("2"),
+    await agentEnabled({ ...target, organizationId: "8" }),
+    await agentEnabled({ ...target, organizationId: "0" }),
+    await agentEnabled({ ...target, organizationId: "2" }),
   ];
 }
 
@@ -47,6 +50,6 @@ it("keeps a stable cohort as the rollout expands", async () => {
 
 it("leaves self-hosted access independent of Flagship", async () => {
   vi.mocked(isHostedServerAuthMode).mockResolvedValue(false);
-  expect(await agentEnabled("org")).toBe(true);
+  expect(await agentEnabled(target)).toBe(true);
   expect(flag).not.toHaveBeenCalled();
 });

@@ -4,11 +4,23 @@ import {
   NumericFeatureFlag,
 } from "@/server/lib/featureFlags";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import type { AgentContext } from "./runAgent";
 
-export async function agentEnabled(organizationId: string) {
+export type AgentOwner = Pick<
+  AgentContext,
+  "userId" | "organizationId" | "projectId"
+>;
+
+export async function agentEnabled({
+  userId,
+  organizationId,
+  projectId,
+}: AgentOwner) {
   if (!(await isHostedServerAuthMode())) return true;
   const percent = await getFeatureFlagNumber(
     NumericFeatureFlag.AgentRolloutPercent,
+    0,
+    { userId, organizationId, projectId },
   );
   if (percent <= 0) return false;
   if (percent >= 100) return true;
@@ -20,6 +32,6 @@ export async function agentEnabled(organizationId: string) {
   return (new DataView(hash).getUint32(0) / 2 ** 32) * 100 < percent;
 }
 
-export async function requireAgent(organizationId: string) {
-  if (!(await agentEnabled(organizationId))) throw new AppError("NOT_FOUND");
+export async function requireAgent(target: AgentOwner) {
+  if (!(await agentEnabled(target))) throw new AppError("NOT_FOUND");
 }

@@ -1,6 +1,21 @@
 # Project agent rollout
 
-Hosted OpenSEO uses the numeric Flagship flag `agent-rollout-percent` in the hosted production app. Set the default variation to **0** to stop access, **100** for everyone, or a smaller percentage for a pilot. Leave targeting rules empty. Disabling rules still serves the default variation, so use **0** to shut it off. Missing or unreadable values default to zero. Each organization keeps the same position in the rollout. Local no-auth, Every App and self-hosted deployments run independently of Flagship.
+Hosted OpenSEO uses the numeric Flagship flag `agent-rollout-percent` in the hosted production app. The default variation controls the percentage of workspaces with access. Each workspace keeps its position as the percentage changes. Missing or unreadable values default to zero. Local no-auth, Every App and self-hosted deployments run independently of Flagship.
+
+## Testing with developer accounts
+
+Keep the public percentage as the default. Add numeric variations for **100** (always on) and **0** (always off). In Flagship, put the most specific rules first. The first matching rule wins.
+
+| Who should see the agent        | Rule conditions                          |
+| ------------------------------- | ---------------------------------------- |
+| One developer in a sandbox      | Match both `userId` and `projectId`      |
+| One developer in a workspace    | Match both `userId` and `organizationId` |
+| One developer across workspaces | Match `userId`                           |
+| Everyone in a test workspace    | Match `organizationId`                   |
+
+Use exact internal IDs. The server supplies these three attributes from the authenticated project context. Targeting does not grant project membership. Switch a rule between **100** and **0** to test both states, then remove it to return to the normal rollout. Reload the app to refresh the sidebar.
+
+**To stop access for everyone**, set the default to **0** and disable targeting rules. A zero default alone leaves matching developer rules active. Disabling rules alone still serves the default.
 
 The server checks access on requests and before each new model step and tool dispatch. Users can still stop a running reply. Changes already dispatched and existing schedules can finish. Turning the flag down preserves history and ratings.
 

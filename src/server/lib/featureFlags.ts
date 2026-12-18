@@ -1,4 +1,7 @@
-import type { Flagship } from "@cloudflare/workers-types";
+import type {
+  Flagship,
+  FlagshipEvaluationContext,
+} from "@cloudflare/workers-types";
 
 /**
  * Every feature flag the server reads, through isFeatureFlagOn. Each is a
@@ -75,11 +78,12 @@ export async function isFeatureFlagOn(flag: FeatureFlag): Promise<boolean> {
 export async function getFeatureFlagNumber(
   flag: NumericFeatureFlag,
   defaultValue = 0,
+  ...context: [context?: FlagshipEvaluationContext]
 ): Promise<number> {
   const flags = await getFlagship();
   if (!flags) return defaultValue;
   try {
-    const value = await flags.getNumberValue(flag, defaultValue);
+    const value = await flags.getNumberValue(flag, defaultValue, ...context);
     return Number.isFinite(value) ? value : defaultValue;
   } catch (error) {
     console.warn(`feature-flags.read-failed (${flag}):`, error);
