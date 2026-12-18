@@ -109,9 +109,7 @@ async function addKeywords(
     | ReturnType<typeof estimateScheduledRankCheckCredits>
     | undefined;
   const pricing =
-    rows.length > 0 && scheduleInterval
-      ? await getSerpPricing(config.locationCode)
-      : null;
+    rows.length > 0 && scheduleInterval ? await getSerpPricing(config) : null;
   if (pricing && scheduleInterval) {
     scheduledEstimate = estimateScheduledRankCheckCredits(
       quoteRankCheck(
@@ -241,7 +239,7 @@ async function previewCost(input: {
   devices: "desktop" | "mobile" | "both";
   serpDepth: number;
 }) {
-  const pricing = await getSerpPricing(input.locationCode);
+  const pricing = await getSerpPricing(input);
   if (input.configId) {
     await getValidatedConfig(input.configId, input.projectId);
     const rows = await RankTrackingRepository.getKeywordsForConfig(

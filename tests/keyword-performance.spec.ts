@@ -339,7 +339,7 @@ for (const viewport of [
     expect(Math.abs((await gridTop()) - ideasTop)).toBeLessThanOrEqual(2);
     expect(calls).toHaveLength(1);
     await expect(
-      page.getByRole("button", { name: "Load top 30" }),
+      page.getByRole("button", { name: "Load top 100" }),
     ).toBeVisible();
 
     // The second page load loses all in-memory data. Hold the server's

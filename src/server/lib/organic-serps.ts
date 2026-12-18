@@ -22,7 +22,7 @@ import { fetchLiveSerp } from "./dataforseo/serp";
 import { DataforseoChargedTaskError } from "./dataforseo/envelope";
 import { AppError } from "./errors";
 import { chooseSerpProvider, type SerpProvider } from "./serp-provider";
-import { isSupportedLocationCode } from "@/shared/keyword-locations";
+import { supportsCloroSerp } from "./serp-results";
 
 type Billed = (costUsd: number) => void;
 type KeywordBatch<T> = (
@@ -111,7 +111,8 @@ export async function keywordSerps(
       selected === "cloro"
         ? {
             supports: (query: SerpTaskQuery) =>
-              !query.finalUrls && isSupportedLocationCode(query.locationCode),
+              !query.finalUrls &&
+              supportsCloroSerp(query.locationCode, query.depth),
             fetch: (queries: SerpTaskQuery[]) =>
               providers[selected].keywords(customer, queries, onBilled),
           }

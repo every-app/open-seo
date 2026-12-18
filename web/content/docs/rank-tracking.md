@@ -17,7 +17,7 @@ Not sure which keywords to track, or how many? The [rank tracking strategies](/l
    - **Search Targeting:** **National** for the whole country, or **Local** to search for a city, county or region in that country.
    - **Devices:** **Mobile only** (the default), **Desktop only** or **Desktop + Mobile**. Tracking both devices costs twice as much.
    - **Schedule:** see below.
-   - **Search Depth:** choose the top 10, 20 or 30 results. Google currently limits searches to 30 results, the default. Older trackers keep their history. If a keyword previously ranked 45th, a check of the top 30 won’t count it as lost.
+   - **Search Depth:** choose 10 to 100 results in steps of 10. The default is 30. Checks beyond the top 30 use DataForSEO and cost more.
 4. Click **Add Domain**.
 5. OpenSEO suggests keywords the domain already ranks for, with the top 20 by traffic selected. Click **Save Keywords**, or **Skip** to add your own.
 
@@ -44,6 +44,7 @@ For 100 keywords without search operators, these are the maximum estimates per c
 | Top 10 | $0.311 | $0.623 |
 | Top 20 | $0.427 | $0.854 |
 | Top 30 (default) | $0.559 | $1.119 |
+| Top 100 | $1.347 | $2.695 |
 
 For example, 100 keywords on mobile at the default depth cost up to $0.559 per check, or $2.236 for four weekly checks. Search operators such as `site:` can cost more.
 
@@ -55,7 +56,7 @@ On the free plan you can set up trackers and keywords, but no checks run until y
 
 Each tracker shows a table with each keyword's position, the ranking URL, search volume, keyword difficulty, CPC and the SERP features on the page, such as AI Overviews, People Also Ask and local packs.
 
-- **Position** shows the change, such as "8 → 5", against the comparison you pick: **vs yesterday**, **vs last week**, **vs last month** or **vs 90 days ago**. “Outside top 30” means the page wasn’t found in the first 30 results. It doesn’t count toward the biggest drops because its exact position is unknown.
+- **Position** shows the change, such as "8 → 5", against the comparison you pick: **vs yesterday**, **vs last week**, **vs last month** or **vs 90 days ago**. “Not found” means the page didn’t appear in the results returned for that check. It doesn’t count toward the biggest drops because its exact position is unknown.
 - **Desktop + Mobile** trackers have a toggle to switch between devices.
 - The **Position distribution** chart groups keywords into the top 3, 4 to 10, 11 to 20 and beyond, over 30 days, 90 days or all time.
 - After two full checks, switch to **History** to see each keyword across the last 12 checks.

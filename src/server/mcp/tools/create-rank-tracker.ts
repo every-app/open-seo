@@ -1,4 +1,7 @@
-import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
+import {
+  DEFAULT_TRACKER_DEPTH,
+  MAX_ORGANIC_DEPTH,
+} from "@/shared/rank-tracking";
 import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
@@ -49,7 +52,9 @@ const inputSchema = {
     .max(MAX_ORGANIC_DEPTH)
     .multipleOf(10)
     .optional()
-    .describe("Number of Google results to inspect. Defaults to 30."),
+    .describe(
+      "Number of Google results to inspect, from 10 to 100 in steps of 10. Defaults to 30.",
+    ),
   scheduleInterval: z
     .enum(["manual", "daily", "weekly", "monthly"])
     .optional()
@@ -102,7 +107,7 @@ export const createRankTrackerTool = {
       languageCode: args.languageCode,
       locationName: args.locationName,
       devices: args.devices ?? "mobile",
-      serpDepth: args.serpDepth ?? MAX_ORGANIC_DEPTH,
+      serpDepth: args.serpDepth ?? DEFAULT_TRACKER_DEPTH,
       scheduleInterval: args.scheduleInterval ?? "manual",
       scheduleTime: args.scheduleTime,
     });

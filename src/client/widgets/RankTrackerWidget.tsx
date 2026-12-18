@@ -99,7 +99,6 @@ function TrackerTable({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [page, setPage] = useState(1);
   const columns = useRankTrackingColumns({
-    depth: config.serpDepth,
     showDesktop: device === "desktop",
     showMobile: device === "mobile",
     domain: config.domain,

@@ -63,10 +63,8 @@ export function SerpFeatureTags({ features }: { features: string[] }) {
 }
 
 export function DeviceRankCell({
-  depth,
   result,
 }: {
-  depth: number;
   result: RankTrackingDeviceResult;
 }) {
   const { position, previousPosition } = result;
@@ -74,7 +72,7 @@ export function DeviceRankCell({
   if (position === null) {
     return (
       <span className="text-xs text-muted-foreground">
-        {result.checkedAt ? "Outside top " + depth : "Not checked"}
+        {result.checkedAt ? "Not found" : "Not checked"}
       </span>
     );
   }
@@ -167,20 +165,16 @@ export function CpcCell({ value }: { value: number | null }) {
 }
 
 /** Numeric change for CSV export — numbers bypass the CSV formula-injection sanitizer */
-export function csvChange(
-  {
-    position,
-    previousPosition,
-    checkedAt,
-  }: Pick<
-    RankTrackingDeviceResult,
-    "position" | "previousPosition" | "checkedAt"
-  >,
-  depth: number | null,
-): number | string {
+export function csvChange({
+  position,
+  previousPosition,
+  checkedAt,
+}: Pick<
+  RankTrackingDeviceResult,
+  "position" | "previousPosition" | "checkedAt"
+>): number | string {
   if (!checkedAt) return "";
-  if (position === null)
-    return depth === null ? "Outside tracked range" : `Outside top ${depth}`;
+  if (position === null) return "Not found";
   return previousPosition === null ? "new" : previousPosition - position;
 }
 
@@ -189,7 +183,6 @@ function buildRankTrackingExport({
   money,
   showDesktop,
   showMobile,
-  depth,
   locationName,
 }: RankExportOptions): { headers: string[]; rows: (string | number)[][] } {
   const headers = [
@@ -229,7 +222,7 @@ function buildRankTrackingExport({
     ...(showDesktop
       ? [
           row.desktop.position ?? "",
-          csvChange(row.desktop, depth),
+          csvChange(row.desktop),
           row.desktop.rankingUrl ?? "",
           row.desktop.serpFeatures.join(", "),
           row.desktop.checkedAt
@@ -240,7 +233,7 @@ function buildRankTrackingExport({
     ...(showMobile
       ? [
           row.mobile.position ?? "",
-          csvChange(row.mobile, depth),
+          csvChange(row.mobile),
           row.mobile.rankingUrl ?? "",
           row.mobile.serpFeatures.join(", "),
           row.mobile.checkedAt
@@ -258,7 +251,6 @@ type RankExportOptions = {
   money: Money;
   showDesktop: boolean;
   showMobile: boolean;
-  depth: number;
   domain: string;
   locationName?: string | null;
   scope?: "selection";

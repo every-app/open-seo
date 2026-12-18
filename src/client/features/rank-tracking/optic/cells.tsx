@@ -13,14 +13,12 @@ import { bucketOf, movement, type Movement } from "./positions";
 
 /**
  * A position as the table shows it. Three kinds of "no number" stay apart:
- * not checked yet, checked and beyond the tracked depth, and a number.
+ * not checked yet, checked but not found, and a number.
  */
 export function PositionValue({
   result,
-  depth,
 }: {
   result: RankTrackingDeviceResult;
-  depth: number;
 }) {
   if (!result.checkedAt) {
     return (
@@ -33,9 +31,9 @@ export function PositionValue({
     return (
       <span
         className="rt-pos-note"
-        title={`Not in Google's top ${depth} on ${shortDate(result.checkedAt)}`}
+        title={`Not found in the results checked on ${shortDate(result.checkedAt)}`}
       >
-        Outside top {depth}
+        Not found
       </span>
     );
   }

@@ -1,4 +1,4 @@
-import { clampSerpDepth } from "./serp-results";
+import { clampSerpDepth, supportsCloroSerp } from "./serp-results";
 import {
   getFeatureFlagNumber,
   hasFlagshipBinding,
@@ -7,7 +7,6 @@ import {
 import { estimateCloroRankCheckCredits } from "@/server/lib/cloro/serp";
 import { hasCloroAccess } from "@/server/lib/provider-access";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
-import { isSupportedLocationCode } from "@/shared/keyword-locations";
 import { estimateRankCheckCredits } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
@@ -22,17 +21,15 @@ export enum SerpPricing {
 /**
  * Picks which provider serves an organic SERP lookup or rank check.
  *
- * - Always DataForSEO when `CLORO_API_KEY` is unset, or when `locationCode` is
- *   a legacy numeric sub-country code (Cloro requires an ISO country code).
+ * - Always DataForSEO when Cloro lacks a key or cannot serve the location or depth.
  * - In hosted production (where Flagship `FLAGS` is bound), routes the
  *   configured percentage (`cloro-serp-traffic-percent`, 0-100, default 0) of
  *   requests to Cloro.
  * - Outside hosted production (self-hosted, previews, local dev), uses Cloro
  *   only when `SERP_PROVIDER=cloro` is explicitly set alongside `CLORO_API_KEY`.
  */
-async function cloroTrafficPercent(locationCode?: number) {
-  if (locationCode !== undefined && !isSupportedLocationCode(locationCode))
-    return 0;
+async function cloroTrafficPercent(locationCode?: number, depth?: number) {
+  if (!supportsCloroSerp(locationCode, depth)) return 0;
   if (!(await hasCloroAccess())) return 0;
   if (await hasFlagshipBinding()) {
     const rawPercent = await getFeatureFlagNumber(
@@ -47,16 +44,23 @@ async function cloroTrafficPercent(locationCode?: number) {
 
 export async function chooseSerpProvider(options?: {
   locationCode?: number;
+  depth?: number;
 }): Promise<SerpProvider> {
-  const percent = await cloroTrafficPercent(options?.locationCode);
+  const percent = await cloroTrafficPercent(
+    options?.locationCode,
+    options?.depth,
+  );
   if (percent === 0) return "dataforseo";
   if (percent === 100) return "cloro";
   return Math.random() * 100 < percent ? "cloro" : "dataforseo";
 }
 
 /** Only a future check with multiple eligible providers needs both prices. */
-export async function getSerpPricing(locationCode: number) {
-  return pricingForTraffic(await cloroTrafficPercent(locationCode));
+export async function getSerpPricing({
+  locationCode,
+  serpDepth,
+}: RankSettings) {
+  return pricingForTraffic(await cloroTrafficPercent(locationCode, serpDepth));
 }
 
 function pricingForTraffic(percent: number) {
@@ -95,7 +99,10 @@ export async function resolveRankCheckSerpPlan(
   keywords: readonly string[],
   maxCostCredits?: number,
 ) {
-  const percent = await cloroTrafficPercent(config.locationCode);
+  const percent = await cloroTrafficPercent(
+    config.locationCode,
+    config.serpDepth,
+  );
   const pricing = pricingForTraffic(percent);
   let serpProvider: SerpPricing.Cloro | SerpPricing.DataForSEO =
     percent === 100 ? SerpPricing.Cloro : SerpPricing.DataForSEO;

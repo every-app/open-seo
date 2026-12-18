@@ -1,4 +1,3 @@
-import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import { formatNextCheck } from "../scheduleTime";
 import { formatRankCheckCost, scheduleLabel } from "@/shared/rank-tracking";
 import { useMemo, useState, type ReactNode } from "react";
@@ -198,10 +197,7 @@ function TrackerMeta({
         ? "Checked by hand"
         : `${scheduleLabel(config.scheduleInterval)} checks`}
     </span>,
-    <span key="depth">
-      Top {config.serpDepth} results
-      {config.serpDepth === MAX_ORGANIC_DEPTH && " (Google’s current limit)"}
-    </span>,
+    <span key="depth">Top {config.serpDepth} results</span>,
   ];
   if (costUsd != null && costUsd > 0) {
     items.push(

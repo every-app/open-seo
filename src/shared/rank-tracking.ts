@@ -162,11 +162,13 @@ export function costPerSerpRead(depth: number): number {
   );
 }
 
-export const MAX_ORGANIC_DEPTH = 30;
+export const MAX_ORGANIC_DEPTH = 100;
+export const DEFAULT_TRACKER_DEPTH = 30;
 
-// Both databases store UTC timestamps beginning with the date. Google started
-// restricting page four at midnight on this date. Earlier misses are still losses.
+// Snapshots don't record depth. Since the three-page restriction, a miss
+// can't tell us whether the check reached a previous rank beyond page three.
 const ORGANIC_LIMIT_START_DATE = "2026-12-16";
+const ORGANIC_COMPARISON_DEPTH = 30;
 
 export function comparablePreviousPosition(
   current: { position: number | null; checkedAt: string },
@@ -175,7 +177,7 @@ export function comparablePreviousPosition(
   return current.position === null &&
     current.checkedAt >= ORGANIC_LIMIT_START_DATE &&
     previous !== null &&
-    previous > MAX_ORGANIC_DEPTH
+    previous > ORGANIC_COMPARISON_DEPTH
     ? null
     : previous;
 }

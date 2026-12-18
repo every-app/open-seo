@@ -57,7 +57,6 @@ export function MoversColumn({
                 title="Up"
                 movers={gains}
                 device={device}
-                depth={depth}
                 onOpenKeyword={onOpenKeyword}
               />
             ) : null}
@@ -66,7 +65,6 @@ export function MoversColumn({
                 title="Down"
                 movers={drops}
                 device={device}
-                depth={depth}
                 onOpenKeyword={onOpenKeyword}
               />
             ) : null}
@@ -81,13 +79,11 @@ function MoverGroup({
   title,
   movers,
   device,
-  depth,
   onOpenKeyword,
 }: {
   title: string;
   movers: Mover[];
   device: Device;
-  depth: number;
   onOpenKeyword: (row: RankTrackingRow) => void;
 }) {
   return (
@@ -109,9 +105,9 @@ function MoverGroup({
                 </span>
                 <span className="rt-mover-kw">{row.keyword}</span>
                 <span className="rt-mover-path">
-                  <span>{result.previousPosition ?? `>${depth}`}</span>
+                  <span>{result.previousPosition ?? "–"}</span>
                   <ArrowRightIcon aria-hidden />
-                  <b>{result.position ?? `>${depth}`}</b>
+                  <b>{result.position}</b>
                 </span>
               </button>
             </li>

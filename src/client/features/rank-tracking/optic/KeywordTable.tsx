@@ -99,7 +99,6 @@ export function KeywordTable({
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
 }) {
   const money = useMoney();
-  const depth = config.serpDepth;
   // An empty column adds nothing: show SERP features only when some row has one.
   const anyFeatures = rows.some((row) =>
     row[device].serpFeatures.some((feature) => feature in FEATURE_SHORT_LABELS),
@@ -158,10 +157,10 @@ export function KeywordTable({
       width: "128px",
       align: "end",
       sortable: true,
-      help: `Google position on the latest check. We look through the top ${depth}.`,
+      help: "Google position on the latest check.",
       cell: (row) => (
         <>
-          <PositionValue result={row[device]} depth={depth} />
+          <PositionValue result={row[device]} />
           <span className="rt-inline-change">
             <ChangeValue result={row[device]} since={since} />
           </span>

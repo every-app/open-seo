@@ -58,7 +58,7 @@ function exportRow(row: HistoryRow): CsvValue[] {
     formatExportTimestamp(row.checkedAt),
     deviceLabel(row.device),
     row.position ?? "",
-    csvChange(row, null),
+    csvChange(row),
   ];
 }
 
@@ -166,9 +166,7 @@ export function CheckList({
                         {!r ? (
                           <span className="o-nil">–</span>
                         ) : r.position === null ? (
-                          <span className="rt-pos-note">
-                            Outside tracked range
-                          </span>
+                          <span className="rt-pos-note">Not found</span>
                         ) : (
                           r.position
                         )}

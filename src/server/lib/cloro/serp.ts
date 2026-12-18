@@ -4,6 +4,7 @@ import { mapCloroGoogleResultToSerpItems } from "@/server/lib/cloro/serp-mapper"
 import type { DataforseoApiResponse } from "@/server/lib/dataforseo/envelope";
 import {
   buildRankCheckResult,
+  CLORO_MAX_DEPTH,
   clampSerpDepth,
   type RankCheckTaskOutcome,
 } from "@/server/lib/serp-results";
@@ -23,7 +24,7 @@ import { rankCheckEstimate } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
 function pagesForDepth(depth: number): number {
-  return Math.ceil(clampSerpDepth(depth) / 10);
+  return Math.ceil(clampSerpDepth(depth, CLORO_MAX_DEPTH) / 10);
 }
 
 /** Cloro async Google Search cost: 3 base credits + 2 per additional page. */

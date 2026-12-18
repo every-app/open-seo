@@ -158,7 +158,6 @@ export function TrackerPage({
       format,
       rows,
       money,
-      depth: config.serpDepth,
       showDesktop: device === "desktop",
       showMobile: device === "mobile",
       domain: config.domain,

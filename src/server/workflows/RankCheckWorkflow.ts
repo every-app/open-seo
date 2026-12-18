@@ -96,7 +96,12 @@ async function prepareRankCheckKeywords(input: RankCheckParams) {
   }
 
   // A manual approval already selected its provider. Unquoted runs route here.
-  const serpProvider = input.serpProvider ?? (await chooseSerpProvider(input));
+  const serpProvider =
+    input.serpProvider ??
+    (await chooseSerpProvider({
+      locationCode: input.locationCode,
+      depth: input.serpDepth,
+    }));
   const { costCredits } = quoteRankCheck(
     serpProvider,
     trackingKeywords.map((kw) => kw.keyword),

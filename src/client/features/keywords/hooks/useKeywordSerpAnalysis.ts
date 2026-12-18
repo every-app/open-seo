@@ -78,7 +78,7 @@ export function useKeywordSerpAnalysis({
       const startedAt = performance.now();
       const keyword = normalizeKeyword(serpKeyword);
       // Reuse only the first page for this authorized project and market.
-      // Clicking another row or requesting depth 30 always goes to the server.
+      // Clicking another row or requesting a deeper search always goes to the server.
       const cache =
         browserScope &&
         serpKeyword === initialKeyword &&
@@ -157,7 +157,7 @@ export function useKeywordSerpAnalysis({
 
   // Retrying a failed deep crawl re-buys the expensive call that just timed
   // out. Drop back to the shallow snapshot instead: it's still cached, so the
-  // user gets their results back for free and can ask for 30 again.
+  // user gets their results back for free and can retry the deeper search.
   const retrySerp = useCallback(() => {
     if (requestedDepth === SERP_DEEP_DEPTH) {
       setSelection(
@@ -196,7 +196,7 @@ export function useKeywordSerpAnalysis({
     const deeper =
       nextPage > visiblePage && nextPage >= loadedPages && canLoadMoreSerp;
     if (deeper) {
-      // Only an explicit request for 30 can retry a failed deep crawl.
+      // Only an explicit request for more results can retry a failed deep crawl.
       // Keep successful snapshots and the shallow fallback intact.
       queryClient.removeQueries({
         queryKey: [...snapshotKey, SERP_DEEP_DEPTH],

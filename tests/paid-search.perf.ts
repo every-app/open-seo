@@ -90,7 +90,7 @@ test("starting another search after a deep crawl only buys the new first page", 
   await expect(
     page.getByRole("table", { name: "Keyword ideas" }),
   ).toBeVisible();
-  const more = page.getByRole("button", { name: "Load top 30" });
+  const more = page.getByRole("button", { name: "Load top 100" });
   await more.click();
   await expect(page.locator(".o-serp-list li").first()).toContainText(
     "Result 11",
@@ -120,7 +120,7 @@ test("a failed deep crawl restores the first page for free and only retries on r
     await route.continue();
   });
   await page.goto(project + "/keywords?q=apricots&loc=2840");
-  const more = page.getByRole("button", { name: "Load top 30" });
+  const more = page.getByRole("button", { name: "Load top 100" });
   const first = page.locator(".o-serp-list li").first();
   await more.click();
   await page.getByRole("button", { name: "Show top results" }).click();
@@ -148,7 +148,7 @@ test("retrying partial research cannot buy a failed deep crawl again", async ({
   await page.goto(project + "/keywords?q=partial%20failure&loc=2840");
   const partial = page.getByText("Partial results", { exact: true });
   await expect(partial).toBeVisible();
-  await page.getByRole("button", { name: "Load top 30" }).click();
+  await page.getByRole("button", { name: "Load top 100" }).click();
   await expect(
     page.getByRole("button", { name: "Show top results" }),
   ).toBeVisible();

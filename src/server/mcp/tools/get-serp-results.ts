@@ -150,13 +150,13 @@ const inputSchema = {
     .multipleOf(10)
     .optional()
     .describe(
-      "How many Google results to read per keyword — a multiple of 10 from 10 to 30, default 10 (page 1). A deeper search fetches all pages from the top and costs more. Only raise it when you need ranks past page 1.",
+      "How many Google results to read per keyword — a multiple of 10 from 10 to 100, default 10 (page 1). A deeper search fetches all pages from the top and costs more. Only raise it when you need ranks past page 1.",
     ),
   finalUrls: z
     .boolean()
     .optional()
     .describe(
-      "Set true to get each result's page URL instead of a google.com/goto redirect. The search then takes a few minutes instead of seconds: the first call starts it and answers that it is still running, and the same call again 2-3 minutes later returns the results at no extra charge. For a plain keyword, allow about 2 OpenSEO credits at depth 10.",
+      "Set true to get each result's page URL instead of a google.com/goto redirect. The search then takes a few minutes instead of seconds: the first call starts it and answers that it is still running, and the same call again 2-3 minutes later returns the results at no extra charge. For a plain keyword, allow about 2 OpenSEO credits at depth 10 or 7 at depth 100.",
     ),
 } as const;
 
@@ -190,7 +190,7 @@ export const getSerpResultsTool = {
   config: {
     title: "Get Google SERP results",
     description:
-      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Organic rows come in page order with `position` as a site's organic rank; non-organic SERP features may be grouped rather than interleaved depending on the upstream provider. A People Also Ask box gives one people_also_ask row per question, the question in `title`; its answer fills `description`, `url` and `domain` only when Google shows it on the page, which is rare. Allow 10-30 seconds for a fresh search. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Without finalUrls, a plain keyword costs about 2–4 OpenSEO credits at depth 10. Search operators such as site: can cost more. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
+      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Organic rows come in page order with `position` as a site's organic rank; non-organic SERP features may be grouped rather than interleaved depending on the upstream provider. A People Also Ask box gives one people_also_ask row per question, the question in `title`; its answer fills `description`, `url` and `domain` only when Google shows it on the page, which is rare. Allow 10-30 seconds for a fresh search. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Without finalUrls, a plain keyword costs about 2–4 OpenSEO credits at depth 10 or 14 at depth 100. Search operators such as site: can cost more. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
     inputSchema,
     outputSchema: serpSchema,
     annotations: {
