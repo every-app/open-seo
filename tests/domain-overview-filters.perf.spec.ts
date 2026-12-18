@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { expectFirstResult, openProject } from "./performance-project";
+import { expect } from "@playwright/test";
+import { expectFirstResult, test } from "./performance-project";
 import {
   attachDomainPerfMetrics,
   attachJsonArtifact,
@@ -236,9 +236,12 @@ async function withDeadline<T>(
 for (const tab of ["keywords", "pages"]) {
   test(`the selected domain ${tab} load once even while the summary is pending`, async ({
     page,
+    project,
   }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
-    const project = await openProject(page);
+    // Keywords is the default. Passing it explicitly adds a 307 redirect.
+    const url =
+      project + "/domain?domain=parallel.example.org&scope=subdomains";
     let finish!: () => void;
     const summary = new Promise<void>((resolve) => {
       finish = resolve;
@@ -257,12 +260,9 @@ for (const tab of ["keywords", "pages"]) {
       await route.continue();
     });
     try {
-      await page.goto(
-        project +
-          "/domain?domain=parallel.example.org&scope=subdomains&tab=" +
-          tab,
-        { waitUntil: "domcontentloaded" },
-      );
+      await page.goto(tab === "pages" ? url + "&tab=pages" : url, {
+        waitUntil: "domcontentloaded",
+      });
       const row = page
         .locator(`[aria-label="Top ${tab}"] [data-row-index="0"]`)
         .filter({

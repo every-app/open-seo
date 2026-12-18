@@ -1,6 +1,6 @@
 import { sort } from "remeda";
-import { expect, test, type Page } from "@playwright/test";
-import { openProject } from "./performance-project";
+import { expect, type Page } from "@playwright/test";
+import { openProject, test } from "./performance-project";
 
 test("a previous build reloads once before reading an incompatible server response", async ({
   page,
@@ -299,9 +299,9 @@ for (const viewport of [
 ]) {
   test(`first keyword data is visible within budget at ${viewport.width}px`, async ({
     page,
+    project,
   }) => {
     await page.setViewportSize(viewport);
-    const project = await openProject(page);
     const field = page.getByRole("textbox", { name: "Keywords", exact: true });
     const ranks = page.locator(".o-serp-list li").first();
     const full = page.getByRole("table", { name: "Keyword ideas" });

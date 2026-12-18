@@ -1,6 +1,6 @@
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig, type ViteUserConfig } from "vitest/config";
-import { loadEnv } from "vite";
+import { loadEnv, type Rolldown } from "vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
@@ -12,6 +12,23 @@ import { standaloneBindings } from "./vite-plugin-standalone-bindings.ts";
 import { mcpWidgets } from "./vite-plugin-mcp-widgets.ts";
 
 const require = createRequire(import.meta.url);
+
+// A cold page otherwise loads over 130 scripts just to start the app.
+// Group only shared modules already on the initial path. Keep libraries
+// separate so app changes don't invalidate the browser's cached dependencies.
+const clientChunks: Rolldown.CodeSplittingOptions = {
+  minShareCount: 2,
+  groups: [
+    {
+      name: "ui",
+      tags: ["$initial"],
+      test: /[\\/]node_modules[\\/](?:@base-ui|@floating-ui|@phosphor-icons)[\\/]/,
+    },
+    { name: "vendor", tags: ["$initial"], test: /[\\/]node_modules[\\/]/ },
+    { name: "startup", tags: ["$initial"] },
+  ],
+};
+
 // Better Auth's workerd export selects node:crypto.scrypt, which celld does
 // not implement. The standalone build uses the package's portable scrypt
 // instead; same parameters, same stored password format.
@@ -71,8 +88,8 @@ export default defineConfig(
     // cloudflare.config.ts rather than wrangler.jsonc (everyapp.config.ts).
     // The client reads the same AUTH_MODE, so both sides agree.
     const everyApp = env.AUTH_MODE === "everyapp";
-    const performanceTest =
-      process.env.OPENSEO_PERF_TEST === "1" && env.AUTH_MODE === "local_noauth";
+    const performanceState =
+      env.AUTH_MODE === "local_noauth" && process.env.OPENSEO_PERF_STATE;
     // Names this build on both sides, so a tab still running an older build
     // can tell when a server function answers from a newer one (start.ts).
     // Vite evaluates this config once per environment, so the first
@@ -96,7 +113,7 @@ export default defineConfig(
           }),
           // Exercise the actual paid-search handlers with a local transport.
           // An unexpected provider call fails instead of reaching the network.
-          ...(performanceTest && {
+          ...(performanceState && {
             "@/server/lib/provider-access":
               require.resolve("./tests/fixtures/performance-provider.ts"),
           }),
@@ -148,17 +165,22 @@ export default defineConfig(
           },
         },
       },
-      // celld's no_bundle deployment accepts a single JS module plus sibling
-      // WASM files, so the standalone server build inlines its dynamic imports.
-      environments: standalone
-        ? {
-            ssr: {
-              build: {
-                rolldownOptions: { output: { codeSplitting: false } },
-              },
+      environments: {
+        client: {
+          build: {
+            rolldownOptions: { output: { codeSplitting: clientChunks } },
+          },
+        },
+        // celld's no_bundle deployment accepts a single JS module plus sibling
+        // WASM files, so the standalone server build inlines its dynamic imports.
+        ...(standalone && {
+          ssr: {
+            build: {
+              rolldownOptions: { output: { codeSplitting: false } },
             },
-          }
-        : undefined,
+          },
+        }),
+      },
       plugins: [
         mcpWidgets(),
         leanWorkerBundle(),
@@ -179,8 +201,8 @@ export default defineConfig(
               ...(standalone
                 ? { configPath: "./wrangler.standalone.json" }
                 : {}),
-              persistState: performanceTest
-                ? { path: ".wrangler/performance" }
+              persistState: performanceState
+                ? { path: performanceState }
                 : true,
               inspectorPort: false,
               viteEnvironment: { name: "ssr" },
@@ -210,7 +232,7 @@ export default defineConfig(
           // Let Playwright hold one named response while other requests
           // finish. Production and the release compatibility fixtures keep
           // TanStack's normal IDs.
-          serverFns: performanceTest
+          serverFns: performanceState
             ? {
                 generateFunctionId: ({ functionName }) =>
                   functionName.startsWith("researchKeywords_")
