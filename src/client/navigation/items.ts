@@ -81,7 +81,10 @@ function sidebarDestination(projectId: string, tool: Tool) {
   }
 }
 
-export function getProjectNavGroups(projectId: string) {
+export function getProjectNavGroups(
+  projectId: string,
+  hasAgentAccess: boolean,
+) {
   const params = { projectId };
   return [
     {
@@ -106,7 +109,7 @@ export function getProjectNavGroups(projectId: string) {
           params,
           icon: FileTextIcon,
         },
-      ]),
+      ]).filter((item) => item.to !== "/agent" || hasAgentAccess),
     },
     {
       label: "My Site",

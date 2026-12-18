@@ -5,6 +5,7 @@ import { useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Wordmark } from "@/client/components/Wordmark";
+import { useAgentAccess } from "@/client/features/agent/useAgentAccess";
 import { NotificationBell } from "@/client/features/notifications/NotificationBell";
 import {
   ArrowsLeftRightIcon,
@@ -123,13 +124,19 @@ export function Sidebar({
   /** The session is confirmed, so the sidebar's own data can load. */
   ready: boolean;
 }) {
+  const agentAccess = useAgentAccess(
+    ready && projectId ? projectId : undefined,
+  );
   // Until a project is known, show the project nav as rows without links, so
   // the sidebar has its full shape from the first paint instead of growing
   // once projects load. The placeholder rows never render these links.
   const navPlaceholder = projectId === null && projectPending;
   const navGroups =
     projectId !== null || navPlaceholder
-      ? getProjectNavGroups(projectId ?? "")
+      ? getProjectNavGroups(
+          projectId ?? "",
+          agentAccess.isSuccess && agentAccess.data,
+        )
       : [];
   const { setOpenMobile, isMobile } = useSidebar();
 
