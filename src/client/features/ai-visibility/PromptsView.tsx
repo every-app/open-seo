@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import {
   CaretDownIcon,
@@ -68,6 +69,7 @@ export function PromptsView({
   onReview: (patch: AiTrackerPatch) => void;
   reducePending: boolean;
 }) {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [branded, setBranded] = useState<BrandedFilter>(BrandedFilter.All);
   // Archiving keeps a prompt's history for when it is added back; archived
@@ -115,7 +117,19 @@ export function PromptsView({
         </div>
       ) : null}
       <PromptTable
-        projectId={projectId}
+        edit={{
+          projectId,
+          scheduled: Boolean(state.tracker?.enabled),
+          pending: reducePending,
+          onEdit,
+          onReduce,
+          onReview,
+          onOpen: (prompt) =>
+            void navigate({
+              to: "/p/$projectId/ai-visibility/prompts/$promptId",
+              params: { projectId, promptId: prompt.id },
+            }),
+        }}
         prompts={prompts}
         topics={state.topics}
         search={search}
@@ -123,11 +137,6 @@ export function PromptsView({
         engines={state.engines}
         rows={results.data}
         loading={results.isLoading}
-        scheduled={Boolean(state.tracker?.enabled)}
-        pending={reducePending}
-        onEdit={onEdit}
-        onReduce={onReduce}
-        onReview={onReview}
         onClearFilters={() => {
           setSearch("");
           setBranded(BrandedFilter.All);

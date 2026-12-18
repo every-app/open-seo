@@ -52,11 +52,11 @@ function ProjectIntegrationsRoute() {
 
       <AnalyticsSettings projectId={projectId} />
 
-      <EmbedSettings projectId={projectId} />
-
       <IndexNowSettings projectId={projectId} />
 
       <CrawlerAccessSettings projectId={projectId} />
+
+      <EmbedSettings projectId={projectId} />
     </ProjectSettingsPage>
   );
 }

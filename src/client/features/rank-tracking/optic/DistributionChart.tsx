@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cssVars, fmtInt } from "@/client/components/optic";
+import { useWidth } from "@/client/hooks/useWidth";
 import { longDate } from "./positions";
 
 export type DistributionPoint = {
@@ -27,10 +28,16 @@ function total(point: DistributionPoint) {
   return BUCKETS.reduce((sum, bucket) => sum + point[bucket.key], 0);
 }
 
-/** About six evenly spaced labels, always the first and the last check. */
-function labelIndexes(count: number) {
-  if (count <= 8) return new Set(Array.from({ length: count }, (_, i) => i));
-  const steps = 5;
+/** Leave room for a full date, including on narrow plots. */
+function labelIndexes(count: number, width: number) {
+  const slots = Math.max(2, Math.floor(width / 54));
+  if (count <= Math.min(8, slots))
+    return new Set(Array.from({ length: count }, (_, i) => i));
+  const steps = Math.min(
+    5,
+    slots - 1,
+    Math.floor((count - 1) / Math.ceil(count / slots)),
+  );
   const set = new Set<number>();
   for (let i = 0; i <= steps; i++)
     set.add(Math.round((i * (count - 1)) / steps));
@@ -61,7 +68,11 @@ export function DistributionChart({
   const [tipAt, setTipAt] = useState<{ x: number; y: number } | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const peak = useMemo(() => Math.max(1, ...points.map(total)), [points]);
-  const labels = useMemo(() => labelIndexes(points.length), [points.length]);
+  const plotWidth = useWidth(plotRef);
+  const labels = useMemo(
+    () => labelIndexes(points.length, plotWidth),
+    [points.length, plotWidth],
+  );
   const dense = points.length > 60;
   const barWidth =
     points.length > 60 ? "100%" : points.length > 24 ? "72%" : "min(56%, 36px)";

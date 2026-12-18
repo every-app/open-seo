@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { member, projectEmbeds, projects, user } from "@/db/schema";
+import { member, projectEmbeds, projects } from "@/db/schema";
 
 async function getTokenForProject(projectId: string) {
   const [row] = await db
@@ -39,15 +39,12 @@ async function getLinkByToken(token: string) {
   const [row] = await db
     .select({
       projectId: projectEmbeds.projectId,
-      organizationId: projects.organizationId,
       archivedAt: projects.archivedAt,
-      userId: projectEmbeds.createdByUserId,
-      userEmail: user.email,
+      domain: projects.domain,
       role: member.role,
     })
     .from(projectEmbeds)
     .innerJoin(projects, eq(projects.id, projectEmbeds.projectId))
-    .innerJoin(user, eq(user.id, projectEmbeds.createdByUserId))
     .leftJoin(
       member,
       and(

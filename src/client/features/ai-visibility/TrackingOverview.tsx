@@ -1,21 +1,18 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
-import { RateBar, Seg } from "@/client/components/optic";
+import { RateBar, Seg, SectionMessage } from "@/client/components/optic";
 import type { AiTrend, AiTrendMetric } from "@/shared/ai-visibility";
 import { Delta, EngineName } from "./marks";
 import { SERIES, trendPoints, VisibilityChart } from "./VisibilityChart";
-import {
-  AiQueryError,
-  aiDay,
-  aiTrendQueryOptions,
-  DEFAULT_AI_TREND_DAYS,
-} from "./shared";
+import { aiDay } from "./dates";
+
+export const DEFAULT_AI_TREND_DAYS = 28;
 
 type Days = 7 | 28 | 90;
 
 /** Your brand's share of every tracked brand's mentions in the latest run. */
-export type ShareOfVoice = { share: number; rank: number; brands: number };
+type ShareOfVoice = { share: number; rank: number; brands: number };
 
 /** What the numbers can't show; an empty period is said by the chart. */
 function notice(trend: AiTrend) {
@@ -37,20 +34,20 @@ const rate = (value: number | null) =>
  * cite you over the chosen period, how that compares with the period before,
  * the trend run by run, and the same rates for each AI model.
  */
-export function TrackingOverview({
-  projectId,
+export function TrackingOverview<K extends readonly unknown[]>({
+  trendOptions,
   brand,
   collecting,
   share,
 }: {
-  projectId: string;
+  trendOptions: (days: Days) => UseQueryOptions<AiTrend, Error, AiTrend, K>;
   brand: string;
   collecting: boolean;
   /** undefined while the latest answers load. */
   share: ShareOfVoice | null | undefined;
 }) {
   const [days, setDays] = useState<Days>(DEFAULT_AI_TREND_DAYS);
-  const query = useQuery(aiTrendQueryOptions(projectId, days));
+  const query = useQuery(trendOptions(days));
   const trend = query.data;
   const message = trend ? notice(trend) : null;
   const warning =
@@ -88,10 +85,20 @@ export function TrackingOverview({
           </div>
           {query.isError ? (
             <div className="av-gap-top">
-              <AiQueryError
-                error={query.error}
-                retry={() => void query.refetch()}
-                retrying={query.isFetching}
+              <SectionMessage
+                icon={WarningIcon}
+                tone="bad"
+                title="Couldn’t load the visibility trend"
+                actions={
+                  <button
+                    className="o-btn o-btn-secondary o-sm"
+                    type="button"
+                    disabled={query.isFetching}
+                    onClick={() => void query.refetch()}
+                  >
+                    Try again
+                  </button>
+                }
               />
             </div>
           ) : (

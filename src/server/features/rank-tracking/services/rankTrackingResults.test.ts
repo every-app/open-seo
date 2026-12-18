@@ -19,12 +19,26 @@ vi.mock(
 
 describe("getLatestResults", () => {
   beforeEach(() => {
-    mocks.getConfigById.mockResolvedValue({ id: "config_1" });
+    mocks.getConfigById.mockResolvedValue({ id: "config_1", isActive: true });
     mocks.getKeywordsForConfig.mockResolvedValue([]);
     mocks.getLatestSnapshotsForKeywords.mockResolvedValue([]);
     mocks.getSnapshotsBeforeDate.mockResolvedValue([]);
     mocks.getEarliestSnapshotsForKeywords.mockResolvedValue([]);
   });
+
+  it.each([null, { isActive: false }])(
+    "checks project access and activity before any public results lookup (%j)",
+    async (config) => {
+      mocks.getConfigById.mockResolvedValue(config);
+      await expect(
+        getLatestResults("config_1", "project_1", "7d", { activeOnly: true }),
+      ).rejects.toThrow("Rank tracking config not found");
+      expect(mocks.getKeywordsForConfig).not.toHaveBeenCalled();
+      expect(mocks.getLatestSnapshotsForKeywords).not.toHaveBeenCalled();
+      expect(mocks.getSnapshotsBeforeDate).not.toHaveBeenCalled();
+      expect(mocks.getLatestRunForConfig).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     [45, "2026-12-15 23:59:59", 45],

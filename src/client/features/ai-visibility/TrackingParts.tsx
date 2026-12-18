@@ -11,9 +11,7 @@ import {
   type AiTrackerState,
 } from "@/shared/ai-visibility";
 import { scheduleLabel } from "@/shared/rank-tracking";
-import { brandShares } from "./CompetitorsView";
-import { pct } from "./marks";
-import type { ShareOfVoice } from "./TrackingOverview";
+
 import { AiQueryError, aiDate, isRunPending } from "./shared";
 
 export const DESCRIPTION =
@@ -25,22 +23,6 @@ export function engineList(state: AiTrackerState) {
   return names.length > 1
     ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
     : (names[0] ?? "AI models");
-}
-
-export function shareOfVoice(
-  rows: Parameters<typeof brandShares>[0] | undefined,
-  state: AiTrackerState,
-): ShareOfVoice | null {
-  if (!rows?.length) return null;
-  const { summaries, total } = brandShares(rows, state.engines);
-  const index = summaries.findIndex((brand) => brand.own);
-  const own = summaries[index];
-  if (!own || !total) return null;
-  return {
-    share: pct(own.mentions, total) ?? 0,
-    rank: index + 1,
-    brands: summaries.length,
-  };
 }
 
 /**

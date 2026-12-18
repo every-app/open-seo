@@ -25,6 +25,23 @@ import { scheduleTimeSchema } from "@/types/schemas/schedule-time";
 
 export type RankTrackingConfig = InferSelectModel<typeof rankTrackingConfigs>;
 
+/** Public tracker metadata needed by the report panels. */
+export const RANK_REPORT_FIELDS = [
+  "id",
+  "domain",
+  "devices",
+  "locationCode",
+  "locationName",
+  "languageCode",
+  "scheduleInterval",
+  "serpDepth",
+  "nextCheckAt",
+] as const;
+export type RankReportConfig = Pick<
+  RankTrackingConfig,
+  (typeof RANK_REPORT_FIELDS)[number]
+>;
+
 // ---------------------------------------------------------------------------
 // API / UI types
 // ---------------------------------------------------------------------------

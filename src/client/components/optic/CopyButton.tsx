@@ -46,8 +46,8 @@ export function CopyButton({
   className,
 }: {
   value: string | (() => Promise<string>);
-  /** The toast once copied. */
-  successMessage: string;
+  /** Omit the toast when it would cover nearby controls. The check still confirms the copy. */
+  successMessage?: string;
   label?: string;
   /** The toast when fetching the text fails. */
   loadFailed?: string;
@@ -85,33 +85,40 @@ export function CopyButton({
       toast.error(buildFailed ? loadFailed : "Couldn't copy to the clipboard");
       return;
     }
-    toast.success(successMessage);
+    if (successMessage) toast.success(successMessage);
     setState("done");
     timer.current = setTimeout(() => setState("idle"), 2000);
     onCopy?.();
   };
 
   return (
-    <button
-      type="button"
-      className={cn(
-        btnClass(variant, size),
-        iconOnly && "o-icon-btn",
-        className,
+    <>
+      <button
+        type="button"
+        className={cn(
+          btnClass(variant, size),
+          iconOnly && "o-icon-btn",
+          className,
+        )}
+        aria-busy={state === "busy" || undefined}
+        aria-label={ariaLabel ?? (iconOnly ? label : undefined)}
+        title={title ?? (iconOnly ? label : undefined)}
+        onClick={() => void run()}
+      >
+        {state === "busy" ? (
+          <Spinner size="xs" />
+        ) : state === "done" ? (
+          <CheckIcon aria-hidden />
+        ) : (
+          <CopyIcon aria-hidden />
+        )}
+        {iconOnly ? null : <span className="o-t">{label}</span>}
+      </button>
+      {!successMessage && (
+        <span className="o-sr" role="status">
+          {state === "done" ? "Copied" : null}
+        </span>
       )}
-      aria-busy={state === "busy" || undefined}
-      aria-label={ariaLabel ?? (iconOnly ? label : undefined)}
-      title={title ?? (iconOnly ? label : undefined)}
-      onClick={() => void run()}
-    >
-      {state === "busy" ? (
-        <Spinner size="xs" />
-      ) : state === "done" ? (
-        <CheckIcon aria-hidden />
-      ) : (
-        <CopyIcon aria-hidden />
-      )}
-      {iconOnly ? null : <span className="o-t">{label}</span>}
-    </button>
+    </>
   );
 }

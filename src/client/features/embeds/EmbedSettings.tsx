@@ -1,6 +1,13 @@
-import { useId, useState } from "react";
+import { useState, useId } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/client/components/ui/select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CopyButton, Seg, Switch } from "@/client/components/optic";
+import { CopyButton, Switch } from "@/client/components/optic";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import {
   LoadError,
@@ -10,30 +17,14 @@ import {
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { getEmbedLink, setEmbedLink } from "@/serverFunctions/embeds";
-import { EmbedWidget, embedPath } from "@/shared/embeds";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import {
+  EMBED_LABELS,
+  enabledWidgets,
+  EmbedWidget,
+  embedPath,
+} from "@/shared/embeds";
 
-const OVERVIEW = "overview";
-
-// The overview has every widget; the others are one widget each.
-const VIEWS: { value: string; label: string; widget?: EmbedWidget }[] = [
-  { value: OVERVIEW, label: "Overview" },
-  {
-    value: EmbedWidget.Rankings,
-    label: "Rank Tracking",
-    widget: EmbedWidget.Rankings,
-  },
-  {
-    value: EmbedWidget.SearchConsole,
-    label: "Search Console",
-    widget: EmbedWidget.SearchConsole,
-  },
-];
-
-/**
- * The project's embed link: live, read-only views another dashboard can
- * frame. One switch covers the project; the view picker builds each URL.
- * Owners and admins only, like the integrations it publishes.
- */
 export function EmbedSettings({ projectId }: { projectId: string }) {
   const org = useQuery(organizationContextQueryOptions());
   if (
@@ -48,7 +39,7 @@ export function EmbedSettings({ projectId }: { projectId: string }) {
 function EmbedSettingsCard({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const switchId = useId();
-  const [view, setView] = useState(OVERVIEW);
+
   const queryKey = ["embed-link", projectId];
   const linkQuery = useQuery({
     queryKey,
@@ -60,16 +51,12 @@ function EmbedSettingsCard({ projectId }: { projectId: string }) {
     onSuccess: (link) => queryClient.setQueryData(queryKey, link),
   });
   const token = linkQuery.data?.token;
-  const widget = VIEWS.find((item) => item.value === view)?.widget;
-  const url = token
-    ? `${window.location.origin}${embedPath(token, widget)}`
-    : null;
-
+  const widgets = token ? enabledWidgets(token) : [];
   return (
     <Section
       id="embed-links"
       title="Embed links"
-      description="Live, read-only views of this project for any site that can embed a page."
+      description="Share live, read-only reports in a client dashboard."
     >
       {linkQuery.isError ? (
         <LoadError
@@ -83,50 +70,102 @@ function EmbedSettingsCard({ projectId }: { projectId: string }) {
           <Row
             label="Show this project in another dashboard"
             htmlFor={switchId}
-            description={
-              token
-                ? "Turning this off stops every embed link in this project."
-                : "Anyone with a link can view it."
-            }
+            description="Turning this off revokes all links."
           >
             <Switch
               id={switchId}
               checked={mutation.isPending ? mutation.variables : Boolean(token)}
-              disabled={!linkQuery.data || mutation.isPending}
+              disabled={linkQuery.isPending || mutation.isPending}
               onCheckedChange={(checked) => mutation.mutate(checked)}
             />
           </Row>
-          {url ? (
-            <Row field label="Link">
-              <div className="o-ws-embed">
-                <Seg
-                  label="View"
-                  block
-                  value={view}
-                  onChange={setView}
-                  options={VIEWS.map(({ value, label }) => ({ value, label }))}
-                />
-                <div className="o-ws-copy-field">
-                  <input
-                    readOnly
-                    value={url}
-                    aria-label="Embed link"
-                    className="o-input o-ws-mono"
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                  <CopyButton
-                    value={url}
-                    successMessage="Link copied"
-                    label="Copy link"
-                    variant="quiet"
-                    iconOnly
-                  />
-                </div>
-              </div>
-            </Row>
-          ) : null}
+          {token && <EmbedLinkPicker token={token} widgets={widgets} />}
+          {mutation.isError && (
+            <LoadError
+              error={mutation.error}
+              fallback="Couldn’t update embed links."
+              onRetry={() => mutation.mutate(mutation.variables)}
+              retrying={mutation.isPending}
+            />
+          )}
         </>
       )}
     </Section>
+  );
+}
+
+function EmbedLinkPicker({
+  token,
+  widgets,
+}: {
+  token: string;
+  widgets: EmbedWidget[];
+}) {
+  const overview = { label: "Overview", value: embedPath(token) };
+  const choices = [
+    overview,
+    ...widgets.flatMap((widget) => {
+      const value = embedPath(token, widget);
+      if (widget === EmbedWidget.SearchConsole)
+        return [
+          { label: "Search Console · All search", value },
+          {
+            label: "Search Console · AI search",
+            value: value + "?scope=generativeAi",
+          },
+        ];
+      return [{ label: EMBED_LABELS[widget], value }];
+    }),
+  ];
+  const [selected, setSelected] = useState(overview.value);
+  const view = choices.find((item) => item.value === selected) ?? overview;
+  const url = window.location.origin + view.value;
+  return (
+    <Row field label="Embed link">
+      <div className="o-ws-embed">
+        <Select
+          items={choices}
+          value={view.value}
+          onValueChange={(value) => value && setSelected(value)}
+        >
+          <SelectTrigger aria-label="Report" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent side="top" alignItemWithTrigger={false}>
+            {choices.map(({ label, value }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="o-ws-copy-field">
+          <input
+            readOnly
+            value={url}
+            aria-label="Embed link"
+            className="o-input o-ws-mono"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <CopyButton
+            key={url}
+            value={url}
+            label="Copy link"
+            variant="quiet"
+            iconOnly
+          />
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="o-btn o-btn-quiet o-sm o-icon-btn"
+            aria-label={"Preview " + view.label}
+            title={"Preview " + view.label}
+          >
+            <ArrowSquareOutIcon aria-hidden />
+          </a>
+        </div>
+      </div>
+    </Row>
   );
 }

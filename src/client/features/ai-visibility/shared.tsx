@@ -83,7 +83,7 @@ export const aiResearchKeywordsQueryOptions = (projectId: string) =>
 type AiTrendDays = 7 | 28 | 90;
 
 /** Long enough to show a trend on a weekly schedule. */
-export const DEFAULT_AI_TREND_DAYS: AiTrendDays = 28;
+export { DEFAULT_AI_TREND_DAYS } from "./TrackingOverview";
 
 export const aiTrendQueryOptions = (projectId: string, days: AiTrendDays) =>
   queryOptions({
@@ -278,39 +278,7 @@ export function AiLoading({ label = "Loading" }: { label?: string }) {
   return <SkeletonRows label={label} rows={3} />;
 }
 
-const dateTime = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-const dateTimeYear = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-const day = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-});
-
-/** "Nov 29, 9:22 AM", with the year when it isn't this year. */
-export function aiDate(value: string | null) {
-  if (!value) return "–";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unavailable";
-  return date.getFullYear() === new Date().getFullYear()
-    ? dateTime.format(date)
-    : dateTimeYear.format(date);
-}
-
-/** "Nov 29" */
-export function aiDay(value: string | number) {
-  return day.format(new Date(value));
-}
-
+export { aiDate, aiDay } from "./dates";
 export function ScheduledCheckCost({
   estimate,
   startWeekly,

@@ -1,17 +1,35 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { formatCentsForCsv } from "@/client/features/keywords/state/keywordControllerActions";
+import {
+  KEYWORD_RESEARCH_HEADERS,
+  formatCentsForCsv,
+} from "@/client/features/keywords/state/keywordControllerActions";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { exportRows } from "@/client/lib/exportRows";
-import type { Money } from "@/client/lib/money";
+import type { CsvValue } from "@/client/lib/csv";
+import { fromUsd, type Money } from "@/client/lib/money";
 import { useMoney } from "@/client/lib/useMoney";
 import { exportSavedKeywords } from "@/serverFunctions/keywords";
 import type { SavedKeywordRow } from "@/types/keywords";
 import type { ExportSavedKeywordsInput } from "@/types/schemas/keywords";
-import {
-  SAVED_KEYWORD_EXPORT_HEADERS,
-  savedKeywordExportRow,
-} from "./savedKeywordsUtils";
+const SAVED_KEYWORD_EXPORT_HEADERS = [
+  ...KEYWORD_RESEARCH_HEADERS,
+  "Tags",
+  "Fetched At",
+];
+
+function savedKeywordExportRow(row: SavedKeywordRow, money: Money): CsvValue[] {
+  return [
+    row.keyword,
+    row.searchVolume ?? "",
+    row.cpc == null ? "" : fromUsd(row.cpc, money),
+    row.competition ?? "",
+    row.keywordDifficulty ?? "",
+    row.intent ?? "",
+    row.tags.map((tag) => tag.name).join(", "),
+    row.fetchedAt ?? "",
+  ];
+}
 
 export type SavedKeywordsExportFormat = "csv" | "excel" | "sheets";
 

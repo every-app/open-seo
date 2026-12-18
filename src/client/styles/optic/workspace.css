@@ -1030,6 +1030,12 @@ a.o-btn {
   gap: 10px;
   min-width: 0;
 }
+@media (pointer: coarse) {
+  .o-ws-embed .o-ws-copy-field .o-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
 .o-ws-copy-field {
   display: flex;
   align-items: center;

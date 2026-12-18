@@ -1,32 +1,8 @@
-import type { CsvValue } from "@/client/lib/csv";
-import { fromUsd, type Money } from "@/client/lib/money";
-import { KEYWORD_RESEARCH_HEADERS } from "@/client/features/keywords/state/keywordControllerActions";
-import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
+import type { KeywordIntent } from "@/types/keywords";
 import type { GetSavedKeywordsInput } from "@/types/schemas/keywords";
 
+export const COMPACT_WIDTH = 640;
 export const SAVED_KEYWORD_PAGE_SIZES = [50, 100, 250] as const;
-export const SAVED_KEYWORD_EXPORT_HEADERS = [
-  ...KEYWORD_RESEARCH_HEADERS,
-  "Tags",
-  "Fetched At",
-];
-
-export function savedKeywordExportRow(
-  row: SavedKeywordRow,
-  money: Money,
-): CsvValue[] {
-  return [
-    row.keyword,
-    row.searchVolume ?? "",
-    row.cpc == null ? "" : fromUsd(row.cpc, money),
-    row.competition ?? "",
-    row.keywordDifficulty ?? "",
-    row.intent ?? "",
-    row.tags.map((tag) => tag.name).join(", "),
-    row.fetchedAt ?? "",
-  ];
-}
-
 type SavedKeywordSort = GetSavedKeywordsInput["sort"];
 
 export function toSavedKeywordSort(

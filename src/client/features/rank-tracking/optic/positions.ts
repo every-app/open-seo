@@ -1,5 +1,6 @@
 import { sort } from "remeda";
 import type {
+  RankTrackingConfig,
   RankTrackingDeviceResult,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
@@ -58,6 +59,14 @@ export function bucketOf(position: number | null): Bucket {
   if (position <= 3) return "top3";
   if (position <= 10) return "top10";
   return "top20";
+}
+
+export function defaultComparePeriod(
+  interval: RankTrackingConfig["scheduleInterval"],
+): ComparePeriod {
+  if (interval === "daily") return "1d";
+  if (interval === "monthly") return "30d";
+  return "7d";
 }
 
 export const COMPARE_LABEL: Record<ComparePeriod, string> = {

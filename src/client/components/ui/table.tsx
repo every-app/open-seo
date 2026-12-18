@@ -5,20 +5,6 @@ import { cn } from "cn";
 // page background in the light theme, so it would not show on a card.
 // Cells wrap, because tables hold long URLs and titles.
 
-/** The card around a table and its toolbar or footer. The table runs edge to edge. */
-function TableCard({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="table-card"
-      className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function Table({
   className,
   containerClassName,
@@ -100,12 +86,4 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   );
 }
 
-export {
-  Table,
-  TableCard,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-};
+export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell };

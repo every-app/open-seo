@@ -21,7 +21,7 @@ export function MoversColumn({
   since: string;
   hasChecks: boolean;
   compared: boolean;
-  onOpenKeyword: (row: RankTrackingRow) => void;
+  onOpenKeyword?: (row: RankTrackingRow) => void;
 }) {
   const { gains, drops } = useMemo(
     () => biggestMoves(rows, device, depth, MOVER_LIMIT),
@@ -84,7 +84,7 @@ function MoverGroup({
   title: string;
   movers: Mover[];
   device: Device;
-  onOpenKeyword: (row: RankTrackingRow) => void;
+  onOpenKeyword?: (row: RankTrackingRow) => void;
 }) {
   return (
     <div className="rt-mover-group">
@@ -97,8 +97,13 @@ function MoverGroup({
               <button
                 type="button"
                 className="rt-mover"
-                onClick={() => onOpenKeyword(row)}
-                title={`${row.keyword}: position history`}
+                disabled={!onOpenKeyword}
+                onClick={() => onOpenKeyword?.(row)}
+                title={
+                  onOpenKeyword
+                    ? `${row.keyword}: position history`
+                    : row.keyword
+                }
               >
                 <span className="rt-mover-move">
                   <MoveBadge move={move} />

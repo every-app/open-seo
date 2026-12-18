@@ -104,7 +104,7 @@ export function PromptFilters({
  * the rates and the competitors named sum the row up.
  */
 export function PromptTable({
-  projectId,
+  edit,
   prompts,
   topics,
   search,
@@ -112,14 +112,17 @@ export function PromptTable({
   engines,
   rows,
   loading,
-  scheduled,
-  pending,
-  onEdit,
-  onReduce,
-  onReview,
   onClearFilters,
 }: {
-  projectId: string;
+  edit?: {
+    projectId: string;
+    onOpen: (prompt: AiPrompt) => void;
+    scheduled: boolean;
+    pending: boolean;
+    onEdit: (prompt: AiPrompt) => void;
+    onReduce: (patch: AiTrackerPatch) => void;
+    onReview: (patch: AiTrackerPatch) => void;
+  };
   /** Unarchived prompts; topic pause and archive act on all of them. */
   prompts: AiPrompt[];
   topics: string[];
@@ -129,13 +132,6 @@ export function PromptTable({
   rows: AiObservationRow[] | undefined;
   /** The run's answers are still loading; prompts show before their rates. */
   loading: boolean;
-  /** Whether the tracker has a schedule; pausing only skips scheduled runs. */
-  scheduled: boolean;
-  pending: boolean;
-  onEdit: (prompt: AiPrompt) => void;
-  /** Saves with no cost review: pause, archive and topic changes add no answers. */
-  onReduce: (patch: AiTrackerPatch) => void;
-  onReview: (patch: AiTrackerPatch) => void;
   onClearFilters: () => void;
 }) {
   const [collapsed, setCollapsed] = useState<string[]>([]);
@@ -167,9 +163,9 @@ export function PromptTable({
           ? { field, dir: "asc" }
           : null,
     );
-  const actions: RowActions = {
-    scheduled,
-    pending,
+  const actions: RowActions | undefined = edit && {
+    scheduled: edit.scheduled,
+    pending: edit.pending,
     // Resuming adds answers, so it goes through a cost review; pausing doesn't.
     onTogglePause: (targets, paused) => {
       const patch = {
@@ -179,8 +175,8 @@ export function PromptTable({
           paused,
         })),
       };
-      if (paused) onReduce(patch);
-      else onReview(patch);
+      if (paused) edit.onReduce(patch);
+      else edit.onReview(patch);
     },
     onArchive: (kind, name, promptIds) =>
       setArchiving({ kind, name, promptIds }),
@@ -193,7 +189,7 @@ export function PromptTable({
   const columns: PromptColumns = {
     engines,
     cited: width >= 560,
-    competitors: width >= 760,
+    competitors: Boolean(edit) && width >= 760,
   };
   const tracks = [
     // The prompt takes the spare width, so the table ends at its last column.
@@ -204,7 +200,7 @@ export function PromptTable({
     width >= 560 ? "92px" : "64px",
     columns.cited ? "80px" : null,
     columns.competitors ? "132px" : null,
-    width >= 440 ? "44px" : "36px",
+    edit ? (width >= 440 ? "44px" : "36px") : null,
   ]
     .filter(Boolean)
     .join(" ");
@@ -301,9 +297,11 @@ export function PromptTable({
                 "Competitors the latest answers name",
               )
             : null}
-          <span role="columnheader">
-            <span className="o-sr">Actions</span>
-          </span>
+          {edit && (
+            <span role="columnheader">
+              <span className="o-sr">Actions</span>
+            </span>
+          )}
         </div>
         {topics.map((topic) => {
           const topicPrompts = prompts.filter(
@@ -345,14 +343,15 @@ export function PromptTable({
                 ? ordered.map((prompt) => (
                     <PromptRow
                       key={prompt.id}
-                      projectId={projectId}
+                      projectId={edit?.projectId}
+                      onOpen={edit?.onOpen}
                       prompt={prompt}
                       rows={rowsFor([prompt.id])}
                       allRows={rows}
                       loading={loading}
                       columns={columns}
                       actions={actions}
-                      onEdit={() => onEdit(prompt)}
+                      onEdit={() => edit?.onEdit(prompt)}
                     />
                   ))
                 : null}
@@ -360,13 +359,13 @@ export function PromptTable({
           );
         })}
       </div>
-      {renaming && (
+      {edit && renaming && (
         <RenameTopicDialog
           topic={renaming}
           onClose={() => setRenaming(null)}
           onRename={(name) => {
             // A topic is the name its prompts share, so renaming moves them.
-            onReduce({
+            edit.onReduce({
               prompts: prompts
                 .filter((prompt) => prompt.topic === renaming)
                 .map((prompt) => ({
@@ -379,12 +378,12 @@ export function PromptTable({
           }}
         />
       )}
-      {archiving && (
+      {edit && archiving && (
         <ConfirmAction
           title={`Archive ${archiving.kind}?`}
           confirmLabel="Archive"
           onConfirm={() => {
-            onReduce({ archivePromptIds: archiving.promptIds });
+            edit.onReduce({ archivePromptIds: archiving.promptIds });
             setArchiving(null);
           }}
           onClose={() => setArchiving(null)}

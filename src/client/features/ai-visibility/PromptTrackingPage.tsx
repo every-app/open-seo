@@ -30,12 +30,12 @@ import { PromptsView } from "./PromptsView";
 import { ViewSwitch, type PromptTrackingTab } from "./PromptTrackingTabs";
 import { TrackerEditor, TrackerEditorMode } from "./TrackerEditor";
 import { prefetchRunNowCost, TrackingCostReview } from "./TrackingCostReview";
+import { shareOfVoice } from "@/shared/ai-visibility-results";
 import { TrackingOverview } from "./TrackingOverview";
 import {
   DESCRIPTION,
   engineList,
   RunNotices,
-  shareOfVoice,
   RunNowAction,
   StatusLine,
   TrackingSkeleton,
@@ -45,6 +45,7 @@ import { PromptEditor, TrackerPatchReview } from "./TrackerPatchReview";
 import {
   AiLoadFailed,
   aiRunResultsQueryOptions,
+  aiTrendQueryOptions,
   aiVisibilityKey,
   isRunPending,
   useAiRunProgress,
@@ -280,7 +281,7 @@ function PromptTrackingContent({
             )}
             {liveRun && (
               <TrackingOverview
-                projectId={projectId}
+                trendOptions={(days) => aiTrendQueryOptions(projectId, days)}
                 brand={ownBrand ? aiBrandLabel(ownBrand) : "Your brand"}
                 collecting={busy}
                 share={share}

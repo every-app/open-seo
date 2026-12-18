@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AiTrend } from "@/shared/ai-visibility";
-import { aiDate, aiDay } from "./shared";
+import { aiDate, aiDay } from "./dates";
 
 type Point = {
   time: number;

@@ -1,31 +1,33 @@
 import { z } from "zod";
-import { WidgetTool, type WidgetContext } from "@/shared/mcp-contracts";
-
-// Embed links: a project's widgets served on their own, read-only and live, for
-// other dashboards to frame (a GoHighLevel custom menu link or dashboard Embed
-// widget). The token is the capability, minted like a report share token.
 
 export enum EmbedWidget {
   Rankings = "rankings",
   SearchConsole = "search-console",
+  SavedKeywords = "saved-keywords",
+  PromptTracking = "prompt-tracking",
 }
 
-/**
- * The tool call each widget opens with. The server pins the link's project
- * onto every call, so none of these name one, and runs only the tools these
- * widgets use (see src/server/features/embeds/embedRoutes.ts).
- */
-export const EMBED_WIDGET_CONTEXTS: Record<EmbedWidget, WidgetContext> = {
-  [EmbedWidget.Rankings]: { tool: WidgetTool.RankTracker, arguments: {} },
-  [EmbedWidget.SearchConsole]: {
-    tool: WidgetTool.SearchConsole,
-    arguments: { dimensions: ["query"] },
-  },
+export const EMBED_LABELS = {
+  [EmbedWidget.Rankings]: "Rank Tracking",
+  [EmbedWidget.SearchConsole]: "Search Console",
+  [EmbedWidget.SavedKeywords]: "Saved Keywords",
+  [EmbedWidget.PromptTracking]: "Prompt Tracking",
 };
+
+// New grants cover every report. A project that shared only ranks and
+// Search Console keeps that scope until its owner turns sharing off and on.
+export const EMBED_TOKEN_PREFIX = "v2.";
+
+export function enabledWidgets(token: string): EmbedWidget[] {
+  return token.startsWith(EMBED_TOKEN_PREFIX)
+    ? Object.values(EmbedWidget)
+    : [EmbedWidget.Rankings, EmbedWidget.SearchConsole];
+}
 
 /** What the embed page hands the widget bundle. */
 export const embedPageSchema = z.object({
   token: z.string(),
+  domain: z.string().nullable(),
   widgets: z.array(z.enum(EmbedWidget)).min(1),
 });
 
@@ -38,5 +40,5 @@ export const EMBED_PAGE_ELEMENT_ID = "openseo-embed";
 export const embedPath = (token: string, widget?: EmbedWidget) =>
   widget ? `/e/${token}/${widget}` : `/e/${token}`;
 
-/** Where the embed host runs a widget's tool calls. */
+/** The read-only data endpoint shared by the enabled views. */
 export const embedDataPath = (token: string) => `/e/${token}/data`;

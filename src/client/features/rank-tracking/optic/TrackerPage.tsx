@@ -1,3 +1,4 @@
+import { CountryFlag } from "@/client/components/CountryFlag";
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
@@ -12,6 +13,7 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useMoney } from "@/client/lib/useMoney";
 import {
   getLatestRankResults,
+  getRankConfigTrend,
   getRankPositionMatrix,
 } from "@/serverFunctions/rank-tracking";
 import {
@@ -22,10 +24,7 @@ import type {
   RankTrackingConfig,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
-import {
-  type ComparePeriod,
-  type RankTrackingDetailSearch,
-} from "@/types/schemas/rank-tracking-search";
+import { type RankTrackingDetailSearch } from "@/types/schemas/rank-tracking-search";
 import { exportRankTracking } from "../RankTrackingTableParts";
 import { useMetricsRefresh } from "../useMetricsRefresh";
 import { useRankCheckTrigger } from "../useRankCheckTrigger";
@@ -38,22 +37,11 @@ import { KeywordsPanel } from "./KeywordsPanel";
 import { KeywordDock, RefetchErrorStrip } from "./KeywordsParts";
 import { FreePlanNotice, RunNotice, ScheduledChecksNotice } from "./notices";
 import { OverviewPanel } from "./OverviewPanel";
-import { COMPARE_LABEL, type Device } from "./positions";
+import { defaultComparePeriod, COMPARE_LABEL, type Device } from "./positions";
 import { ControlBar, OverviewSkeleton, TrackerHead } from "./TrackerChrome";
-import {
-  useKeywordsAdded,
-  useKeywordView,
-  useRemoveKeywords,
-} from "./useKeywordView";
+import { useKeywordsAdded, useRemoveKeywords } from "./useKeywordView";
+import { useKeywordRows } from "./useKeywordRows";
 import { CheckDialog, RemoveDialog } from "./dialogs";
-
-function defaultComparePeriod(
-  interval: RankTrackingConfig["scheduleInterval"],
-): ComparePeriod {
-  if (interval === "daily") return "1d";
-  if (interval === "monthly") return "30d";
-  return "7d";
-}
 
 /**
  * One tracker: where its keywords rank, what moved, and every keyword with
@@ -136,7 +124,13 @@ export function TrackerPage({
   const run = resultsData?.run;
   const canCheck = planStatus === "paid";
 
-  const view = useKeywordView({ allRows, search, onSearchChange, device });
+  const view = useKeywordRows({
+    money,
+    allRows,
+    search,
+    onSearchChange,
+    device,
+  });
   const { filtered, selectedRows, setSelected } = view;
   const removeMutation = useRemoveKeywords(projectId, config.id, () => {
     setSelected(new Set());
@@ -284,8 +278,14 @@ export function TrackerPage({
               <OverviewSkeleton />
             ) : allRows.length > 0 ? (
               <OverviewPanel
+                flag={
+                  <CountryFlag
+                    locationCode={config.locationCode}
+                    className="o-flag"
+                  />
+                }
                 config={config}
-                projectId={projectId}
+                trendOptions={trendOptions(projectId, config.id, device)}
                 rows={allRows}
                 device={device}
                 since={since}
@@ -373,4 +373,12 @@ export function TrackerPage({
       )}
     </>
   );
+}
+
+function trendOptions(projectId: string, configId: string, device: Device) {
+  return (sinceDays: number) => ({
+    queryKey: ["rankConfigTrend", projectId, configId, device, sinceDays],
+    queryFn: () =>
+      getRankConfigTrend({ data: { projectId, configId, device, sinceDays } }),
+  });
 }

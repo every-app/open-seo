@@ -33,9 +33,12 @@ const AI_ENGINE_NOTES: Record<AiEngine, string> = {
   perplexity: LIVE_NOTE,
 };
 
-export async function getTracker(input: {
-  projectId: string;
-}): Promise<AiTrackerState> {
+export async function getTracker(
+  input: {
+    projectId: string;
+  },
+  { reconcile = true } = {},
+): Promise<AiTrackerState> {
   const [config, competitors, recent, providerKey, project] = await Promise.all(
     [
       repo.getConfiguration(input.projectId),
@@ -46,7 +49,9 @@ export async function getTracker(input: {
     ],
   );
   // A run whose workflow stopped is failed here, so it never looks stuck.
-  const runs = await Promise.all(recent.map((run) => reconcileAiRun(run)));
+  const runs = reconcile
+    ? await Promise.all(recent.map((run) => reconcileAiRun(run)))
+    : recent;
   const [observations, answered] = await Promise.all([
     repo.getObservationStatuses(runs.map((r) => r.id)),
     config
