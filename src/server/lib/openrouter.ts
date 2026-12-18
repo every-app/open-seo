@@ -3,6 +3,7 @@ import {
   createOpenRouter,
   type LanguageModelV4,
 } from "@openrouter/ai-sdk-provider";
+import { APICallError, wrapLanguageModel } from "ai";
 import { z } from "zod";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import {
@@ -12,6 +13,8 @@ import {
   getWorkersEnv,
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
+
+const GEMINI_FLASH = "~google/gemini-flash-latest";
 
 // The gateway holds the key. Its binding handles this URL without resolving
 // the placeholder host.
@@ -49,7 +52,7 @@ export async function getAgentModel() {
   const id =
     (await getOptionalEnvValue("AGENT_MODEL")) ??
     (await getOptionalEnvValue("OPENROUTER_MODEL")) ??
-    "openai/gpt-6-luna";
+    GEMINI_FLASH;
   return provider.chat(id, { usage: { include: true } });
 }
 
@@ -62,12 +65,37 @@ export async function getResearchModel(
       "Missing required environment variable: OPENROUTER_API_KEY",
     );
   }
-  const model =
-    (await getOptionalEnvValue("OPENROUTER_MODEL")) ?? "openai/gpt-5.6-luna";
+  const configured = await getOptionalEnvValue("OPENROUTER_MODEL");
   // Include usage so hosted billing can settle the actual cost of each response.
-  return openrouter(model, {
+  const settings = {
     usage: { include: true },
     extraBody: { reasoning: { effort: reasoningEffort } },
+  };
+  if (configured) return openrouter(configured, settings);
+  const luna = openrouter("~openai/gpt-luna-latest", settings);
+  if (!(await isHostedServerAuthMode())) return luna;
+
+  // Retry only the rejected generation, never a completed billable step.
+  return wrapLanguageModel({
+    model: luna,
+    middleware: {
+      specificationVersion: "v4",
+      async wrapGenerate({ doGenerate, params }) {
+        try {
+          return await doGenerate();
+        } catch (error) {
+          if (
+            !APICallError.isInstance(error) ||
+            error.message !== "This model is not available in your region."
+          )
+            throw error;
+          console.warn(
+            "Research model unavailable in region, trying Gemini Flash",
+          );
+          return openrouter(GEMINI_FLASH, settings).doGenerate(params);
+        }
+      },
+    },
   });
 }
 

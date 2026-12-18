@@ -230,13 +230,13 @@ export default {
       secrets: [
         {
           name: "OPENROUTER_MODEL",
-          how: "An OpenRouter model id, e.g. openai/gpt-5.6-luna: https://openrouter.ai/models",
+          how: "An OpenRouter model id, e.g. ~openai/gpt-luna-latest: https://openrouter.ai/models",
         },
       ],
     },
     "agent-model": {
       name: "Agent model",
-      why: "Picks the model for agent chat and suggested questions. Both default to GPT-6 Luna when neither model is set.",
+      why: "Picks the model for agent chat and suggested questions. Both default to the latest Gemini Flash when neither model is set.",
       secrets: [
         {
           name: "AGENT_MODEL",

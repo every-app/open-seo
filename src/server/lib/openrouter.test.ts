@@ -1,13 +1,19 @@
+import { generateText } from "ai";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
+  getAgentModel,
+  getResearchModel,
   interruptedGenerationCost,
   requireOpenRouterCostUsd,
 } from "./openrouter";
 
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn(),
-  getOptionalEnvValue: vi.fn(),
+  isEveryAppServerAuthMode: async () => false,
+  getOptionalEnvValue: async (name: string) =>
+    name === "OPENROUTER_API_KEY" ? "test" : undefined,
   getRequiredEnvValue: vi.fn(async () => "test"),
 }));
 
@@ -20,6 +26,57 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.mocked(isHostedServerAuthMode).mockResolvedValue(false);
+});
+
+it("defaults agent chat and suggested questions to the latest Gemini Flash", async () => {
+  expect((await getAgentModel())?.modelId).toBe("~google/gemini-flash-latest");
+});
+
+it("uses the fallback's answer and cost after a hosted regional rejection", async () => {
+  vi.mocked(isHostedServerAuthMode).mockResolvedValue(true);
+  const models: string[] = [];
+  vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+    const { model } = z
+      .object({ model: z.string() })
+      .parse(JSON.parse(init.body));
+    models.push(model);
+    if (models.length === 1)
+      return Response.json(
+        {
+          error: {
+            code: 403,
+            message: "This model is not available in your region.",
+          },
+        },
+        { status: 403 },
+      );
+    return Response.json({
+      model,
+      choices: [
+        {
+          message: { role: "assistant", content: "Which tools?" },
+          finish_reason: "stop",
+        },
+      ],
+      usage: {
+        prompt_tokens: 10,
+        completion_tokens: 3,
+        total_tokens: 13,
+        cost: 0.002,
+      },
+    });
+  });
+  const result = await generateText({
+    model: await getResearchModel("low"),
+    prompt: "Suggest a question",
+    maxRetries: 0,
+  });
+  expect(models).toEqual([
+    "~openai/gpt-luna-latest",
+    "~google/gemini-flash-latest",
+  ]);
+  expect(result.text).toBe("Which tools?");
+  expect(await requireOpenRouterCostUsd(result.providerMetadata)).toBe(0.002);
 });
 
 it("treats a missing cost as free off hosted, and refuses it on hosted", async () => {
