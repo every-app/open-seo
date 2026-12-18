@@ -617,6 +617,20 @@
       "when": 1797535201337,
       "tag": "0087_fuzzy_paladin",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "6",
+      "when": 1797536293514,
+      "tag": "0088_new_lady_deathstrike",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "6",
+      "when": 1797574752951,
+      "tag": "0089_gifted_nextwave",
+      "breakpoints": true
     }
   ]
 }

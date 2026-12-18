@@ -150,7 +150,6 @@ export const saveReportTool = {
         projectId: args.projectId,
         organizationId: context.auth.organizationId,
         reportId: args.reportId,
-        reviewedPublic: context.auth.reviewed?.reportPublic,
         title: args.title,
         summary: args.summary,
         html: args.html,

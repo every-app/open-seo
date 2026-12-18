@@ -1,5 +1,4 @@
 import { clampSerpDepth } from "@/server/lib/serp-results";
-import { sortBy } from "remeda";
 import { and, asc, eq, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
 import type { InferInsertModel } from "drizzle-orm";
 import { db } from "@/db";
@@ -88,6 +87,10 @@ async function getConfigById({
   return rows[0] ?? null;
 }
 
+// Read the retained keywords with the config and compare them in the write.
+// A single bind covers up to 5,000 UUIDs without exceeding D1's parameter limit.
+const keywordIds = sql<string>`coalesce(string_agg(${rankTrackingKeywords.id}, ',' order by ${rankTrackingKeywords.id}), '')`;
+
 async function getConfigByProjectDomainMarket(
   projectId: string,
   domain: string,
@@ -96,8 +99,16 @@ async function getConfigByProjectDomainMarket(
   locationName: string | null,
 ) {
   const rows = await db
-    .select()
+    .select({
+      id: rankTrackingConfigs.id,
+      isActive: rankTrackingConfigs.isActive,
+      keywordIds,
+    })
     .from(rankTrackingConfigs)
+    .leftJoin(
+      rankTrackingKeywords,
+      eq(rankTrackingKeywords.configId, rankTrackingConfigs.id),
+    )
     .where(
       and(
         eq(rankTrackingConfigs.projectId, projectId),
@@ -112,6 +123,7 @@ async function getConfigByProjectDomainMarket(
           : eq(rankTrackingConfigs.locationName, locationName),
       ),
     )
+    .groupBy(rankTrackingConfigs.id, rankTrackingConfigs.isActive)
     .limit(1);
   return rows[0] ?? null;
 }
@@ -136,22 +148,10 @@ async function updateConfig(
   configId: string,
   projectId: string,
   data: Partial<InferInsertModel<typeof rankTrackingConfigs>> & {
-    reactivation?: { domain: string; keywordIds: string[] };
+    reactivation?: { domain: string; keywordIds: string };
   },
 ) {
   const { reactivation, ...updates } = data;
-  // Compare the full set in the same UPDATE that reactivates the tracker.
-  // A single bind handles up to 5,000 UUIDs without exceeding D1's limit.
-  const reviewed =
-    reactivation &&
-    and(
-      eq(rankTrackingConfigs.domain, reactivation.domain),
-      eq(rankTrackingConfigs.isActive, false),
-      sql`(
-        select coalesce(string_agg(${rankTrackingKeywords.id}, ',' order by ${rankTrackingKeywords.id}), '')
-        from ${rankTrackingKeywords} where ${rankTrackingKeywords.configId} = ${configId}
-      ) = ${sortBy(reactivation.keywordIds, (id) => id).join(",")}`,
-    );
   const query = db
     .update(rankTrackingConfigs)
     .set(updates)
@@ -159,7 +159,13 @@ async function updateConfig(
       and(
         eq(rankTrackingConfigs.id, configId),
         eq(rankTrackingConfigs.projectId, projectId),
-        reviewed,
+        reactivation &&
+          and(
+            eq(rankTrackingConfigs.domain, reactivation.domain),
+            eq(rankTrackingConfigs.isActive, false),
+            sql`(select ${keywordIds} from ${rankTrackingKeywords}
+            where ${rankTrackingKeywords.configId} = ${configId}) = ${reactivation.keywordIds}`,
+          ),
       ),
     );
   if (!reactivation) {
@@ -170,7 +176,7 @@ async function updateConfig(
   if (!changed.length)
     throw new AppError(
       "CONFLICT",
-      "The tracker changed. Review it again before scheduling checks.",
+      "The tracker changed during reactivation. Refresh the tracker and try again.",
     );
 }
 

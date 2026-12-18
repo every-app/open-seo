@@ -17,7 +17,6 @@ import {
   locationCodeSchema,
   projectIdSchema,
 } from "@/server/mcp/schemas";
-import { resolveMarket } from "@/shared/keyword-locations";
 import { domainField } from "@/types/schemas/domain";
 import { scheduleTimeSchema } from "@/types/schemas/schedule-time";
 
@@ -66,33 +65,6 @@ const inputSchema = {
 
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
 
-export function resolveRankTrackerInput(
-  args: Args,
-  project: {
-    domain: string | null;
-    locationCode: number;
-    languageCode: string;
-  },
-) {
-  const domain = args.domain ?? project.domain;
-  if (!domain) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Provide a domain or set the project's domain first",
-    );
-  }
-  return {
-    projectId: args.projectId,
-    domain,
-    ...(args.locationName && { locationName: args.locationName }),
-    ...resolveMarket(args, project),
-    devices: args.devices ?? "mobile",
-    serpDepth: args.serpDepth ?? MAX_ORGANIC_DEPTH,
-    scheduleInterval: args.scheduleInterval ?? "manual",
-    ...(args.scheduleTime && { scheduleTime: args.scheduleTime }),
-  };
-}
-
 export const createRankTrackerTool = {
   name: "create_rank_tracker",
   config: {
@@ -114,10 +86,25 @@ export const createRankTrackerTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
+    const domain = args.domain ?? context.project.domain;
+    if (!domain) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Provide a domain or set the project's domain first",
+      );
+    }
+
     const config = await RankTrackingService.createConfig({
-      ...resolveRankTrackerInput(args, context.project),
+      projectId: args.projectId,
       projectMarket: context.project,
-      reviewedTracker: context.auth.reviewed?.archivedTracker,
+      domain,
+      locationCode: args.locationCode,
+      languageCode: args.languageCode,
+      locationName: args.locationName,
+      devices: args.devices ?? "mobile",
+      serpDepth: args.serpDepth ?? MAX_ORGANIC_DEPTH,
+      scheduleInterval: args.scheduleInterval ?? "manual",
+      scheduleTime: args.scheduleTime,
     });
     await markOnboardingMilestone(context.auth, "rankTrackingSetUp");
     waitUntil(

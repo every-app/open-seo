@@ -1,60 +1,180 @@
-import { reverse } from "remeda";
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { omit } from "remeda";
 import { z } from "zod";
 import { db } from "@/db";
-import { agentThreads, agentTurns } from "@/db/schema";
+import { getDatabaseProvider } from "@/db/provider";
+import { agentThreads, agentTurns, savedKeywords } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 import {
+  CHAT_PAGE_SIZE as PAGE_SIZE,
   TurnStatus,
   activitySchema,
-  previewSchema,
+  chatCursor,
+  type AgentRating,
+  type ChatCursor,
+  type HistoryOptions,
   type Turn,
 } from "@/types/schemas/agent";
 
-export type Owner = { userId: string; projectId: string };
-const owned = ({ userId, projectId }: Owner) =>
-  and(eq(agentThreads.userId, userId), eq(agentThreads.projectId, projectId));
+type Owner = { userId: string; projectId: string };
+const STALE_MS = 45000;
+const UNICODE_CANDIDATES = 60;
 
-const pendingSchema = z.object({
-  name: z.string(),
-  title: z.string(),
-  input: z.record(z.string(), z.unknown()),
-});
-export type PendingAction = z.infer<typeof pendingSchema>;
-const proposalSchema = z.object({
-  action: pendingSchema,
-  preview: previewSchema,
-});
-
-export type Proposal = z.infer<typeof proposalSchema>;
-
-function list(owner: Owner) {
-  const updatedAt = max(agentTurns.updatedAt);
-  return db
-    .select({ id: agentThreads.id, title: agentThreads.title, updatedAt })
-    .from(agentThreads)
-    .innerJoin(agentTurns, eq(agentTurns.threadId, agentThreads.id))
-    .where(owned(owner))
-    .groupBy(agentThreads.id, agentThreads.title)
-    .orderBy(desc(updatedAt))
-    .limit(50);
+function cursor({ updatedAt, position, id }: ChatCursor) {
+  return sql`(${updatedAt}, ${position}, ${id})`;
 }
 
-async function read(owner: Owner, threadId: string) {
-  const rows = await db
-    .select({ turn: agentTurns })
+function messageFilter(query: string) {
+  if (getDatabaseProvider() === "d1") {
+    const needle = query.toLowerCase();
+    if (/^\p{ASCII}+$/u.test(needle)) {
+      return {
+        limit: PAGE_SIZE,
+        where: or(
+          sql`instr(lower(${agentTurns.question}), ${needle})`,
+          sql`instr(lower(${agentTurns.answer}), ${needle})`,
+        ),
+      };
+    }
+    // D1 folds only ASCII and caps GLOB patterns at 50 bytes. Narrow the
+    // candidates with four characters (at most 10 bytes per case pair).
+    const prefix = Array.from(needle)
+      .slice(0, 4)
+      .map((char) => {
+        if ("*?[".includes(char)) return `[${char}]`;
+        const upper = char.toUpperCase();
+        if (char === upper) return char;
+        return Array.from(upper).length === 1 ? `[${char}${upper}]` : "?";
+      })
+      .join("");
+    return {
+      limit: UNICODE_CANDIDATES,
+      where: or(
+        sql`${agentTurns.question} glob ${"*" + prefix + "*"}`,
+        sql`${agentTurns.answer} glob ${"*" + prefix + "*"}`,
+      ),
+    };
+  }
+  const pattern = "%" + query.replace(/[!%_]/g, "!$&") + "%";
+  return {
+    limit: PAGE_SIZE,
+    where: or(
+      sql`${agentTurns.question} ilike ${pattern} escape '!'`,
+      sql`${agentTurns.answer} ilike ${pattern} escape '!'`,
+    ),
+  };
+}
+
+function ownedBy(owner: Owner) {
+  return and(
+    eq(agentThreads.userId, owner.userId),
+    eq(agentThreads.projectId, owner.projectId),
+  );
+}
+
+// Positions increase within each thread. Seek into the position index before
+// sorting across threads, so opening a long chat only reads its recent rows.
+function recentPositions(count: number) {
+  return sql`${agentTurns.position} >= coalesce((
+    select tail.position from ${agentTurns} as tail
+    where tail.thread_id = ${agentThreads.id}
+    order by tail.position desc limit 1 offset ${count - 1}
+  ), 0)`;
+}
+
+type ReadOptions = HistoryOptions & { ids?: string[]; count?: number };
+const timelineKey = sql`(${agentTurns.updatedAt}, ${agentTurns.position}, ${agentTurns.id})`;
+
+async function readBatch(
+  owner: Owner,
+  { page, query, ids, count }: ReadOptions,
+) {
+  const forward = page && !("before" in page);
+  const order = forward ? asc : desc;
+  const filter = query ? messageFilter(query) : undefined;
+  const limit = count ?? ids?.length ?? filter?.limit ?? PAGE_SIZE;
+  const take = ids || count ? limit : limit + 1;
+  const batch = await db
+    .select({
+      threadId: agentTurns.threadId,
+      position: agentTurns.position,
+      id: agentTurns.id,
+      updatedAt: agentTurns.updatedAt,
+      question: agentTurns.question,
+      answer: agentTurns.answer,
+      activity: agentTurns.activity,
+      rating: agentTurns.rating,
+      status: agentTurns.status,
+      error: agentTurns.error,
+    })
     .from(agentThreads)
     .innerJoin(agentTurns, eq(agentTurns.threadId, agentThreads.id))
-    .where(and(owned(owner), eq(agentThreads.id, threadId)))
-    .orderBy(desc(agentTurns.position))
-    .limit(40);
-  const latest = rows[0]?.turn;
-  if (!latest) throw new AppError("NOT_FOUND");
+    .where(
+      and(
+        ownedBy(owner),
+        !ids && !page && !filter ? recentPositions(take) : undefined,
+        ids && inArray(agentTurns.id, ids),
+        page &&
+          ("before" in page
+            ? sql`${timelineKey} < ${cursor(page.before)}`
+            : "after" in page
+              ? sql`${timelineKey} > ${cursor(page.after)}`
+              : sql`${timelineKey} >= ${cursor(page.from)}`),
+        filter?.where,
+      ),
+    )
+    .orderBy(
+      order(agentTurns.updatedAt),
+      order(agentTurns.position),
+      order(agentTurns.id),
+    )
+    .limit(take);
+  return { batch, limit, forward };
+}
+
+// One timeline per owner, including messages stored before the chat UI.
+// Late tool receipts never change updatedAt, so they can't reorder history.
+async function read(owner: Owner, options: ReadOptions = {}) {
+  const { page, query } = options;
+  const { batch, limit, forward } = await readBatch(owner, options);
+
+  // One bounded candidate batch per request. Resume after the last row
+  // examined, even when none of the prefix matches contained the full phrase.
+  const needle = query?.toLowerCase();
+  const rows = [];
+  let scanned = 0;
+  while (scanned < batch.length && scanned < limit && rows.length < PAGE_SIZE) {
+    const row = batch[scanned++];
+    if (
+      !needle ||
+      row.question.toLowerCase().includes(needle) ||
+      row.answer.toLowerCase().includes(needle)
+    )
+      rows.push(row);
+  }
+  const more = scanned < batch.length ? batch[scanned - 1] : undefined;
+  if (!forward) rows.reverse();
+  // Jumping to a result starts at the match. Check whether there's any
+  // earlier history before offering the control to load it.
+  let older = forward ? rows[0] : more;
+  if (page && "from" in page) {
+    const earlier = await db
+      .select({ id: agentTurns.id })
+      .from(agentThreads)
+      .innerJoin(agentTurns, eq(agentTurns.threadId, agentThreads.id))
+      .where(and(ownedBy(owner), sql`${timelineKey} < ${cursor(page.from)}`))
+      .limit(1);
+    if (!earlier.length) older = undefined;
+  }
+  const latest = rows.at(-1);
   // A terminated Worker cannot mark its own turn interrupted. Never replay
   // that work. A concurrent checkpoint wins if it refreshed the timestamp.
+  let recovered = false;
   if (
-    latest.status === TurnStatus.Running &&
-    Date.parse(latest.updatedAt) < Date.now() - 45000
+    !page &&
+    !query &&
+    latest?.status === TurnStatus.Running &&
+    Date.parse(latest.updatedAt) < Date.now() - STALE_MS
   ) {
     const changed = await db
       .update(agentTurns)
@@ -67,68 +187,162 @@ async function read(owner: Owner, threadId: string) {
         ),
       )
       .returning({ id: agentTurns.id });
-    if (changed.length) latest.status = TurnStatus.Interrupted;
+    if (changed.length) {
+      latest.status = TurnStatus.Interrupted;
+      recovered = true;
+    }
   }
-  const pending = latest.pendingAction
-    ? proposalSchema.parse(JSON.parse(latest.pendingAction))
-    : null;
-  const turns = reverse(rows).map(({ turn }): Turn => ({
-    id: turn.id,
-    question: turn.question,
-    answer: turn.answer,
-    status: turn.status,
-    error: turn.error,
-    activity: z.array(activitySchema).parse(JSON.parse(turn.activity)),
-    approval: turn.pendingAction
-      ? proposalSchema.parse(JSON.parse(turn.pendingAction)).preview
-      : null,
+  const turns = rows.map(({ activity, ...turn }): Turn => ({
+    ...omit(turn, ["threadId"]),
+    activity: z.array(activitySchema).parse(JSON.parse(activity)),
   }));
-  return { turns, pending, latest };
+  const newer = forward ? more : page && latest;
+  return {
+    turns,
+    latest,
+    recovered,
+    older: older ? chatCursor(older) : null,
+    newer: newer ? chatCursor(newer) : null,
+  };
+}
+
+function newThread(owner: Owner) {
+  return {
+    id: encodeURIComponent(owner.projectId) + ":" + owner.userId,
+    projectId: owner.projectId,
+    userId: owner.userId,
+    title: "Agent",
+  };
+}
+
+// The accepted turn position is the cache key. A rejected send leaves it
+// unchanged, and another tab can only claim a newer position or a timed-out job.
+async function claimSuggestion(owner: Owner, parentId: string | null) {
+  const recent = await db
+    .select({
+      id: agentTurns.id,
+      threadId: agentThreads.id,
+      position: agentTurns.position,
+      status: agentTurns.status,
+      question: agentTurns.question,
+      suggestionPosition: agentThreads.suggestionPosition,
+      suggestionStartedAt: agentThreads.suggestionStartedAt,
+      suggestedQuestion: agentThreads.suggestedQuestion,
+    })
+    .from(agentThreads)
+    .leftJoin(
+      agentTurns,
+      and(eq(agentThreads.id, agentTurns.threadId), recentPositions(3)),
+    )
+    .where(ownedBy(owner))
+    .orderBy(
+      desc(agentTurns.updatedAt),
+      desc(agentTurns.position),
+      desc(agentTurns.id),
+    )
+    .limit(3);
+  const last = recent[0];
+  if ((last?.id ?? null) !== parentId || last?.status === TurnStatus.Running)
+    return null;
+  const position = last?.position ?? -1;
+  if (last?.suggestionPosition === position && !last.suggestionStartedAt)
+    return last.suggestedQuestion;
+
+  const thread = newThread(owner);
+  const id = last?.threadId ?? thread.id;
+  const stamp = new Date().toISOString();
+  const claim = {
+    suggestionPosition: position,
+    suggestionStartedAt: stamp,
+    suggestedQuestion: null,
+  };
+  const [claimed] = await db
+    .insert(agentThreads)
+    .values({ ...thread, id, ...claim })
+    .onConflictDoUpdate({
+      target: agentThreads.id,
+      set: claim,
+      setWhere: and(
+        ownedBy(owner),
+        or(
+          isNull(agentThreads.suggestionPosition),
+          lt(agentThreads.suggestionPosition, position),
+          and(
+            eq(agentThreads.suggestionPosition, position),
+            lt(
+              agentThreads.suggestionStartedAt,
+              new Date(Date.now() - 60_000).toISOString(),
+            ),
+          ),
+        ),
+      ),
+    })
+    .returning({ id: agentThreads.id });
+  if (!claimed) return null;
+  return {
+    questions: recent.flatMap(({ question }) =>
+      question ? [question.slice(0, 250)] : [],
+    ),
+    async save(suggestedQuestion: string | null) {
+      const [saved] = await db
+        .update(agentThreads)
+        .set({ suggestedQuestion, suggestionStartedAt: null })
+        .where(
+          and(
+            ownedBy(owner),
+            eq(agentThreads.id, id),
+            eq(agentThreads.suggestionPosition, position),
+            eq(agentThreads.suggestionStartedAt, stamp),
+          ),
+        )
+        .returning({ suggestedQuestion: agentThreads.suggestedQuestion });
+      return saved?.suggestedQuestion ?? null;
+    },
+  };
+}
+
+async function recentKeywords(projectId: string) {
+  const rows = await db
+    .select({ keyword: savedKeywords.keyword })
+    .from(savedKeywords)
+    .where(eq(savedKeywords.projectId, projectId))
+    .orderBy(desc(savedKeywords.createdAt))
+    .limit(5);
+  return rows.map(({ keyword }) => keyword.slice(0, 90));
 }
 
 async function start(
   owner: Owner,
-  threadId: string,
-  position: number,
+  last: { threadId: string } | undefined,
   turn: Turn,
 ) {
-  if (!position) {
-    const inserted = await db
-      .insert(agentThreads)
-      .values({
-        id: threadId,
-        projectId: owner.projectId,
-        userId: owner.userId,
-        title: turn.question.slice(0, 80),
-      })
-      .onConflictDoNothing()
-      .returning({ id: agentThreads.id });
-    if (!inserted.length) throw new AppError("CONFLICT");
+  // Derive the first key on the server. Two tabs opening an empty chat
+  // address the same row, even if the first request died before inserting a turn.
+  const thread = newThread(owner);
+  const threadId = last?.threadId ?? thread.id;
+  if (!last) {
+    await db.insert(agentThreads).values(thread).onConflictDoNothing();
   }
-  // The unique position makes the next message (including approval of a
-  // pending action) a single-use claim, even across tabs and Workers.
+  // A unique position claims the next message once across tabs and Workers.
   const inserted = await db
     .insert(agentTurns)
     .values({
       id: turn.id,
       threadId,
-      position,
+      position: turn.position,
       question: turn.question,
       answer: "",
-      activity: "[]",
+      activity: JSON.stringify(turn.activity),
       status: TurnStatus.Running,
-      updatedAt: new Date().toISOString(),
+      updatedAt: turn.updatedAt,
     })
     .onConflictDoNothing()
     .returning({ id: agentTurns.id });
   if (!inserted.length) throw new AppError("CONFLICT");
+  return threadId;
 }
 
-async function checkpoint(
-  threadId: string,
-  turn: Turn,
-  action: PendingAction | null = null,
-) {
+async function checkpoint(threadId: string, turn: Turn) {
   const rows = await db
     .update(agentTurns)
     .set({
@@ -136,11 +350,7 @@ async function checkpoint(
       answer: turn.answer,
       activity: JSON.stringify(turn.activity),
       error: turn.error,
-      pendingAction:
-        action && turn.approval
-          ? JSON.stringify({ action, preview: turn.approval })
-          : null,
-      updatedAt: new Date().toISOString(),
+      updatedAt: turn.updatedAt,
     })
     .where(
       and(
@@ -171,9 +381,30 @@ async function checkpoint(
   return rows.length > 0;
 }
 
-async function stop(owner: Owner, threadId: string, id: string) {
-  const { latest } = await read(owner, threadId);
-  if (latest.id !== id) throw new AppError("CONFLICT");
+async function rate(owner: Owner, id: string, rating: AgentRating | null) {
+  const [updated] = await db
+    .update(agentTurns)
+    .set({ rating })
+    .where(
+      and(
+        eq(agentTurns.id, id),
+        eq(agentTurns.status, TurnStatus.Complete),
+        inArray(
+          agentTurns.threadId,
+          db
+            .select({ id: agentThreads.id })
+            .from(agentThreads)
+            .where(ownedBy(owner)),
+        ),
+      ),
+    )
+    .returning({ id: agentTurns.id });
+  if (!updated) throw new AppError("NOT_FOUND");
+}
+
+async function stop(owner: Owner, id: string) {
+  const { latest } = await read(owner, { count: 1 });
+  if (latest?.id !== id) throw new AppError("CONFLICT");
   await db
     .update(agentTurns)
     .set({ status: TurnStatus.Stopped })
@@ -182,4 +413,12 @@ async function stop(owner: Owner, threadId: string, id: string) {
     );
 }
 
-export const AgentRepository = { list, read, start, checkpoint, stop };
+export const AgentRepository = {
+  rate,
+  read,
+  start,
+  checkpoint,
+  stop,
+  claimSuggestion,
+  recentKeywords,
+};

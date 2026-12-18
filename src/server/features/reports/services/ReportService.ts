@@ -44,7 +44,6 @@ type SaveReportParams = {
   /** The project's organization, for the workspace-wide storage ceiling. */
   organizationId: string;
   reportId?: string;
-  reviewedPublic?: boolean;
   title: string;
   summary: string;
   html: string;
@@ -174,8 +173,8 @@ async function saveReport(params: SaveReportParams): Promise<{
   if (existing) {
     await ReportRepository.updateReportContent({
       reportId: existing.id,
-      reviewedPublic: params.reviewedPublic,
       projectId,
+      expectedShareToken: existing.shareToken,
       title,
       summary,
       html,

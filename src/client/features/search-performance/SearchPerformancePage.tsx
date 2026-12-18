@@ -243,6 +243,8 @@ export function SearchPerformancePage({
         dock={
           tab === "striking" && opportunities.length > 0 ? (
             <OpportunityDock
+              filters={filterInput}
+              range={connected?.range}
               projectId={projectId}
               opportunities={opportunities}
               picked={picked}

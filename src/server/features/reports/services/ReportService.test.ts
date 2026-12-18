@@ -116,6 +116,7 @@ describe("saveReport", () => {
     expect(mocks.updateReportContent).toHaveBeenCalledWith({
       reportId: "report_1",
       projectId: "project_1",
+      expectedShareToken: null,
       title: "New title",
       summary: "One clear verdict.",
       html,

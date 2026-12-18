@@ -117,14 +117,6 @@ describe("RankTrackingService.createConfig", () => {
     expect(mocks.createConfig).not.toHaveBeenCalled();
   });
 
-  it("does not reactivate a tracker archived after approval of a new tracker", async () => {
-    mocks.getConfigByProjectDomainMarket.mockResolvedValue(archivedConfig);
-    await expect(
-      RankTrackingService.createConfig({ ...baseInput, reviewedTracker: null }),
-    ).rejects.toMatchObject({ code: "CONFLICT" });
-    expect(mocks.updateConfig).not.toHaveBeenCalled();
-  });
-
   it("throws when an active config already tracks the same domain + location + language", async () => {
     mocks.getConfigByProjectDomainMarket.mockResolvedValue({
       ...archivedConfig,

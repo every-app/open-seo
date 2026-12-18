@@ -29,6 +29,8 @@ export enum FeatureFlag {
  * production binds FLAGS; everywhere else each flag returns its default.
  */
 export enum NumericFeatureFlag {
+  // Stable percentage of hosted organizations with access to the project agent.
+  AgentRolloutPercent = "agent-rollout-percent",
   // Percentage (0-100) of hosted SERP requests routed to cloro.dev instead of
   // DataForSEO. 0 (the default) sends all traffic to DataForSEO.
   CloroSerpTrafficPercent = "cloro-serp-traffic-percent",

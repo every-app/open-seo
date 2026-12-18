@@ -146,20 +146,20 @@ async function getConfigRow(id: string) {
   return rows[0];
 }
 
-it("requires the reviewed domain at the moment of reactivation", async () => {
-  await seedConfig({ id: "before", isActive: 0 });
-  const reactivate = (domain: string) =>
-    RankTrackingRepository.updateConfig("before", "proj_1", {
-      isActive: true,
-      reactivation: { domain, keywordIds: [] },
-    });
-  await RankTrackingRepository.updateConfig("before", "proj_1", {
-    domain: "after.example.com",
+const reactivate = (domain: string, keywordIds = "") =>
+  RankTrackingRepository.updateConfig("now", "proj_1", {
+    isActive: true,
+    reactivation: { domain, keywordIds },
   });
-  await expect(reactivate("before.example.com")).rejects.toMatchObject({
-    code: "CONFLICT",
-  });
-  await reactivate("after.example.com");
+
+it("rejects reactivation if the domain or keyword set changed", async () => {
+  await seedConfig({ id: "now", isActive: 0 });
+  const conflict = { code: "CONFLICT" };
+  await expect(reactivate("old.example.com")).rejects.toMatchObject(conflict);
+  await expect(reactivate("now.example.com", "k")).rejects.toMatchObject(
+    conflict,
+  );
+  await reactivate("now.example.com");
 });
 
 describe("getDueConfigsWithOrganization", () => {

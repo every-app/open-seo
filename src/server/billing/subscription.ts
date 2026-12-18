@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- the org billing seam: customer lookup, credit gates, and credit holds with their settlement */
-import { AsyncLocalStorage } from "node:async_hooks";
+import { toolCreditBudget } from "./toolCreditBudget";
 import { env } from "cloudflare:workers";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import {
@@ -379,7 +379,7 @@ export async function holdCredits(args: {
 
 // A research task releases this hold after billing. Keep it small so the
 // task can still reserve credits for its own DataForSEO calls.
-const TASK_HOLD_CREDITS = 25;
+export const TASK_HOLD_CREDITS = 25;
 
 /**
  * Holds credits for one research task that
@@ -429,10 +429,6 @@ export async function releaseTaskCredits(
     });
   }
 }
-
-// Share one ceiling across parallel batches and tools in an agent turn.
-// Settling actual provider costs must never be blocked by this limit.
-export const toolCreditBudget = new AsyncLocalStorage<{ remaining: number }>();
 
 /**
  * Reserves credits for a batch of provider calls before they are made, from

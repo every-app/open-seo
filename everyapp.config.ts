@@ -226,7 +226,7 @@ export default {
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {
       name: "OpenRouter model",
-      why: "Picks the OpenRouter model for prompt suggestions and website research instead of the default (openai/gpt-5.6-luna).",
+      why: "Picks the model for AI Visibility prompt suggestions and website research. The agent also uses this model unless you set an agent model.",
       secrets: [
         {
           name: "OPENROUTER_MODEL",
@@ -236,7 +236,7 @@ export default {
     },
     "agent-model": {
       name: "Agent model",
-      why: "Override the OpenRouter model for agent tasks in OpenSEO.",
+      why: "Picks the model for agent chat and suggested questions. Both default to GPT-6 Luna when neither model is set.",
       secrets: [
         {
           name: "AGENT_MODEL",

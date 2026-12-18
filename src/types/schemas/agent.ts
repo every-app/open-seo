@@ -1,6 +1,22 @@
 import { z } from "zod";
 
 export const AGENT_TURN_TIMEOUT_MS = 240000;
+export const CHAT_PAGE_SIZE = 20;
+
+export enum StarterSkill {
+  AiPromptResearch = "ai-prompt-research",
+  AiVisibilityAudit = "ai-visibility-audit",
+  CompetitiveLandscape = "competitive-landscape",
+  CompetitorAnalysis = "competitor-analysis",
+  KeywordClustering = "keyword-clustering",
+  KeywordResearch = "keyword-research",
+  LinkProspecting = "link-prospecting",
+  LocalSeo = "local-seo",
+  SeoAudit = "seo-audit",
+  SeoCoach = "seo-coach",
+  ProjectSetup = "seo-project-setup",
+  SeoReport = "seo-report",
+}
 
 export enum TurnStatus {
   Running = "running",
@@ -8,48 +24,85 @@ export enum TurnStatus {
   Stopped = "stopped",
   Interrupted = "interrupted",
   Failed = "failed",
-  Approval = "approval",
 }
 
-export const chatScope = z.object({
-  projectId: z.string().min(1),
-  threadId: z.uuid(),
+export const chatScope = z.object({ projectId: z.string().min(1) });
+
+export enum AgentRating {
+  Up = "up",
+  Down = "down",
+}
+
+export const feedbackSchema = chatScope.extend({
+  id: z.uuid(),
+  rating: z.enum(AgentRating).nullable(),
 });
+
+export const chatCursorSchema = z.object({
+  updatedAt: z.string().max(40),
+  position: z.int().nonnegative(),
+  id: z.uuid(),
+});
+export type ChatCursor = z.infer<typeof chatCursorSchema>;
+
+export function chatCursor({ id, position, updatedAt }: ChatCursor) {
+  return { id, position, updatedAt };
+}
+
+export const historySchema = chatScope.extend({
+  query: z.string().trim().max(180).optional(),
+  page: z
+    .union([
+      z.object({ before: chatCursorSchema }),
+      z.object({ after: chatCursorSchema }),
+      z.object({ from: chatCursorSchema }),
+    ])
+    .optional(),
+});
+export type HistoryOptions = Omit<z.infer<typeof historySchema>, "projectId">;
 
 export const sendSchema = chatScope.extend({
   parentId: z.uuid().nullable(),
   id: z.uuid(),
-  message: z.union([
-    z.object({ text: z.string().trim().min(1).max(12000) }),
-    z.object({ approve: z.boolean() }),
-  ]),
+  text: z.string().trim().min(1).max(12000),
+  replyToId: z.uuid().optional(),
+  skill: z.enum(StarterSkill).optional(),
 });
 export type SendInput = z.infer<typeof sendSchema>;
+export type ChatReference = Pick<Turn, "id" | "question">;
+export type ChatRequest = Pick<SendInput, "text" | "skill"> & {
+  replyTo?: ChatReference;
+};
 
 export const activitySchema = z.object({
   title: z.string(),
+  quote: z.boolean().optional(),
+  changesProject: z.boolean().optional(),
+  changedGoogleConnection: z.enum(["gsc", "ga4"]).optional(),
+  starter: z.enum(StarterSkill).optional(),
+  loadedSkill: z.enum(StarterSkill).optional(),
   url: z.string().optional(),
   failed: z.boolean().optional(),
   startedAt: z.number().optional(),
 });
 export type Activity = z.infer<typeof activitySchema>;
 
-export const previewSchema = z.object({
-  title: z.string(),
-  note: z.string().optional(),
-  project: z.string(),
-  fields: z.array(z.object({ label: z.string(), values: z.array(z.string()) })),
-});
-export type ActionPreview = z.infer<typeof previewSchema>;
+export function initialActivity(
+  starter?: StarterSkill,
+  replyTo?: ChatReference,
+): Activity[] {
+  if (replyTo) return [{ quote: true, title: replyTo.question.slice(0, 180) }];
+  return starter
+    ? [{ starter, title: `Selected ${starter.replaceAll("-", " ")} skill` }]
+    : [];
+}
 
-export const turnSchema = z.object({
-  id: z.string(),
+export const turnSchema = chatCursorSchema.extend({
+  rating: feedbackSchema.shape.rating,
   question: z.string(),
   answer: z.string(),
   status: z.enum(TurnStatus),
   activity: z.array(activitySchema),
-  approval: previewSchema.nullable(),
   error: z.string().nullable(),
 });
-
 export type Turn = z.infer<typeof turnSchema>;

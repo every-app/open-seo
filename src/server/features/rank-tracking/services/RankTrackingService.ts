@@ -39,8 +39,6 @@ import {
 // ---------------------------------------------------------------------------
 
 type CreateConfigInput = {
-  /** null means the user only approved an empty, brand-new tracker. */
-  reviewedTracker?: { id: string; keywordIds: string[] } | null;
   projectId: string;
   projectMarket: { locationCode: number; languageCode: string };
   domain: string;
@@ -85,10 +83,6 @@ async function saveConfig(
     languageCode,
     locationName,
   );
-  const reviewed = input.reviewedTracker;
-  if (reviewed !== undefined && reviewed?.id !== existing?.id) {
-    throw new AppError("CONFLICT", "The tracker changed. Review it again.");
-  }
   // The (project, domain, location, language) row still exists when a domain is
   // archived — archiving only flips isActive to false. So re-adding an
   // archived domain reactivates that row (keeping its keyword/ranking
@@ -150,9 +144,10 @@ async function saveConfig(
     } else {
       await RankTrackingRepository.updateConfig(existing.id, input.projectId, {
         ...settings,
-        reactivation: reviewed
-          ? { domain: normalizedDomain, keywordIds: reviewed.keywordIds }
-          : undefined,
+        reactivation: {
+          domain: normalizedDomain,
+          keywordIds: existing.keywordIds,
+        },
       });
     }
 

@@ -57,7 +57,9 @@ export function AuthenticatedAppLayout({
     ...projectsQueryOptions(),
     enabled: ready && !projectId,
   });
-  const rememberedProjectId = getLastProjectId();
+  const rememberedProjectId =
+    (location.pathname === "/agent" && location.search.project) ||
+    getLastProjectId();
   const fallbackProjects = projectsQuery.data ?? [];
   const fallbackProjectId =
     fallbackProjects.find((project) => project.id === rememberedProjectId)

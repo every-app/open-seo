@@ -39,7 +39,7 @@ const ACTIVE_RUN_STATUSES: RunRow["status"][] = ["queued", "running"];
 
 // Editing prompt text creates a new ID. Match all active IDs in one bind
 // so a large tracker stays within D1's parameter limit.
-async function enableReviewedSchedule(
+async function enableScheduleIfUnchanged(
   tracker: TrackerRow,
   promptIds: string[],
   changes: Pick<
@@ -264,7 +264,7 @@ export const AiVisibilityRepository = {
   getTracker,
   getConfiguration,
   saveConfiguration,
-  enableReviewedSchedule,
+  enableScheduleIfUnchanged,
   updateTracker: (id: string, values: Partial<TrackerRow>) =>
     db.update(aiTrackers).set(values).where(eq(aiTrackers.id, id)),
   claimDueTracker,

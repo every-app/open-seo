@@ -4,53 +4,89 @@ import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import {
   AGENT_TURN_TIMEOUT_MS,
   TurnStatus,
+  initialActivity,
+  type AgentRating,
+  type HistoryOptions,
   type SendInput,
   type Turn,
 } from "@/types/schemas/agent";
-import {
-  AgentRepository,
-  type Owner,
-  type PendingAction,
-} from "./AgentRepository";
+import { AgentRepository } from "./AgentRepository";
+import { requireAgent } from "./access";
 import type { AgentContext } from "./runAgent";
 
-async function history(owner: Owner, threadId: string) {
-  return (await AgentRepository.read(owner, threadId)).turns;
+type Owner = Pick<AgentContext, "userId" | "organizationId" | "projectId">;
+
+function record(
+  user: Owner,
+  event: string,
+  properties: Record<string, unknown>,
+) {
+  return captureServerEvent({
+    distinctId: user.userId,
+    organizationId: user.organizationId,
+    event,
+    properties: { project_id: user.projectId, ...properties },
+  });
+}
+
+async function read(
+  user: Owner,
+  options: Parameters<typeof AgentRepository.read>[1],
+) {
+  await requireAgent(user.organizationId);
+  const result = await AgentRepository.read(user, options);
+  // Only the reader that claimed the stale checkpoint reports the lost Worker.
+  if (result.recovered && result.latest)
+    waitUntil(
+      record(user, "agent:turn", {
+        turn_id: result.latest.id,
+        status: TurnStatus.Interrupted,
+        recovered: true,
+      }),
+    );
+  return result;
+}
+
+async function history(user: Owner, options: HistoryOptions = {}) {
+  const { turns, older, newer } = await read(user, options);
+  return { turns, older, newer };
 }
 
 async function send(user: AgentContext, input: SendInput, request: Request) {
-  const { threadId, parentId, id, message } = input;
-  const prior = parentId ? await AgentRepository.read(user, threadId) : null;
+  const { parentId, id, text } = input;
+  const { latest, turns } = await read(user, { count: 8 });
   if (
-    prior &&
-    (prior.latest.id !== parentId || prior.latest.status === TurnStatus.Running)
-  ) {
+    (latest?.id ?? null) !== parentId ||
+    latest?.status === TurnStatus.Running
+  )
     throw new AppError("CONFLICT");
-  }
-  const pending = prior?.pending;
-  if ("approve" in message && !pending) throw new AppError("CONFLICT");
-
+  const replyTo = input.replyToId
+    ? (turns.find((prior) => prior.id === input.replyToId) ??
+      (await AgentRepository.read(user, { ids: [input.replyToId] })).turns[0])
+    : undefined;
+  if (input.replyToId && !replyTo) throw new AppError("NOT_FOUND");
   const turn: Turn = {
     id,
-    question:
-      "text" in message
-        ? message.text
-        : `${message.approve ? "Approved" : "Declined"} — ${pending?.preview.title}`,
+    question: text,
+    position: latest ? latest.position + 1 : 0,
+    updatedAt: new Date().toISOString(),
     status: TurnStatus.Running,
-    activity: [],
+    activity: initialActivity(input.skill, replyTo),
     answer: "",
-    approval: null,
+    rating: null,
     error: null,
   };
-  await AgentRepository.start(
-    user,
-    threadId,
-    prior ? prior.latest.position + 1 : 0,
-    turn,
+  const threadId = await AgentRepository.start(user, latest, turn);
+  // A terminated Worker may never send its final event or see another visit.
+  waitUntil(
+    record(user, "agent:turn_started", {
+      turn_id: id,
+      starter_skill: input.skill,
+    }),
   );
-
   const controller = new AbortController();
   async function checkpoint() {
+    turn.updatedAt = new Date().toISOString();
     if (!(await AgentRepository.checkpoint(threadId, turn))) {
       controller.abort();
       throw new Error("Turn stopped");
@@ -63,10 +99,12 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
       const encoder = new TextEncoder();
       let lastSent = 0;
       let sentLength = 0;
-      function update() {
+      function update(flush = false) {
         if (
           !connected ||
-          (turn.status === TurnStatus.Running && Date.now() - lastSent < 60)
+          (!flush &&
+            turn.status === TurnStatus.Running &&
+            Date.now() - lastSent < 60)
         )
           return;
         const answer = turn.answer.slice(sentLength);
@@ -87,36 +125,23 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
         const heartbeat = setInterval(() => {
           void checkpoint().catch(() => controller.abort());
         }, 3000);
-        let action: PendingAction | null = null;
         try {
-          if ("approve" in message && !message.approve) {
-            turn.answer = "I skipped that action.";
-          } else {
-            const { runAgent } = await import("./runAgent");
-            const approved =
-              "approve" in message && message.approve && pending
-                ? pending
-                : null;
-
-            const proposal = await runAgent({
-              user,
-              turn,
-              previous: prior?.turns ?? [],
-              request,
-              approved,
-              signal: controller.signal,
-              checkpoint,
-              update,
-              metrics,
-            });
-            action = proposal?.action ?? null;
-            turn.approval = proposal?.preview ?? null;
-          }
+          const { runAgent } = await import("./runAgent");
+          await runAgent({
+            user,
+            turn,
+            skill: input.skill,
+            previous: turns.filter((prior) => prior !== replyTo),
+            replyTo,
+            request,
+            signal: controller.signal,
+            checkpoint,
+            update,
+            metrics,
+          });
           controller.signal.throwIfAborted();
-          turn.status = action ? TurnStatus.Approval : TurnStatus.Complete;
+          turn.status = TurnStatus.Complete;
         } catch (error) {
-          action = null;
-          turn.approval = null;
           if (controller.signal.aborted) turn.status = TurnStatus.Interrupted;
           else {
             turn.status = TurnStatus.Failed;
@@ -130,34 +155,35 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
           clearTimeout(timeout);
           clearInterval(heartbeat);
         }
-        if (!(await AgentRepository.checkpoint(threadId, turn, action))) {
+        turn.updatedAt = new Date().toISOString();
+        if (!(await AgentRepository.checkpoint(threadId, turn))) {
           turn.status = TurnStatus.Stopped;
-          turn.approval = null;
         }
         update();
         if (connected) stream.close();
-        await captureServerEvent({
-          distinctId: user.userId,
-          organizationId: user.organizationId,
-          event: "agent:turn",
-          properties: {
-            project_id: user.projectId,
-            turn_id: id,
-            status: turn.status,
-            model: metrics.model,
-            steps: metrics.steps,
-            duration_ms: Date.now() - started,
-            cost_usd: metrics.cost,
-            tool_failures: turn.activity.filter((a) => a.failed).length,
-            error_code: turn.error,
-          },
+        await record(user, "agent:turn", {
+          turn_id: id,
+          starter_skill: input.skill,
+          skills: [
+            ...new Set(
+              turn.activity.flatMap((a) => a.starter ?? a.loadedSkill ?? []),
+            ),
+          ],
+          disconnected: !connected,
+          status: turn.status,
+          model: metrics.model,
+          steps: metrics.steps,
+          duration_ms: Date.now() - started,
+          cost_usd: metrics.cost,
+          tool_failures: turn.activity.filter((a) => a.failed).length,
+          error_code: turn.error,
         });
       }
       // A disconnected reader can rejoin through history. An evicted Worker
       // leaves a stale checkpoint, never an automatically retried paid task.
       waitUntil(
         work().catch((error) => {
-          if (connected) stream.error(new Error("Task interrupted"));
+          if (connected) stream.error(new Error("Reply interrupted"));
           return captureServerError(error, { turnId: id }, user.userId);
         }),
       );
@@ -177,6 +203,26 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
 export const AgentService = {
   send,
   history,
-  list: AgentRepository.list,
+  async rate(user: Owner, id: string, rating: AgentRating | null) {
+    await requireAgent(user.organizationId);
+    await AgentRepository.rate(user, id, rating);
+    waitUntil(
+      record(user, "agent:feedback", {
+        turn_id: id,
+        rating: rating ?? "cleared",
+      }),
+    );
+  },
+  async updates(user: Owner, ids: string[]) {
+    return (await read(user, { ids })).turns;
+  },
+  async suggestQuestion(user: AgentContext, parentId: string | null) {
+    await requireAgent(user.organizationId);
+    const { suggestQuestion } = await import("./suggestQuestion");
+    const work = suggestQuestion(user, parentId);
+    // A quick navigation away should still leave the question cached.
+    waitUntil(work.catch(() => undefined));
+    return work;
+  },
   stop: AgentRepository.stop,
 };

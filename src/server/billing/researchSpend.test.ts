@@ -60,6 +60,8 @@ vi.mock("@/server/email/onboarding-drip", () => ({
   sendCreditsExhaustedEvent: vi.fn(),
 }));
 
+import { TASK_HOLD_CREDITS } from "./subscription";
+import { toolCreditBudget } from "./toolCreditBudget";
 import { billResearchSpend, withResearchAdmission } from "./researchSpend";
 
 const customer = {
@@ -103,4 +105,17 @@ it("spends monthly credits before top-up credits", async () => {
   await research();
 
   expect(wallet.balance).toEqual({ usage_credits: 22, topup_credits: 60 });
+});
+
+it("charges model-backed tools against the same turn budget as other lookups", async () => {
+  wallet.balance = { usage_credits: 100, topup_credits: 0 };
+  const budget = { remaining: TASK_HOLD_CREDITS };
+  await toolCreditBudget.run(budget, async () => {
+    await research();
+    expect(budget.remaining).toBe(TASK_HOLD_CREDITS - 4);
+    await expect(research()).rejects.toMatchObject({
+      code: "SUBREQUEST_LIMIT",
+    });
+  });
+  expect(wallet.balance.usage_credits).toBe(96);
 });

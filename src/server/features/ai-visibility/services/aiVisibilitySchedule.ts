@@ -1,8 +1,5 @@
 import { AppError } from "@/server/lib/errors";
-import {
-  AiVisibilityRepository as repo,
-  type ConfigurationRows,
-} from "../repositories/AiVisibilityRepository";
+import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
 import { AiVisibilityError } from "./aiVisibilityErrors";
 import { activeAiPrompts } from "./aiVisibilityConfiguration";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
@@ -14,11 +11,6 @@ import { getTracker } from "./aiVisibilityState";
 import { startRun } from "./aiVisibilityRuns";
 import { hasDataforseoAccess } from "@/server/lib/provider-access";
 
-export type ReviewedAiSchedule = {
-  config: ConfigurationRows;
-  baselineCostUsd: number | null;
-};
-
 /**
  * Enables, reschedules or pauses tracking. The first enable also collects a
  * baseline now; an overdue next check is picked up by the scheduler.
@@ -26,15 +18,11 @@ export type ReviewedAiSchedule = {
 export async function setSchedule(
   input: SetAiScheduleInput,
   billing: BillingCustomerContext,
-  reviewed?: ReviewedAiSchedule,
 ): Promise<{
   state: Awaited<ReturnType<typeof getTracker>>;
   run: AiRun | null;
 }> {
-  const config =
-    reviewed?.config ?? (await requireConfiguration(input.projectId));
-  if (config.tracker.projectId !== input.projectId)
-    throw new AppError("CONFLICT");
+  const config = await requireConfiguration(input.projectId);
   const { tracker } = config;
   if (!input.enabled) {
     await repo.updateTracker(tracker.id, { enabled: false });
@@ -60,25 +48,16 @@ export async function setSchedule(
       ? computeNextCheckAt(scheduleInterval, null, input.scheduleTime)
       : tracker.nextCheckAt;
   const saveSchedule = async () => {
-    const changes = {
-      enabled: true,
-      scheduleInterval,
-      nextCheckAt,
-      lastSkipReason: null,
-    };
-    if (!reviewed) {
-      await repo.updateTracker(tracker.id, changes);
-      return;
-    }
-    const updated = await repo.enableReviewedSchedule(
+    // The baseline and recurring checks must use the same configuration.
+    const enabled = await repo.enableScheduleIfUnchanged(
       tracker,
       prompts.map((p) => p.id),
-      changes,
+      { enabled: true, scheduleInterval, nextCheckAt, lastSkipReason: null },
     );
-    if (!updated)
+    if (!enabled)
       throw new AppError(
         "CONFLICT",
-        "The AI tracker changed. Review its schedule again.",
+        "The AI tracker changed while scheduling checks. Refresh the tracker and try again.",
       );
   };
   let run: AiRun | null = null;
@@ -89,12 +68,7 @@ export async function setSchedule(
       // Check the live price before enabling recurring charges. A credit
       // shortfall after approval still leaves the schedule in place.
       run = await startRun(config, "baseline", billing, {
-        maxCostUsd: reviewed
-          ? Math.min(
-              reviewed.baselineCostUsd ?? 0,
-              input.maxBaselineCostUsd ?? Infinity,
-            )
-          : (input.maxBaselineCostUsd ?? 0),
+        maxCostUsd: input.maxBaselineCostUsd ?? 0,
         onApproved: saveSchedule,
       });
     } catch (error) {

@@ -3,12 +3,17 @@ import {
   checkUsageCreditsDepleted,
   getUsageCreditsRemaining,
   holdTaskCredits,
+  TASK_HOLD_CREDITS,
   releaseTaskCredits,
   trackUsageCreditSpend,
   type BillingCustomerContext,
   type UsageCreditHold,
 } from "./subscription";
-import { AUTUMN_SEO_DATA_BALANCE_FEATURE_ID } from "@/shared/billing";
+import { toolCreditBudget } from "./toolCreditBudget";
+import {
+  AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+  creditsForProviderUsd,
+} from "@/shared/billing";
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import type { CreditFeature } from "@/shared/billing-credit-features";
@@ -36,6 +41,13 @@ export async function withResearchAdmission<T>(
   work: () => Promise<T>,
 ): Promise<T> {
   if (!(await isHostedServerAuthMode())) return work();
+  // Model-backed tools admit work before the exact provider cost is known.
+  const budget = toolCreditBudget.getStore();
+  if (budget && budget.remaining < TASK_HOLD_CREDITS)
+    throw new AppError(
+      "SUBREQUEST_LIMIT",
+      "This lookup would exceed the research budget for this turn.",
+    );
   const gate = await checkUsageCreditsDepleted(customer);
   if (gate.depleted) throw new AppError("INSUFFICIENT_CREDITS", refusal);
   let hold = await holdTaskCredits(customer, gate);
@@ -69,6 +81,10 @@ export async function billResearchSpend(
   if (!charges.length) return;
   try {
     if (!(await isHostedServerAuthMode())) return;
+    const budget = toolCreditBudget.getStore();
+    if (budget)
+      for (const charge of charges)
+        budget.remaining -= creditsForProviderUsd(charge.costUsd);
     // Read only to choose the credit pool, never to gate an admitted task.
     // Any excess goes negative on monthly credits, which every org has, rather
     // than disappearing against a top-up balance the user may never have bought.

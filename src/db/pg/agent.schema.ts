@@ -7,7 +7,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { projects } from "./app.schema";
 import { user } from "./better-auth-schema";
-import type { TurnStatus } from "@/types/schemas/agent";
+import type { AgentRating, TurnStatus } from "@/types/schemas/agent";
 
 export const agentThreads = pgTable(
   "agent_threads",
@@ -20,6 +20,9 @@ export const agentThreads = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    suggestionPosition: integer("suggestion_position"),
+    suggestionStartedAt: text("suggestion_started_at"),
+    suggestedQuestion: text("suggested_question"),
   },
   (table) => [
     index("agent_threads_owner_idx").on(table.projectId, table.userId),
@@ -38,6 +41,7 @@ export const agentTurns = pgTable(
     answer: text("answer").notNull(),
     status: text("status").$type<TurnStatus>().notNull(),
     activity: text("activity").notNull(),
+    rating: text("rating").$type<AgentRating>(),
     pendingAction: text("pending_action"),
     error: text("error"),
     updatedAt: text("updated_at").notNull(),

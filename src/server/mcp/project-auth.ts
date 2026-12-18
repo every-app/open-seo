@@ -29,9 +29,7 @@ async function requireProjectAccess(
   };
 }
 
-export type McpProjectAuthContext = Awaited<
-  ReturnType<typeof requireProjectAccess>
->;
+type McpProjectAuthContext = Awaited<ReturnType<typeof requireProjectAccess>>;
 
 // Only this wrapper can supply the marker the registry requires on project tools.
 const projectAccess = Symbol("withMcpProjectAuth");
