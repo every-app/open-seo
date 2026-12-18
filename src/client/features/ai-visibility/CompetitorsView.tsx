@@ -190,7 +190,7 @@ export function CompetitorsView({
         {views}
         <span className="o-grow" />
         <Link
-          to="/p/$projectId/context"
+          to="/p/$projectId/settings/context"
           params={{ projectId }}
           className="o-btn o-btn-secondary o-sm"
         >

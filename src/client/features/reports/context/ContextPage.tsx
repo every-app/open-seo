@@ -1,10 +1,9 @@
+import { ProjectSettingsPage } from "@/client/features/projects/ProjectPage";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import {
   ConfirmAction,
-  PageFrame,
-  PageHead,
   Panel,
   SectionMessage,
   Spinner,
@@ -39,7 +38,7 @@ const BUSINESS_KEYS: BusinessKey[] = ["brand", ...PROJECT_CONTEXT_SECTION_KEYS];
 /**
  * What agents know about the project, as one long form: the business in prose,
  * then the lists agents keep (competitors, key pages, custom sections, the
- * research log). Mount it with `key={projectId}` so no draft carries over to
+ * research log). Remount it on project changes so no draft carries over to
  * another project.
  */
 export function ContextPage({ projectId }: { projectId: string }) {
@@ -89,18 +88,9 @@ export function ContextPage({ projectId }: { projectId: string }) {
       {context ? (
         <ContextForm projectId={projectId} context={context} />
       ) : (
-        <PageFrame head={<Head />}>{body}</PageFrame>
+        <ProjectSettingsPage projectId={projectId}>{body}</ProjectSettingsPage>
       )}
     </div>
-  );
-}
-
-function Head() {
-  return (
-    <PageHead
-      title="Context"
-      description="What your agents know about this project. They read it before they work and add what they learn."
-    />
   );
 }
 
@@ -236,8 +226,8 @@ function ContextForm({
 
   return (
     <>
-      <PageFrame
-        head={<Head />}
+      <ProjectSettingsPage
+        projectId={projectId}
         dock={
           <SaveDock
             count={changed.length}
@@ -271,7 +261,7 @@ function ContextForm({
           </div>
           <Outline items={outline} />
         </div>
-      </PageFrame>
+      </ProjectSettingsPage>
       {confirmDiscard ? (
         <ConfirmAction
           title={`Discard ${changed.length === 1 ? "this change" : `${changed.length} changes`}?`}

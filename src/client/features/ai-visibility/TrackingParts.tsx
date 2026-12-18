@@ -1,12 +1,9 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { WarningIcon, PlayIcon } from "@phosphor-icons/react";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
-import {
-  JobMeter,
-  Notice,
-  PageFrame,
-  PageHead,
-} from "@/client/components/optic";
+import { JobMeter, Notice, PageFrame } from "@/client/components/optic";
 import {
   AI_ENGINE_LABELS,
   aiLiveRunDuration,
@@ -138,7 +135,7 @@ export function StatusLine({
 export function TrackingSkeleton() {
   return (
     <PageFrame
-      head={<PageHead title="Prompt Tracking" description={DESCRIPTION} />}
+      head={<ToolPageHead tool={Tool.AiVisibility} description={DESCRIPTION} />}
     >
       <section
         className="o-panel o-thick o-cast o-overview av-overview"

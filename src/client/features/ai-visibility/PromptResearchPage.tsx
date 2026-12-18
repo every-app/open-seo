@@ -1,3 +1,5 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -10,7 +12,6 @@ import {
 } from "@phosphor-icons/react";
 import {
   PageFrame,
-  PageHead,
   Panel,
   SectionMessage,
   usePageShortcuts,
@@ -25,7 +26,7 @@ import {
 } from "./shared";
 
 export const RESEARCH_DESCRIPTION =
-  "Generate prompts about your market and see which sites ChatGPT cites.";
+  "See what people are asking about your market, and which sites are cited in the responses.";
 
 /**
  * Prompt Research: pick a keyword (yours, or one typed in the bar) to see the
@@ -44,32 +45,33 @@ export function PromptResearchPage({
   const inputRef = useRef<HTMLInputElement>(null);
   usePageShortcuts({ "/": () => inputRef.current?.focus() });
 
-  const head = keyword ? (
-    <PageHead
-      title="Prompt Research"
+  const head = (
+    <ToolPageHead
+      tool={Tool.AiVisibility}
+      description={RESEARCH_DESCRIPTION}
       tabs={
-        <span className="o-chip av-kw-chip">
-          <span className="av-kw-chip-text" title={keyword}>
-            {keyword}
+        keyword && (
+          <span className="o-chip av-kw-chip">
+            <span className="av-kw-chip-text" title={keyword}>
+              {keyword}
+            </span>
+            <button
+              type="button"
+              className="o-x"
+              aria-label="Close this keyword and show all keywords"
+              onClick={() =>
+                void navigate({
+                  to: "/p/$projectId/ai-visibility/research",
+                  params: { projectId },
+                })
+              }
+            >
+              <XIcon aria-hidden />
+            </button>
           </span>
-          <button
-            type="button"
-            className="o-x"
-            aria-label="Close this keyword and show all keywords"
-            onClick={() =>
-              void navigate({
-                to: "/p/$projectId/ai-visibility/research",
-                params: { projectId },
-              })
-            }
-          >
-            <XIcon aria-hidden />
-          </button>
-        </span>
+        )
       }
     />
-  ) : (
-    <PageHead title="Prompt Research" description={RESEARCH_DESCRIPTION} />
   );
   const band = state?.configured ? (
     <KeywordSearch

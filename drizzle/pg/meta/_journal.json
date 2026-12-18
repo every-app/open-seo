@@ -477,6 +477,13 @@
       "when": 1797574754757,
       "tag": "0067_amused_enchantress",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797577481501,
+      "tag": "0068_sidebar_notice",
+      "breakpoints": true
     }
   ]
 }

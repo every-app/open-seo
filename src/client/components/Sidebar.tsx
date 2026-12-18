@@ -20,10 +20,8 @@ import {
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { switchOrganization } from "@/serverFunctions/organization";
 import { clearLastProjectId } from "@/client/lib/active-project";
-import {
-  connectNavGroup,
-  getProjectNavGroups,
-} from "@/client/navigation/items";
+import { toolTabs, getProjectNavGroups } from "@/client/navigation/items";
+import { SidebarNotice } from "@/client/navigation/SidebarNotice";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -75,14 +73,11 @@ function SidebarNavLink({
 }) {
   const { setOpenMobile } = useSidebar();
   const matchRoute = useMatchRoute();
-  const isPromptHistory =
-    linkProps.to === "/p/$projectId/ai-visibility" &&
-    Boolean(
-      matchRoute({
-        to: "/p/$projectId/ai-visibility/prompts/$promptId",
-        fuzzy: true,
-      }),
-    );
+  const isOtherTab = Object.values(toolTabs).some(
+    (tabs) =>
+      tabs.some(({ to }) => to === linkProps.to) &&
+      tabs.some(({ to }) => matchRoute({ to, fuzzy: true })),
+  );
   const row = (isActive: boolean) => (
     <SidebarMenuButton
       render={<span />}
@@ -92,6 +87,7 @@ function SidebarNavLink({
     >
       <Icon className="size-4" />
       <span>{label}</span>
+      {linkProps.to === "/agent" && <span className="o-badge">Beta</span>}
     </SidebarMenuButton>
   );
   return (
@@ -107,11 +103,9 @@ function SidebarNavLink({
             ...linkProps.activeOptions,
           }}
           onClick={() => setOpenMobile(false)}
-          inactiveProps={
-            isPromptHistory ? { "aria-current": "page" } : undefined
-          }
+          inactiveProps={isOtherTab ? { "aria-current": "page" } : undefined}
         >
-          {({ isActive }) => row(isActive || isPromptHistory)}
+          {({ isActive }) => row(isActive || isOtherTab)}
         </Link>
       )}
     </SidebarMenuItem>
@@ -136,7 +130,7 @@ export function Sidebar({
   const navGroups =
     projectId !== null || navPlaceholder
       ? getProjectNavGroups(projectId ?? "")
-      : [connectNavGroup];
+      : [];
   const { setOpenMobile, isMobile } = useSidebar();
 
   return (
@@ -175,17 +169,19 @@ export function Sidebar({
           aria-busy={navPlaceholder || undefined}
         >
           {navGroups.map((group) => (
-            <SidebarGroup key={group.label} className="py-1">
-              <SidebarGroupLabel className="h-7 uppercase tracking-wider">
-                {group.label}
-              </SidebarGroupLabel>
+            <SidebarGroup key={group.label ?? "project"} className="py-1">
+              {group.label && (
+                <SidebarGroupLabel className="h-7 uppercase tracking-wider">
+                  {group.label}
+                </SidebarGroupLabel>
+              )}
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const { icon, label, ...linkProps } = item;
                     return (
                       <SidebarNavLink
-                        key={linkProps.to}
+                        key={label}
                         icon={icon}
                         label={label}
                         linkProps={linkProps}
@@ -198,6 +194,7 @@ export function Sidebar({
             </SidebarGroup>
           ))}
         </nav>
+        {ready && projectId && <SidebarNotice projectId={projectId} />}
       </SidebarContent>
       <AccountFooter ready={ready} />
     </UiSidebar>

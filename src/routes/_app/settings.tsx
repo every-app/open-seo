@@ -23,6 +23,11 @@ function SettingsLayout() {
   return (
     <WorkspacePage
       title="Settings"
+      actions={
+        <Link className="o-btn o-btn-secondary" to="/ai">
+          Agent setup
+        </Link>
+      }
       nav={
         hasOrganization ? (
           <NavSeg label="Settings sections">

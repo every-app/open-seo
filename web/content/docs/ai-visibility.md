@@ -11,6 +11,8 @@ Add your website, then complete the setup shown on the AI visibility pages. Rese
 
 ## Research, explore, and track
 
+Under **Research**, open **AI Visibility**. It opens **Prompt Tracking** on your first visit. After that, the sidebar remembers the last tab you chose for this project in this browser.
+
 - **Prompt Research:** generate questions for your topic and check which sites ChatGPT cites in its answers. Results cover US English and include only answers with sources. Generated questions do not measure demand. The Relevant keywords list is yours to change: select **Edit** to add, reword, or remove keywords. Topics you track stay on the list.
 - **Prompt Explorer:** try one prompt in ChatGPT, or add Claude, Gemini, and Perplexity to compare answers and available citations. These are API model answers and can differ from consumer-site answers collected by tracking.
 - **Prompt Tracking:** save exact questions under topics, select engines and a market, then run a check or enable daily, weekly, or monthly tracking. Editing a question's wording starts a new question, so earlier answers keep the wording they were collected for. ChatGPT and Gemini are selected by default; Google AI Overviews, Google AI Mode, Claude, and Perplexity are also supported. Enabling tracking starts an initial check.

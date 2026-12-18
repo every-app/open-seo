@@ -217,8 +217,8 @@ export function SearchPerformancePage({
       <PageFrame
         head={
           <PageHead
-            title="GSC Insights"
-            description="How people find this site on Google: clicks, impressions and rankings from Search Console."
+            title="Search Console"
+            description="See which searches bring people to your site and where your pages rank on Google."
             actions={
               property ? (
                 <PropertyLink

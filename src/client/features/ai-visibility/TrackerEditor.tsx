@@ -149,7 +149,7 @@ export function TrackerEditor({
         <p className="text-(--o-ink-2)">
           Brand details and competitors come from{" "}
           <Link
-            to="/p/$projectId/context"
+            to="/p/$projectId/settings/context"
             params={{ projectId }}
             className="o-ws-link"
           >

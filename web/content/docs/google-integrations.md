@@ -40,7 +40,7 @@ For a walkthrough of adding and verifying a site in Search Console, see [How to 
 
 ## Search Console data in the app
 
-Open **GSC Insights** in the project sidebar, under My Site.
+Under **My Site**, open **Search Console**.
 
 - **Scope (`All search` / `AI search`):** switch between overall search performance and Google generative AI features only (AI Overviews, AI Mode in Search, and Discover AI features). AI search data starts May 18, 2026, and shows pages only with clicks, impressions and CTR (Google does not report queries or average position for AI search, and does not report AI search data for Google News).
 - **Date range:** last 7 days, 28 days (the default) or 3 months. Search Console data runs about 3 days behind, so ranges end 3 days ago.

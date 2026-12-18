@@ -1,3 +1,5 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { plural } from "./positions";
 import { useMemo, useState } from "react";
@@ -12,7 +14,6 @@ import {
 import {
   fmtInt,
   PageFrame,
-  PageHead,
   Panel,
   PanelHead,
   SectionMessage,
@@ -132,8 +133,8 @@ export function TrackerListPage({
   return (
     <PageFrame
       head={
-        <PageHead
-          title="Rank Tracking"
+        <ToolPageHead
+          tool={Tool.RankTracking}
           description="Where your site ranks on Google for the keywords you choose, checked on a schedule."
           actions={
             isEmpty ? null : (

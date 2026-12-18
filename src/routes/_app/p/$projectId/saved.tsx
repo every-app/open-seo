@@ -1,3 +1,5 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import {
   createFileRoute,
   stripSearchParams,
@@ -11,11 +13,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  PageFrame,
-  PageHead,
-  usePageShortcuts,
-} from "@/client/components/optic";
+import { PageFrame, usePageShortcuts } from "@/client/components/optic";
 import { ImportKeywordsDialog } from "@/client/features/saved-keywords/ImportKeywordsDialog";
 import { SavedKeywordsDock } from "@/client/features/saved-keywords/SavedKeywordsBulkActionBar";
 import { SavedKeywordsBulkTagsModal } from "@/client/features/saved-keywords/SavedKeywordsBulkTagsModal";
@@ -287,8 +285,8 @@ function SavedKeywordsPage() {
     <div className="o-area-saved-keywords o-sk-page">
       <PageFrame
         head={
-          <PageHead
-            title="Saved Keywords"
+          <ToolPageHead
+            tool={Tool.Keywords}
             description="Keywords you saved from research or imported. Tag them into lists, then export the ones you’ll work on."
             actions={
               // Shown while the count loads, so phones don't push the panel

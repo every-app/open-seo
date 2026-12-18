@@ -40,6 +40,7 @@ export const userOnboardingAnswers = sqliteTable(
     // Set the first time SEO Wrapped opens for this user, from the one-time
     // popup or its page, so the popup never shows again on any project.
     seoWrappedSeenAt: text("seo_wrapped_seen_at"),
+    sidebarNoticeDismissedAt: text("sidebar_notice_dismissed_at"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),

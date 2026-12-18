@@ -36,7 +36,7 @@ const contextOutputSchema = z
   })
   .passthrough();
 
-const contextPath = (projectId: string) => `/p/${projectId}/context`;
+const contextPath = (projectId: string) => `/p/${projectId}/settings/context`;
 
 const RECENT_REPORTS = 5;
 

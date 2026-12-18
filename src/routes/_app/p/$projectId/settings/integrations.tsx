@@ -1,3 +1,4 @@
+import { ProjectSettingsPage } from "@/client/features/projects/ProjectPage";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { createFileRoute } from "@tanstack/react-router";
@@ -42,7 +43,7 @@ function ProjectIntegrationsRoute() {
   const { projectId } = Route.useParams();
 
   return (
-    <>
+    <ProjectSettingsPage projectId={projectId}>
       {/* #search-console and #analytics are where old deep links to the
           settings index land (#google-analytics lands on #analytics). */}
       <section id="search-console" className="o-ws-anchor">
@@ -56,6 +57,6 @@ function ProjectIntegrationsRoute() {
       <IndexNowSettings projectId={projectId} />
 
       <CrawlerAccessSettings projectId={projectId} />
-    </>
+    </ProjectSettingsPage>
   );
 }

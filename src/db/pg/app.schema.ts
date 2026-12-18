@@ -58,6 +58,7 @@ export const userOnboardingAnswers = pgTable(
     // Set the first time SEO Wrapped opens for this user, from the one-time
     // popup or its page, so the popup never shows again on any project.
     seoWrappedSeenAt: timestampColumn("seo_wrapped_seen_at"),
+    sidebarNoticeDismissedAt: timestampColumn("sidebar_notice_dismissed_at"),
     createdAt: timestampColumn("created_at").notNull().default(isoNow),
     updatedAt: timestampColumn("updated_at").notNull().default(isoNow),
   },

@@ -1,3 +1,5 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -6,12 +8,7 @@ import {
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import {
-  PageFrame,
-  PageHead,
-  Panel,
-  SectionMessage,
-} from "@/client/components/optic";
+import { PageFrame, Panel, SectionMessage } from "@/client/components/optic";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import {
   saveAiVisibilityTracker,
@@ -69,7 +66,9 @@ export function PromptTrackingPage({
   if (failed)
     return (
       <PageFrame
-        head={<PageHead title="Prompt Tracking" description={DESCRIPTION} />}
+        head={
+          <ToolPageHead tool={Tool.AiVisibility} description={DESCRIPTION} />
+        }
       >
         <Panel>
           <AiLoadFailed
@@ -206,8 +205,8 @@ function PromptTrackingContent({
     <>
       <PageFrame
         head={
-          <PageHead
-            title="Prompt Tracking"
+          <ToolPageHead
+            tool={Tool.AiVisibility}
             description={
               state.configured ? (
                 <StatusLine run={liveRun} tracker={tracker} />

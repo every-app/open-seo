@@ -116,7 +116,7 @@ export function createAgentTools(
           projectId,
           goal,
         );
-        item.url = `/p/${projectId}/context#current_goal`;
+        item.url = `/p/${projectId}/settings/context#current_goal`;
         if (!saved) {
           delete item.changesProject;
           item.title = "Kept existing SEO goal";

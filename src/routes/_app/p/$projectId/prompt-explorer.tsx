@@ -1,6 +1,11 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { useMemo } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { PromptExplorerPage } from "@/client/features/ai-search/PromptExplorerPage";
+import {
+  EXPLORER_DESCRIPTION,
+  PromptExplorerPage,
+} from "@/client/features/ai-search/PromptExplorerPage";
 import { AiResearchSetupGate } from "@/client/features/ai-visibility/AiResearchSetupGate";
 import { aiResearchSetupQueryOptions } from "@/client/features/ai-visibility/shared";
 import { ProjectWebsiteGate } from "@/client/features/projects/ProjectWebsiteGate";
@@ -12,7 +17,6 @@ import {
   type PromptExplorerModel,
 } from "@/types/schemas/ai-search";
 import { pageHead } from "@/client/lib/pageHead";
-import { PageHead } from "@/client/components/optic";
 import { GateHeadProvider } from "@/client/features/projects/GateFrame";
 
 export const Route = createFileRoute("/_app/p/$projectId/prompt-explorer")({
@@ -55,9 +59,9 @@ function PromptExplorerRoute() {
     <div className="o-area-prompt-explorer pe-route" key={projectId}>
       <GateHeadProvider
         value={
-          <PageHead
-            title="Prompt Explorer"
-            description="Ask a prompt the way your customers would, and see what each AI model answers and cites."
+          <ToolPageHead
+            tool={Tool.AiVisibility}
+            description={EXPLORER_DESCRIPTION}
           />
         }
       >

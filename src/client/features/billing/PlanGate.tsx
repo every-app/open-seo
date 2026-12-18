@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { LockIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
-import { PageFrame, PageHead } from "@/client/components/optic";
+import { GateFrame } from "@/client/features/projects/GateFrame";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
@@ -26,7 +26,7 @@ export function PlanGate({
   const planStatus = useHostedPlanGate();
   if (planStatus === "paid") return children;
   return (
-    <PageFrame head={<PageHead title={feature} />}>
+    <GateFrame>
       {planStatus === "loading" ? null : (
         <section
           className="o-panel o-plan-gate o-thick o-cast"
@@ -73,6 +73,6 @@ export function PlanGate({
           </ul>
         </section>
       )}
-    </PageFrame>
+    </GateFrame>
   );
 }
