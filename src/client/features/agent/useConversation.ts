@@ -1,3 +1,6 @@
+import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { reverse } from "remeda";
 import {
   useMutation,
@@ -105,6 +108,20 @@ export function useConversation(projectId: string) {
   const active = useRef<ActiveReply | null>(null);
   const [hasSent, setHasSent] = useState(false);
   const history = useHistory(projectId);
+  const hosted = isHostedClientAuthMode();
+  const { accountQuery, isOutOfCredits, isPausedByBudget } =
+    useCreditBalance(hosted);
+  const blocked =
+    hosted && !!accountQuery.data && (isOutOfCredits || isPausedByBudget);
+  const loading = history.isPending || (hosted && accountQuery.isPending);
+
+  // Pick up top-ups and released holds without reloading the chat.
+  useQuery({
+    ...billingAccountQueryOptions(),
+    enabled: blocked,
+    refetchInterval: 15_000,
+  });
+
   // Streams and polling both repeat the full activity log. Refresh each
   // completed property change once, including receipts that arrive after Stop.
   const refreshed = useRef(new Set<string>());
@@ -264,12 +281,36 @@ export function useConversation(projectId: string) {
     },
     retry: false,
   });
+  const pending = send.isPending || last?.status === TurnStatus.Running;
+  // A turn can finish on the stream or through polling after reconnecting.
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (
+      hosted &&
+      !pending &&
+      (wasPending.current || last?.error === "INSUFFICIENT_CREDITS")
+    ) {
+      void client.invalidateQueries({
+        queryKey: billingAccountQueryOptions().queryKey,
+      });
+    }
+    wasPending.current = pending;
+  }, [client, hosted, pending, last?.error]);
+  // The refreshed balance owns the banner, even if credits arrived after the refusal.
+  const refused = getErrorCode(send.error) === "INSUFFICIENT_CREDITS";
   return {
+    error:
+      refused && (blocked || accountQuery.isSuccess)
+        ? null
+        : (send.error ?? stop.error),
+    loading,
+    blocked,
+    disabled: pending || loading || blocked,
     history: { ...history, turns },
     updates,
     send,
     hasSent,
-    pending: send.isPending || last?.status === TurnStatus.Running,
+    pending,
     stop: () => {
       const reply = active.current;
       if (reply) {
@@ -280,7 +321,6 @@ export function useConversation(projectId: string) {
       }
     },
     stopping: stop.isPending,
-    stopError: stop.error,
   };
 }
 

@@ -28,18 +28,18 @@ import {
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
 
-import {
-  GOAL_INTRO,
-  type StarterSkill,
-  type ChatCursor,
-  type ChatRequest,
-} from "@/types/schemas/agent";
+import { GOAL_INTRO, type ChatCursor } from "@/types/schemas/agent";
 import { ProjectGoal, AgentWelcome } from "./ProjectGoal";
 import { Match, Messages } from "./Messages";
 import { useConversation, useSuggestedQuestion } from "./useConversation";
 import { useChatDraft } from "./useChatDraft";
+import type { Retry } from "./Conversation";
 import { ChatSearch } from "./ChatSearch";
 import { SkillOptions } from "./Skills";
+
+const CONTINUE = {
+  text: "Continue where you left off without repeating completed work.",
+};
 
 type Props = {
   project?: string;
@@ -117,7 +117,7 @@ type Project = { id: string; name: string; domain: string | null };
 
 function Chat({ project }: { project: Project }) {
   const chat = useConversation(project.id);
-  const { history, updates, send, pending } = chat;
+  const { history, updates, send, pending, loading, blocked, disabled } = chat;
   const { draft, setDraft, replyTo, field, reply, clearReply, clear, restore } =
     useChatDraft(project.id);
   const [started, setStarted] = useState(Boolean(draft));
@@ -129,14 +129,13 @@ function Chat({ project }: { project: Project }) {
   const [following, setFollowing] = useState(true);
   const [search, setSearch] = useState(false);
   const [target, setTarget] = useState<ChatCursor>();
-  const loading = history.isPending;
   const empty = !history.turns.length && !loading && !history.isError;
   const lastTurn = history.turns.at(-1);
   usePageShortcuts(lastTurn ? { "/": () => setSearch(true) } : {});
-  const error = send.error ?? chat.stopError;
+  const error = chat.error;
   const canSuggest =
     !!lastTurn &&
-    !pending &&
+    !disabled &&
     !chat.hasSent &&
     !draft &&
     !target &&
@@ -152,20 +151,19 @@ function Chat({ project }: { project: Project }) {
     setTarget(undefined);
     setFollowing(true);
   }
-  function runSkill(skill: StarterSkill, label: string) {
-    if (pending || loading) return;
-    latest();
-    send.mutate({ skill, text: label });
-  }
-  function retry({ text, skill }: ChatRequest) {
-    if (skill) return runSkill(skill, text);
+  const retry: Retry = (request) => {
+    if (disabled) return;
+    if (request === "continue" || request.skill) {
+      latest();
+      return send.mutate(request === "continue" ? CONTINUE : request);
+    }
     clearReply();
-    setDraft(text);
+    setDraft(request.text);
     field.current?.focus();
-  }
+  };
   function submit() {
     const text = draft.trim();
-    if (!text || pending || loading) return;
+    if (!text || disabled) return;
     latest();
     clear();
     send.mutate({ text, replyTo }, { onError: restore });
@@ -191,8 +189,8 @@ function Chat({ project }: { project: Project }) {
       ) : null}
       <SkillOptions
         lastTurn={lastTurn}
-        disabled={pending || loading}
-        run={runSkill}
+        disabled={disabled}
+        run={(skill, text) => retry({ skill, text })}
       />
       <form
         className="agent-compose"
@@ -285,7 +283,7 @@ function Chat({ project }: { project: Project }) {
               aria-label="Send message"
               title="Send message"
               className="agent-submit o-icon-btn"
-              disabled={!draft.trim()}
+              disabled={disabled || !draft.trim()}
             >
               <ArrowUpIcon weight="bold" />
             </Btn>
@@ -358,6 +356,7 @@ function Chat({ project }: { project: Project }) {
           started={started}
           introduce={() => {
             setStarted(true);
+            if (blocked) return setDraft(GOAL_INTRO);
             send.mutate(
               { text: GOAL_INTRO },
               { onError: () => setDraft(GOAL_INTRO) },
@@ -381,7 +380,7 @@ function Chat({ project }: { project: Project }) {
               history={history}
               following={following}
               setFollowing={setFollowing}
-              retry={retry}
+              retry={disabled ? undefined : retry}
               reply={reply}
             />
           )}

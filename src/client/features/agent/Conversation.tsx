@@ -13,6 +13,7 @@ import { AgentCell, AgentTable } from "./AgentTable";
 import { Progress } from "./Progress";
 import {
   TurnStatus,
+  type Activity,
   type ChatReference,
   type ChatRequest,
   type Turn,
@@ -64,32 +65,32 @@ const reportDate = new Intl.DateTimeFormat("en-US", {
 });
 
 function savedReports(turn: Turn) {
-  return turn.activity.flatMap((item) => {
-    if (!item.report) return [];
+  const reports = new Map<string, NonNullable<Activity["report"]>>();
+  for (const item of turn.activity) {
+    if (!item.report) continue;
     const url = projectChangeUrl(item);
-    return url ? [{ ...item.report, url }] : [];
-  });
+    if (url) reports.set(url, item.report);
+  }
+  return reports;
 }
 
 function copyReply(turn: Turn) {
-  const links = new Set(
-    savedReports(turn)
-      .map((report) => report.url)
-      .filter((url) => !turn.answer.includes(url)),
+  const links = Array.from(savedReports(turn).keys()).filter(
+    (url) => !turn.answer.includes(url),
   );
   return [chatText(turn.answer), ...links].join("\n\n");
 }
 
 function Reports({ turn }: { turn: Turn }) {
   const reports = savedReports(turn);
-  if (!reports.length) return null;
+  if (!reports.size) return null;
   return (
     <ul className="agent-changes">
-      {reports.map((report, i) => (
-        <li key={i}>
+      {Array.from(reports, ([url, report]) => (
+        <li key={url}>
           <a
             className="agent-report"
-            href={report.url}
+            href={url}
             target="_blank"
             rel="noreferrer"
           >
@@ -112,6 +113,8 @@ function failedText(turn: Turn) {
   if (turn.status === TurnStatus.Stopped) return "You stopped this reply.";
   if (turn.status !== TurnStatus.Failed) return null;
   switch (turn.error) {
+    case "INSUFFICIENT_CREDITS":
+      return "There weren't enough credits to finish this turn.";
     case "AUTH_CONFIG_MISSING":
       return "Chat needs an OpenRouter connection. Ask your workspace owner to set it up.";
     case "INTERNAL_ERROR":
@@ -145,6 +148,8 @@ function dayLabel(date: Date, daysAgo: number) {
   return monthDay.format(date);
 }
 
+export type Retry = (request: ChatRequest | "continue") => void;
+
 export function Conversation({
   turns,
   target,
@@ -153,7 +158,7 @@ export function Conversation({
 }: {
   turns: Turn[];
   target?: string;
-  retry: (request: ChatRequest) => void;
+  retry?: Retry;
   reply: (turn: ChatReference) => void;
 }) {
   const today = calendarDay(new Date());
@@ -189,10 +194,21 @@ const Exchange = memo(function Exchange({
 }: {
   turn: Turn;
   matched: boolean;
-  retry?: (request: ChatRequest) => void;
+  retry?: Retry;
   reply: (turn: ChatReference) => void;
 }) {
   const issue = failedText(turn);
+  const canContinue =
+    turn.error === "INSUFFICIENT_CREDITS" &&
+    (turn.answer ||
+      turn.activity.some(
+        (item) =>
+          !item.starter &&
+          !item.quote &&
+          !item.failed &&
+          !item.startedAt &&
+          !item.loadedSkill,
+      ));
   const quote = turn.activity.find((action) => action.quote);
   const skill = turn.activity.find((action) => action.starter)?.starter;
   return (
@@ -252,9 +268,11 @@ const Exchange = memo(function Exchange({
             <Btn
               variant="secondary"
               size="sm"
-              onClick={() => retry({ text: turn.question, skill })}
+              onClick={() =>
+                retry(canContinue ? "continue" : { text: turn.question, skill })
+              }
             >
-              {skill ? "Retry" : "Edit and retry"}
+              {canContinue ? "Continue" : skill ? "Retry" : "Edit and retry"}
             </Btn>
           ) : null}
         </div>

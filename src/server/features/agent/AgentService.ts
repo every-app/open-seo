@@ -1,3 +1,5 @@
+import { checkUsageCreditsDepleted } from "@/server/billing/subscription";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { waitUntil } from "cloudflare:workers";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
@@ -64,6 +66,13 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
       (await AgentRepository.read(user, { ids: [input.replyToId] })).turns[0])
     : undefined;
   if (input.replyToId && !replyTo) throw new AppError("NOT_FOUND");
+  // A stale tab can still send. Refuse before saving a turn so the draft
+  // is restored. Each generation still takes its own credit hold.
+  if (
+    (await isHostedServerAuthMode()) &&
+    (await checkUsageCreditsDepleted(user)).depleted
+  )
+    throw new AppError("INSUFFICIENT_CREDITS");
   const startedAt = new Date().toISOString();
   const turn: Turn = {
     id,

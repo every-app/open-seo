@@ -1,11 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Btn, Spinner, SectionMessage } from "@/client/components/optic";
-import type {
-  ChatCursor,
-  ChatReference,
-  ChatRequest,
-} from "@/types/schemas/agent";
-import { Conversation } from "./Conversation";
+import type { ChatCursor, ChatReference } from "@/types/schemas/agent";
+import { Conversation, type Retry } from "./Conversation";
 import { useHistory } from "./useConversation";
 
 export function Match({
@@ -40,7 +36,6 @@ export function Match({
       history={history}
       target={target.id}
       following={false}
-      retry={latest}
       reply={reply}
     />
   );
@@ -58,7 +53,7 @@ export function Messages({
   target?: string;
   following: boolean;
   setFollowing?: (next: boolean) => void;
-  retry: (request: ChatRequest) => void;
+  retry?: Retry;
   reply: (turn: ChatReference) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
