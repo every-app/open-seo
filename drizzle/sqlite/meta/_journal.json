@@ -638,6 +638,13 @@
       "when": 1797577479368,
       "tag": "0090_sidebar_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "6",
+      "when": 1797615789609,
+      "tag": "0091_natural_kate_bishop",
+      "breakpoints": true
     }
   ]
 }

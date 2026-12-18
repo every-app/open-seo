@@ -1,19 +1,12 @@
-import { Fragment, memo } from "react";
+import { Fragment, memo, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import {
-  ArrowBendUpLeftIcon,
-  CaretRightIcon,
-  CheckIcon,
-  ClockIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { ArrowBendUpLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { Btn, CopyButton } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { safeHttpUrl } from "@/shared/safe-url";
 import {
   TurnStatus,
-  type Activity,
   type ChatReference,
   type ChatRequest,
   type Turn,
@@ -54,65 +47,73 @@ const Answer = memo(function Answer({ text }: { text: string }) {
   );
 });
 
-function ActivityItem({ item, running }: { item: Activity; running: boolean }) {
+function ProjectChanges({ turn }: { turn: Turn }) {
+  const changes = turn.activity.filter(
+    (item) =>
+      item.changesProject &&
+      !item.failed &&
+      !item.startedAt &&
+      // Previous turns also marked paid lookups as project changes.
+      !/^(Read|Get|Search|Research|Explore|Find|Crawl|Map|Generate|Enrich|Who) /.test(
+        item.title,
+      ),
+  );
+  if (!changes.length) return null;
   return (
-    <li>
-      {item.startedAt && running ? (
-        <ClockIcon aria-label="In progress" />
-      ) : item.failed || item.startedAt ? (
-        <WarningCircleIcon />
-      ) : (
-        <CheckIcon />
-      )}
-      {isChatLink(item.url) ? (
-        <a href={item.url} target="_blank" rel="noreferrer">
-          {item.title}
-        </a>
-      ) : (
-        item.title
-      )}
-      {item.failed
-        ? " · Failed"
-        : item.startedAt && !running
-          ? " · Unconfirmed"
-          : null}
-    </li>
+    <ul className="agent-changes">
+      {changes.map((item, i) => (
+        <li key={i}>
+          <CheckIcon aria-hidden />
+          {isChatLink(item.url) ? (
+            <a href={item.url} target="_blank" rel="noreferrer">
+              {item.title}
+            </a>
+          ) : (
+            item.title
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function ActivityLog({ turn }: { turn: Turn }) {
-  const running = turn.status === TurnStatus.Running;
-  const items = turn.activity.filter(
-    (item) => !item.starter && !item.loadedSkill && !item.quote,
+function duration(ms: number) {
+  return ms >= 60000
+    ? Math.floor(ms / 60000) + "m"
+    : (Math.floor(Math.max(0, ms) / 100) / 10).toFixed(1) + "s";
+}
+
+function Working({
+  startedAt,
+  updatedAt,
+}: Pick<Turn, "startedAt" | "updatedAt">) {
+  // Anchor once per turn. Stream updates can come from a different clock.
+  const [start] = useState(
+    () =>
+      performance.now() -
+      (startedAt ? Date.parse(updatedAt) - Date.parse(startedAt) : 0),
   );
-  if (!items.length) return null;
-  const receipts = items.filter(
-    (item) =>
-      item.changesProject || item.failed || (!running && item.startedAt),
-  );
-  const lookups = items.filter((item) => !receipts.includes(item));
+  const [elapsed, setElapsed] = useState(() => performance.now() - start);
+  useEffect(() => {
+    if (!startedAt) return;
+    const interval = elapsed < 60000 ? 100 : 60000;
+    const timer = setTimeout(
+      () => setElapsed(performance.now() - start),
+      interval - (elapsed % interval),
+    );
+    return () => clearTimeout(timer);
+  }, [start, startedAt, elapsed]);
   return (
     <>
-      {lookups.length > 0 && (
-        <details className="agent-activity">
-          <summary>
-            Activity
-            <CaretRightIcon size={14} />
-          </summary>
-          <ol>
-            {lookups.map((item, i) => (
-              <ActivityItem key={i} item={item} running={running} />
-            ))}
-          </ol>
-        </details>
-      )}
-      {receipts.length > 0 && (
-        <ul className="agent-activity agent-receipts">
-          {receipts.map((item, i) => (
-            <ActivityItem key={i} item={item} running={running} />
-          ))}
-        </ul>
-      )}
+      <span className="sr-only" role="status">
+        Working
+      </span>
+      <span className="agent-pending" role="timer">
+        {startedAt ? "Working for " + duration(elapsed) : "Working"}
+        <span />
+        <span />
+        <span />
+      </span>
     </>
   );
 }
@@ -125,8 +126,6 @@ function failedText(turn: Turn) {
   switch (turn.error) {
     case "AUTH_CONFIG_MISSING":
       return "Chat needs an OpenRouter connection. Ask your workspace owner to set it up.";
-    case "SUBREQUEST_LIMIT":
-      return "I reached the limit for this turn. Ask me to continue with a smaller task.";
     case "INTERNAL_ERROR":
       return "I couldn’t finish this reply. Try again in a moment.";
     default:
@@ -208,11 +207,6 @@ const Exchange = memo(function Exchange({
   const issue = failedText(turn);
   const quote = turn.activity.find((action) => action.quote);
   const skill = turn.activity.find((action) => action.starter)?.starter;
-  const loaded = new Set(
-    turn.activity.flatMap(({ loadedSkill }) =>
-      loadedSkill && loadedSkill !== skill ? [loadedSkill] : [],
-    ),
-  );
   return (
     <article
       className="agent-turn"
@@ -232,23 +226,11 @@ const Exchange = memo(function Exchange({
           {turn.question}
         </div>
       )}
-      {Array.from(loaded, (name) => (
-        <SkillCard key={name} skill={name} />
-      ))}
-      <ActivityLog turn={turn} />
+      <ProjectChanges turn={turn} />
       {turn.answer ? <Answer text={turn.answer} /> : null}
-      {turn.status === TurnStatus.Running &&
-        (!turn.answer || turn.activity.at(-1)?.startedAt) && (
-          <span
-            className="agent-pending"
-            role="status"
-            aria-label="Agent is working"
-          >
-            <span />
-            <span />
-            <span />
-          </span>
-        )}
+      {turn.status === TurnStatus.Running && (
+        <Working startedAt={turn.startedAt} updatedAt={turn.updatedAt} />
+      )}
       {issue ? (
         <p role="status" className="agent-issue">
           {issue}
@@ -279,6 +261,14 @@ const Exchange = memo(function Exchange({
           )}
           {turn.status === TurnStatus.Complete && turn.answer && (
             <Feedback id={turn.id} rating={turn.rating} />
+          )}
+          {turn.status === TurnStatus.Complete && turn.startedAt && (
+            <span className="agent-duration">
+              Worked for{" "}
+              {duration(
+                Date.parse(turn.updatedAt) - Date.parse(turn.startedAt),
+              )}
+            </span>
           )}
           {retry && issue ? (
             <Btn

@@ -142,11 +142,21 @@ export async function startAiResearchSetup(
   // A project that already tracks prompts saves its website without a run.
   if (input.website)
     await saveMissingWebsite(input.projectId, input.website, customer);
-  if (!starts) return setup;
-  const { instance } = await readSetupRun(input.projectId);
-  if (instance) await instance.restart();
+  if (!starts) return { ...setup, started: false };
+  // Another request may have started setup during credit or website checks.
+  const run = await readSetupRun(input.projectId);
+  if (run.status === "running" || run.status === "review")
+    return {
+      ...setup,
+      status: run.status,
+      review: run.status === "review" ? run.review : null,
+      failure: null,
+      started: false,
+    };
+  let started = true;
+  if (run.instance) await run.instance.restart();
   else
-    await startWorkflow(
+    started = await startWorkflow(
       env.AI_VISIBILITY_WORKFLOW,
       {
         id: setupInstanceId(input.projectId),
@@ -164,7 +174,7 @@ export async function startAiResearchSetup(
       },
       "AI research setup",
     );
-  return { ...setup, status: "running" as const, failure: null };
+  return { ...setup, status: "running" as const, failure: null, started };
 }
 
 async function saveMissingWebsite(

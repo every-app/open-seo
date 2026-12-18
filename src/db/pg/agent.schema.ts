@@ -44,6 +44,7 @@ export const agentTurns = pgTable(
     rating: text("rating").$type<AgentRating>(),
     pendingAction: text("pending_action"),
     error: text("error"),
+    startedAt: text("started_at"),
     updatedAt: text("updated_at").notNull(),
   },
   (table) => [

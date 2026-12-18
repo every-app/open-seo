@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const AGENT_TURN_TIMEOUT_MS = 240000;
+export const GOAL_INTRO = "How can OpenSEO help me reach my SEO goal?";
 export const CHAT_PAGE_SIZE = 20;
 
 export enum StarterSkill {
@@ -17,6 +17,21 @@ export enum StarterSkill {
   ProjectSetup = "seo-project-setup",
   SeoReport = "seo-report",
 }
+
+export const skillLabels: Record<StarterSkill, string> = {
+  [StarterSkill.AiPromptResearch]: "AI Prompt Research",
+  [StarterSkill.AiVisibilityAudit]: "AI Visibility Audit",
+  [StarterSkill.CompetitiveLandscape]: "Competitive Landscape",
+  [StarterSkill.CompetitorAnalysis]: "Competitor Analysis",
+  [StarterSkill.KeywordClustering]: "Keyword Clustering",
+  [StarterSkill.KeywordResearch]: "Keyword Research",
+  [StarterSkill.LinkProspecting]: "Link Prospecting",
+  [StarterSkill.LocalSeo]: "Local SEO",
+  [StarterSkill.SeoAudit]: "SEO Audit",
+  [StarterSkill.SeoCoach]: "SEO Coach",
+  [StarterSkill.ProjectSetup]: "SEO Project Setup",
+  [StarterSkill.SeoReport]: "SEO Report",
+};
 
 export enum TurnStatus {
   Running = "running",
@@ -80,6 +95,7 @@ export const activitySchema = z.object({
   changesProject: z.boolean().optional(),
   changedGoogleConnection: z.enum(["gsc", "ga4"]).optional(),
   starter: z.enum(StarterSkill).optional(),
+  recommendedSkill: z.enum(StarterSkill).optional(),
   loadedSkill: z.enum(StarterSkill).optional(),
   url: z.string().optional(),
   failed: z.boolean().optional(),
@@ -98,6 +114,7 @@ export function initialActivity(
 }
 
 export const turnSchema = chatCursorSchema.extend({
+  startedAt: z.string().nullable(),
   rating: feedbackSchema.shape.rating,
   question: z.string(),
   answer: z.string(),

@@ -2,7 +2,6 @@ import { waitUntil } from "cloudflare:workers";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import {
-  AGENT_TURN_TIMEOUT_MS,
   TurnStatus,
   initialActivity,
   type AgentRating,
@@ -13,6 +12,8 @@ import {
 import { AgentRepository } from "./AgentRepository";
 import { requireAgent, type AgentOwner as Owner } from "./access";
 import type { AgentContext } from "./runAgent";
+
+const TURN_TIMEOUT_MS = 60 * 60 * 1000;
 
 function record(
   user: Owner,
@@ -63,11 +64,13 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
       (await AgentRepository.read(user, { ids: [input.replyToId] })).turns[0])
     : undefined;
   if (input.replyToId && !replyTo) throw new AppError("NOT_FOUND");
+  const startedAt = new Date().toISOString();
   const turn: Turn = {
     id,
     question: text,
     position: latest ? latest.position + 1 : 0,
-    updatedAt: new Date().toISOString(),
+    startedAt,
+    updatedAt: startedAt,
     status: TurnStatus.Running,
     activity: initialActivity(input.skill, replyTo),
     answer: "",
@@ -116,27 +119,35 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
       const metrics = { model: "", steps: 0, cost: 0 };
       async function work() {
         update();
-        const timeout = setTimeout(
-          () => controller.abort(),
-          AGENT_TURN_TIMEOUT_MS,
-        );
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<void>((resolve) => {
+          timeout = setTimeout(() => {
+            controller.abort();
+            resolve();
+          }, TURN_TIMEOUT_MS);
+        });
         const heartbeat = setInterval(() => {
           void checkpoint().catch(() => controller.abort());
         }, 3000);
         try {
           const { runAgent } = await import("./runAgent");
-          await runAgent({
-            user,
-            turn,
-            skill: input.skill,
-            previous: turns.filter((prior) => prior !== replyTo),
-            replyTo,
-            request,
-            signal: controller.signal,
-            checkpoint,
-            update,
-            metrics,
-          });
+          await Promise.race([
+            deadline,
+            runAgent({
+              user,
+              turn,
+              skill: input.skill,
+              previous: turns.filter((prior) => prior !== replyTo),
+              replyTo,
+              request,
+              signal: controller.signal,
+              checkpoint,
+              update: (flush) => {
+                if (!controller.signal.aborted) update(flush);
+              },
+              metrics,
+            }),
+          ]);
           controller.signal.throwIfAborted();
           turn.status = TurnStatus.Complete;
         } catch (error) {

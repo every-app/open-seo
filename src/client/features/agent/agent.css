@@ -60,16 +60,78 @@
 .agent-welcome .agent-column {
   margin-block: auto;
 }
-.agent-welcome h2 {
-  display: flex;
-  justify-content: center;
+.agent-setup {
+  display: grid;
+  gap: 20px;
+  max-width: 656px;
+  margin-inline: auto;
+}
+.agent-setup header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+.agent-goal-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 16px;
+  color: var(--o-accent-text);
+}
+.agent-setup h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.agent-setup h2 span {
+  color: var(--o-accent-text);
+}
+.agent-setup header p {
+  margin: 12px auto 0;
+  max-width: 490px;
+  text-wrap: balance;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-md);
+  line-height: 1.5;
+}
+.agent-setup .agent-compose {
+  padding: 20px 14px 14px;
+}
+.agent-setup .o-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  align-items: center;
-  font-size: var(--o-t-xl);
-  line-height: 32px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  margin-bottom: 24px;
+  margin: 0;
+}
+.agent-setup .o-tiles li + li {
+  box-shadow: none;
+}
+.agent-setup .o-tiles .o-tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--o-r-panel);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.agent-setup .o-tile > svg:first-child {
+  color: var(--o-accent-text);
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.agent-setup .o-tile-main {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.agent-setup .o-tile .o-chev {
+  transform: none;
 }
 .agent-compose {
   background: var(--o-slab);
@@ -90,25 +152,28 @@
   font-size: var(--o-t-md);
   line-height: 24px;
 }
-.agent-welcome .agent-input {
-  min-height: 48px;
-}
 .agent-placeholder {
   grid-area: 1 / 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   padding-inline: 8px;
   pointer-events: none;
   overflow-wrap: anywhere;
   text-wrap: balance;
   color: var(--o-ink-3);
 }
+.agent-input:has(.agent-placeholder) textarea {
+  field-sizing: fixed;
+}
 .agent-input:has(.agent-placeholder) textarea::placeholder {
   color: transparent;
 }
 .agent-hint {
-  display: inline-block;
   white-space: nowrap;
-  vertical-align: middle;
   margin-inline-start: 8px;
+  margin-inline-end: auto;
   line-height: 20px;
   font-weight: 500;
   padding-inline: 8px;
@@ -131,7 +196,7 @@
   padding: 0 8px;
   width: 100%;
   min-width: 0;
-  min-height: 24px;
+  min-height: 48px;
   max-height: min(30dvh, 240px);
   overflow: auto;
   resize: none;
@@ -203,9 +268,6 @@
   }
 }
 @container (width < 530px) {
-  .agent-input[data-suggesting] {
-    min-height: 48px;
-  }
   .agent-starters > :nth-child(3) {
     display: none;
   }
@@ -233,10 +295,12 @@
     padding-inline: 12px;
   }
 }
-@container (width < 340px) {
-  .agent-input[data-suggesting] {
-    min-height: 72px;
+@container (width < 460px) {
+  .agent-starters[data-recommended] > :nth-child(2) {
+    display: none;
   }
+}
+@container (width < 340px) {
   .agent-starters > :nth-child(2) {
     display: none;
   }
@@ -293,7 +357,7 @@
   z-index: 1;
   bottom: calc(100% + 4px);
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   width: 36px;
   height: 36px;
   color: var(--o-ink);
@@ -330,7 +394,14 @@
   margin-left: auto;
   flex: none;
 }
+.agent-duration {
+  margin-inline-start: auto;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-2);
+}
 .agent-pending {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--o-t-sm);
   display: flex;
   align-items: center;
   height: 24px;
@@ -339,11 +410,14 @@
   color: var(--o-ink-2);
 }
 .agent-pending > span {
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
   background: currentColor;
   border-radius: 50%;
   animation: agent-dot-pulse 1.35s ease-in-out var(--dot-delay, 0s) infinite;
+}
+.agent-pending > span:first-child {
+  margin-inline-start: 5px;
 }
 .agent-pending > span:nth-child(2) {
   --dot-delay: 150ms;
@@ -400,53 +474,30 @@
   white-space: pre-wrap;
   margin-bottom: 8px;
 }
-.agent-activity {
+.agent-changes {
   font-size: var(--o-t-sm);
   color: var(--o-ink-2);
   line-height: 20px;
 }
-.agent-activity summary,
-.agent-activity li {
+.agent-changes li {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-block: 4px;
 }
-.agent-activity summary {
-  width: fit-content;
-  cursor: pointer;
-  list-style: none;
-  min-height: 28px;
-  border-radius: var(--o-r-xs);
-}
-.agent-activity summary::-webkit-details-marker {
-  display: none;
-}
-.agent-activity summary:focus-visible {
-  outline: 2px solid var(--o-focus);
-  outline-offset: 2px;
-}
-.agent-activity[open] summary > svg {
-  transform: rotate(90deg);
-}
-.agent-activity svg {
+.agent-changes svg {
   flex: none;
   width: 16px;
   height: 16px;
 }
-.agent-activity ol {
-  margin: 8px 0 4px;
-}
-.agent-activity li {
-  padding-block: 4px;
-}
-.agent-activity a,
+.agent-changes a,
 .agent-prose a {
   color: var(--o-accent-text);
 }
-.agent-activity a {
+.agent-changes a {
   text-decoration: none;
 }
-.agent-activity a:focus-visible {
+.agent-changes a:focus-visible {
   outline: 2px solid var(--o-focus);
   outline-offset: 2px;
   border-radius: var(--o-r-xs);
@@ -545,10 +596,17 @@
   .agent-welcome {
     padding-bottom: 64px;
   }
-  .agent-welcome h2 {
-    font-size: var(--o-t-lg);
+  .agent-setup .o-tiles {
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
-    margin-bottom: 20px;
+  }
+  .agent-setup .o-tiles .o-tile {
+    display: flex;
+    padding: 12px 14px;
+    min-height: 52px;
+  }
+  .agent-setup .o-tile-main {
+    flex: 1;
   }
 }
 @media (pointer: coarse) {
@@ -561,10 +619,10 @@
   .agent-input {
     font-size: 16px;
   }
+  .agent-setup .agent-controls .o-btn,
   .agent-controls .agent-submit,
   .agent-starters .o-btn,
-  .agent-skill-menu[data-slot] [role="menuitem"],
-  .agent-activity summary {
+  .agent-skill-menu[data-slot] [role="menuitem"] {
     min-height: 44px;
     min-width: 44px;
   }

@@ -28,12 +28,13 @@ import {
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
 
-import type {
-  StarterSkill,
-  ChatCursor,
-  ChatRequest,
+import {
+  GOAL_INTRO,
+  type StarterSkill,
+  type ChatCursor,
+  type ChatRequest,
 } from "@/types/schemas/agent";
-import { ProjectGoal } from "./ProjectGoal";
+import { ProjectGoal, AgentWelcome } from "./ProjectGoal";
 import { Match, Messages } from "./Messages";
 import { useConversation, useSuggestedQuestion } from "./useConversation";
 import { useChatDraft } from "./useChatDraft";
@@ -115,39 +116,35 @@ export function AgentPage({ project, open }: Props) {
 type Project = { id: string; name: string; domain: string | null };
 
 function Chat({ project }: { project: Project }) {
-  const {
-    history,
-    updates,
-    send,
-    hasSent,
-    pending,
-    stop,
-    stopping,
-    stopError,
-  } = useConversation(project.id);
+  const chat = useConversation(project.id);
+  const { history, updates, send, pending } = chat;
   const { draft, setDraft, replyTo, field, reply, clearReply, clear, restore } =
     useChatDraft(project.id);
+  const [started, setStarted] = useState(Boolean(draft));
   const hintId = useId();
+  const goalProps = {
+    projectId: project.id,
+    site: project.domain || project.name,
+  };
   const [following, setFollowing] = useState(true);
   const [search, setSearch] = useState(false);
   const [target, setTarget] = useState<ChatCursor>();
-  usePageShortcuts({ "/": () => setSearch(true) });
   const loading = history.isPending;
   const empty = !history.turns.length && !loading && !history.isError;
-  const error = send.error ?? stopError;
-  const parentId = history.turns.at(-1)?.id ?? null;
-  // Generate only on opening the chat. A rejected send keeps the same suggestion.
+  const lastTurn = history.turns.at(-1);
+  usePageShortcuts(lastTurn ? { "/": () => setSearch(true) } : {});
+  const error = send.error ?? chat.stopError;
   const canSuggest =
-    history.isSuccess &&
+    !!lastTurn &&
     !pending &&
-    !hasSent &&
+    !chat.hasSent &&
     !draft &&
     !target &&
     !replyTo &&
     following;
   const suggestedQuestion = useSuggestedQuestion(
     project.id,
-    parentId,
+    lastTurn?.id ?? null,
     canSuggest,
   );
 
@@ -162,6 +159,7 @@ function Chat({ project }: { project: Project }) {
   }
   function retry({ text, skill }: ChatRequest) {
     if (skill) return runSkill(skill, text);
+    clearReply();
     setDraft(text);
     field.current?.focus();
   }
@@ -216,19 +214,15 @@ function Chat({ project }: { project: Project }) {
             </Btn>
           </div>
         )}
-        <div className="agent-input" data-suggesting={canSuggest || undefined}>
+        <div className="agent-input">
           <Textarea
             ref={field}
-            aria-label="Message the agent"
+            aria-label="Ask about SEO or AI search visibility"
             aria-describedby={suggestedQuestion ? hintId : undefined}
             enterKeyHint="enter"
             placeholder={
               suggestedQuestion ??
-              (replyTo
-                ? "Ask a follow-up…"
-                : empty
-                  ? "Ask about your site…"
-                  : "Message the agent…")
+              (replyTo ? "Ask a follow-up…" : "Ask about SEO or AI visibility…")
             }
             rows={1}
             maxLength={12000}
@@ -254,16 +248,18 @@ function Chat({ project }: { project: Project }) {
             }}
           />
           {suggestedQuestion && (
-            <div className="agent-placeholder">
-              <span aria-hidden="true">{suggestedQuestion}</span>
-              <span id={hintId} className="agent-hint">
-                <span>Press Enter to use</span>
-                <span>Press Return to use</span>
-              </span>
+            <div className="agent-placeholder" aria-hidden="true">
+              {suggestedQuestion}
             </div>
           )}
         </div>
         <div className="agent-controls">
+          {suggestedQuestion && (
+            <span id={hintId} className="agent-hint">
+              <span>Press Enter to use</span>
+              <span>Press Return to use</span>
+            </span>
+          )}
           {pending ? (
             <Btn
               key="stop"
@@ -271,8 +267,8 @@ function Chat({ project }: { project: Project }) {
               aria-label="Stop reply"
               title="Stop"
               className="agent-submit o-icon-btn"
-              disabled={stopping}
-              onClick={stop}
+              disabled={chat.stopping}
+              onClick={chat.stop}
             >
               <SquareIcon weight="fill" />
             </Btn>
@@ -291,7 +287,11 @@ function Chat({ project }: { project: Project }) {
           )}
         </div>
       </form>
-      <SkillOptions disabled={pending || loading} run={runSkill} />
+      <SkillOptions
+        lastTurn={lastTurn}
+        disabled={pending || loading}
+        run={runSkill}
+      />
     </div>
   );
 
@@ -305,20 +305,19 @@ function Chat({ project }: { project: Project }) {
         }
         title="Agent"
         actions={
-          <>
-            <ProjectGoal
-              projectId={project.id}
-              site={project.domain || project.name}
-            />
-            <Btn
-              icon={<MagnifyingGlassIcon />}
-              aria-label="Search chat"
-              title="Search chat (/)"
-              onClick={() => setSearch(true)}
-            >
-              <span>Search chat</span>
-            </Btn>
-          </>
+          lastTurn && (
+            <>
+              <ProjectGoal {...goalProps} />
+              <Btn
+                icon={<MagnifyingGlassIcon />}
+                aria-label="Search chat"
+                title="Search chat (/)"
+                onClick={() => setSearch(true)}
+              >
+                <span>Search chat</span>
+              </Btn>
+            </>
+          )
         }
       />
       {search && (
@@ -354,12 +353,19 @@ function Chat({ project }: { project: Project }) {
           </Panel>
         </div>
       ) : empty ? (
-        <div className="o-scroll agent-welcome">
-          <div className="agent-column">
-            <h2>What can I help with?</h2>
-            {composer}
-          </div>
-        </div>
+        <AgentWelcome
+          {...goalProps}
+          started={started}
+          introduce={() => {
+            setStarted(true);
+            send.mutate(
+              { text: GOAL_INTRO },
+              { onError: () => setDraft(GOAL_INTRO) },
+            );
+          }}
+        >
+          {composer}
+        </AgentWelcome>
       ) : (
         <>
           {target ? (

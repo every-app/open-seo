@@ -484,6 +484,13 @@
       "when": 1797577481501,
       "tag": "0068_sidebar_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797615791759,
+      "tag": "0069_calm_synch",
+      "breakpoints": true
     }
   ]
 }

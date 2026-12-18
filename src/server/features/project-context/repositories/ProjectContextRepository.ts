@@ -70,22 +70,30 @@ async function listSections(projectId: string) {
     .orderBy(asc(projectContextSections.key));
 }
 
-// A goal entered by the team while the agent was replying always wins.
-async function insertGoalIfMissing(projectId: string, content: string) {
-  const [inserted] = await db
-    .insert(projectContextSections)
-    .values({
-      projectId,
-      key: "current_goal",
-      content,
-      updatedBy: "agent",
-      updatedAt: new Date().toISOString(),
-    })
-    .onConflictDoNothing({
-      target: [projectContextSections.projectId, projectContextSections.key],
-    })
-    .returning({ key: projectContextSections.key });
-  return Boolean(inserted);
+// A teammate may set or change the shared goal while the welcome screen is open.
+async function saveGoal(projectId: string, content: string, expected: string) {
+  const values = {
+    content,
+    updatedBy: "user" as const,
+    updatedAt: new Date().toISOString(),
+  };
+  const write = expected
+    ? db
+        .update(projectContextSections)
+        .set(values)
+        .where(
+          and(
+            eq(projectContextSections.projectId, projectId),
+            eq(projectContextSections.key, "current_goal"),
+            eq(projectContextSections.content, expected),
+          ),
+        )
+    : db
+        .insert(projectContextSections)
+        .values({ projectId, key: "current_goal", ...values })
+        .onConflictDoNothing();
+  const [saved] = await write.returning();
+  return Boolean(saved);
 }
 
 function upsertSection(
@@ -303,7 +311,7 @@ export const ProjectContextRepository = {
   getBrandName,
   setBrandName,
   listSections,
-  insertGoalIfMissing,
+  saveGoal,
   upsertSection,
   deleteSection,
   listCompetitors,

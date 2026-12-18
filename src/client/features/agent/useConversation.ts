@@ -17,7 +17,6 @@ import {
   stopReply,
 } from "@/serverFunctions/agent";
 import {
-  AGENT_TURN_TIMEOUT_MS,
   CHAT_PAGE_SIZE,
   TurnStatus,
   chatCursor,
@@ -29,12 +28,16 @@ import {
   type Turn,
 } from "@/types/schemas/agent";
 
+const RECEIPT_POLL_WINDOW_MS = 240000;
+
 function pendingReceipt(turn: Turn) {
-  const started = turn.activity.at(-1)?.startedAt;
+  const last = turn.activity.at(-1);
   return (
-    turn.status === TurnStatus.Stopped &&
-    started &&
-    Date.now() - started < AGENT_TURN_TIMEOUT_MS
+    (turn.status === TurnStatus.Stopped ||
+      turn.status === TurnStatus.Interrupted) &&
+    last?.changesProject &&
+    last.startedAt &&
+    Date.now() - Date.parse(turn.updatedAt) < RECEIPT_POLL_WINDOW_MS
   );
 }
 
@@ -182,10 +185,12 @@ export function useConversation(projectId: string) {
       let started = false;
       active.current = reply;
       try {
+        const startedAt = new Date().toISOString();
         show({
           id,
           question: text,
-          updatedAt: new Date().toISOString(),
+          startedAt,
+          updatedAt: startedAt,
           position: (last?.position ?? -1) + 1,
           answer: "",
           status: TurnStatus.Running,

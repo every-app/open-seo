@@ -1,6 +1,13 @@
-import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CaretRightIcon, SparkleIcon, TargetIcon } from "@phosphor-icons/react";
+import { useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  ChartLineUpIcon,
+  MagnifyingGlassIcon,
+  SparkleIcon,
+  TargetIcon,
+} from "@phosphor-icons/react";
 import {
   Btn,
   GlassDialog,
@@ -17,22 +24,34 @@ import {
   type ProjectContextData,
 } from "@/client/features/projects/project-context/shared";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { getProjectContext } from "@/serverFunctions/projectContext";
+import {
+  getProjectContext,
+  saveProjectGoal,
+} from "@/serverFunctions/projectContext";
 import { PROSE_MAX_CHARS } from "@/types/schemas/projectContext";
 
 type GoalProps = { projectId: string; site: string };
 
-export function ProjectGoal({ projectId, site }: GoalProps) {
-  const [open, setOpen] = useState(false);
-  const context = useQuery({
+function useGoalContext(projectId: string) {
+  return useQuery({
     queryKey: projectContextQueryKey(projectId),
     queryFn: () => getProjectContext({ data: { projectId } }),
     staleTime: 0,
   });
-  const goal =
-    context.data?.sections
+}
+
+function savedGoal(context?: ProjectContextData) {
+  return (
+    context?.sections
       .find((section) => section.key === "current_goal")
-      ?.content.trim() ?? "";
+      ?.content.trim() ?? ""
+  );
+}
+
+export function ProjectGoal({ projectId, site }: GoalProps) {
+  const context = useGoalContext(projectId);
+  const goal = savedGoal(context.data);
+  const [open, setOpen] = useState(false);
   const title = !context.data
     ? "SEO goal"
     : goal
@@ -132,7 +151,7 @@ function GoalEditor({
         autoFocus
         aria-label="SEO goal"
         className="min-h-28 max-h-[40dvh] resize-y"
-        placeholder="Get 20 demo requests a month from organic search."
+        placeholder="Type your SEO goal or choose one below…"
         value={value}
         onChange={(e) => setDraft(e.target.value)}
         maxLength={PROSE_MAX_CHARS}
@@ -157,12 +176,140 @@ function GoalEditor({
   );
 }
 
+export function AgentWelcome({
+  projectId,
+  site,
+  started,
+  introduce,
+  children,
+}: GoalProps & {
+  started: boolean;
+  introduce: () => void;
+  children: ReactNode;
+}) {
+  const context = useGoalContext(projectId);
+  const [edit, setEdit] = useState<{ original: string; value: string }>();
+  const original = edit?.original ?? savedGoal(context.data);
+  const draft = edit?.value ?? original;
+  const setDraft = (value: string) => setEdit({ original, value });
+  const field = useRef<HTMLTextAreaElement>(null);
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: () =>
+      saveProjectGoal({
+        data: { projectId, goal: draft.trim(), expected: original },
+      }),
+    onSuccess(current) {
+      void client.invalidateQueries({
+        queryKey: projectContextQueryKey(projectId),
+      });
+      if (current !== null && current !== draft.trim()) {
+        setEdit({ original: current, value: draft });
+        return;
+      }
+      introduce();
+    },
+  });
+  return (
+    <div className="o-scroll agent-welcome">
+      <div className="agent-column">
+        {started ? (
+          children
+        ) : (
+          <div className="agent-setup">
+            <header>
+              <TargetIcon
+                className="agent-goal-icon"
+                weight="duotone"
+                aria-hidden
+              />
+              <h2>
+                Set your SEO goal for <span>{site}</span>
+              </h2>
+              <p>
+                OpenSEO Agent will suggest what to do next to rank higher on
+                Google and get cited in AI answers.
+              </p>
+            </header>
+            <form
+              className="agent-compose"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!draft.trim() || save.isPending) return;
+                save.mutate();
+              }}
+            >
+              <div className="agent-input">
+                <Textarea
+                  ref={field}
+                  aria-label="SEO goal"
+                  rows={2}
+                  maxLength={PROSE_MAX_CHARS}
+                  disabled={save.isPending}
+                  placeholder="Type your SEO goal or choose one below…"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+              </div>
+              <div className="agent-controls">
+                <Btn
+                  variant="primary"
+                  type="submit"
+                  pending={save.isPending}
+                  disabled={!draft.trim()}
+                >
+                  {original
+                    ? draft.trim() === original
+                      ? "Continue"
+                      : "Update goal"
+                    : "Save goal"}{" "}
+                  <ArrowRightIcon aria-hidden />
+                </Btn>
+              </div>
+            </form>
+            {save.data != null && (
+              <p role="alert" className="agent-error wrap-anywhere">
+                {save.data ? (
+                  <>
+                    The project goal changed to “{save.data}”. Update again to
+                    replace it.
+                  </>
+                ) : (
+                  "The project goal was cleared. Save again to set a new goal."
+                )}
+              </p>
+            )}
+            {save.isError && (
+              <p className="agent-error" role="alert">
+                {getStandardErrorMessage(save.error)}
+              </p>
+            )}
+            <div className="agent-goal-suggestions">
+              <GoalSuggestions
+                projectId={projectId}
+                disabled={save.isPending}
+                keyPages={context.data?.keyPages ?? []}
+                onSelect={(goal) => {
+                  setDraft(goal);
+                  field.current?.focus();
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function GoalSuggestions({
+  disabled,
   projectId,
   keyPages,
   onSelect,
 }: {
   projectId: string;
+  disabled?: boolean;
   keyPages: ProjectContextData["keyPages"];
   onSelect: (goal: string) => void;
 }) {
@@ -178,31 +325,38 @@ function GoalSuggestions({
     keyPages.find((page) => page.topic && page.topic !== first?.keyword)
       ?.topic ?? second?.keyword;
   const goals = [
-    first?.reason === KeywordSuggestionReason.CloseToTopThree
-      ? `Rank in the top 3 for “${first.keyword}”`
-      : first
-        ? `Reach page one for “${first.keyword}”`
-        : "Get my priority keywords onto page one",
-    topic
-      ? `Grow organic traffic for “${topic}”`
-      : "Grow organic traffic to my most important pages",
-    "Turn more search visitors into customers",
+    {
+      icon: MagnifyingGlassIcon,
+      text:
+        first?.reason === KeywordSuggestionReason.CloseToTopThree
+          ? `Rank in the top 3 for “${first.keyword}”`
+          : first
+            ? `Reach page one for “${first.keyword}”`
+            : "Rank on page one for my top keywords",
+    },
+    {
+      icon: ChartLineUpIcon,
+      text: topic
+        ? `Grow organic traffic for “${topic}”`
+        : "Grow traffic to my most important pages",
+    },
+    { icon: SparkleIcon, text: "Get my site cited more often in AI answers" },
   ];
-
   return (
     <ul className="o-tiles" aria-label="Suggested SEO goals">
-      {goals.map((goal) => (
+      {goals.map(({ text: goal, icon: Icon }) => (
         <li key={goal}>
           <button
             type="button"
+            disabled={disabled}
             className="o-tile"
             onClick={() => onSelect(goal)}
           >
-            <SparkleIcon aria-hidden />
+            <Icon aria-hidden />
             <span className="o-tile-main">
               <b>{goal}</b>
             </span>
-            <CaretRightIcon className="o-chev" aria-hidden />
+            <ArrowUpRightIcon className="o-chev" aria-hidden />
           </button>
         </li>
       ))}

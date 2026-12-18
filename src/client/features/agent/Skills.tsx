@@ -21,42 +21,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
-import { StarterSkill } from "@/types/schemas/agent";
+import { StarterSkill, skillLabels, type Turn } from "@/types/schemas/agent";
 
-const skills: Record<StarterSkill, { label: string; icon: Icon }> = {
-  [StarterSkill.AiPromptResearch]: {
-    label: "AI Prompt Research",
-    icon: ChatCircleDotsIcon,
-  },
-  [StarterSkill.AiVisibilityAudit]: {
-    label: "AI Visibility Audit",
-    icon: SparkleIcon,
-  },
-  [StarterSkill.CompetitiveLandscape]: {
-    label: "Competitive Landscape",
-    icon: GlobeHemisphereWestIcon,
-  },
-  [StarterSkill.CompetitorAnalysis]: {
-    label: "Competitor Analysis",
-    icon: ChartBarIcon,
-  },
-  [StarterSkill.KeywordClustering]: {
-    label: "Keyword Clustering",
-    icon: TreeStructureIcon,
-  },
-  [StarterSkill.KeywordResearch]: {
-    label: "Keyword Research",
-    icon: MagnifyingGlassIcon,
-  },
-  [StarterSkill.LinkProspecting]: { label: "Link Prospecting", icon: LinkIcon },
-  [StarterSkill.LocalSeo]: { label: "Local SEO", icon: MapPinIcon },
-  [StarterSkill.SeoAudit]: { label: "SEO Audit", icon: ScanIcon },
-  [StarterSkill.SeoCoach]: { label: "SEO Coach", icon: ChartLineUpIcon },
-  [StarterSkill.ProjectSetup]: {
-    label: "SEO Project Setup",
-    icon: SlidersHorizontalIcon,
-  },
-  [StarterSkill.SeoReport]: { label: "SEO Report", icon: FileTextIcon },
+const icons: Record<StarterSkill, Icon> = {
+  [StarterSkill.AiPromptResearch]: ChatCircleDotsIcon,
+  [StarterSkill.AiVisibilityAudit]: SparkleIcon,
+  [StarterSkill.CompetitiveLandscape]: GlobeHemisphereWestIcon,
+  [StarterSkill.CompetitorAnalysis]: ChartBarIcon,
+  [StarterSkill.KeywordClustering]: TreeStructureIcon,
+  [StarterSkill.KeywordResearch]: MagnifyingGlassIcon,
+  [StarterSkill.LinkProspecting]: LinkIcon,
+  [StarterSkill.LocalSeo]: MapPinIcon,
+  [StarterSkill.SeoAudit]: ScanIcon,
+  [StarterSkill.SeoCoach]: ChartLineUpIcon,
+  [StarterSkill.ProjectSetup]: SlidersHorizontalIcon,
+  [StarterSkill.SeoReport]: FileTextIcon,
 };
 
 const shortcuts = [
@@ -67,16 +46,33 @@ const shortcuts = [
 ];
 
 export function SkillOptions({
+  lastTurn,
   disabled,
   run,
 }: {
+  lastTurn?: Turn;
   disabled: boolean;
   run: (skill: StarterSkill, label: string) => void;
 }) {
+  const recommended = lastTurn?.activity.find(
+    (item) => item.recommendedSkill,
+  )?.recommendedSkill;
+  const visible = recommended
+    ? [recommended, ...shortcuts.filter((s) => s !== recommended)].slice(
+        0,
+        shortcuts.length,
+      )
+    : shortcuts;
   return (
-    <div className="agent-starters" role="group" aria-label="Skills">
-      {shortcuts.map((skill) => {
-        const { label, icon: Icon } = skills[skill];
+    <div
+      data-recommended={recommended}
+      className="agent-starters"
+      role="group"
+      aria-label="Skills"
+    >
+      {visible.map((skill) => {
+        const Icon = icons[skill];
+        const label = skillLabels[skill];
         return (
           <Btn
             key={skill}
@@ -106,7 +102,8 @@ export function SkillOptions({
           className="agent-skill-menu"
         >
           {Object.values(StarterSkill).map((skill) => {
-            const { label, icon: Icon } = skills[skill];
+            const Icon = icons[skill];
+            const label = skillLabels[skill];
             return (
               <DropdownMenuItem key={skill} onClick={() => run(skill, label)}>
                 <Icon /> {label}
@@ -126,7 +123,8 @@ export function SkillCard({
   skill: StarterSkill;
   picked?: boolean;
 }) {
-  const { label, icon: Icon } = skills[skill];
+  const Icon = icons[skill];
+  const label = skillLabels[skill];
   return (
     <div className="agent-skill-card" data-picked={picked || undefined}>
       <span className="agent-skill-icon">

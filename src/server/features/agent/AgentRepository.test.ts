@@ -28,6 +28,7 @@ const turn = (id: string): Turn => ({
   activity: [],
   status: TurnStatus.Running,
   position: 0,
+  startedAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
   error: null,
   rating: null,
@@ -43,6 +44,7 @@ beforeAll(async () => {
     ${readFileSync("drizzle/sqlite/0087_fuzzy_paladin.sql", "utf8")}
     ${readFileSync("drizzle/sqlite/0088_new_lady_deathstrike.sql", "utf8")}
     ${readFileSync("drizzle/sqlite/0089_gifted_nextwave.sql", "utf8")}
+    ${readFileSync("drizzle/sqlite/0091_natural_kate_bishop.sql", "utf8")}
   `);
 });
 

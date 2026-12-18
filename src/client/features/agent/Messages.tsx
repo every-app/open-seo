@@ -77,14 +77,17 @@ export function Messages({
   useLayoutEffect(() => {
     const node = viewport.current;
     if (!node) return;
-    if (anchor.current && !history.isFetchingNextPage) {
+    if (following) {
+      anchor.current = null;
+      node.scrollTop = node.scrollHeight;
+    } else if (anchor.current && !history.isFetchingNextPage) {
       const item = node.querySelector<HTMLElement>(
         `[data-turn="${anchor.current.id}"]`,
       );
       if (item)
         node.scrollTop += item.getBoundingClientRect().top - anchor.current.top;
       anchor.current = null;
-    } else if (following) node.scrollTop = node.scrollHeight;
+    }
   }, [history.turns, following, history.isFetchingNextPage]);
   function earlier() {
     const item = viewport.current?.querySelector<HTMLElement>("[data-turn]");

@@ -99,6 +99,7 @@ async function readBatch(
       threadId: agentTurns.threadId,
       position: agentTurns.position,
       id: agentTurns.id,
+      startedAt: agentTurns.startedAt,
       updatedAt: agentTurns.updatedAt,
       question: agentTurns.question,
       answer: agentTurns.answer,
@@ -334,6 +335,7 @@ async function start(
       answer: "",
       activity: JSON.stringify(turn.activity),
       status: TurnStatus.Running,
+      startedAt: turn.startedAt,
       updatedAt: turn.updatedAt,
     })
     .onConflictDoNothing()
@@ -374,7 +376,10 @@ async function checkpoint(threadId: string, turn: Turn) {
         and(
           eq(agentTurns.id, turn.id),
           eq(agentTurns.threadId, threadId),
-          eq(agentTurns.status, TurnStatus.Stopped),
+          inArray(agentTurns.status, [
+            TurnStatus.Stopped,
+            TurnStatus.Interrupted,
+          ]),
         ),
       );
   }
@@ -407,7 +412,7 @@ async function stop(owner: Owner, id: string) {
   if (latest?.id !== id) throw new AppError("CONFLICT");
   await db
     .update(agentTurns)
-    .set({ status: TurnStatus.Stopped })
+    .set({ status: TurnStatus.Stopped, updatedAt: new Date().toISOString() })
     .where(
       and(eq(agentTurns.id, id), eq(agentTurns.status, TurnStatus.Running)),
     );

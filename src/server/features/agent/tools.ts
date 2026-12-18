@@ -1,7 +1,5 @@
 import { tool, toolSearch, type ToolSet } from "ai";
 import { z } from "zod";
-import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
-import { PROSE_MAX_CHARS } from "@/types/schemas/projectContext";
 import { asAppError } from "@/server/lib/errors";
 import { registerOpenSeoTools, type ToolArgs } from "@/server/mcp/catalog";
 import { instrumentMcpToolHandler } from "@/server/mcp/instrumentation";
@@ -17,6 +15,36 @@ import {
 import { AgentRepository } from "./AgentRepository";
 import { skills } from "./skills";
 
+// MCP also marks paid lookups as non-read-only because they spend credits.
+const projectWrites = new Set([
+  "add_rank_tracking_keywords",
+  "archive_rank_tracker",
+  "complete_ai_research_setup",
+  "create_rank_tracker",
+  "delete_report",
+  "delete_report_template",
+  "delete_site_audit",
+  "pin_rank_tracking_keywords",
+  "remove_rank_tracking_keywords",
+  "remove_saved_keywords",
+  "run_ai_visibility_check",
+  "run_rank_tracker",
+  "run_site_audit",
+  "save_ai_visibility_tracker",
+  "save_keywords",
+  "save_project_website_setup",
+  "save_report",
+  "save_report_template",
+  "set_ai_visibility_schedule",
+  "set_google_analytics_property",
+  "set_rank_tracker_schedule",
+  "set_report_sharing",
+  "set_search_console_site",
+  "submit_indexnow_urls",
+  "update_ai_research_keywords",
+  "update_project_context",
+]);
+
 export type AgentTool = {
   title: string;
   changesProject?: boolean;
@@ -25,7 +53,6 @@ export type AgentTool = {
     context: ToolContext,
     activity: Activity,
   ) => Promise<{
-    missingGoal?: boolean;
     text: string;
     images: { data: string; mimeType: string }[];
   }>;
@@ -98,39 +125,6 @@ export function createAgentTools(
     },
   });
 
-  function enableInitialGoal() {
-    const inputSchema = z.object({
-      goal: z.string().trim().min(1).max(PROSE_MAX_CHARS),
-    });
-    tools.remember_seo_goal = tool({
-      description:
-        "Save a specific SEO goal the user states for this project. Only fills an empty goal. Never infer a goal from research, examples or suggestions.",
-      inputSchema,
-    });
-    actions.set("remember_seo_goal", {
-      title: "Save SEO goal",
-      changesProject: true,
-      async run(input, _context, item) {
-        const { goal } = inputSchema.parse(input);
-        const saved = await ProjectContextService.saveInitialGoal(
-          projectId,
-          goal,
-        );
-        item.url = `/p/${projectId}/settings/context#current_goal`;
-        if (!saved) {
-          delete item.changesProject;
-          item.title = "Kept existing SEO goal";
-          return {
-            text: "The project already has a goal. Leave it unchanged.",
-            images: [],
-          };
-        }
-        item.title = "SEO goal saved";
-        return { text: `Saved the project SEO goal. ${item.url}`, images: [] };
-      },
-    });
-  }
-
   registerOpenSeoTools(
     (def) => {
       // The agent always operates on one existing project.
@@ -157,8 +151,7 @@ export function createAgentTools(
       });
       actions.set(def.name, {
         title,
-        changesProject:
-          def.config.annotations?.readOnlyHint === false || undefined,
+        changesProject: projectWrites.has(def.name) || undefined,
         async run(input, context, item) {
           const args = z.record(z.string(), z.unknown()).parse(input);
           if ("projectId" in schema.shape && args.projectId !== projectId)
@@ -189,10 +182,21 @@ export function createAgentTools(
             if (
               result.isError ||
               data?.status === "error" ||
-              data?.ok === false
+              data?.status === "failed" ||
+              data?.ok === false ||
+              (def.name === "run_site_audit" && !data?.auditId) ||
+              (def.name === "run_rank_tracker" && data?.started !== true)
             )
               item.failed = true;
-            else if (def.name === "set_search_console_site")
+            else if (def.name === "complete_ai_research_setup") {
+              const setup = z.object({
+                started: z.literal(true),
+                status: z.literal("running"),
+              });
+              if (setup.safeParse(data?.data).success)
+                item.title = "Started AI research setup";
+              else delete item.changesProject;
+            } else if (def.name === "set_search_console_site")
               item.changedGoogleConnection = "gsc";
             else if (def.name === "set_google_analytics_property")
               item.changedGoogleConnection = "ga4";
@@ -200,11 +204,6 @@ export function createAgentTools(
             // in structuredContent. Keep the text summary for large datasets.
             const details = data ? JSON.stringify(data) : "";
             return {
-              missingGoal:
-                def.name === "get_project_context" &&
-                !item.failed &&
-                Array.isArray(data?.missingSections) &&
-                data.missingSections.includes("current_goal"),
               text: [text, details.length <= 24000 ? details : "", item.url]
                 .filter(Boolean)
                 .join("\n"),
@@ -227,7 +226,6 @@ export function createAgentTools(
   return {
     tools,
     actions,
-    enableInitialGoal,
     workflow: starter && skillBody(starter),
   };
 }
