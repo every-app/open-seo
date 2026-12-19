@@ -23,6 +23,7 @@ import {
   type AiCostEstimate,
   type AiRun,
   type AiTrackerState,
+  type AiTrend,
 } from "@/shared/ai-visibility";
 
 export const aiVisibilityKey = (projectId: string) => [
@@ -80,12 +81,10 @@ export const aiResearchKeywordsQueryOptions = (projectId: string) =>
     queryFn: () => listAiResearchKeywords({ data: { projectId } }),
   });
 
-type AiTrendDays = 7 | 28 | 90;
-
 /** Long enough to show a trend on a weekly schedule. */
 export { DEFAULT_AI_TREND_DAYS } from "./TrackingOverview";
 
-export const aiTrendQueryOptions = (projectId: string, days: AiTrendDays) =>
+export const aiTrendQueryOptions = (projectId: string, days: AiTrend["days"]) =>
   queryOptions({
     queryKey: [...aiVisibilityKey(projectId), "results", "trend", days],
     queryFn: () => getAiVisibilityTrend({ data: { projectId, days } }),

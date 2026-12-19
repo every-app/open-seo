@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { AiTrend } from "@/shared/ai-visibility";
+import type { AiTrend, AiTrendCoverage } from "@/shared/ai-visibility";
 import { aiDate, aiDay } from "./dates";
 
 type Point = {
   time: number;
   mention: number | null;
   citation: number | null;
-  collected: string;
+  coverage: AiTrendCoverage;
 };
 
 const HEIGHT = 196;
@@ -40,7 +40,7 @@ export function trendPoints(trend: AiTrend): Point[] {
     time: Date.parse(run.createdAt),
     mention: run.mentionRate,
     citation: run.citationRate,
-    collected: `${run.coverage.answered} of ${run.coverage.expected} answers`,
+    coverage: run.coverage,
   }));
 }
 
@@ -263,7 +263,10 @@ export function VisibilityChart({ points }: { points: Point[] }) {
                       </b>
                     </span>
                   ))}
-                  <span className="o-t-d">{point.collected}</span>
+                  <span className="o-t-d">
+                    {point.coverage.answered} of {point.coverage.expected}{" "}
+                    answers
+                  </span>
                 </>
               ) : null}
             </div>,

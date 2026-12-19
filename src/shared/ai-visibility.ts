@@ -338,7 +338,7 @@ export type AiTrendComparison =
   | "no_previous"
   | "no_data";
 export interface AiTrend {
-  days: number;
+  days: 7 | 28 | 90;
   comparison: AiTrendComparison;
   current: AiTrendPeriod;
   previous: AiTrendPeriod;
@@ -349,7 +349,7 @@ export interface AiTrend {
     mentions: AiTrendMetric;
     citations: AiTrendMetric;
   }[];
-  /** One point per finished baseline or scheduled run, oldest first. */
+  /** One point per finished run, oldest first. */
   runs: {
     runId: string;
     createdAt: string;

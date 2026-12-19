@@ -1,22 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import {
-  CaretDownIcon,
-  DownloadSimpleIcon,
-  BracketsCurlyIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Panel } from "@/client/components/optic";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/client/components/ui/dropdown-menu";
+import { ExportMenu, Panel } from "@/client/components/optic";
 import { exportAiVisibilityData } from "@/serverFunctions/ai-visibility";
 import { safeHttpUrl } from "@/shared/safe-url";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -111,7 +98,7 @@ export function PromptsView({
         <div className="av-strip">
           <AiQueryError
             error={results.error}
-            retry={results.refetch}
+            retry={() => results.refetch()}
             retrying={results.isFetching}
           />
         </div>
@@ -186,28 +173,12 @@ function ExportAnswersMenu({
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={exportMutation.isPending}
-        render={<button type="button" className="o-btn o-btn-secondary o-sm" />}
-      >
-        <DownloadSimpleIcon aria-hidden />
-        <span className="o-export-label">Export</span>
-        <CaretDownIcon aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-60 p-1.5">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Export the latest run's answers</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => exportMutation.mutate("csv")}>
-            <DownloadSimpleIcon aria-hidden />
-            Download CSV
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => exportMutation.mutate("json")}>
-            <BracketsCurlyIcon aria-hidden />
-            Download JSON
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ExportMenu
+      label="Export the latest run's answers"
+      disabled={exportMutation.isPending}
+      formats={["csv"]}
+      onExport={() => exportMutation.mutate("csv")}
+      onJson={() => exportMutation.mutate("json")}
+    />
   );
 }

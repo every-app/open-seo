@@ -217,6 +217,21 @@
 .o-area-ai-visibility .av-overview[data-single] {
   grid-template-columns: minmax(0, 1fr);
 }
+.o-area-ai-visibility .av-overview .o-ov-head h2 {
+  margin-right: auto;
+}
+@media (max-width: 540px) {
+  .av-overview .o-ov-head[data-export] {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .av-overview .o-ov-head[data-export] h2 {
+    flex-basis: 100%;
+  }
+  .av-overview .o-ov-head[data-export] .o-seg {
+    flex: 1;
+  }
+}
 .o-area-ai-visibility .av-overview .o-metrics {
   gap: 16px 40px;
 }

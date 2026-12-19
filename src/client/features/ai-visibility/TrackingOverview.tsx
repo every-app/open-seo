@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { InfoIcon, WarningIcon } from "@phosphor-icons/react";
 import { RateBar, Seg, SectionMessage } from "@/client/components/optic";
@@ -9,7 +9,7 @@ import { aiDay } from "./dates";
 
 export const DEFAULT_AI_TREND_DAYS = 28;
 
-type Days = 7 | 28 | 90;
+type Days = AiTrend["days"];
 
 /** Your brand's share of every tracked brand's mentions in the latest run. */
 type ShareOfVoice = { share: number; rank: number; brands: number };
@@ -39,12 +39,14 @@ export function TrackingOverview<K extends readonly unknown[]>({
   brand,
   collecting,
   share,
+  renderExport,
 }: {
   trendOptions: (days: Days) => UseQueryOptions<AiTrend, Error, AiTrend, K>;
   brand: string;
   collecting: boolean;
   /** undefined while the latest answers load. */
   share: ShareOfVoice | null | undefined;
+  renderExport?: (trend: AiTrend | undefined) => ReactNode;
 }) {
   const [days, setDays] = useState<Days>(DEFAULT_AI_TREND_DAYS);
   const query = useQuery(trendOptions(days));
@@ -66,11 +68,13 @@ export function TrackingOverview<K extends readonly unknown[]>({
     >
       <div className="o-ov-main">
         <div className="o-ov-top">
-          <div className="o-ov-head">
+          <div
+            className="o-ov-head"
+            data-export={renderExport ? "" : undefined}
+          >
             <h2 id="av-brand" title={brand}>
               {brand}
             </h2>
-            <span className="o-grow" />
             <Seg
               label="Period"
               size="sm"
@@ -82,6 +86,7 @@ export function TrackingOverview<K extends readonly unknown[]>({
                 { value: 90, label: "90 days" },
               ]}
             />
+            {renderExport?.(query.isError ? undefined : trend)}
           </div>
           {query.isError ? (
             <div className="av-gap-top">

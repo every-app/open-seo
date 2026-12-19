@@ -32,6 +32,7 @@ import { TrackerEditor, TrackerEditorMode } from "./TrackerEditor";
 import { prefetchRunNowCost, TrackingCostReview } from "./TrackingCostReview";
 import { shareOfVoice } from "@/shared/ai-visibility-results";
 import { TrackingOverview } from "./TrackingOverview";
+import { VisibilityExport } from "./VisibilityExport";
 import {
   DESCRIPTION,
   engineList,
@@ -194,13 +195,6 @@ function PromptTrackingContent({
       }}
     />
   );
-  const resultsState = {
-    data: results.data,
-    isLoading: results.isLoading,
-    isFetching: results.isFetching,
-    error: results.error,
-    refetch: () => void results.refetch(),
-  };
 
   return (
     <>
@@ -285,6 +279,13 @@ function PromptTrackingContent({
                 brand={ownBrand ? aiBrandLabel(ownBrand) : "Your brand"}
                 collecting={busy}
                 share={share}
+                renderExport={(trend) => (
+                  <VisibilityExport
+                    projectId={projectId}
+                    brand={ownBrand}
+                    trend={trend}
+                  />
+                )}
               />
             )}
             {tab === "prompts" && (
@@ -293,7 +294,7 @@ function PromptTrackingContent({
                 projectId={projectId}
                 state={state}
                 currentRun={currentRun}
-                results={resultsState}
+                results={results}
                 collecting={busy}
                 views={views}
                 onSetup={() => setEditorMode(TrackerEditorMode.Prompts)}
