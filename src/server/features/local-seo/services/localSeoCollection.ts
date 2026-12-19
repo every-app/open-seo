@@ -254,8 +254,13 @@ export async function postLocalQueuedBatch(
  */
 export async function collectLocalQueuedRound(
   tracker: LocalTrackerRow,
-  pending: LocalPendingTask[],
+  tasks: LocalPendingTask[],
 ): Promise<LocalPendingTask[]> {
+  // A timed-out step can already have committed individual points.
+  const pendingIds = await repo.getPendingPointIds(
+    tasks.map((task) => task.pointId),
+  );
+  const pending = tasks.filter((task) => pendingIds.has(task.pointId));
   const remaining: LocalPendingTask[] = [];
   for (let offset = 0; offset < pending.length; offset += COLLECT_WAVE_SIZE) {
     const wave = pending.slice(offset, offset + COLLECT_WAVE_SIZE);
