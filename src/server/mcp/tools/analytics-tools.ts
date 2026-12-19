@@ -968,15 +968,15 @@ export const getAnalyticsConversionsTool = {
  * only, so agents and saved prompts that still call that name keep working.
  * Input, output and behavior are the renamed tool's.
  */
-export function underOldName<T extends { name: string; config: object }>(
-  tool: T,
-  oldName: string,
-): T {
+export function underOldName<
+  T extends { name: string; config: { title: string } },
+>(tool: T, oldName: string): T {
   return {
     ...tool,
     name: oldName,
     config: {
       ...tool.config,
+      title: `${tool.config.title} (legacy)`,
       description: `The older name for ${tool.name}, with the same input and output. Call ${tool.name} instead.`,
     },
   };
