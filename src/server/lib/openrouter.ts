@@ -2,6 +2,8 @@ import { ConfigurationError, createGatewayFetch } from "@every-app/sdk/server";
 import {
   createOpenRouter,
   type LanguageModelV4,
+  type OpenRouterChatSettings,
+  type OpenRouterProvider,
 } from "@openrouter/ai-sdk-provider";
 import { APICallError, wrapLanguageModel } from "ai";
 import { z } from "zod";
@@ -15,7 +17,7 @@ import {
 } from "@/server/lib/runtime-env";
 
 const GPT_LUNA = "~openai/gpt-luna-latest";
-const GEMINI_FLASH = "~google/gemini-flash-latest";
+const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash-1214";
 
 // The gateway holds the key. Its binding handles this URL without resolving
 // the placeholder host.
@@ -53,8 +55,9 @@ export async function getAgentModel() {
   const configured =
     (await getOptionalEnvValue("AGENT_MODEL")) ??
     (await getOptionalEnvValue("OPENROUTER_MODEL"));
-  const chat = (id: string) => provider.chat(id, { usage: { include: true } });
-  return configured ? chat(configured) : defaultModel(chat);
+  const settings = { usage: { include: true } };
+  if (configured) return provider.chat(configured, settings);
+  return defaultModel(provider, settings);
 }
 
 export async function getResearchModel(
@@ -73,11 +76,14 @@ export async function getResearchModel(
     extraBody: { reasoning: { effort: reasoningEffort } },
   };
   if (configured) return openrouter(configured, settings);
-  return defaultModel((id) => openrouter(id, settings));
+  return defaultModel(openrouter, settings);
 }
 
-async function defaultModel(create: (id: string) => LanguageModelV4) {
-  const luna = create(GPT_LUNA);
+async function defaultModel(
+  openrouter: OpenRouterProvider,
+  settings: OpenRouterChatSettings,
+) {
+  const luna = openrouter.chat(GPT_LUNA, settings);
   if (!(await isHostedServerAuthMode())) return luna;
 
   function regionalFallback(error: unknown) {
@@ -86,8 +92,18 @@ async function defaultModel(create: (id: string) => LanguageModelV4) {
       error.message !== "This model is not available in your region."
     )
       throw error;
-    console.warn("Luna unavailable in region, trying Gemini Flash");
-    return create(GEMINI_FLASH);
+    console.warn("Luna unavailable in region, trying DeepSeek V4.1 Flash");
+    return openrouter.chat(DEEPSEEK_FLASH, {
+      ...settings,
+      provider: {
+        data_collection: "deny",
+        // OpenRouter applies the account's Safety Retention policy to ZDR.
+        zdr: true,
+        require_parameters: true,
+        // Cap the fallback at Luna's standard USD per million tokens.
+        max_price: { prompt: 0.1, completion: 0.5 },
+      },
+    });
   }
 
   // Retry only the rejected request, never a stream that already started.

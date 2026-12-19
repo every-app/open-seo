@@ -36,13 +36,13 @@ it.each(["research", "suggestion", "chat"])(
   "uses the fallback's answer and cost after a hosted regional rejection for %s",
   async (kind) => {
     vi.mocked(isHostedServerAuthMode).mockResolvedValue(true);
-    const models: string[] = [];
+    const requests: { model: string; provider?: unknown }[] = [];
     vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
-      const { model } = z
-        .object({ model: z.string() })
+      const request = z
+        .object({ model: z.string(), provider: z.unknown().optional() })
         .parse(JSON.parse(init.body));
-      models.push(model);
-      if (models.length === 1)
+      requests.push(request);
+      if (requests.length === 1)
         return Response.json(
           {
             error: {
@@ -52,6 +52,7 @@ it.each(["research", "suggestion", "chat"])(
           },
           { status: 403 },
         );
+      const { model } = request;
       const usage = {
         prompt_tokens: 10,
         completion_tokens: 3,
@@ -87,13 +88,25 @@ it.each(["research", "suggestion", "chat"])(
       model,
       prompt: "Suggest a question",
       maxRetries: 0,
+      ...(kind === "suggestion" && {
+        providerOptions: { openrouter: { reasoning: { effort: "low" } } },
+        maxOutputTokens: 384,
+      }),
     };
     const result =
       kind === "chat" ? streamText(options) : await generateText(options);
     expect(await result.text).toBe("Which tools?");
-    expect(models).toEqual([
-      "~openai/gpt-luna-latest",
-      "~google/gemini-flash-latest",
+    expect(requests).toEqual([
+      { model: "~openai/gpt-luna-latest" },
+      {
+        model: "deepseek/deepseek-v4.1-flash-1214",
+        provider: {
+          data_collection: "deny",
+          zdr: true,
+          require_parameters: true,
+          max_price: { prompt: 0.1, completion: 0.5 },
+        },
+      },
     ]);
     expect(await requireOpenRouterCostUsd(await result.providerMetadata)).toBe(
       0.002,
