@@ -14,6 +14,7 @@ import {
   isHostedServerAuthMode,
 } from "@/server/lib/runtime-env";
 
+const GPT_LUNA = "~openai/gpt-luna-latest";
 const GEMINI_FLASH = "~google/gemini-flash-latest";
 
 // The gateway holds the key. Its binding handles this URL without resolving
@@ -49,11 +50,11 @@ export async function getOpenRouterProvider() {
 export async function getAgentModel() {
   const provider = await getOpenRouterProvider();
   if (!provider) return null;
-  const id =
+  const configured =
     (await getOptionalEnvValue("AGENT_MODEL")) ??
-    (await getOptionalEnvValue("OPENROUTER_MODEL")) ??
-    GEMINI_FLASH;
-  return provider.chat(id, { usage: { include: true } });
+    (await getOptionalEnvValue("OPENROUTER_MODEL"));
+  const chat = (id: string) => provider.chat(id, { usage: { include: true } });
+  return configured ? chat(configured) : defaultModel(chat);
 }
 
 export async function getResearchModel(
@@ -72,10 +73,24 @@ export async function getResearchModel(
     extraBody: { reasoning: { effort: reasoningEffort } },
   };
   if (configured) return openrouter(configured, settings);
-  const luna = openrouter("~openai/gpt-luna-latest", settings);
+  return defaultModel((id) => openrouter(id, settings));
+}
+
+async function defaultModel(create: (id: string) => LanguageModelV4) {
+  const luna = create(GPT_LUNA);
   if (!(await isHostedServerAuthMode())) return luna;
 
-  // Retry only the rejected generation, never a completed billable step.
+  function regionalFallback(error: unknown) {
+    if (
+      !APICallError.isInstance(error) ||
+      error.message !== "This model is not available in your region."
+    )
+      throw error;
+    console.warn("Luna unavailable in region, trying Gemini Flash");
+    return create(GEMINI_FLASH);
+  }
+
+  // Retry only the rejected request, never a stream that already started.
   return wrapLanguageModel({
     model: luna,
     middleware: {
@@ -84,15 +99,14 @@ export async function getResearchModel(
         try {
           return await doGenerate();
         } catch (error) {
-          if (
-            !APICallError.isInstance(error) ||
-            error.message !== "This model is not available in your region."
-          )
-            throw error;
-          console.warn(
-            "Research model unavailable in region, trying Gemini Flash",
-          );
-          return openrouter(GEMINI_FLASH, settings).doGenerate(params);
+          return regionalFallback(error).doGenerate(params);
+        }
+      },
+      async wrapStream({ doStream, params }) {
+        try {
+          return await doStream();
+        } catch (error) {
+          return regionalFallback(error).doStream(params);
         }
       },
     },

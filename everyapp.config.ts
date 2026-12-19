@@ -236,7 +236,7 @@ export default {
     },
     "agent-model": {
       name: "Agent model",
-      why: "Picks the model for agent chat and suggested questions. Both default to the latest Gemini Flash when neither model is set.",
+      why: "Agent chat and suggested questions use the latest GPT Luna unless you set either model.",
       secrets: [
         {
           name: "AGENT_MODEL",
