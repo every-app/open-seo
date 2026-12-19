@@ -26,7 +26,10 @@ import {
 import { CountryFlag } from "@/client/components/CountryFlag";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import type { getRankTrackingConfigSummaries } from "@/serverFunctions/rank-tracking";
-import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
+import {
+  getLocationCountryCode,
+  SERP_LANGUAGE_OPTIONS,
+} from "@/shared/keyword-locations";
 import {
   devicesLabel,
   isScheduledCheckQueued,
@@ -119,7 +122,10 @@ export function TrackerGrid({
       ghost: () => <span className="o-ghost" style={{ width: 96 }} />,
       cell: (summary) => (
         <span className="rt-market" title={summary.locationName ?? undefined}>
-          <CountryFlag locationCode={summary.locationCode} className="o-flag" />
+          <CountryFlag
+            locationCode={getLocationCountryCode(summary)}
+            className="o-flag"
+          />
           <span>{marketLabel(summary)}</span>
         </span>
       ),

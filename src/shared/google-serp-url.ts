@@ -1,4 +1,7 @@
-import { getIsoCountryCode } from "@/shared/keyword-locations";
+import {
+  getIsoCountryCode,
+  getLocationCountryCode,
+} from "@/shared/keyword-locations";
 
 /** Google wraps many organic results in a google.com/goto redirect. */
 export function isGoogleRedirect(url: string): boolean {
@@ -42,7 +45,7 @@ export function googleSerpUrl(keyword: string, market: SerpMarket): string {
   const params = new URLSearchParams({
     q: keyword,
     hl: market.languageCode,
-    gl: getIsoCountryCode(market.locationCode),
+    gl: getIsoCountryCode(getLocationCountryCode(market)),
     pws: "0",
   });
   // URLSearchParams would escape the "w+" prefix that Google expects as is.

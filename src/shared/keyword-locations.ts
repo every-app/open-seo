@@ -1322,15 +1322,13 @@ export function isSupportedLocationCode(locationCode: number): boolean {
 }
 
 /**
- * The country whose keyword data serves a location. Trackers saved before
- * location codes were validated can hold a city's code (1001634, Curitiba)
- * next to its canonical name ("Curitiba,State of Parana,Brazil"). DataForSEO
- * Labs only takes countries, so read the country from the name's last segment.
- * A code with no recognizable country is returned as is.
+ * Trackers saved before location codes were validated can hold a city's code
+ * alongside its canonical name. Use the country in that name when a country
+ * code is needed. A code with no recognizable country is returned as is.
  */
-export function getKeywordDataCountryCode(location: {
+export function getLocationCountryCode(location: {
   locationCode: number;
-  locationName: string | null;
+  locationName?: string | null;
 }): number {
   if (LOCATION_CODES.has(location.locationCode)) return location.locationCode;
   const countryName = location.locationName?.split(",").at(-1)?.trim();
