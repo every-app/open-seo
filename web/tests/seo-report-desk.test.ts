@@ -150,6 +150,19 @@ describe("the line", () => {
     expect(started).toHaveLength(1);
   });
 
+  it("shares active and completed reports only within the same country", async () => {
+    const { ask, desk, started } = deskWorld();
+    const site = "example.com";
+    const uk = { locationCode: 2826 } as const;
+    await ask(site);
+    await ask(site, uk);
+    expect(started.map((run) => run.locationCode)).toEqual([2840, 2826]);
+    await desk.finish(started[0]!.id, report(site));
+    expect(await ask(site, uk)).toBe(Accepted.Writing);
+    expect(await ask(site)).toBe(Accepted.Sent);
+    expect(started).toHaveLength(2);
+  });
+
   it("gives up a report that waited too long, says so once, and forgets the address", async () => {
     const { desk, ask, reserve, emails, started } = deskWorld();
     // The day's budget is spent, so the report waits.
@@ -270,7 +283,8 @@ describe("a run", () => {
   it("still opens a report stored before the plan had fields, as one finished page", async () => {
     const { desk, ask, emails, started } = deskWorld();
     await ask("site.example");
-    const { standing, customer, moves, ...before } = report("site.example");
+    const { locationCode, standing, customer, moves, ...before } =
+      report("site.example");
     await desk.finish(started[0]!.id, {
       ...before,
       takeaways: ["One finding."],
@@ -281,21 +295,26 @@ describe("a run", () => {
     const stored = await desk.report(
       emails[0]!.dataVariables.reportUrl!.split("/").at(-1)!,
     );
-    expect(stored).toMatchObject({ standing: null, customer: "", moves: [] });
+    expect(stored).toMatchObject({
+      locationCode: 2840,
+      standing: null,
+      customer: "",
+      moves: [],
+    });
     const pdf = Buffer.from(await (await reportPdf(stored!)).arrayBuffer());
     expect(pdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(1);
   });
 
   it("says why there is no report with our sentence for the reason", async () => {
     const { desk, ask, emails, started } = deskWorld();
-    await ask("site.example");
-    await desk.finish(started[0]!.id, ReportFailure.NotUnitedStates);
+    await ask("site.example", { locationCode: 2826 });
+    await desk.finish(started[0]!.id, ReportFailure.OutsideMarket);
     await desk.alarm();
     expect(emails[0]).toMatchObject({
       transactionalId: "failed-template",
       dataVariables: {
         reason:
-          "Reports use United States search data, and this site doesn't appear to serve the United States.",
+          "This site doesn't appear to serve the selected market (United Kingdom). If you chose the wrong country, you can try again tomorrow.",
       },
     });
   });

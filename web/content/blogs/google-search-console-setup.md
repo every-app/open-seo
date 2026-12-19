@@ -27,7 +27,7 @@ Keyword research tells you what to go after. Search Console tells you whether it
 - **Top keywords** that bring you the most clicks.
 - **Striking distance:** queries where you sit at positions 5–20, close enough that a better page can move you up.
 
-Your AI agent can read the same data through OpenSEO, so you can ask it what's working and what to fix next.
+Your AI agent can read the same data through OpenSEO's [Google Search Console MCP](/google-search-console-mcp), so you can ask it what's working and what to fix next.
 
 Connecting is optional. Keyword research and competitor research work without it.
 

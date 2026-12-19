@@ -1,4 +1,10 @@
 import { fmtCompact, rangeText } from "@/client/components/optic";
+import {
+  formatAmount,
+  maxCpcInUsd,
+  minCpcInUsd,
+  type Money,
+} from "@/client/lib/money";
 import type { SavedKeywordRow } from "@/types/keywords";
 
 export type SavedKeywordsFilterValues = {
@@ -68,18 +74,25 @@ function toFloatOrUndef(
   return clamp(n, bounds);
 }
 
+/** The filters as the server applies them. CPC bounds are entered in the
+ *  user's currency and compiled to US dollars, the currency CPC is stored in. */
 export function compileSavedKeywordsFilters(
   values: SavedKeywordsFilterValues,
+  money: Money,
 ): AppliedSavedKeywordsFilters {
   const includeTerms = parseTerms(values.include);
   const excludeTerms = parseTerms(values.exclude);
+  const cpcInUsd = (value: string, toUsd: typeof minCpcInUsd) => {
+    const amount = toFloatOrUndef(value, { min: 0 });
+    return amount == null ? undefined : toUsd(amount, money);
+  };
   return {
     includeTerms: includeTerms.length > 0 ? includeTerms : undefined,
     excludeTerms: excludeTerms.length > 0 ? excludeTerms : undefined,
     minVolume: toIntOrUndef(values.minVol, { min: 0 }),
     maxVolume: toIntOrUndef(values.maxVol, { min: 0 }),
-    minCpc: toFloatOrUndef(values.minCpc, { min: 0 }),
-    maxCpc: toFloatOrUndef(values.maxCpc, { min: 0 }),
+    minCpc: cpcInUsd(values.minCpc, minCpcInUsd),
+    maxCpc: cpcInUsd(values.maxCpc, maxCpcInUsd),
     minDifficulty: toIntOrUndef(values.minKd, { min: 0, max: 100 }),
     maxDifficulty: toIntOrUndef(values.maxKd, { min: 0, max: 100 }),
   };
@@ -116,6 +129,7 @@ export function withoutGroup(
 export function groupSummary(
   group: FilterGroup,
   values: SavedKeywordsFilterValues,
+  money: Money,
 ): [string, string] {
   switch (group) {
     case "include":
@@ -127,7 +141,10 @@ export function groupSummary(
     case "kd":
       return ["Difficulty", rangeText(values.minKd, values.maxKd, String)];
     case "cpc":
-      return ["CPC", rangeText(values.minCpc, values.maxCpc, (n) => `$${n}`)];
+      return [
+        "CPC",
+        rangeText(values.minCpc, values.maxCpc, (n) => formatAmount(n, money)),
+      ];
   }
 }
 

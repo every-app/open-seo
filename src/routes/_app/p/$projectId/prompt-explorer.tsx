@@ -12,6 +12,8 @@ import {
   type PromptExplorerModel,
 } from "@/types/schemas/ai-search";
 import { pageHead } from "@/client/lib/pageHead";
+import { PageHead } from "@/client/components/optic";
+import { GateHeadProvider } from "@/client/features/projects/GateFrame";
 
 export const Route = createFileRoute("/_app/p/$projectId/prompt-explorer")({
   head: () => pageHead("Prompt Explorer"),
@@ -51,30 +53,45 @@ function PromptExplorerRoute() {
   return (
     // The page owns its scroll; the gates' own screens get the page gutter.
     <div className="o-area-prompt-explorer pe-route" key={projectId}>
-      <ProjectWebsiteGate projectId={projectId}>
-        <AiResearchSetupGate projectId={projectId}>
-          <PromptExplorerPage
-            projectId={projectId}
-            urlState={urlState}
-            projectLocationCode={market?.locationCode}
-            onSubmit={(values) => {
-              void navigate({
-                search: {
-                  q: values.prompt,
-                  models: values.models,
-                  web: values.webSearch ? undefined : false,
-                  cc: values.webSearchCountryCode,
-                  hb: values.highlightBrand || undefined,
-                },
-                replace: true,
-              });
-            }}
-            onClear={() => {
-              void navigate({ search: {}, replace: true });
-            }}
+      <GateHeadProvider
+        value={
+          <PageHead
+            title="Prompt Explorer"
+            description="Ask a prompt the way your customers would, and see what each AI model answers and cites."
           />
-        </AiResearchSetupGate>
-      </ProjectWebsiteGate>
+        }
+      >
+        <ProjectWebsiteGate projectId={projectId}>
+          <AiResearchSetupGate
+            projectId={projectId}
+            intro={{
+              title: "Ask AI about your market",
+              body: "First we research your brand and the questions your customers ask, so every answer can be checked for mentions of you.",
+            }}
+          >
+            <PromptExplorerPage
+              projectId={projectId}
+              urlState={urlState}
+              projectLocationCode={market?.locationCode}
+              onSubmit={(values) => {
+                void navigate({
+                  search: {
+                    q: values.prompt,
+                    models: values.models,
+                    web: values.webSearch ? undefined : false,
+                    cc: values.webSearchCountryCode,
+                    hb: values.highlightBrand || undefined,
+                  },
+                  replace: true,
+                });
+              }}
+              onClear={() => {
+                void navigate({ search: {}, replace: true });
+              }}
+            />
+          </AiResearchSetupGate>
+        </ProjectWebsiteGate>
+      </GateHeadProvider>
     </div>
   );
 }

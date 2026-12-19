@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RANK_DEVICES } from "@/shared/rank-tracking-options";
 import { sortBy } from "remeda";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { AppError } from "@/server/lib/errors";
@@ -16,7 +17,7 @@ const inputSchema = {
     .uuid()
     .describe("Rank tracker config ID from get_rank_tracker."),
   device: z
-    .enum(["desktop", "mobile"])
+    .enum(RANK_DEVICES)
     .optional()
     .describe(
       "Device to read. Defaults to desktop, or mobile for a mobile-only tracker.",
@@ -90,7 +91,7 @@ export const getRankHistoryTool = {
       .object({
         trackerId: z.string(),
         domain: z.string(),
-        device: z.enum(["desktop", "mobile"]),
+        device: z.enum(RANK_DEVICES),
         runs: z.array(
           z.object({ runId: z.string(), checkedAt: z.string() }).passthrough(),
         ),

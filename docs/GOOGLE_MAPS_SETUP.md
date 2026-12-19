@@ -52,6 +52,10 @@ app Worker. Docker reads it from `.env` when the container starts. Restart
 or redeploy the server after changing the key; it does not need to be in the
 Vite build environment.
 
+On an Every App Gateway, `everyapp configure openseo` offers the key as the
+optional **Google Maps** setting, or set it alone with
+`everyapp secret set GOOGLE_MAPS_API_KEY --app openseo`.
+
 Open a project's **Local SEO** screen and choose **Add Business** to select
 its Google Maps listing and coverage grid. Enter the search terms you want to
 track during setup, or use **Manage keywords** after saving.

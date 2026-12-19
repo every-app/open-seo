@@ -112,6 +112,26 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
         },
       }),
     onSuccess: async (saved) => {
+      if (
+        saved.locationCode !== project.locationCode ||
+        saved.languageCode !== project.languageCode
+      ) {
+        // An omitted market in a search URL now means something different.
+        // Drop the in-memory results without automatically rerunning paid
+        // searches. The server checks the resolved market on disk restores.
+        for (const feature of [
+          "keywordResearch",
+          "serpAnalysis",
+          "domain-overview",
+          "domain-keywords",
+          "domain-pages",
+        ]) {
+          queryClient.removeQueries({ queryKey: [feature, project.id] });
+          queryClient.removeQueries({
+            queryKey: ["search-preview", feature, project.id],
+          });
+        }
+      }
       await queryClient.invalidateQueries({
         queryKey: projectsQueryOptions().queryKey,
       });

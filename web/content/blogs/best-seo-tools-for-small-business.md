@@ -43,7 +43,7 @@ Whichever you pick, set up Google Search Console first. It's free, and it's the 
 
 OpenSEO is an open source SEO platform built for business owners and marketers. It does the SEO work a business needs in one place:
 
-- **Keyword research:** search volumes, difficulty, and the keywords your competitors rank for that you don't.
+- **[Keyword research](/features/keyword-research):** search volumes, difficulty, and the keywords your competitors rank for that you don't.
 - **Rank tracking:** where you show up on Google for the searches that matter to you.
 - **Backlinks:** who links to you and your competitors, with spam scores and new and lost links over the past year.
 - **Site audits:** broken links, missing titles, slow pages, and other problems that hold your rankings back.
@@ -108,7 +108,7 @@ SE Ranking covers keyword research, competitor analysis, site audits, and rank t
 
 ## How much should a small business spend on SEO tools?
 
-Start at $0 with Google Search Console. Once you're writing pages to rank or keeping an eye on competitors, $10 to $50 a month covers most small businesses. A tool over $100 a month earns its place only if someone uses it every week. If nobody logs in, cancel it.
+Start at $0 with Google Search Console. Once you're writing pages to rank or keeping an eye on competitors, $10 to $50 a month covers most small businesses. A tool over $100 a month earns its place only if someone uses it every week. If nobody logs in, cancel it. For what $0, $10 and $30 a month each buy, see our comparison of [cheap SEO tools](/blogs/cheap-seo-tools).
 
 ## FAQ
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
 import { creditsForProviderUsd } from "@/shared/billing";
+import { estimateLocalScheduledCheckCost } from "@/shared/local-seo";
 import { estimateRankCheckCredits } from "@/shared/rank-tracking";
 
 const location = { locationCode: 2840, languageCode: "en" };
@@ -48,6 +49,16 @@ describe("dataforseoPricing", () => {
       credits: 2,
     },
     {
+      name: "Google Jobs search at depth 20 (high priority, measured)",
+      estimateUsd: dataforseoPricing.serp.googleJobsTaskPost({
+        keyword: "registered nurse",
+        ...location,
+        depth: 20,
+      }),
+      rawUsd: 0.0024,
+      credits: 4,
+    },
+    {
       name: "SERP search at depth 20",
       estimateUsd: dataforseoPricing.serp.taskPost({
         keyword: "seo",
@@ -75,6 +86,21 @@ describe("dataforseoPricing", () => {
       }),
       rawUsd: 0.012,
       credits: 16,
+    },
+    {
+      name: "Google Maps scheduled task_post (45 standard-queue points)",
+      estimateUsd: dataforseoPricing.serp.localRankCheckTaskPost({
+        tasks: Array.from({ length: 45 }, (_, i) => ({
+          tag: String(i),
+          keyword: "plumber",
+          locationCoordinate: "45.52,-122.68,14z",
+        })),
+        languageCode: "en",
+        device: "mobile",
+        depth: 20,
+      }),
+      rawUsd: 0.027,
+      credits: estimateLocalScheduledCheckCost(45).costCredits,
     },
     {
       name: "Lighthouse run",

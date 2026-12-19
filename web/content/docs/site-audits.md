@@ -7,6 +7,8 @@ A site audit crawls your website and checks every page it reads for SEO issues, 
 
 ## Start an audit
 
+New to it? The [SEO audit tool](/features/site-audit) page shows what a finished audit looks like.
+
 1. Open **Site Audit** in the project sidebar, under My Site.
 2. Enter the URL to start from. A bare domain like `example.com` works.
 3. Set **Max pages**. The default is 50.

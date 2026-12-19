@@ -1,6 +1,8 @@
+import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { publicFetch } from "@/server/lib/public-fetch";
 import type { CrawlerAccess } from "@/shared/crawler-access";
+import { isUrlWithinPathPrefix } from "@/shared/audit-scope";
 import { auditRequestHeaders } from "@/server/lib/audit/web-bot-auth";
 
 const BLOCKED_HOSTS = new Set([
@@ -132,61 +134,60 @@ function isBlockedHost(hostname: string): boolean {
   return false;
 }
 
-type DnsJsonAnswer = {
-  type?: number;
-  data?: string;
-};
+const dnsResponse = z.object({
+  Status: z.literal(0),
+  TC: z.boolean().optional(),
+  Answer: z.array(z.object({ type: z.number(), data: z.string() })).optional(),
+});
 
-type DnsJsonResponse = {
-  Status?: number;
-  Answer?: DnsJsonAnswer[];
-};
-
-async function resolveAddressRecords(
+/** A successful lookup can have no records. A failed or incomplete one returns null. */
+async function lookupAddressRecords(
   hostname: string,
   type: "A" | "AAAA",
-): Promise<string[]> {
-  const response = await fetch(
-    `${DOH_ENDPOINT}?name=${encodeURIComponent(hostname)}&type=${type}`,
-    {
-      headers: { Accept: "application/dns-json" },
-      signal: AbortSignal.timeout(2_500),
-    },
-  );
-
-  if (!response.ok) return [];
-
-  const body: DnsJsonResponse = await response.json();
-  if (body.Status !== 0 || !Array.isArray(body.Answer)) return [];
-
-  const expectedType = type === "A" ? 1 : 28;
-  return body.Answer.filter(
-    (answer): answer is Required<Pick<DnsJsonAnswer, "data" | "type">> =>
-      answer.type === expectedType && typeof answer.data === "string",
-  ).map((answer) => normalizeHost(answer.data));
+  requireComplete = false,
+): Promise<string[] | null> {
+  try {
+    const response = await fetch(
+      `${DOH_ENDPOINT}?name=${encodeURIComponent(hostname)}&type=${type}`,
+      {
+        headers: { Accept: "application/dns-json" },
+        signal: AbortSignal.timeout(2_500),
+      },
+    );
+    if (!response.ok) return null;
+    const body = dnsResponse.parse(await response.json());
+    if (requireComplete && body.TC) return null;
+    const expectedType = type === "A" ? 1 : 28;
+    const addresses = (body.Answer ?? [])
+      .filter((answer) => answer.type === expectedType)
+      .map((answer) => answer.data);
+    if (type === "A") return z.array(z.ipv4()).parse(addresses);
+    // Canonicalize expanded IPv6 spellings before checking private ranges.
+    return z
+      .array(z.ipv6())
+      .parse(addresses)
+      .map((ip) => normalizeHost(new URL(`https://[${ip}]`).hostname));
+  } catch {
+    return null;
+  }
 }
 
 async function hostnameResolvesToBlockedAddress(
   hostname: string,
+  requirePublicDns: boolean,
 ): Promise<boolean> {
   const host = normalizeHost(hostname);
-  if (!host || isIpLiteral(host)) return false;
+  if (isIpLiteral(host)) return false; // Already screened by isBlockedHost.
 
-  try {
-    const [v4, v6] = await Promise.all([
-      resolveAddressRecords(host, "A"),
-      resolveAddressRecords(host, "AAAA"),
-    ]);
-
-    const addresses = [...v4, ...v6];
-    if (addresses.length === 0) return false;
-
-    return addresses.some(
-      (address) => isPrivateIpv4(address) || isPrivateIpv6(address),
-    );
-  } catch {
-    return false;
-  }
+  const [v4, v6] = await Promise.all([
+    lookupAddressRecords(host, "A", requirePublicDns),
+    lookupAddressRecords(host, "AAAA", requirePublicDns),
+  ]);
+  // Credentials require two successful lookups and at least one address.
+  // The crawler still checks whatever records were available.
+  if (requirePublicDns && (!v4 || !v6 || v4.length + v6.length === 0))
+    return true;
+  return (v4 ?? []).some(isPrivateIpv4) || (v6 ?? []).some(isPrivateIpv6);
 }
 
 /**
@@ -195,12 +196,10 @@ async function hostnameResolvesToBlockedAddress(
  * bare 429 that carries no `powered-by` header.
  */
 export async function isShopifyHost(hostname: string): Promise<boolean> {
-  try {
-    const addresses = await resolveAddressRecords(normalizeHost(hostname), "A");
-    return addresses.some((address) => address.startsWith("23.227.38."));
-  } catch {
-    return false;
-  }
+  const addresses = await lookupAddressRecords(normalizeHost(hostname), "A");
+  return (
+    addresses?.some((address) => address.startsWith("23.227.38.")) ?? false
+  );
 }
 
 /**
@@ -225,6 +224,7 @@ export function isCrawlableUrl(url: string): boolean {
 
 export async function normalizeAndValidateStartUrl(
   input: string,
+  { requirePublicDns = false }: { requirePublicDns?: boolean } = {},
 ): Promise<string> {
   let raw = input.trim();
   if (!raw) throw new AppError("VALIDATION_ERROR");
@@ -248,7 +248,9 @@ export async function normalizeAndValidateStartUrl(
     throw new AppError("CRAWL_TARGET_BLOCKED");
   }
 
-  if (await hostnameResolvesToBlockedAddress(parsed.hostname)) {
+  if (
+    await hostnameResolvesToBlockedAddress(parsed.hostname, requirePublicDns)
+  ) {
     throw new AppError("CRAWL_TARGET_BLOCKED");
   }
 
@@ -276,6 +278,7 @@ const START_URL_PROBE_TIMEOUT_MS = 10_000;
 export async function resolveStartUrlRedirects(
   startUrl: string,
   access?: CrawlerAccess | null,
+  pathPrefix?: string,
 ): Promise<{ url: string; poweredBy: string | null }> {
   let current = startUrl;
   for (let hop = 0; hop < START_URL_REDIRECT_HOPS; hop++) {
@@ -303,6 +306,12 @@ export async function resolveStartUrlRedirects(
       next = new URL(location, current);
     } catch {
       return { url: current, poweredBy: null };
+    }
+    // Keep a subfolder crawl inside its selected prefix: follow host or
+    // trailing-slash canonicalization inside the folder, but stop before
+    // crossing out of it (e.g. /microsite/ -> /login/ or /).
+    if (pathPrefix && !isUrlWithinPathPrefix(next.toString(), pathPrefix)) {
+      return { url: current, poweredBy: response.headers.get("powered-by") };
     }
     current = await normalizeAndValidateStartUrl(next.toString());
   }

@@ -81,6 +81,34 @@ describe("Google connection MCP tools", () => {
     ).toEqual([false, true]);
   });
 
+  it("includes platformProperty metadata for social and video platform properties", async () => {
+    mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
+      accounts: [
+        {
+          ...gscAccount("acct_a"),
+          sites: [
+            {
+              siteUrl: "sc-creator-profile:youtube.com/channel/UC123",
+              permissionLevel: "siteOwner",
+              platformProperty: { platform: "youtube", handle: "@openseo" },
+            },
+          ],
+        },
+      ],
+    });
+    mocks.GscService.getConnection.mockResolvedValue(null);
+
+    const result = await listSearchConsoleSitesTool.handler(
+      { projectId: "project_1" },
+      toolContext,
+    );
+
+    expect(
+      result.structuredContent.accounts[0]?.sites[0]?.platformProperty,
+    ).toEqual({ platform: "youtube", handle: "@openseo" });
+    expect(textContent(result)).toContain("(YouTube · @openseo)");
+  });
+
   it("gives the agent a connect link when no Google account is connected", async () => {
     mocks.GscService.listSitesForUserWithGrantStatus.mockResolvedValue({
       accounts: [],

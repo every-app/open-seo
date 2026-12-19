@@ -23,6 +23,7 @@ import {
   auditLighthouseResults,
   audits,
   ga4Connections,
+  analyticsKeyConnections,
   gscConnections,
   invitation,
   localRankChecks,
@@ -32,7 +33,7 @@ import {
   rankCheckRuns,
   reportTemplates,
   reports,
-  samSessions,
+  retiredChats,
   session,
   user,
   verification,
@@ -139,31 +140,58 @@ async function countRequestedBefore(cutoff: string) {
   return row?.value ?? 0;
 }
 
+// Check the same boundary before deleting files and again in the database
+// batch. A workspace someone joined after the initial list must survive.
+function soloWorkspaces(
+  tx: typeof db,
+  userId: string,
+  organizationIds: string[],
+) {
+  return and(
+    inArray(organization.id, organizationIds),
+    notExists(
+      tx
+        .select({ id: member.id })
+        .from(member)
+        .where(
+          and(
+            eq(member.organizationId, organization.id),
+            ne(member.userId, userId),
+          ),
+        ),
+    ),
+  );
+}
+
 /**
  * Everything outside the database that has to be erased before the rows that
  * point to it are gone: Workflow instances, Durable Objects, R2 and KV keys,
  * and Google grants.
  */
 async function buildInventory(userId: string, organizationIds: string[]) {
-  // inArray with an empty list is invalid SQL, so project-scoped queries are
-  // skipped when there is nothing to scope them to.
-  const projectIds =
-    organizationIds.length === 0
-      ? []
-      : (
-          await db
-            .select({ id: projects.id })
-            .from(projects)
-            .where(inArray(projects.organizationId, organizationIds))
-        ).map((row) => row.id);
+  const deletedProjects = db
+    .select({ id: projects.id })
+    .from(projects)
+    .innerJoin(organization, eq(organization.id, projects.organizationId))
+    .where(soloWorkspaces(db, userId, organizationIds));
+  const projectIds = organizationIds.length
+    ? (await deletedProjects).map((row) => row.id)
+    : [];
   const inProjects = <T>(query: () => Promise<T[]>) =>
     projectIds.length === 0 ? Promise.resolve([] as T[]) : query();
 
-  const samSessionIds = (
+  // Either foreign key can remove the last pointer to a transcript. A
+  // deleted project can still hold chats written by former members.
+  const retiredChatIds = (
     await db
-      .select({ id: samSessions.id })
-      .from(samSessions)
-      .where(eq(samSessions.userId, userId))
+      .select({ id: retiredChats.id })
+      .from(retiredChats)
+      .where(
+        or(
+          eq(retiredChats.userId, userId),
+          inArray(retiredChats.projectId, deletedProjects),
+        ),
+      )
   ).map((row) => row.id);
 
   // Scratchpad DOs self-destroy at finalize and via a 7-day alarm, and the
@@ -306,7 +334,7 @@ async function buildInventory(userId: string, organizationIds: string[]) {
 
   return {
     projectIds,
-    samSessionIds,
+    retiredChatIds,
     auditIds,
     r2Keys,
     googleAccounts,
@@ -348,6 +376,9 @@ async function eraseUser(input: {
     tx
       .delete(ga4Connections)
       .where(eq(ga4Connections.connectedByUserId, userId)),
+    tx
+      .delete(analyticsKeyConnections)
+      .where(eq(analyticsKeyConnections.connectedByUserId, userId)),
     tx.delete(apikey).where(eq(apikey.referenceId, userId)),
     tx
       .update(audits)
@@ -370,24 +401,9 @@ async function eraseUser(input: {
       .where(eq(reportTemplates.createdByUserId, userId)),
     ...(organizationIds.length > 0
       ? [
-          // Re-checked inside the batch: a workspace someone joined since the
-          // caller listed it stays, with that member in it.
-          tx.delete(organization).where(
-            and(
-              inArray(organization.id, organizationIds),
-              notExists(
-                tx
-                  .select({ id: member.id })
-                  .from(member)
-                  .where(
-                    and(
-                      eq(member.organizationId, organization.id),
-                      ne(member.userId, userId),
-                    ),
-                  ),
-              ),
-            ),
-          ),
+          tx
+            .delete(organization)
+            .where(soloWorkspaces(tx, userId, organizationIds)),
         ]
       : []),
     // Cascades to sessions, accounts, memberships, onboarding answers,

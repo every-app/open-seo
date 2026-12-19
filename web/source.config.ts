@@ -11,6 +11,7 @@ export const blog = defineCollections({
     author: z.string(),
     // YYYY-MM-DD: the blog index sorts on this string.
     date: z.iso.date(),
+    ogImage: z.string().optional(),
   }),
 });
 

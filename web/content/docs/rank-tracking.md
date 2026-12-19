@@ -7,6 +7,8 @@ Rank tracking checks where your site ranks in Google's results for each keyword 
 
 ## Set up a tracker
 
+Not sure which keywords to track, or how many? The [rank tracking strategies](/library/rank-tracking) cover that first.
+
 1. Open **Rank Tracking** in the project sidebar, under My Site.
 2. Click **Add Domain**.
 3. Fill in the form:

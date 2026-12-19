@@ -208,6 +208,7 @@ export function PagesTable({
         <>
           <div data-refreshing={pagesQuery.isPlaceholderData ? "" : undefined}>
             <DataGrid
+              virtualize
               label="Pages"
               columns={columns}
               rows={rows}

@@ -34,15 +34,8 @@ vi.mock("ai", async (importOriginal) => ({
 }));
 vi.mock("@/server/lib/scrape", () => ({ readSite }));
 vi.mock("@/server/lib/dataforseo/serp", () => ({ fetchLiveSerp: search }));
-vi.mock("@/server/lib/runtime-env", () => ({
-  getRequiredEnvValue: vi.fn(),
-  getOptionalEnvValue: vi.fn(),
-}));
 vi.mock("@/server/lib/openrouter", () => ({
-  buildChatAgentModel: vi.fn(),
-  requireOpenRouterAccess: vi.fn(async () => ({ apiKey: "test-key" })),
-}));
-vi.mock("@/server/lib/chatAgent", () => ({
+  getResearchModel: vi.fn(),
   requireOpenRouterCostUsd: vi.fn(),
 }));
 vi.mock("@/server/billing/researchSpend", () => ({
@@ -436,7 +429,7 @@ describe("researchWebsite", () => {
       researchWebsite("https://saved.com", project, customer),
     ).rejects.toThrow(AppError);
     expect(billResearchSpend).toHaveBeenCalledWith(customer, [
-      expect.objectContaining({ provider: "context", costUsd: 0.0025 }),
+      expect.objectContaining({ provider: "context", costUsd: 0.0009 }),
     ]);
   });
 });

@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { OrganizationNameSection } from "@/client/features/team/OrganizationNameSection";
 import { TeamSettings } from "@/client/features/team/TeamSettings";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 
@@ -10,5 +11,14 @@ export const Route = createFileRoute("/_app/settings/organization")({
       throw notFound();
     }
   },
-  component: TeamSettings,
+  component: OrganizationSettings,
 });
+
+function OrganizationSettings() {
+  return (
+    <>
+      <OrganizationNameSection />
+      <TeamSettings />
+    </>
+  );
+}

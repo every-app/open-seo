@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { buildPageSeo } from "@/lib/seo";
 import {
   aiAgentSeoStrategies,
+  aiVisibilityStrategies,
   competitiveAnalysisStrategies,
   keywordResearchStrategies,
   linkBuildingStrategies,
@@ -11,13 +12,14 @@ import {
 
 const PATH = "/library";
 const description =
-  "Browse practical SEO strategies for finding search demand, sizing up competitors, auditing a site, tracking rankings, building links, running SEO through an AI agent, mapping intent, and planning pages.";
+  "Browse practical SEO strategies for finding search demand, sizing up competitors, auditing a site, tracking rankings, building links, getting recommended by AI, running SEO through an AI agent, mapping intent, and planning pages.";
 const featuredStrategies = [
   ...keywordResearchStrategies.slice(0, 2),
   ...competitiveAnalysisStrategies.slice(0, 1),
   ...siteAuditStrategies.slice(0, 1),
   ...rankTrackingStrategies.slice(0, 1),
   ...linkBuildingStrategies.slice(0, 1),
+  ...aiVisibilityStrategies.slice(0, 1),
   ...aiAgentSeoStrategies.slice(0, 1),
 ];
 
@@ -134,6 +136,22 @@ function StrategyLibraryIndexPage() {
             </p>
             <p className="mt-5 text-sm font-medium text-neutral-950">
               View all {linkBuildingStrategies.length} strategies{" "}
+              <span aria-hidden="true">&rarr;</span>
+            </p>
+          </a>
+          <a
+            href="/library/ai-visibility"
+            className="block rounded-lg border border-[var(--color-border-subtle)] bg-white p-6 transition-colors hover:border-neutral-900"
+          >
+            <h3 className="text-2xl font-semibold tracking-tight text-neutral-950">
+              AI Visibility
+            </h3>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--color-brand-muted)]">
+              Get named, cited and recommended when buyers ask ChatGPT, Claude,
+              Gemini and Google&rsquo;s AI what to choose.
+            </p>
+            <p className="mt-5 text-sm font-medium text-neutral-950">
+              View all {aiVisibilityStrategies.length} strategies{" "}
               <span aria-hidden="true">&rarr;</span>
             </p>
           </a>

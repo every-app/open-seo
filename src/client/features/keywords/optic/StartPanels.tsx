@@ -20,7 +20,8 @@ import { KeywordSuggestionReason } from "@/shared/keyword-suggestions";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import { keywordSuggestionsQueryOptions } from "@/client/features/keywords/page/KeywordSuggestions";
 import type { KeywordResearchControllerState } from "@/client/features/keywords/page/types";
-import { Spinner } from "@/client/components/optic";
+import { SkeletonRows, Spinner } from "@/client/components/optic";
+import { normalizeKeyword } from "@/shared/keyword-text";
 
 // Most suggestions are the site's own topics, so only Search Console's are named.
 const REASON_NOTES: Record<KeywordSuggestionReason, string | null> = {
@@ -57,7 +58,7 @@ export function StartPanels({
 }) {
   const suggestionsQuery = useQuery(keywordSuggestionsQueryOptions(projectId));
   const searched = new Set(
-    controller.history.map((item) => item.keyword.trim().toLowerCase()),
+    controller.history.map((item) => normalizeKeyword(item.keyword)),
   );
   const suggestions = (suggestionsQuery.data?.suggestions ?? []).filter(
     (suggestion) => !searched.has(suggestion.keyword),
@@ -79,11 +80,10 @@ export function StartPanels({
       >
         <div className="o-sub-head">
           <h2 className="o-sub-title flex items-center gap-2" id="recent-title">
-            {firstVisit ? null : (
-              <ClockCounterClockwiseIcon
-                className="size-4 text-(--o-ink-3)"
-                aria-hidden
-              />
+            {firstVisit ? (
+              <MagnifyingGlassIcon aria-hidden />
+            ) : (
+              <ClockCounterClockwiseIcon aria-hidden />
             )}
             {firstVisit ? "Try a search" : "Recent searches"}
           </h2>
@@ -123,7 +123,10 @@ export function StartPanels({
                     q: item.keyword,
                     loc: item.locationCode,
                     locName: item.localLocationName,
-                    grp: group,
+                    grp: item.grp ?? group,
+                    mode: item.mode,
+                    kLimit: item.kLimit,
+                    cs: item.cs,
                   }}
                   replace
                 >
@@ -166,10 +169,7 @@ export function StartPanels({
             </h2>
           </div>
           {suggestionsQuery.isPending ? (
-            <div className="o-serp-wait">
-              <Spinner />
-              <p>Loading suggestions</p>
-            </div>
+            <SkeletonRows label="Loading suggestions" rows={3} />
           ) : suggestionsQuery.isError ? (
             <div className="o-msg o-compact" role="alert">
               <h3>Couldn't load suggestions</h3>

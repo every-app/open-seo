@@ -23,6 +23,11 @@
       "binding": "LOCAL_RANK_WORKFLOW",
       "name": "local-rank-workflow",
       "class_name": "LocalRankWorkflow"
+    },
+    {
+      "binding": "WEEKLY_REPORT_WORKFLOW",
+      "name": "weekly-report-workflow",
+      "class_name": "WeeklyReportWorkflow"
     }
   ],
   "durable_objects": {

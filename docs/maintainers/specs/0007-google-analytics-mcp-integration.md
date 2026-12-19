@@ -13,6 +13,10 @@ but is not shipped until the branch is reviewed, merged, and deployed. The
 remainder of this document preserves the originally accepted decision and
 milestone language.
 
+Update: the overview, landing pages, traffic acquisition and key events tools
+became provider-neutral `get_analytics_*` tools when PostHog was added
+(`specs/0023-analytics-providers.md`). The GA4 reports they run are unchanged.
+
 ## Context
 
 OpenSEO can read a project's Google Search Console (GSC) property, but an agent

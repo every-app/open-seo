@@ -19,7 +19,7 @@ The founders later sold the agency and started Importivity, where Moazzan took o
 
 ## Why he forked OpenSEO instead of building on Semrush
 
-At Importivity the team used Semrush in the browser. Semrush had the data, but there was no way to add features or build workflows on top of it.
+At Importivity the team used Semrush in the browser. Semrush had the data, but there was no way to add features or build workflows on top of it. (Our [Semrush alternative](/semrush-alternative) page compares Semrush with OpenSEO.)
 
 OpenSEO already had the parts every SEO team needs: keyword and ranking data, rank tracking and the Search Console connection. Those are the parts his old agency spent three months trying to build. Forking it meant Moazzan could spend his time only on what was specific to Importivity.
 

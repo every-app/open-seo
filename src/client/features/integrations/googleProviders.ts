@@ -25,7 +25,10 @@ import {
   setGscSite,
 } from "@/serverFunctions/gsc";
 import { GA4_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/ga4";
-import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
+import {
+  formatGscPlatformLabel,
+  GSC_SELF_HOSTED_SETUP_DOCS_URL,
+} from "@/shared/gsc";
 
 export type GoogleProvider = "gsc" | "ga4";
 
@@ -80,17 +83,39 @@ function pickerOptions(accounts: GooglePickerAccount[]): PickerOptions {
   return { accounts, selected: null };
 }
 
+function gscPropertyDisplay(
+  siteUrl: string | null,
+  platformProperty?: {
+    platform?: string | null;
+    handle?: string | null;
+  } | null,
+) {
+  if (!siteUrl) return { property: null, propertyDetail: null };
+  const label = formatGscPlatformLabel(platformProperty);
+  return label
+    ? { property: label, propertyDetail: siteUrl }
+    : { property: siteUrl, propertyDetail: null };
+}
+
+function ga4PropertyDetail(propertyId: string | null) {
+  return propertyId ? `ID ${propertyId.replace(/^properties\//, "")}` : null;
+}
+
 function gscPickerOptions(accounts: GscAccounts): PickerOptions {
   return pickerOptions(
     accounts.map((account) => ({
       ...account,
       unavailable: account.propertiesUnavailable,
-      properties: account.sites.map((site) => ({
-        id: site.siteUrl,
-        name: site.siteUrl,
-        selectable: site.selectable,
-        isSelected: site.isSelected,
-      })),
+      properties: account.sites.map((site) => {
+        const label = formatGscPlatformLabel(site.platformProperty);
+        return {
+          id: site.siteUrl,
+          name: label ?? site.siteUrl,
+          detail: label ? site.siteUrl : undefined,
+          selectable: site.selectable,
+          isSelected: site.isSelected,
+        };
+      }),
     })),
   );
 }
@@ -125,8 +150,10 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       const connection = await getGscConnection({ data: { projectId } });
       return {
         ...connection,
-        property: connection.siteUrl,
-        propertyDetail: null,
+        ...gscPropertyDisplay(connection.siteUrl, {
+          platform: connection.platform,
+          handle: connection.platformHandle,
+        }),
       };
     },
     accountsKey: "gscSites",
@@ -143,16 +170,22 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       return {
         connected: true,
         connectedByEmail: saved.connectedByEmail,
-        property: saved.siteUrl,
+        ...gscPropertyDisplay(saved.siteUrl, {
+          platform: saved.platform,
+          handle: saved.platformHandle,
+        }),
       };
     },
     disconnect: (projectId) => disconnectGsc({ data: { projectId } }),
     dependentKeys: (projectId) => [
       ["gscGrantStatus"],
       ["searchPerformance", projectId],
+      ["searchPerformanceOpportunities", projectId],
       ["searchPerformanceTable", projectId],
       ["dashboardActivation", projectId],
       ["dashboardGscReport", projectId],
+      ["dashboardGscOpportunities", projectId],
+      ["seoWrapped", projectId],
     ],
   },
   ga4: {
@@ -169,7 +202,7 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       return {
         ...connection,
         property: connection.propertyDisplayName,
-        propertyDetail: connection.propertyId,
+        propertyDetail: ga4PropertyDetail(connection.propertyId),
       };
     },
     accountsKey: "ga4Properties",
@@ -183,13 +216,15 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
         connected: true,
         connectedByEmail: saved.connectedByEmail,
         property: saved.propertyDisplayName,
-        propertyDetail: saved.propertyId,
+        propertyDetail: ga4PropertyDetail(saved.propertyId),
       };
     },
     disconnect: (projectId) => disconnectGa4({ data: { projectId } }),
+    // Connecting GA4 makes it the project's active analytics provider.
     dependentKeys: (projectId) => [
+      ["analyticsSources", projectId],
       ["dashboardActivation", projectId],
-      ["dashboardGa4Report", projectId],
+      ["dashboardAnalyticsReport", projectId],
     ],
   },
 };

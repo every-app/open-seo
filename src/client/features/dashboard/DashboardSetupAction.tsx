@@ -47,7 +47,6 @@ export function DashboardSetupAction({
   if (step === "competitor")
     return (
       <StepInputForm
-        description="Explore a competitor’s domain to discover the topics they rank for and the websites linking to them."
         label="Competitor website"
         placeholder="competitor.com"
         submitLabel="Explore competitor"
@@ -65,7 +64,6 @@ export function DashboardSetupAction({
   if (step === "keywords")
     return (
       <StepInputForm
-        description="Start from one keyword that describes what you offer. You’ll get related searches with volume and difficulty."
         label="Seed keyword"
         placeholder="e.g. running shoes"
         submitLabel="Get keyword ideas"
@@ -85,7 +83,6 @@ export function DashboardSetupAction({
   if (step === "audit")
     return (
       <StepInputForm
-        description="Crawl your site to find broken links, missing tags, and pages search engines can’t index. You can adjust the crawl size before it starts."
         label="Site URL"
         placeholder="https://example.com"
         defaultValue={domain ? `https://${domain}` : ""}
@@ -198,10 +195,6 @@ export function DashboardSetupAction({
     );
   return (
     <div className="o-dash-action">
-      <p>
-        Bring a teammate into your workspace to share projects, research, and
-        results.
-      </p>
       <div className="o-dash-action-row">
         <button
           type="button"
@@ -307,7 +300,6 @@ function parseDomain(value: string) {
 }
 
 function StepInputForm({
-  description,
   label,
   placeholder,
   defaultValue = "",
@@ -315,7 +307,6 @@ function StepInputForm({
   validate,
   onSubmit,
 }: {
-  description: string;
   label: string;
   placeholder: string;
   defaultValue?: string;
@@ -338,7 +329,6 @@ function StepInputForm({
         void form.handleSubmit();
       }}
     >
-      <p>{description}</p>
       <form.Field
         name="value"
         validators={{

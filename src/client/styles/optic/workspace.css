@@ -103,11 +103,17 @@
   flex: none;
 }
 .o-area-workspace .o-ws-sec-body {
+  /* Keeps a first or last child's margin (a note) inside the divider line. */
+  display: flow-root;
   padding: 0 var(--o-pad);
   box-shadow: inset 0 1px 0 var(--o-line);
 }
 .o-area-workspace .o-ws-sec-body.o-ws-flush {
   padding: 0;
+}
+/* A message brings its own padding, so it sits on the panel edge. */
+.o-area-workspace .o-ws-sec-body:not(.o-ws-flush) > .o-msg {
+  margin: 0 calc(-1 * var(--o-pad));
 }
 .o-area-workspace .o-ws-sec-foot {
   display: flex;
@@ -236,6 +242,10 @@
   .o-area-workspace .o-ws-pair {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Stacked, a summary no longer matches a neighbour's height. */
+  .o-area-workspace .o-ws-sum {
+    min-height: 0;
+  }
 }
 
 /* ═══════════════ Notes, errors, ghosts ═══════════════ */
@@ -328,6 +338,13 @@
 .o-area-workspace .o-ws-ghost-row + .o-ws-ghost-row {
   box-shadow: inset 0 1px 0 var(--o-line);
 }
+/* A ghost in a line of text: one line box tall, so a ghost description is as
+   tall as the text it stands for. */
+.o-area-workspace .o-ws-ghost-line {
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
 .o-area-workspace .o-ws-sec-body.o-ws-flush .o-ws-ghost-row {
   padding: 0 var(--o-pad);
 }
@@ -401,7 +418,7 @@ a.o-btn {
   }
 }
 
-/* Numbered steps (help pages, IndexNow, the Every App move) */
+/* Numbered steps (help pages, IndexNow, sharing) */
 .o-ws-steps {
   display: flex;
   flex-direction: column;
@@ -411,10 +428,11 @@ a.o-btn {
   list-style: none;
   counter-reset: ws-step;
 }
+/* The number is a lead icon: step text starts where every panel's text does. */
 .o-ws-steps > li {
   position: relative;
-  min-height: 24px;
-  padding: 2px 0 0 36px;
+  min-height: 20px;
+  padding-left: calc(var(--o-lead-ic) + var(--o-lead-gap));
   counter-increment: ws-step;
 }
 .o-ws-steps > li::before {
@@ -424,8 +442,8 @@ a.o-btn {
   top: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
   border-radius: 50%;
   background: var(--o-fill);
   box-shadow:
@@ -638,26 +656,27 @@ a.o-btn {
   gap: var(--o-gap);
 }
 .o-area-workspace .o-ws-channel {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--o-lead-gap);
   padding: var(--o-pad);
 }
+/* The icon leads the title like every panel head; text and action share the
+   title's edge. */
+.o-area-workspace .o-ws-channel > :not(.o-ws-channel-ic) {
+  grid-column: 2;
+}
 .o-area-workspace .o-ws-channel-ic {
+  grid-row: 1;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-bottom: 16px;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-fill);
-  box-shadow:
-    inset 0 1px 0 var(--o-edge-hi),
-    inset 0 0 0 1px var(--o-line);
-  color: var(--o-ink-2);
+  height: 20px;
+  color: var(--o-ink-3);
 }
 .o-area-workspace .o-ws-channel-ic svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 .o-area-workspace .o-ws-channel > p {
   margin-top: 4px;
@@ -665,8 +684,8 @@ a.o-btn {
 }
 .o-area-workspace .o-ws-channel-act {
   display: flex;
-  margin-top: auto;
-  padding-top: 20px;
+  align-self: end;
+  padding-top: 16px;
 }
 @media (max-width: 1100px) {
   .o-area-workspace .o-ws-channels {
@@ -761,7 +780,7 @@ a.o-btn {
 .o-ws-gcard-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--o-lead-gap);
   min-height: 56px;
   padding: 12px var(--o-pad);
 }
@@ -772,6 +791,8 @@ a.o-btn {
 .o-ws-gcard-logo {
   width: 18px;
   height: 18px;
+  /* Centred in the lead box, like every other leading icon. */
+  margin: 0 calc((var(--o-lead-ic) - 18px) / 2);
   flex: none;
 }
 .o-ws-gcard-body {
@@ -780,6 +801,10 @@ a.o-btn {
   flex-direction: column;
   gap: 16px;
   padding: 0 var(--o-pad) var(--o-pad);
+}
+/* In a dialog, which gives the title and its own padding. */
+.o-ws-gcard-bare .o-ws-gcard-body {
+  padding: 0;
 }
 .o-ws-gcard-wait {
   display: flex;
@@ -837,38 +862,33 @@ a.o-btn {
    below is half the 56px head taller than the space above. */
 .o-ws-gcard-pitch {
   flex: 1;
-  align-content: center;
-  padding: 0 12px 8px;
+  align-content: start;
+  padding: 4px 0 0;
 }
-/* A page's start: logo and title centred over the button, the steps of
-   connecting kept to a readable width. */
+/* A page's start (GSC Insights before Search Console is connected): the
+   logo and a larger title on the left, the button under them, the same
+   shape as Rank Tracking's first visit. */
 .o-ws-gcard-start .o-ws-gcard-head {
-  flex-direction: column;
-  gap: 14px;
-  padding: 48px var(--o-pad) 16px;
-  text-align: center;
+  padding: 24px var(--o-pad) 8px;
 }
 .o-ws-gcard-start .o-ws-gcard-head h2 {
   flex: none;
-  font-size: var(--o-t-lg);
-  line-height: 28px;
+  font-size: var(--o-t-md);
+  line-height: 22px;
 }
 .o-ws-gcard-start .o-ws-gcard-logo {
-  width: 36px;
-  height: 36px;
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+  margin: 0;
 }
 .o-ws-gcard-start .o-ws-gcard-body {
-  width: min(100%, 520px);
-  margin: 0 auto;
-  padding-bottom: 40px;
-}
-.o-ws-gcard-start .o-ws-gcard-desc,
-.o-ws-gcard-start .o-ws-gcard-hint {
-  text-align: center;
+  width: min(100%, 560px);
+  padding: 0 var(--o-pad) 24px
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
 }
 .o-ws-gcard-start .o-ws-gcard-actions {
-  justify-content: center;
-  margin: 0;
+  justify-content: flex-start;
+  margin: 4px 0 0;
 }
 .o-ws-glyph {
   width: 16px;
@@ -898,6 +918,87 @@ a.o-btn {
   text-underline-offset: 3px;
 }
 
+/* ═══════════════ Analytics providers ═══════════════ */
+/* The setup forms render in the dashboard's card and in a dialog, so they
+   carry their own root. */
+.o-an-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.o-an-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.o-an-provider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.o-an-provider-logo {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.o-an-provider-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-an-provider-name,
+.o-an-provider-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-an-provider-name {
+  font-weight: 500;
+}
+.o-an-provider-detail {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-an-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.o-an-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-raised);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.o-an-choice:hover {
+  background: var(--o-fill);
+}
+.o-an-choice:focus-visible {
+  outline: 2px solid var(--o-accent);
+  outline-offset: 2px;
+}
+.o-an-choice-caret {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--o-ink-3);
+}
+
 /* ═══════════════ Integrations ═══════════════ */
 .o-area-workspace .o-ws-anchor {
   display: flex;
@@ -905,6 +1006,23 @@ a.o-btn {
 }
 .o-area-workspace .o-ws-anchor > .o-ws-gcard {
   flex: 1;
+}
+.o-area-workspace .o-ws-sec-wrap:has(> .o-ws-analytics) {
+  scroll-margin-top: 24px;
+}
+/* Provider rows hold a name and what it reads: rows grow to fit, as the
+   team list's do, and the last one keeps a gap above the panel's edge. */
+.o-area-workspace .o-ws-analytics .o-tbody .o-row {
+  height: auto;
+  min-height: 56px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.o-area-workspace .o-ws-analytics .o-tbl {
+  padding-bottom: 8px;
+}
+.o-area-workspace .o-ws-analytics .o-cell.o-act .o-btn:not([data-popup-open]) {
+  color: var(--o-ink-3);
 }
 .o-area-workspace .o-ws-embed {
   display: flex;
@@ -1409,10 +1527,15 @@ a.o-btn {
   width: 100%;
   border-radius: 3px 3px 0 0;
   background: var(--o-bar);
-  transition: background-color 100ms;
+  transition:
+    background-color 100ms,
+    box-shadow 100ms;
 }
 .o-area-workspace .o-ws-bar[data-on] i {
   background: var(--o-bar-on);
+  box-shadow:
+    0 0 12px 1px var(--o-bar-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .o-area-workspace .o-ws-bars-axis {
   display: flex;

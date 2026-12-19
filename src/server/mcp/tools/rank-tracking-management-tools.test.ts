@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { addRankTrackingKeywordsTool } from "./add-rank-tracking-keywords";
+import { archiveRankTrackerTool } from "./archive-rank-tracker";
 import { createRankTrackerTool } from "./create-rank-tracker";
 import { getRankTrackerTool } from "./get-rank-tracker";
 import { runRankTrackerTool } from "./run-rank-tracker";
+import { setRankTrackerScheduleTool } from "./set-rank-tracker-schedule";
 import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
@@ -14,6 +16,10 @@ const mocks = vi.hoisted(() => ({
   addKeywords: vi.fn(),
   refreshKeywordMetrics: vi.fn(),
   triggerCheck: vi.fn(),
+  estimateCost: vi.fn(),
+  updateConfig: vi.fn(),
+  getValidatedConfig: vi.fn(),
+  updateConfigRow: vi.fn(),
   captureServerEvent: vi.fn(),
   waitUntil: vi.fn(),
 }));
@@ -34,8 +40,18 @@ vi.mock("@/server/features/rank-tracking/services/RankTrackingService", () => ({
     addKeywords: mocks.addKeywords,
     refreshKeywordMetrics: mocks.refreshKeywordMetrics,
     triggerCheck: mocks.triggerCheck,
+    estimateCost: mocks.estimateCost,
+    updateConfig: mocks.updateConfig,
   },
 }));
+vi.mock(
+  "@/server/features/rank-tracking/repositories/RankTrackingRepository",
+  () => ({ RankTrackingRepository: { updateConfig: mocks.updateConfigRow } }),
+);
+vi.mock(
+  "@/server/features/rank-tracking/services/RankTrackingKeywordService",
+  () => ({ getValidatedConfig: mocks.getValidatedConfig }),
+);
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: mocks.captureServerEvent,
 }));
@@ -220,5 +236,88 @@ describe("rank tracking management MCP tools", () => {
       blockingRunId: "run_0",
     });
     expect(mocks.captureServerEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes the schedule only under an approved per-check ceiling", async () => {
+    mocks.estimateCost.mockResolvedValue({
+      costUsd: 0.012,
+      costCredits: 12,
+      keywordCount: 3,
+    });
+    mocks.getValidatedConfig.mockResolvedValue({
+      scheduleInterval: "weekly",
+      nextCheckAt: "2026-12-12T04:00:00.000Z",
+    });
+
+    await expect(
+      setRankTrackerScheduleTool.handler(
+        { projectId, trackerId, scheduleInterval: "weekly" },
+        toolContext,
+      ),
+    ).rejects.toThrow("costs up to 12 credits");
+    expect(mocks.updateConfig).not.toHaveBeenCalled();
+
+    const result = await setRankTrackerScheduleTool.handler(
+      {
+        projectId,
+        trackerId,
+        scheduleInterval: "weekly",
+        maxEstimatedScheduledCheckCredits: 12,
+      },
+      toolContext,
+    );
+    expect(mocks.updateConfig).toHaveBeenCalledWith(trackerId, projectId, {
+      scheduleInterval: "weekly",
+      scheduleTime: undefined,
+    });
+    expect(textContent(result)).toContain(
+      "Each check costs at most 12 credits including retries",
+    );
+    expect(result.structuredContent).toMatchObject({
+      scheduleInterval: "weekly",
+      scheduledEstimate: { costCredits: 12, checksPerMonth: 4 },
+    });
+  });
+
+  it("restores the old schedule when keywords added mid-change push the cost past approval", async () => {
+    mocks.getValidatedConfig.mockResolvedValue({
+      scheduleInterval: "manual",
+      nextCheckAt: null,
+    });
+    mocks.estimateCost
+      .mockResolvedValueOnce({
+        costUsd: 0.012,
+        costCredits: 12,
+        keywordCount: 3,
+      })
+      .mockResolvedValueOnce({
+        costUsd: 0.4,
+        costCredits: 400,
+        keywordCount: 100,
+      });
+
+    await expect(
+      setRankTrackerScheduleTool.handler(
+        {
+          projectId,
+          trackerId,
+          scheduleInterval: "daily",
+          maxEstimatedScheduledCheckCredits: 12,
+        },
+        toolContext,
+      ),
+    ).rejects.toThrow("costs up to 400 credits");
+    expect(mocks.updateConfigRow).toHaveBeenCalledWith(trackerId, projectId, {
+      scheduleInterval: "manual",
+      nextCheckAt: null,
+    });
+  });
+
+  it("archives a tracker the way the web app does", async () => {
+    await archiveRankTrackerTool.handler({ projectId, trackerId }, toolContext);
+
+    expect(mocks.updateConfig).toHaveBeenCalledWith(trackerId, projectId, {
+      isActive: false,
+    });
   });
 });

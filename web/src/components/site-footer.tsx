@@ -42,6 +42,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/google-search-console-mcp">
                 Google Search Console MCP
               </Link>
+              <Link to="/keyword-research-mcp">Keyword Research MCP</Link>
             </div>
           </div>
 
@@ -53,6 +54,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/semrush-pricing">Semrush pricing</Link>
               <Link to="/ahrefs-alternative">Ahrefs alternative</Link>
               <Link to="/ahrefs-pricing">Ahrefs pricing</Link>
+              <Link to="/ahrefs-free-trial">Ahrefs free trial</Link>
             </div>
           </div>
         </div>
@@ -88,6 +90,7 @@ export function SiteFooter({ className }: { className?: string }) {
           <p className="font-semibold text-neutral-900">Company</p>
           <div className="mt-2 flex flex-col gap-1.5">
             <Link to="/about">About</Link>
+            <Link to="/careers">Careers</Link>
             <Link to="/why-openseo">Why OpenSEO</Link>
             <Link to="/support">Support</Link>
             <Link to="/roadmap">Roadmap</Link>

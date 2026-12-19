@@ -1,3 +1,4 @@
+import { timeSearch } from "@/server/lib/searchTiming";
 import { gatewayRefusal } from "@every-app/sdk/server";
 import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
@@ -6,6 +7,7 @@ import { getDataforseoFetch } from "@/server/lib/provider-access";
 // No runtime cycle: envelope.ts imports only the DataforseoErrorClassifier
 // type from here.
 import {
+  dataforseoOperation,
   warnIfUpstreamResponseFailed,
   type DataforseoResponseLike,
   type DataforseoTaskLike,
@@ -114,7 +116,7 @@ function asDataforseoTimeoutError(error: unknown, url: RequestInfo): unknown {
   // visible in Workers Observability.
   console.warn("dataforseo.upstream-timeout", {
     event: "dataforseo.upstream-timeout",
-    path,
+    path: dataforseoOperation(path),
   });
   const timeoutError = new AppError(
     "UPSTREAM_UNAVAILABLE",
@@ -170,8 +172,14 @@ function createAuthenticatedFetch(
       const refused = await gatewayRefusalError(response);
       if (refused) throw refused;
 
-      // Transient upstream 5xx on an idempotent read -> back off and retry.
-      if (response.status >= 500 && attempt < maxServerErrorRetries) {
+      const path = formatDataforseoRequestPath(url);
+      // A task_post may already have billed the batch before a 5xx.
+      // Keep retries for reads even when they use HTTP POST.
+      if (
+        response.status >= 500 &&
+        attempt < maxServerErrorRetries &&
+        !/\/task_post\/?$/.test(path)
+      ) {
         await new Promise((resolve) =>
           setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
         );
@@ -179,7 +187,6 @@ function createAuthenticatedFetch(
       }
 
       const rawText = await readDataforseoText(response);
-      const path = formatDataforseoRequestPath(url);
       const classified = classify?.(response.status, rawText, path);
       if (classified) throw classified;
 
@@ -210,7 +217,7 @@ function createAuthenticatedFetch(
       if (code === "UPSTREAM_UNAVAILABLE")
         console.warn("dataforseo.upstream-http-failed", {
           event: "dataforseo.upstream-http-failed",
-          path,
+          path: dataforseoOperation(path),
           status: response.status,
         });
       throw error;
@@ -222,9 +229,8 @@ type DataforseoRequestOptions = {
   /** Maps a recognised access / billing HTTP failure to a product error. */
   classify?: DataforseoErrorClassifier;
   /**
-   * Set 0 for billed, non-idempotent calls (business task_post, Lighthouse):
-   * a 5xx does not prove the provider skipped the charge, so those must never
-   * be replayed. Defaults to retrying idempotent reads on transient 5xx.
+   * Set 0 for non-idempotent live calls such as Lighthouse. The transport
+   * always disables retries for task_post. Reads retry transient 5xx by default.
    */
   maxServerErrorRetries?: number;
   /** The sandbox host validates requests like production at zero cost. */
@@ -238,33 +244,37 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   body: unknown,
   options: DataforseoRequestOptions,
 ): Promise<DataforseoResponseLike<TTask> | null> {
-  const doFetch = createAuthenticatedFetch(
-    options.classify,
-    options.maxServerErrorRetries,
-  );
-  const url = `${options.baseUrl ?? API_BASE}${path}`;
-  const response = await doFetch(url, {
-    method,
-    headers: {
-      Accept: "application/json",
-      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
-    },
-    body: method === "POST" ? JSON.stringify(body) : undefined,
-    signal: options.signal,
+  // Measure through the body read, including backoff on retryable reads.
+  const operation = dataforseoOperation(path);
+  return timeSearch("provider", operation, async () => {
+    const doFetch = createAuthenticatedFetch(
+      options.classify,
+      options.maxServerErrorRetries,
+    );
+    const url = `${options.baseUrl ?? API_BASE}${path}`;
+    const response = await doFetch(url, {
+      method,
+      headers: {
+        Accept: "application/json",
+        ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+      },
+      body: method === "POST" ? JSON.stringify(body) : undefined,
+      signal: options.signal,
+    });
+    // The deadline also covers the body: a slow response can send its headers
+    // in time and still run out the clock while the body streams in.
+    let text: string;
+    try {
+      text = await readDataforseoText(response);
+    } catch (error) {
+      throw asDataforseoTimeoutError(error, url);
+    }
+    if (text === "") return null;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
+    const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
+    warnIfUpstreamResponseFailed(parsed, operation);
+    return parsed;
   });
-  // The deadline also covers the body: a slow response can send its headers
-  // in time and still run out the clock while the body streams in.
-  let text: string;
-  try {
-    text = await readDataforseoText(response);
-  } catch (error) {
-    throw asDataforseoTimeoutError(error, url);
-  }
-  if (text === "") return null;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
-  const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
-  warnIfUpstreamResponseFailed(parsed, path);
-  return parsed;
 }
 
 /**
@@ -300,12 +310,18 @@ export function dataforseoPostResponse(
     options.classify,
     options.maxServerErrorRetries,
   );
-  return doFetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(tasks),
-    signal: options.signal,
-  });
+  // Lighthouse returns an unread body to the memory-limited parser.
+  return timeSearch("provider", "lighthouse.headers", () =>
+    doFetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(tasks),
+      signal: options.signal,
+    }),
+  );
 }
 
 /** GET a DataForSEO endpoint (task_get collection, appendix/locations data). */

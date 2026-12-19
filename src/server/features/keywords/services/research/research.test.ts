@@ -3,6 +3,7 @@ import type { KeywordResearchRow } from "@/types/keywords";
 import { EMPTY_FILTERS } from "@/client/features/keywords/keywordResearchTypes";
 import { applyKeywordFiltersAndSort } from "@/client/features/keywords/hooks/useKeywordFiltering";
 import { buildCacheKey } from "@/server/lib/r2-cache";
+import { Currency } from "@/shared/currency";
 import { research } from "./research";
 import type * as ResearchData from "./research-data";
 
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   fetchRows: vi.fn(),
   fetchAdsRows: vi.fn(),
   adsSearchVolume: vi.fn(),
-  upsertKeywordMetric: vi.fn().mockResolvedValue(undefined),
+  upsertKeywordMetrics: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("cloudflare:workers", () => ({
@@ -50,7 +51,7 @@ vi.mock(
   "@/server/features/keywords/repositories/KeywordResearchRepository",
   () => ({
     KeywordResearchRepository: {
-      upsertKeywordMetric: mocks.upsertKeywordMetric,
+      upsertKeywordMetrics: mocks.upsertKeywordMetrics,
     },
   }),
 );
@@ -125,15 +126,19 @@ it("keeps shared-volume keywords independently filterable through research and c
   expect(cached).toEqual(fresh);
   expect(fresh.rows).toContainEqual(opportunity);
   expect(fresh.source).toBe("blended");
-  expect(mocks.upsertKeywordMetric).toHaveBeenCalledWith(
-    expect.objectContaining({
-      keyword: "caregiver",
-      keywordDifficulty: 20,
-      intent: "commercial",
-    }),
+  expect(mocks.upsertKeywordMetrics).toHaveBeenCalledWith(
+    expect.objectContaining({ projectId: input.projectId }),
+    expect.arrayContaining([
+      expect.objectContaining({
+        keyword: "caregiver",
+        keywordDifficulty: 20,
+        intent: "commercial",
+      }),
+    ]),
   );
   const filtered = applyKeywordFiltersAndSort({
     rows: cached.rows,
+    money: { currency: Currency.Usd, perUsd: 1 },
     filters: { ...EMPTY_FILTERS, maxKd: "30", intents: "commercial" },
     sortField: "keyword",
     sortDir: "asc",
@@ -192,7 +197,15 @@ it("replaces national volume with local volume and never falls back to national"
     },
   ]);
 
-  const result = await research(localInput, customer);
+  const preview = vi.fn<(rows: KeywordResearchRow[]) => void>();
+  const result = await research(localInput, customer, undefined, preview);
+  expect(preview.mock.calls[0][0][0]).toEqual({
+    ...nationalPlumber,
+    searchVolume: null,
+    trend: [],
+    cpc: null,
+    competition: null,
+  });
 
   expect(result.rows).toEqual([
     {
@@ -221,11 +234,11 @@ it("replaces national volume with local volume and never falls back to national"
     }),
   );
   // Keyword metrics are stored per country: only national numbers persist.
-  expect(mocks.upsertKeywordMetric).toHaveBeenCalledWith(
-    expect.objectContaining({ keyword: "plumber", searchVolume: 673000 }),
-  );
-  expect(mocks.upsertKeywordMetric).not.toHaveBeenCalledWith(
-    expect.objectContaining({ searchVolume: 2900 }),
+  expect(mocks.upsertKeywordMetrics).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ locationCode: 2840, locationName: undefined }),
+    expect.arrayContaining([
+      expect.objectContaining({ keyword: "plumber", searchVolume: 673000 }),
+    ]),
   );
 
   expect(await research(localInput, customer)).toEqual(result);
@@ -244,7 +257,7 @@ it("stores national metrics for a local search whose national result is cached",
   ]);
   mocks.adsSearchVolume.mockResolvedValue([]);
   await research(nationalInput, customer);
-  const callsAfterNational = mocks.upsertKeywordMetric.mock.calls.length;
+  const callsAfterNational = mocks.upsertKeywordMetrics.mock.calls.length;
 
   await research(
     { ...nationalInput, locationName: localInput.locationName },
@@ -253,9 +266,17 @@ it("stores national metrics for a local search whose national result is cached",
 
   expect(mocks.fetchRows).toHaveBeenCalledTimes(1);
   expect(
-    mocks.upsertKeywordMetric.mock.calls.slice(callsAfterNational),
+    mocks.upsertKeywordMetrics.mock.calls.slice(callsAfterNational),
   ).toEqual([
-    [expect.objectContaining({ keyword: "electrician", searchVolume: 90500 })],
+    [
+      expect.objectContaining({ projectId: "project_1" }),
+      [
+        expect.objectContaining({
+          keyword: "electrician",
+          searchVolume: 90500,
+        }),
+      ],
+    ],
   ]);
 });
 
@@ -313,4 +334,94 @@ it("rejects a wildcard seed in a Google Ads country before any paid call", async
     message: "Wildcard search isn't available for this country.",
   });
   expect(mocks.fetchAdsRows).not.toHaveBeenCalled();
+});
+
+const ideas = Array.from({ length: 12 }, (_, i) => ({
+  ...nationalPlumber,
+  keyword: `idea ${i}`,
+}));
+
+it("shows the first useful source while the other is pending and only caches the final blend", async () => {
+  let finish!: (rows: KeywordResearchRow[]) => void;
+  const delayed = new Promise<KeywordResearchRow[]>((resolve) => {
+    finish = resolve;
+  });
+  mocks.fetchRows.mockReturnValueOnce(delayed).mockResolvedValueOnce(ideas);
+  const preview = vi.fn<(rows: KeywordResearchRow[]) => void>();
+  const input = {
+    ...localInput,
+    keywords: ["early"],
+    mode: "auto" as const,
+    locationName: undefined,
+  };
+  const pending = research(input, customer, undefined, preview);
+  await vi.waitFor(() =>
+    expect(preview).toHaveBeenCalledWith(ideas.slice(0, 10)),
+  );
+  expect(mocks.upsertKeywordMetrics).not.toHaveBeenCalled();
+  finish([nationalPlumber]);
+  const result = await pending;
+  expect(preview).toHaveBeenCalledOnce();
+  expect(result.rows[0]).toEqual(nationalPlumber);
+  expect(await research(input, customer)).toEqual(result);
+  expect(mocks.fetchRows).toHaveBeenCalledTimes(2);
+});
+
+it("never substitutes a partial source for a failed paid search", async () => {
+  const input = {
+    ...localInput,
+    keywords: ["partial"],
+    mode: "auto" as const,
+    locationName: undefined,
+  };
+  mocks.fetchRows
+    .mockResolvedValueOnce([nationalPlumber])
+    .mockRejectedValueOnce(new Error("source unavailable"));
+  await expect(research(input, customer, undefined, vi.fn())).rejects.toThrow(
+    "source unavailable",
+  );
+  expect(mocks.upsertKeywordMetrics).not.toHaveBeenCalled();
+});
+
+it("does not buy replacement data when the cache is unreachable", async () => {
+  vi.spyOn(mocks.cache, "get").mockImplementationOnce(() => {
+    throw new Error("cache unavailable");
+  });
+  await expect(
+    research({ ...localInput, locationName: undefined }, customer),
+  ).rejects.toThrow("cache unavailable");
+  expect(mocks.fetchRows).not.toHaveBeenCalled();
+});
+
+it("previews local ideas and keeps the Ads result when the concurrent national save fails", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  let finish!: (rows: KeywordResearchRow[]) => void;
+  const delayed = new Promise<KeywordResearchRow[]>((resolve) => {
+    finish = resolve;
+  });
+  let failSave!: (error: Error) => void;
+  const save = new Promise<void>((_, reject) => {
+    failSave = reject;
+  });
+  mocks.upsertKeywordMetrics.mockReturnValueOnce(save);
+  mocks.fetchRows
+    .mockResolvedValueOnce([nationalPlumber])
+    .mockReturnValueOnce(delayed);
+  mocks.adsSearchVolume.mockResolvedValueOnce([
+    { keyword: "plumber", search_volume: 2900 },
+  ]);
+  const preview = vi.fn<(rows: KeywordResearchRow[]) => void>();
+  const input = { ...localInput, keywords: ["ideas"], mode: "auto" as const };
+  const pending = research(input, customer, undefined, preview);
+  await vi.waitFor(() => expect(preview).toHaveBeenCalledOnce());
+  expect(mocks.adsSearchVolume).not.toHaveBeenCalled();
+  finish(ideas);
+  await vi.waitFor(() => expect(mocks.adsSearchVolume).toHaveBeenCalledOnce());
+  expect(mocks.upsertKeywordMetrics).toHaveBeenCalledOnce();
+  failSave(new Error("Failed query, params: private keyword"));
+  expect((await pending).rows[0].searchVolume).toBe(2900);
+  expect(preview).toHaveBeenCalledOnce();
+  expect(log.mock.calls).toEqual([
+    ["keywords.research.persist-metrics failed"],
+  ]);
 });

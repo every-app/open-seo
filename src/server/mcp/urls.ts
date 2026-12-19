@@ -17,30 +17,27 @@ export function buildDashboardUrl(
   return url.toString();
 }
 
-/**
- * A guest's way to a full account. Signing up, or in, from the browser that
- * connected the agent claims the guest (claimGuestFromCookie); then they land
- * on `next`.
- */
-export function buildGuestSignUpUrl(baseUrl: string, next?: string): string {
-  return buildDashboardUrl(baseUrl, "/sign-up", { redirect: next });
+/** Why a tool sent the user to the plans page, as the link's utm_content. */
+export enum PlansLinkSource {
+  CreditsRefused = "credits_refused",
+  PaidGate = "paid_gate",
+  AuditCap = "audit_cap",
 }
 
-// Follows a buildGuestSignUpUrl link in what the agent tells the user: the
-// claim only happens in the browser that holds the guest's claim cookie.
-export const GUEST_SIGN_UP_NOTE =
-  "They need to open it in the same browser they used to connect OpenSEO: their projects then move to the new account, and this connection keeps working as that account.";
+/**
+ * The link a tool gives a user that credits or their plan blocked. App
+ * directories let a tool explain that and link a page describing the plans,
+ * never checkout or Billing, so MCP clients get the public pricing page. Its
+ * utm_content sets these visits apart from the tags a client adds itself
+ * (ChatGPT adds utm_source).
+ */
+export function buildPlansUrl(source: PlansLinkSource): string {
+  return buildDashboardUrl("https://openseo.so", "/pricing", {
+    utm_content: source,
+  });
+}
 
-// Search Performance hosts the connection card and the data the user came for,
-// so land them there rather than in settings. A guest has no account to
-// connect Google to yet, so its link creates one first.
-export function buildConnectGscUrl(
-  baseUrl: string,
-  projectId: string,
-  isGuest: boolean,
-): string {
-  const path = `/p/${projectId}/search-performance`;
-  return isGuest
-    ? buildGuestSignUpUrl(baseUrl, path)
-    : buildDashboardUrl(baseUrl, path);
+// Search Performance hosts the connection card and the data the user came for.
+export function buildConnectGscUrl(baseUrl: string, projectId: string): string {
+  return buildDashboardUrl(baseUrl, `/p/${projectId}/search-performance`);
 }

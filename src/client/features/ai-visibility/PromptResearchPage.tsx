@@ -24,7 +24,7 @@ import {
   useAiVisibilityTracker,
 } from "./shared";
 
-const DESCRIPTION =
+export const RESEARCH_DESCRIPTION =
   "Find the questions people ask AI about your market, and the sites the answers cite.";
 
 /**
@@ -69,7 +69,7 @@ export function PromptResearchPage({
       }
     />
   ) : (
-    <PageHead title="Prompt Research" description={DESCRIPTION} />
+    <PageHead title="Prompt Research" description={RESEARCH_DESCRIPTION} />
   );
   const band = state?.configured ? (
     <KeywordSearch
@@ -259,8 +259,7 @@ function KeywordSearch({
       }}
     >
       <div
-        className="o-search o-lens o-thick o-cast av-search-bar"
-        data-glass="search"
+        className="o-search o-lens av-search-bar"
         data-invalid={error ? "" : undefined}
       >
         <label className="o-q">

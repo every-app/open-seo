@@ -1,7 +1,12 @@
+import { timeSearch } from "@/server/lib/searchTiming";
 import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
-import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
+import {
+  GSC_OAUTH_PROVIDER_ID,
+  type GscPlatformProperty,
+  type GscSearchScope,
+} from "@/shared/gsc";
 import { GscApiError, GscTokenError } from "./gscErrors";
 
 export { GscApiError, GscTokenError } from "./gscErrors";
@@ -16,6 +21,7 @@ const GSC_TIMEOUT_MS = 60_000;
 export type GscSite = {
   siteUrl: string;
   permissionLevel: string;
+  platformProperty?: GscPlatformProperty;
 };
 
 export type GscSearchAnalyticsRow = {
@@ -23,7 +29,8 @@ export type GscSearchAnalyticsRow = {
   clicks: number;
   impressions: number;
   ctr: number;
-  position: number;
+  /** Omitted by Google for `discover`, `googleNews`, and `scope: "generativeAi"`. */
+  position?: number;
 };
 
 export type GscDimensionFilter = {
@@ -43,6 +50,7 @@ export type GscSearchAnalyticsRequest = {
   rowLimit?: number;
   startRow?: number;
   type?: string;
+  scope?: GscSearchScope;
   dataState?: string;
   aggregationType?: string;
 };
@@ -190,9 +198,22 @@ export function createGscClient(opts: {
       siteUrl: string,
       body: GscSearchAnalyticsRequest,
     ): Promise<GscSearchAnalyticsRow[]> {
-      const data = await request<{ rows?: GscSearchAnalyticsRow[] }>(
-        `${GSC_API_BASE}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
-        { method: "POST", body },
+      // Group by the report shape only. Never include a site or filter.
+      const dimensions = body.dimensions?.join(",") ?? "";
+      const operation = [
+        "date",
+        "query",
+        "page",
+        "query,page",
+        "page,query",
+      ].includes(dimensions)
+        ? `gsc.${dimensions}`
+        : "gsc.other";
+      const data = await timeSearch("provider", operation, () =>
+        request<{ rows?: GscSearchAnalyticsRow[] }>(
+          `${GSC_API_BASE}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+          { method: "POST", body },
+        ),
       );
       return data.rows ?? [];
     },

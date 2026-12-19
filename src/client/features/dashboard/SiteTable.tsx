@@ -6,14 +6,12 @@ import {
 } from "@phosphor-icons/react";
 import { sort as sortRows } from "remeda";
 import {
-  cssVars,
   DataGrid,
   fmtInt,
   Pager,
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
-import { Ghost } from "./parts";
 import {
   FilterControls,
   isActive,
@@ -172,11 +170,9 @@ export function SiteTable<T>({
         {actions}
       </header>
       <p className="o-dash-desc">{description}</p>
-      {isLoading ? (
-        <TableGhost columns={columns.length} />
-      ) : error ? (
+      {!isLoading && error ? (
         error
-      ) : rows.length === 0 ? (
+      ) : !isLoading && rows.length === 0 ? (
         <div className="o-msg o-msg-divider">
           <span className="o-ic">
             <MagnifyingGlassIcon aria-hidden />
@@ -184,7 +180,7 @@ export function SiteTable<T>({
           <h3>{empty.title}</h3>
           {empty.description ? <p>{empty.description}</p> : null}
         </div>
-      ) : sorted.length === 0 ? (
+      ) : !isLoading && sorted.length === 0 ? (
         <div className="o-msg o-msg-divider">
           <span className="o-ic">
             <MagnifyingGlassMinusIcon aria-hidden />
@@ -214,6 +210,7 @@ export function SiteTable<T>({
       ) : (
         <>
           <DataGrid
+            loading={isLoading ? 8 : false}
             label={label}
             columns={columns.map((column) => ({
               ...column,
@@ -224,46 +221,18 @@ export function SiteTable<T>({
             sort={sort}
             onSort={onSort}
           />
-          <footer className="o-res-foot">
-            <span className="o-tnum">
-              {pageCount > 1
-                ? `${fmtInt((current - 1) * PAGE_SIZE + 1)}–${fmtInt(Math.min(current * PAGE_SIZE, sorted.length))} of ${fmtInt(sorted.length)} ${plural(sorted.length)}`
-                : `${fmtInt(sorted.length)} ${plural(sorted.length)}`}
-            </span>
-            <Pager page={current} pageCount={pageCount} onPage={setPage} />
-          </footer>
+          {!isLoading ? (
+            <footer className="o-res-foot">
+              <span className="o-tnum">
+                {pageCount > 1
+                  ? `${fmtInt((current - 1) * PAGE_SIZE + 1)}–${fmtInt(Math.min(current * PAGE_SIZE, sorted.length))} of ${fmtInt(sorted.length)} ${plural(sorted.length)}`
+                  : `${fmtInt(sorted.length)} ${plural(sorted.length)}`}
+              </span>
+              <Pager page={current} pageCount={pageCount} onPage={setPage} />
+            </footer>
+          ) : null}
         </>
       )}
     </section>
-  );
-}
-
-const GHOST = [62, 48, 70, 40, 56, 66, 44, 58];
-
-function TableGhost({ columns }: { columns: number }) {
-  return (
-    <div
-      className="o-tbl o-skeleton"
-      aria-busy
-      style={cssVars({
-        "--cols": `minmax(0, 2fr) repeat(${columns - 1}, minmax(0, 1fr))`,
-      })}
-    >
-      {GHOST.map((width, index) => (
-        <div key={index} className="o-row">
-          <span className="o-cell">
-            <Ghost width={`${width}%`} />
-          </span>
-          {Array.from({ length: columns - 1 }, (_, cell) => (
-            <span key={cell} className="o-cell">
-              <Ghost
-                width={40 + ((index + cell) % 3) * 12}
-                className="o-dash-ghost-num"
-              />
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
   );
 }

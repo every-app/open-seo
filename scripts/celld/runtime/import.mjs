@@ -6,7 +6,11 @@ const manifestBytes = await readFile(join(directory, "manifest.json"));
 const manifest = JSON.parse(manifestBytes);
 if (manifest.format !== 1) throw new Error("Unsupported import format");
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const entries = [...manifest.tables, ...manifest.sam, ...manifest.artifacts];
+// Older exports include an index of retired chats and separate transcripts.
+const tables = manifest.tables.filter(
+  (entry) => entry.table !== "sam_sessions",
+);
+const entries = [...tables, ...manifest.artifacts];
 for (const entry of entries) {
   if (basename(entry.file) !== entry.file)
     throw new Error("Invalid export filename");
@@ -34,15 +38,9 @@ async function command(body) {
   return response.json();
 }
 await command({ command: "begin", manifestHash: sha(manifestBytes) });
-for (const entry of manifest.tables)
+for (const entry of tables)
   await command({
     command: "rows",
-    ...JSON.parse(await readFile(join(directory, entry.file), "utf8")),
-  });
-for (const entry of manifest.sam)
-  await command({
-    command: "sam",
-    sessionId: entry.sessionId,
     ...JSON.parse(await readFile(join(directory, entry.file), "utf8")),
   });
 for (const entry of manifest.artifacts) {
@@ -64,37 +62,28 @@ for (const entry of manifest.artifacts) {
 }
 const counts = await command({ command: "counts" });
 const expected = {};
-for (const entry of manifest.tables)
+for (const entry of tables)
   expected[entry.table] = (expected[entry.table] ?? 0) + entry.count;
 for (const [table, count] of Object.entries(expected))
   if (counts[table] !== count)
     throw new Error(
       `Count mismatch for ${table}: expected ${count}, found ${counts[table]}`,
     );
-const conversations = {};
-for (const entry of manifest.sam) {
-  const tables = (conversations[entry.sessionId] ??= {});
-  tables[entry.table] = (tables[entry.table] ?? 0) + entry.count;
-}
-for (const [sessionId, tables] of Object.entries(conversations)) {
-  const actual = await command({ command: "sam-counts", sessionId });
-  for (const [table, count] of Object.entries(tables))
-    if (actual[table] !== count)
-      throw new Error(`Conversation count mismatch: ${sessionId}/${table}`);
-}
 await command({ command: "finish" });
 console.log(
   JSON.stringify(
     {
       databaseRows: expected,
-      conversationRows: manifest.sam.reduce((n, t) => n + t.count, 0),
       artifacts: manifest.artifacts.length,
-      omitted: manifest.omitted,
+      omitted:
+        tables.length === manifest.tables.length
+          ? manifest.omitted
+          : [...manifest.omitted, "chat history"],
     },
     null,
     2,
   ),
 );
 console.log(
-  "Import complete. Restart runtime to load conversation histories, then reset the imported account password. Reconnect Google and MCP clients.",
+  "Import complete. Reset the imported account password. Reconnect Google and MCP clients.",
 );

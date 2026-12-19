@@ -1,16 +1,21 @@
+import { runAfterResponse } from "@/server/lib/background";
+import { timeSearch } from "@/server/lib/searchTiming";
 import { AppError } from "@/server/lib/errors";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import {
   CACHE_TTL,
   buildCacheKey,
-  getCached,
+  getCachedStrict,
   setCached,
 } from "@/server/lib/r2-cache";
 import { KeywordResearchRepository } from "@/server/features/keywords/repositories/KeywordResearchRepository";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { ResolvedResearchKeywordsInput } from "@/types/schemas/keywords";
-import { z } from "zod";
+import {
+  KEYWORD_CACHE_VERSION,
+  keywordResultSchema,
+} from "@/shared/keyword-research-cache";
 import { getKeywordDataProvider } from "@/shared/keyword-locations";
 import {
   hasKeywordWildcard,
@@ -18,11 +23,8 @@ import {
   wildcardAnchor,
 } from "@/shared/keyword-wildcard";
 import { escapeLikeTerm, joinClauses } from "@/server/lib/dataforseo/filters";
-import {
-  interleaveRows,
-  normalizeKeyword,
-  type EnrichedKeyword,
-} from "./helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
+import { interleaveRows, type EnrichedKeyword } from "./helpers";
 import {
   assertLocalResearchLocation,
   localizeResearchRows,
@@ -46,38 +48,6 @@ type ResearchResult = {
 };
 
 type CachedResult = ResearchResult;
-
-const cachedKeywordRowSchema = z.object({
-  keyword: z.string(),
-  searchVolume: z.number().nullable(),
-  trend: z.array(
-    z.object({
-      year: z.number(),
-      month: z.number(),
-      searchVolume: z.number(),
-    }),
-  ),
-  cpc: z.number().nullable(),
-  competition: z.number().nullable(),
-  keywordDifficulty: z.number().nullable(),
-  intent: z.enum([
-    "informational",
-    "commercial",
-    "transactional",
-    "navigational",
-    "unknown",
-  ]),
-});
-
-const cachedResultSchema = z.object({
-  rows: z.array(cachedKeywordRowSchema),
-  source: z.enum(["related", "suggestions", "ideas", "google_ads", "blended"]),
-  usedFallback: z.boolean(),
-});
-
-// v5: auto mode blends suggestions + ideas. v4 (collapsed close variants)
-// only ran in previews; skip it so those entries are never reused.
-const CACHE_VERSION = 5;
 
 async function fetchRowsFromSource(
   source: KeywordSource,
@@ -120,6 +90,7 @@ async function fetchAutoRows(
   seedKeyword: string,
   billingCustomer: BillingCustomerContext,
   creditFeature?: CreditFeature,
+  onPreview?: (rows: KeywordResearchRow[]) => void,
 ): Promise<ResearchResult> {
   const blendOpts = {
     creditFeature,
@@ -128,25 +99,24 @@ async function fetchAutoRows(
   // Settled, not Promise.all: each call meters its own DataForSEO spend, and
   // workerd cancels in-flight I/O once a response is sent, so throwing while
   // the sibling call is mid-flight can drop its billing write.
+  async function fetchSource(source: "suggestions" | "ideas") {
+    const rows = await fetchRowsFromSource(
+      source,
+      input,
+      seedKeyword,
+      billingCustomer,
+      blendOpts,
+    );
+    if (rows.length) onPreview?.(rows.slice(0, 10));
+    return rows;
+  }
   const [suggestions, ideas] = await Promise.allSettled([
-    fetchRowsFromSource(
-      "suggestions",
-      input,
-      seedKeyword,
-      billingCustomer,
-      blendOpts,
-    ),
-    fetchRowsFromSource(
-      "ideas",
-      input,
-      seedKeyword,
-      billingCustomer,
-      blendOpts,
-    ),
+    fetchSource("suggestions"),
+    fetchSource("ideas"),
   ]);
   if (suggestions.status === "rejected") {
     if (ideas.status === "rejected") {
-      console.warn("keywords.research.ideas-leg failed:", ideas.reason);
+      console.warn("keywords.research.ideas-leg failed");
     }
     throw suggestions.reason;
   }
@@ -260,7 +230,7 @@ async function buildResearchCacheKey(
   billingCustomer: BillingCustomerContext,
 ): Promise<string> {
   return buildCacheKey("kw:research", {
-    cacheVersion: CACHE_VERSION,
+    cacheVersion: KEYWORD_CACHE_VERSION,
     organizationId: billingCustomer.organizationId,
     projectId: input.projectId,
     keywords: normalizedKeywords,
@@ -279,33 +249,54 @@ function persistRows(
   input: ResolvedResearchKeywordsInput,
   rows: EnrichedKeyword[],
 ): Promise<void> {
-  return Promise.all(
-    rows.map((row) =>
-      KeywordResearchRepository.upsertKeywordMetric({
-        projectId: input.projectId,
+  return timeSearch("persist", "keyword_metrics", () =>
+    KeywordResearchRepository.upsertKeywordMetrics(
+      input,
+      rows.map((row) => ({
         keyword: row.keyword,
-        locationCode: input.locationCode,
-        languageCode: input.languageCode,
         searchVolume: row.searchVolume,
         cpc: row.cpc,
         competition: row.competition,
         keywordDifficulty: row.keywordDifficulty,
         intent: row.intent,
-        monthlySearchesJson: JSON.stringify(row.trend),
-      }),
+        monthlySearches: JSON.stringify(row.trend),
+      })),
     ),
-  ).then(
-    () => undefined,
-    (error: unknown) => {
-      console.error("keywords.research.persist-metrics failed:", error);
-    },
-  );
+  ).catch(() => {
+    console.error("keywords.research.persist-metrics failed");
+  });
 }
 
 export async function research(
   input: ResolvedResearchKeywordsInput,
   billingCustomer: BillingCustomerContext,
   creditFeature?: CreditFeature,
+  onPreview?: (rows: KeywordResearchRow[]) => void,
+): Promise<ResearchResult> {
+  let preview = onPreview;
+  function showFirst(rows: KeywordResearchRow[]) {
+    preview?.(rows);
+    preview = undefined;
+  }
+  return timeSearch(
+    "results",
+    input.locationName ? "local_keywords" : "keywords",
+    () =>
+      loadResearch(
+        input,
+        billingCustomer,
+        creditFeature,
+        onPreview ? showFirst : undefined,
+      ),
+  );
+}
+
+async function loadResearch(
+  input: ResolvedResearchKeywordsInput,
+  billingCustomer: BillingCustomerContext,
+  creditFeature?: CreditFeature,
+  onPreview?: (rows: KeywordResearchRow[]) => void,
+  forLocalVolume = false,
 ): Promise<ResearchResult> {
   const uniqueKeywords = [
     ...new Set(input.keywords.map(normalizeKeyword)),
@@ -341,8 +332,10 @@ export async function research(
     billingCustomer,
   );
 
-  const cachedRaw = await getCached(cacheKey);
-  const cachedResult = cachedResultSchema.safeParse(cachedRaw);
+  const cachedRaw = await timeSearch("cache_read", "keywords", () =>
+    getCachedStrict(cacheKey),
+  );
+  const cachedResult = keywordResultSchema.safeParse(cachedRaw);
   const cached: CachedResult | null = cachedResult.success
     ? cachedResult.data
     : null;
@@ -357,6 +350,7 @@ export async function research(
         effectiveInput.locationName,
         billingCustomer,
         creditFeature,
+        onPreview,
       )
     : wildcard
       ? await fetchWildcardRows(
@@ -378,6 +372,7 @@ export async function research(
               seedKeyword,
               billingCustomer,
               creditFeature,
+              onPreview,
             )
           : await fetchManualRows(
               mode,
@@ -387,13 +382,20 @@ export async function research(
               creditFeature,
             );
 
+  // A single source can paint (and start its top results) before the R2
+  // write finishes. The stream only accepts the first non-empty preview.
+  if (!effectiveInput.locationName && result.rows.length)
+    onPreview?.(result.rows.slice(0, 10));
+
   // The research is already paid for, so a failed cache write must not fail it.
-  await setCached(cacheKey, result, CACHE_TTL.researchResult).catch((error) => {
-    console.error("keywords.research.cache-write failed:", error);
+  await timeSearch("cache_write", "keywords", () =>
+    setCached(cacheKey, result, CACHE_TTL.researchResult),
+  ).catch(() => {
+    console.error("keywords.research.cache-write failed");
   });
   // Keyword metrics are stored per country, so local rows are not persisted.
-  if (!effectiveInput.locationName)
-    void persistRows(effectiveInput, result.rows);
+  if (!effectiveInput.locationName && !forLocalVolume)
+    await runAfterResponse(persistRows(effectiveInput, result.rows));
 
   return result;
 }
@@ -408,21 +410,36 @@ async function researchLocal(
   locationName: string,
   billingCustomer: BillingCustomerContext,
   creditFeature?: CreditFeature,
+  onPreview?: (rows: KeywordResearchRow[]) => void,
 ): Promise<ResearchResult> {
   await assertLocalResearchLocation(input.locationCode, locationName);
   const nationalInput = { ...input, locationName: undefined };
-  const national = await research(
+  // Forward the first source even before the national blend finishes.
+  // National volume and prices must never appear under the local label.
+  function preview(rows: KeywordResearchRow[]) {
+    if (rows.length)
+      onPreview?.(
+        rows.slice(0, 10).map((row) => ({
+          ...row,
+          searchVolume: null,
+          trend: [],
+          cpc: null,
+          competition: null,
+        })),
+      );
+  }
+  const national = await loadResearch(
     nationalInput,
     billingCustomer,
     creditFeature,
+    preview,
+    true,
   );
-  // A save from local results sends no metrics, so the saved keyword relies on
-  // the stored national ones. Store them before returning, also when the
-  // national result came from the cache.
-  await persistRows(nationalInput, national.rows);
-  return {
-    ...national,
-    rows: await localizeResearchRows(
+  preview(national.rows); // Also covers an R2 hit.
+  // Local saves rely on stored national metrics. Write them exactly once,
+  // alongside the independent Ads request, and finish both before returning.
+  const [rows] = await Promise.all([
+    localizeResearchRows(
       national.rows,
       {
         locationCode: input.locationCode,
@@ -432,5 +449,7 @@ async function researchLocal(
       },
       billingCustomer,
     ),
-  };
+    persistRows(nationalInput, national.rows),
+  ]);
+  return { ...national, rows };
 }

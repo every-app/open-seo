@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
 import { describe, expect, it, vi } from "vitest";
+import { Currency } from "@/shared/currency";
 import { DomainPagesTable } from "./DomainPagesTable";
 import { DomainKeywordsTable } from "./DomainKeywordsTable";
 
@@ -52,6 +53,7 @@ describe("domain result links", () => {
       renderToStaticMarkup(
         createElement(DomainKeywordsTable, {
           ...tableProps,
+          money: { currency: Currency.Usd, perUsd: 1 },
           rows: [
             {
               keyword: "pounds to ounces",

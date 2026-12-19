@@ -1,13 +1,22 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { CimdFetchError } from "@cloudflare/workers-oauth-provider";
+import { expect, it, vi } from "vitest";
 import { McpConnectionsService } from "./connections";
+
+vi.mock("cloudflare:workers", () => ({
+  // oxlint-disable-next-line typescript/no-extraneous-class -- runtime shim for workers-oauth-provider
+  WorkerEntrypoint: class {},
+}));
 
 const helpers = vi.hoisted(() => ({
   listUserGrants: vi.fn(),
   lookupClient: vi.fn(),
   revokeGrant: vi.fn(),
+  listApiKeys: vi.fn(),
 }));
 
-const listClaimedGuestUserIds = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth", () => ({
+  getAuth: () => ({ api: { listApiKeys: helpers.listApiKeys } }),
+}));
 
 vi.mock("@/server/mcp/oauth-provider", () => ({
   getCapturedOAuthHelpers: () => helpers,
@@ -15,12 +24,46 @@ vi.mock("@/server/mcp/oauth-provider", () => ({
 vi.mock("@/server/stripe-projects/service", () => ({
   listStripeConnections: async () => [],
 }));
-vi.mock("@/server/auth/repositories/GuestAccountRepository", () => ({
-  GuestAccountRepository: { listClaimedGuestUserIds },
-}));
 
-beforeEach(() => {
-  listClaimedGuestUserIds.mockResolvedValue([]);
+const workspace = { userId: "user-1", organizationId: "org-1" };
+
+function grant(clientId: string, createdAt: number, organizationId: string) {
+  return { clientId, createdAt, metadata: { organizationId } };
+}
+
+it("offers the newest chat connected in the current workspace", async () => {
+  helpers.listUserGrants.mockResolvedValueOnce({
+    items: [
+      grant("claude.ai", 1, "org-1"),
+      grant("chatgpt.com", 2, "org-1"),
+      grant("claude.ai", 3, "org-2"),
+    ],
+  });
+  helpers.lookupClient.mockImplementation(async (host: string) => ({
+    redirectUris: [`https://${host}`],
+  }));
+
+  await expect(
+    McpConnectionsService.getConnectedAgent(workspace, new Headers()),
+  ).resolves.toEqual({ webChat: "chatgpt" });
+});
+
+it("waits for a manual connection in this workspace before offering a prompt", async () => {
+  helpers.listUserGrants.mockResolvedValue({ items: [] });
+  const key = { enabled: true, metadata: { organizationId: "org-1" } };
+  const used = { ...key, lastRequest: new Date() };
+  helpers.listApiKeys
+    .mockResolvedValueOnce({
+      apiKeys: [key, { ...used, metadata: { organizationId: "org-2" } }],
+    })
+    .mockResolvedValueOnce({ apiKeys: [used] });
+
+  await expect(
+    McpConnectionsService.getConnectedAgent(workspace, new Headers()),
+  ).resolves.toBeNull();
+  await expect(
+    McpConnectionsService.getConnectedAgent(workspace, new Headers()),
+  ).resolves.toEqual({ webChat: null });
 });
 
 it("lists grants newest first with the client name, chat app and bound organization", async () => {
@@ -73,25 +116,33 @@ it("lists grants newest first with the client name, chat app and bound organizat
   ]);
 });
 
-it("lists and revokes the agent connections of guests the user claimed", async () => {
-  listClaimedGuestUserIds.mockResolvedValue(["guest-1"]);
-  helpers.listUserGrants.mockImplementation((ownerId: string) =>
-    Promise.resolve({
-      items:
-        ownerId === "guest-1"
-          ? [{ id: "grant-guest", clientId: "chatgpt", createdAt: 1 }]
-          : [],
-    }),
+it("keeps a grant listed and revocable when its CIMD metadata document fails to load", async () => {
+  helpers.listUserGrants.mockResolvedValue({
+    items: [
+      {
+        id: "grant-broken-cimd",
+        clientId: "https://gone.example/agent.json",
+        metadata: null,
+        createdAt: 1_700_000_200,
+      },
+      {
+        id: "grant-ok",
+        clientId: "claude",
+        metadata: null,
+        createdAt: 1_700_000_100,
+      },
+    ],
+  });
+  helpers.lookupClient.mockImplementation((clientId: string) =>
+    clientId.startsWith("https://")
+      ? Promise.reject(new CimdFetchError(clientId, new Error("404 Not Found")))
+      : Promise.resolve({ clientName: "Claude", redirectUris: [] }),
   );
-  helpers.lookupClient.mockResolvedValue(null);
 
   await expect(
     McpConnectionsService.listMcpConnections("user-1"),
-  ).resolves.toMatchObject([{ id: "grant-guest" }]);
-
-  await McpConnectionsService.revokeMcpConnection("user-1", {
-    kind: "oauth",
-    grantId: "grant-guest",
-  });
-  expect(helpers.revokeGrant).toHaveBeenCalledWith("grant-guest", "guest-1");
+  ).resolves.toMatchObject([
+    { id: "grant-broken-cimd", clientName: "MCP client", webChat: null },
+    { id: "grant-ok", clientName: "Claude" },
+  ]);
 });

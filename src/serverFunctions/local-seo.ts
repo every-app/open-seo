@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { LocalSeoService } from "@/server/features/local-seo/services/LocalSeoService";
-import { requireProjectContext } from "./middleware";
+import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
+import {
+  requireAuthenticatedContext,
+  requireProjectContext,
+} from "./middleware";
 import {
   createLocalTrackerSchema,
   localLookupSchema,
@@ -8,8 +12,8 @@ import {
   localScanIdSchema,
   localTrackerIdSchema,
   startLocalCheckSchema,
-  updateLocalAreaSchema,
   updateLocalKeywordsSchema,
+  updateLocalSettingsSchema,
 } from "@/types/schemas/local-seo";
 
 export const listLocalTrackers = createServerFn({ method: "POST" })
@@ -49,12 +53,15 @@ export const updateLocalKeywords = createServerFn({ method: "POST" })
   .handler(({ data, context }) =>
     LocalSeoService.updateKeywords({ ...data, projectId: context.projectId }),
   );
-export const updateLocalArea = createServerFn({ method: "POST" })
+export const updateLocalSettings = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(updateLocalAreaSchema)
+  .validator(updateLocalSettingsSchema)
   .handler(({ data, context }) =>
-    LocalSeoService.updateArea({ ...data, projectId: context.projectId }),
+    LocalSeoService.updateSettings({ ...data, projectId: context.projectId }),
   );
+export const getScheduledLocalChecksPaused = createServerFn({ method: "GET" })
+  .middleware(requireAuthenticatedContext)
+  .handler(() => isFeatureFlagOn(FeatureFlag.PauseScheduledLocalChecks));
 export const deleteLocalTracker = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(localTrackerIdSchema)

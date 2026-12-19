@@ -32,14 +32,14 @@ export const getDashboardOverview = createServerFn({ method: "POST" })
     }),
   );
 
-// Hides only the optional GA4 pitch on this project's dashboard. The
-// integration remains available in Project Settings and a later connection
+// Hides only the optional analytics pitch on this project's dashboard. The
+// providers remain available in Project Settings and a later connection
 // makes the dashboard card visible again.
-export const dismissDashboardGa4Card = createServerFn({ method: "POST" })
+export const dismissDashboardAnalyticsCard = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(dashboardProjectInputSchema)
   .handler(async ({ context }) => {
-    await ActivationRepository.markGa4CardDismissed(context.projectId);
+    await ActivationRepository.markAnalyticsCardDismissed(context.projectId);
     return { ok: true as const };
   });
 

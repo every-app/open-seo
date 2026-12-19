@@ -1,13 +1,15 @@
+import { localTrackerQueryOptions } from "./queries";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   WarningIcon,
+  GearSixIcon,
   GridNineIcon,
   PlayIcon,
   MagnifyingGlassMinusIcon,
 } from "@phosphor-icons/react";
-import { getLocalTracker } from "@/serverFunctions/local-seo";
+import type { getLocalTracker } from "@/serverFunctions/local-seo";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -18,17 +20,25 @@ import {
   SectionMessage,
   Spinner,
 } from "@/client/components/optic";
+import { formatNextCheck } from "@/client/features/rank-tracking/scheduleTime";
 import {
   isLocalScanActive,
   localAreaLabel,
   LocalScanStatus,
 } from "@/shared/local-seo";
+import { scheduleLabel } from "@/shared/rank-tracking";
 import { LocalAreaDialog } from "./LocalAreaDialog";
+import { LocalConfigureDialog } from "./LocalConfigureDialog";
 import { LocalKeywordMap } from "./LocalKeywordMap";
 import { LocalKeywordsDialog } from "./LocalKeywordsDialog";
 import { LocalKeywordsTable, latestKeywordScan } from "./LocalKeywordsTable";
 import { CheckDialog, CheckMeter } from "./LocalCheck";
 import { DetailHead, DetailLoading } from "./LocalDetailHead";
+import {
+  LocalTrackerSkipNotice,
+  ScheduledLocalChecksPausedNotice,
+} from "./LocalNotices";
+import { LOCAL_AREAS, localAreaOf } from "./localAreas";
 import { useDistanceUnit } from "./useDistanceUnit";
 import type { LocalSeoSearch } from "@/types/schemas/local-seo-search";
 
@@ -46,11 +56,7 @@ export function LocalTrackerDetail({
   onSearchChange: (search: LocalSeoSearch) => void;
 }) {
   const query = useQuery({
-    queryKey: ["localSeo", projectId, "tracker", trackerId],
-    queryFn: () => getLocalTracker({ data: { projectId, trackerId } }),
-    // A business that isn't in this project won't appear on a retry.
-    retry: (failures, error) =>
-      getErrorCode(error) !== "VALIDATION_ERROR" && failures < 3,
+    ...localTrackerQueryOptions(projectId, trackerId),
     refetchInterval: (state) =>
       state.state.data?.checks.some((check) => isLocalScanActive(check.status))
         ? 4000
@@ -131,8 +137,13 @@ function TrackerContent({
 }) {
   const { tracker, keywords, checks, scans, estimate } = data;
   const unit = useDistanceUnit();
+  const area = localAreaOf(tracker);
+  const areaLabel = area
+    ? LOCAL_AREAS[area].name
+    : localAreaLabel(tracker, unit);
   const [confirming, setConfirming] = useState(false);
   const [managingKeywords, setManagingKeywords] = useState(false);
+  const [configuring, setConfiguring] = useState(false);
   const [changingArea, setChangingArea] = useState(false);
   const keyword =
     keywords.find((row) => row.id === search.keyword) ?? keywords[0];
@@ -152,7 +163,6 @@ function TrackerContent({
   const historyAvailable =
     checks.filter((check) => !isLocalScanActive(check.status)).length >= 2;
   const history = historyAvailable && search.view === "history";
-  const busyTitle = active ? "Wait for the check to finish" : undefined;
   const openCheck =
     keywords.length && !active ? () => setConfirming(true) : null;
   const openKeywords = active ? null : () => setManagingKeywords(true);
@@ -169,22 +179,44 @@ function TrackerContent({
               <span className="o-ls-sep" aria-hidden>
                 ·
               </span>
-              <span className="o-ls-nowrap">
-                {localAreaLabel(tracker, unit)}
-              </span>
+              <wbr />
+              <span className="o-ls-nowrap">{areaLabel}</span>
               <span className="o-ls-sep" aria-hidden>
                 ·
               </span>
-              <span className="o-ls-nowrap">Mobile searches</span>
+              <wbr />
+              <span className="o-ls-nowrap">
+                {scheduleLabel(tracker.scheduleInterval)}
+              </span>
+              {tracker.scheduleInterval !== "manual" && tracker.nextCheckAt ? (
+                <>
+                  <span className="o-ls-sep" aria-hidden>
+                    ·
+                  </span>
+                  <wbr />
+                  <span className="o-ls-nowrap">
+                    Next {formatNextCheck(tracker.nextCheckAt)}
+                  </span>
+                </>
+              ) : null}
             </>
           }
           actions={
             <>
               <button
                 type="button"
+                className="o-btn o-btn-quiet"
+                aria-label="Configure"
+                onClick={() => setConfiguring(true)}
+              >
+                <GearSixIcon aria-hidden />
+                <span className="o-ls-lbl">Configure</span>
+              </button>
+              <button
+                type="button"
                 className="o-btn o-btn-secondary"
                 disabled={Boolean(active)}
-                title={busyTitle}
+                title={active ? "Wait for the check to finish" : undefined}
                 aria-label="Change area"
                 onClick={() => setChangingArea(true)}
               >
@@ -214,6 +246,15 @@ function TrackerContent({
         />
       }
     >
+      <ScheduledLocalChecksPausedNotice
+        hasScheduledCheck={tracker.scheduleInterval !== "manual"}
+      />
+      {!active ? (
+        <LocalTrackerSkipNotice
+          reason={tracker.lastSkipReason}
+          onManageKeywords={openKeywords}
+        />
+      ) : null}
       <LocalKeywordMap
         projectId={projectId}
         data={data}
@@ -257,7 +298,17 @@ function TrackerContent({
           trackerId={tracker.id}
           keywords={keywords}
           points={estimate.points}
+          scheduleInterval={tracker.scheduleInterval}
           onClose={() => setManagingKeywords(false)}
+        />
+      )}
+      {configuring && (
+        <LocalConfigureDialog
+          projectId={projectId}
+          tracker={tracker}
+          keywordCount={keywords.length}
+          points={estimate.points}
+          onClose={() => setConfiguring(false)}
         />
       )}
       {changingArea && (
@@ -265,6 +316,7 @@ function TrackerContent({
           projectId={projectId}
           tracker={tracker}
           keywordCount={keywords.length}
+          checkActive={Boolean(active)}
           onClose={() => setChangingArea(false)}
         />
       )}

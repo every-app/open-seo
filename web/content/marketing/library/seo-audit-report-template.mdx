@@ -69,7 +69,7 @@ A wrong number in an audit report travels the same route. It gets copied into a 
 
 ## Run this with the OpenSEO MCP
 
-The report structure above is a prompt. Because `get_audit_issues` returns a `how_to_fix` string on every issue, an agent can write section 2 verbatim rather than paraphrasing remediation advice it half-remembers.
+The report structure above is a prompt. Run a crawl with the [site audit tool](/features/site-audit) first, so there is a recent audit to report on. Because `get_audit_issues` returns a `how_to_fix` string on every issue, an agent can write section 2 verbatim rather than paraphrasing remediation advice it half-remembers.
 
 ```text
 Using the OpenSEO MCP on project [name], write me an SEO audit

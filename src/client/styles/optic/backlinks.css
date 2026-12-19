@@ -8,20 +8,24 @@
 }
 
 /* Chart colours, one per series: links and domains blue and orange, won and
-   lost blue and vermilion. Bars at rest show the colour at half strength. */
+   lost blue and vermilion. Blue is lighter on dark, to keep 3:1 against the
+   panel. Bars at rest show the colour nearly at full strength; the hovered
+   bar takes it in full, with a glow in the same colour. */
 .o-area-backlinks {
-  --bl-backlinks: #2563eb;
+  --bl-backlinks: light-dark(#2563eb, #4f8cf2);
   --bl-domains: #e69f00;
-  --bl-won: #2563eb;
+  --bl-won: light-dark(#2563eb, #4f8cf2);
   --bl-lost: #d55e00;
 }
 .o-area-backlinks .o-chart[data-metric="backlinks"] {
-  --o-bar: color-mix(in oklab, var(--bl-backlinks) 50%, transparent);
+  --o-bar: color-mix(in oklab, var(--bl-backlinks) 86%, transparent);
   --o-bar-on: var(--bl-backlinks);
+  --o-bar-glow: color-mix(in oklab, var(--bl-backlinks) 50%, transparent);
 }
 .o-area-backlinks .o-chart[data-metric="referringDomains"] {
-  --o-bar: color-mix(in oklab, var(--bl-domains) 50%, transparent);
+  --o-bar: color-mix(in oklab, var(--bl-domains) 86%, transparent);
   --o-bar-on: var(--bl-domains);
+  --o-bar-glow: color-mix(in oklab, var(--bl-domains) 50%, transparent);
 }
 
 /* ═══ Lookup bar: a one-line input with the search bar's type ═══ */
@@ -82,7 +86,7 @@
 .o-area-backlinks .bl-title-ic {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--o-lead-gap);
 }
 .o-area-backlinks .bl-title-ic svg {
   width: 16px;
@@ -185,6 +189,17 @@
   flex: 1;
   min-width: 0;
 }
+.o-area-backlinks .bl-scope-note .bl-note-lines {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-width: min(100%, 320px);
+  height: var(--o-h-sm);
+}
+.o-area-backlinks .bl-scope-note .bl-note-action {
+  height: var(--o-h-sm);
+  flex: 0 0 148px;
+}
 .o-area-backlinks .bl-scope-note .o-btn {
   flex: none;
 }
@@ -254,21 +269,24 @@
   width: min(56%, 28px);
   transition:
     height 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 120ms;
+    background-color 120ms,
+    box-shadow 120ms;
 }
 .o-area-backlinks .bl-nl-col .bl-won {
   border-radius: var(--o-r-xs) var(--o-r-xs) 0 0;
-  background: color-mix(in oklab, var(--bl-won) 50%, transparent);
+  background: color-mix(in oklab, var(--bl-won) 86%, transparent);
 }
 .o-area-backlinks .bl-nl-col .bl-lost {
   border-radius: 0 0 var(--o-r-xs) var(--o-r-xs);
-  background: color-mix(in oklab, var(--bl-lost) 50%, transparent);
+  background: color-mix(in oklab, var(--bl-lost) 86%, transparent);
 }
 .o-area-backlinks .bl-nl-col.o-on .bl-won {
   background: var(--bl-won);
+  box-shadow: 0 0 14px 1px color-mix(in oklab, var(--bl-won) 50%, transparent);
 }
 .o-area-backlinks .bl-nl-col.o-on .bl-lost {
   background: var(--bl-lost);
+  box-shadow: 0 0 14px 1px color-mix(in oklab, var(--bl-lost) 50%, transparent);
 }
 .o-area-backlinks.bl-tip .bl-t-won,
 .o-area-backlinks.bl-tip .bl-t-lost {
@@ -278,17 +296,6 @@
   margin-top: 0;
   color: var(--o-bad);
 }
-.o-area-backlinks .bl-ghost-chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 3%;
-  padding: 0 2% 24px;
-}
-.o-area-backlinks .bl-ghost-chart .o-ghost {
-  flex: 1;
-  border-radius: 4px 4px 0 0;
-}
-
 /* ═══ Results ═══ */
 /* The head: views and the Filter button on the left, tools on the right, one
    row. Applied filters get their own row under it, so adding or removing a
@@ -340,6 +347,10 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+/* The site icon keeps its size when the name is cut short. */
+.o-area-backlinks .bl-src .o-favi {
+  flex: none;
 }
 .o-area-backlinks .bl-src-text {
   flex: 1 1 auto;
@@ -532,7 +543,7 @@
 .o-area-backlinks .bl-toggles {
   margin-top: 10px;
 }
-.o-area-backlinks .bl-range {
+.o-area-backlinks .o-range {
   margin-top: 4px;
 }
 .o-area-backlinks .bl-budget {
@@ -553,9 +564,16 @@
   .o-area-backlinks .bl-src-text .bl-path {
     display: none;
   }
+  /* The pinned site column leaves room for a second column. */
+  .o-area-backlinks .o-tbl {
+    --bl-site-min: 160px;
+  }
 }
 @container (max-width: 640px) {
   .o-area-backlinks .bl-res-head {
+    flex-wrap: wrap;
+  }
+  .o-area-backlinks .bl-head-main {
     flex-wrap: wrap;
   }
   .o-area-backlinks .bl-head-sep {
@@ -586,6 +604,9 @@
   .o-area-backlinks .bl-updated {
     display: none;
   }
+  .o-area-backlinks .bl-scope-note .bl-note-lines {
+    height: 60px;
+  }
   .o-area-backlinks .bl-scope-note {
     flex-wrap: wrap;
   }
@@ -595,6 +616,6 @@
     font-size: 16px;
   }
 }
-.o-area-backlinks .bl-scope-note:not(:has(.o-btn)) {
+.o-area-backlinks .bl-scope-note:not(:has(.o-btn, .bl-note-action)) {
   padding: 8px 12px;
 }

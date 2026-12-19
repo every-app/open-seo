@@ -386,6 +386,62 @@
       "when": 1796420097315,
       "tag": "0054_report_skills_outdated",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796659216184,
+      "tag": "0055_user_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796674455079,
+      "tag": "0056_seo_wrapped_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796768975943,
+      "tag": "0057_weekly_report",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796842050657,
+      "tag": "0058_rare_bloodscream",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797009973805,
+      "tag": "0059_broad_hex",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797024107222,
+      "tag": "0060_analytics_providers",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797089198808,
+      "tag": "0061_magenta_gorgon",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797284777506,
+      "tag": "0062_project_context_author",
+      "breakpoints": true
     }
   ]
 }

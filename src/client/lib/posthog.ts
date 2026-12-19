@@ -112,7 +112,7 @@ function getBrowserPostHogClient(): Promise<BrowserPostHogClient | null> {
         // and the project setting would otherwise record it in replays.
         enable_recording_console_log: false,
         // Recordings mask all text and inputs: app screens show customer
-        // content (keywords, domains, GSC/GA data, reports, chat messages).
+        // content (keywords, domains, GSC/GA data, reports).
         session_recording: {
           maskAllInputs: true,
           maskTextSelector: "*",

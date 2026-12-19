@@ -1,4 +1,3 @@
-import type { CreditFeature } from "@/shared/billing-credit-features";
 import type {
   createDataforseoClient,
   normalizeBacklinksTarget,
@@ -16,7 +15,6 @@ export async function buildSubfolderOverview(
   dataforseo: ReturnType<typeof createDataforseoClient>,
   normalizedTarget: ReturnType<typeof normalizeBacklinksTarget>,
   now: Date,
-  creditFeature?: CreditFeature,
 ): Promise<BacklinksOverviewResult> {
   const filters = buildBacklinksScopeFilter("url_to", normalizedTarget).clauses;
 
@@ -28,7 +26,6 @@ export async function buildSubfolderOverview(
       mode,
       hideSpam: false,
       filters,
-      creditFeature,
     });
   const [allLinks, perDomain] = await Promise.all([
     read("as_is"),

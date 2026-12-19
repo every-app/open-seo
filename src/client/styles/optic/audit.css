@@ -7,7 +7,7 @@
 
 /* ═══════════════ Atoms ═══════════════ */
 .o-area-audit .o-sev,
-.o-area-audit .o-status {
+.o-area-audit .o-audit-status {
   vertical-align: top;
   display: inline-flex;
   align-items: center;
@@ -20,17 +20,17 @@
   --c: inherit;
   background: var(--c);
 }
-.o-area-audit .o-status[data-tone="ok"] {
+.o-area-audit .o-audit-status[data-tone="ok"] {
   --c: var(--o-kd-1);
 }
-.o-area-audit .o-status[data-tone="warn"] {
+.o-area-audit .o-audit-status[data-tone="warn"] {
   --c: var(--o-warn);
 }
-.o-area-audit .o-status[data-tone="bad"] {
+.o-area-audit .o-audit-status[data-tone="bad"] {
   --c: var(--o-bad);
   color: var(--o-bad);
 }
-.o-area-audit .o-status[data-tone="run"] {
+.o-area-audit .o-audit-status[data-tone="run"] {
   --c: var(--o-accent);
   color: var(--o-ink);
 }
@@ -149,8 +149,57 @@
   margin-left: 4px;
   margin-top: -5px;
 }
+@media (max-width: 520px) {
+  .o-area-audit .o-launch .o-search-tools .o-vsep {
+    display: none;
+  }
+  .o-area-audit .o-launch .o-search-tools .o-btn-quiet {
+    padding: 0 7px;
+  }
+  .o-area-audit .o-launch .o-search-tools .o-btn-primary {
+    padding: 0 12px;
+  }
+}
 
 /* ═══════════════ Popovers ═══════════════ */
+.o-area-audit-pop.o-audit-scope-menu {
+  width: 296px;
+  padding: 6px;
+}
+.o-area-audit-pop.o-audit-scope-menu [data-slot="select-item"] {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 32px 8px 10px;
+}
+.o-area-audit-pop.o-audit-scope-menu [data-slot="select-item"] > span > svg {
+  margin-top: 2px;
+}
+.o-area-audit-pop .o-audit-scope-text {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+.o-area-audit-pop .o-audit-scope-text b {
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-audit-pop .o-audit-scope-text small {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
+.o-area-audit-pop .o-audit-scope-text code {
+  margin-top: 2px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--o-ink-3);
+  font-family: var(--o-font);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
 .o-area-audit-pop.o-options-pop {
   width: 380px;
 }
@@ -224,6 +273,118 @@
   box-shadow: inset 0 0 0 1px var(--o-bad);
 }
 
+/* Schedule editor and status */
+.o-area-audit .o-trail-head {
+  container-type: inline-size;
+}
+.o-area-audit .o-trail {
+  flex-wrap: wrap;
+}
+.o-area-audit .o-trail-meta {
+  margin-left: 0;
+}
+/* Reserve the action row before the report adds Copy prompt and Run again. */
+@container (max-width: 900px) {
+  .o-area-audit .o-trail,
+  .o-area-audit .o-trail-actions {
+    grid-column: 1 / -1;
+  }
+  .o-area-audit .o-trail-actions {
+    grid-row: 2;
+    margin-top: 8px;
+  }
+}
+@container (max-width: 420px) {
+  .o-area-audit .o-trail-actions .o-sm {
+    width: 36px;
+    height: var(--o-h-md);
+    padding: 0;
+  }
+  .o-area-audit .o-trail-actions .o-sm .o-t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.o-audit-config .o-dialog-main {
+  flex-shrink: 0;
+}
+.o-audit-config .o-schedule-target,
+.o-area-audit .o-audit-schedule > div,
+.o-area-audit .o-audit-origin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-audit .o-audit-origin .o-badge {
+  flex: none;
+}
+.o-audit-config .o-schedule-target .o-field {
+  min-width: 120px;
+  flex: 1;
+}
+.o-audit-config .o-exclude {
+  padding: 0;
+}
+.o-audit-config .o-audit-cost {
+  border-top: 1px solid var(--o-line);
+  padding-top: 14px;
+}
+.o-audit-config .o-audit-cost b {
+  color: var(--o-ink);
+}
+.o-audit-config .o-audit-cost p + p {
+  margin-top: 4px;
+}
+.o-area-audit .o-audit-schedule {
+  font-size: var(--o-t-sm);
+  color: var(--o-ink-2);
+  min-height: 20px;
+}
+.o-area-audit .o-audit-schedule > div {
+  flex-wrap: wrap;
+  line-height: 20px;
+}
+.o-area-audit .o-audit-schedule > div + div {
+  margin-top: 10px;
+}
+.o-area-audit .o-audit-schedule svg {
+  width: 16px;
+  height: 16px;
+}
+.o-audit-config .o-warn,
+.o-area-audit .o-audit-schedule [role="status"] > svg {
+  color: var(--o-warn);
+}
+.o-area-audit .o-audit-space {
+  margin-left: auto;
+  color: var(--o-ink-3);
+}
+@media (max-width: 600px) {
+  .o-audit-config .o-schedule-target {
+    flex-wrap: wrap;
+  }
+  .o-audit-config .o-schedule-target .o-field {
+    flex-basis: 100%;
+  }
+  .o-area-audit .o-audit-schedule [role="status"] {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+  }
+  .o-area-audit .o-audit-schedule [role="status"] > :last-child:not(svg) {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .o-area-audit .o-audit-space {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+
 /* ═══════════════ Audits list ═══════════════ */
 .o-area-audit .o-site {
   display: flex;
@@ -248,18 +409,16 @@
 .o-area-audit .o-muted-cell {
   color: var(--o-ink-3);
 }
-.o-area-audit .o-audits-ghost {
-  --cols: minmax(200px, 1fr) 120px 112px 112px 148px 156px 56px;
-}
-
 /* ═══════════════ First visit ═══════════════ */
 .o-area-audit .o-first {
   padding: var(--o-pad);
 }
+/* Rows on the panel, like the lookup pages' "What a lookup shows": no boxes
+   inside the panel, icons in the lead column. */
 .o-area-audit .o-checks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px 24px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -267,18 +426,14 @@
 .o-area-audit .o-checks li {
   align-content: start;
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  column-gap: 10px;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  column-gap: var(--o-lead-gap);
   row-gap: 2px;
-  padding: 12px;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-fill);
-  box-shadow: inset 0 1px 0 var(--o-edge-hi);
 }
 .o-area-audit .o-checks svg {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
+  margin: 2px 2px 0;
   color: var(--o-ink-3);
 }
 .o-area-audit .o-checks b {
@@ -289,6 +444,7 @@
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 16px;
+  text-wrap: pretty;
 }
 
 /* ═══════════════ Dialogs ═══════════════ */
@@ -1395,6 +1551,37 @@
   height: 56px;
   border-radius: 50%;
 }
+/* The summary's ghost: each line as tall as the text it stands for. */
+.o-area-audit .o-lh-ghost-meta,
+.o-area-audit .o-lh-ghost-title,
+.o-area-audit .o-lh-ghost-dt,
+.o-area-audit .o-lh-ghost-dd {
+  display: flex;
+  align-items: center;
+}
+.o-area-audit .o-lh-ghost-meta {
+  grid-column: 1;
+  height: 20px;
+}
+.o-area-audit .o-lh-ghost-title {
+  grid-column: 1;
+  height: 28px;
+  margin-top: 6px;
+}
+.o-area-audit .o-lh-ghost-open {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 104px;
+  height: 28px;
+  border-radius: var(--o-r-sm);
+}
+.o-area-audit .o-lh-ghost-dt {
+  height: 16px;
+}
+.o-area-audit .o-lh-ghost-dd {
+  height: 20px;
+  margin-top: 4px;
+}
 .o-area-audit .o-lh-metrics {
   flex: 1;
   min-width: 300px;
@@ -1558,6 +1745,16 @@
   }
 }
 @media (max-width: 767px) {
+  /* The meta line takes the full width, so it stays one line and the head
+     keeps one height (and its ghost can match it). */
+  .o-area-audit .o-lh-head .o-idetail-meta,
+  .o-area-audit .o-lh-ghost-meta {
+    grid-column: 1 / -1;
+  }
+  .o-area-audit .o-lh-head .o-open,
+  .o-area-audit .o-lh-ghost-open {
+    grid-row: 2;
+  }
   .o-area-audit .o-rings {
     width: 100%;
     justify-content: space-between;

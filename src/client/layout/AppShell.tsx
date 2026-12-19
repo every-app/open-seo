@@ -8,6 +8,7 @@ import {
   SeoApiStatusBanners,
 } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
+import { WrappedPopup } from "@/client/features/wrapped/WrappedPopup";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
 import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
@@ -28,12 +29,16 @@ export function AuthenticatedAppLayout({
   projectId,
   ready,
   banner,
+  holdContent = false,
 }: {
   children: React.ReactNode;
   projectId?: string;
   /** The session is confirmed. Until then the shell renders but loads nothing. */
   ready: boolean;
   banner?: React.ReactNode;
+  /** Keep the page invisible while it loads, until a banner that would push
+   *  it down has landed. */
+  holdContent?: boolean;
 }) {
   const location = useLocation();
   const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
@@ -104,6 +109,16 @@ export function AuthenticatedAppLayout({
     shouldCheckSeoApiKeyStatus,
   ]);
 
+  // SEO Wrapped's one-time popup is about the project the app opened on, so
+  // moving to another project never brings it up mid-session.
+  const [openedProjectId, setOpenedProjectId] = React.useState(
+    projectId ?? null,
+  );
+  React.useEffect(() => {
+    if (projectId) setOpenedProjectId((current) => current ?? projectId);
+  }, [projectId]);
+  const [wrappedOpen, setWrappedOpen] = React.useState(false);
+
   const shouldShowSeoApiWarning =
     !seoApiKeyStatusError &&
     isSeoApiKeyConfigured === false &&
@@ -116,10 +131,10 @@ export function AuthenticatedAppLayout({
         projectPending={sidebarProjectPending}
         ready={ready}
       />
-      {/* The Optic glass finish covers the whole app: the light field, the
-          tokens on <html>, and refraction for glass elements. */}
+      {/* The Optic glass finish covers the whole app: the ground and the
+          tokens on <html>. */}
       <OpticFinish />
-      <SidebarInset className="min-h-0 overflow-hidden bg-transparent md:!m-0 md:!rounded-none md:!shadow-none">
+      <SidebarInset className="o-canvas min-h-0 overflow-hidden">
         <MobileTopBar />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
@@ -127,7 +142,15 @@ export function AuthenticatedAppLayout({
         />
         <LegacyDockerBanner />
         {banner}
-        <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-auto",
+            holdContent && "invisible",
+          )}
+          aria-busy={holdContent || undefined}
+        >
+          {children}
+        </div>
       </SidebarInset>
 
       {showMissingSeoApiKeyModal ? (
@@ -136,10 +159,21 @@ export function AuthenticatedAppLayout({
         />
       ) : null}
 
+      {ready && openedProjectId && projectId === openedProjectId ? (
+        <WrappedPopup
+          projectId={openedProjectId}
+          suppressed={
+            showMissingSeoApiKeyModal ||
+            location.pathname === `/p/${openedProjectId}/wrapped`
+          }
+          onOpenChange={setWrappedOpen}
+        />
+      ) : null}
+
       {ready ? (
         <GscReEngagementModal
           projectId={sidebarProjectId}
-          suppressed={showMissingSeoApiKeyModal}
+          suppressed={showMissingSeoApiKeyModal || wrappedOpen}
         />
       ) : null}
     </SidebarProvider>

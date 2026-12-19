@@ -214,6 +214,8 @@ async function setSite(input: {
     projectId: input.projectId,
     organizationId: input.organizationId,
     siteUrl: input.siteUrl,
+    platform: match.platformProperty?.platform ?? null,
+    platformHandle: match.platformProperty?.handle ?? null,
     connectedByUserId: input.userId,
     gscAccountId: input.accountId,
     connectedAccountEmail,
@@ -223,6 +225,116 @@ async function setSite(input: {
 async function disconnect(input: { projectId: string }): Promise<void> {
   await GscConnectionRepository.deleteByProjectId(input.projectId);
   await DashboardCacheService.deleteGscCache(input.projectId);
+}
+
+/** Fetch a project's weekly report data on one Search Console client so the
+ *  access token is minted once and sites with zero impressions (or a broken
+ *  grant) exit after the single 14-day date call instead of firing 6 calls. */
+async function getWeeklyPerformance(input: {
+  projectId: string;
+  range: { startDate: string; endDate: string };
+  previousRange: { startDate: string; endDate: string };
+  comparisonRowLimit: number;
+}): Promise<{
+  siteUrl: string;
+  platform: string | null;
+  platformHandle: string | null;
+  days: GscSearchAnalyticsRow[];
+  previousDays: GscSearchAnalyticsRow[];
+  queries: GscSearchAnalyticsRow[];
+  previousQueries: GscSearchAnalyticsRow[];
+  pages: GscSearchAnalyticsRow[];
+  previousPages: GscSearchAnalyticsRow[];
+} | null> {
+  const connection = await GscConnectionRepository.getByProjectId(
+    input.projectId,
+  );
+  if (!connection) {
+    throw new GscNotConnectedError(input.projectId);
+  }
+  const client = createGscClient({
+    userId: connection.connectedByUserId,
+    gscAccountId: connection.gscAccountId ?? undefined,
+  });
+  const query = (
+    startDate: string,
+    endDate: string,
+    dimension: "date" | "query" | "page",
+    rowLimit: number,
+  ) => {
+    const request = buildSearchAnalyticsRequest({
+      projectId: input.projectId,
+      startDate,
+      endDate,
+      dimensions: [dimension],
+      rowLimit,
+    });
+    request.rowLimit = Math.max(1, Math.min(GSC_API_MAX_ROW_LIMIT, rowLimit));
+    return client.querySearchAnalytics(connection.siteUrl, request);
+  };
+
+  // Single 14-day daily call first: fails fast on revoked grants and skips
+  // zero-impression properties without spending four extra queries.
+  const combinedDays = await query(
+    input.previousRange.startDate,
+    input.range.endDate,
+    "date",
+    20,
+  );
+  const days: GscSearchAnalyticsRow[] = [];
+  const previousDays: GscSearchAnalyticsRow[] = [];
+  for (const row of combinedDays) {
+    const date = row.keys?.[0];
+    if (!date) continue;
+    if (date >= input.range.startDate && date <= input.range.endDate) {
+      days.push(row);
+    } else if (
+      date >= input.previousRange.startDate &&
+      date <= input.previousRange.endDate
+    ) {
+      previousDays.push(row);
+    }
+  }
+  if (!days.some((row) => row.impressions > 0)) return null;
+
+  const [queries, previousQueries, pages, previousPages] = await Promise.all([
+    query(
+      input.range.startDate,
+      input.range.endDate,
+      "query",
+      input.comparisonRowLimit,
+    ),
+    query(
+      input.previousRange.startDate,
+      input.previousRange.endDate,
+      "query",
+      input.comparisonRowLimit,
+    ),
+    query(
+      input.range.startDate,
+      input.range.endDate,
+      "page",
+      input.comparisonRowLimit,
+    ),
+    query(
+      input.previousRange.startDate,
+      input.previousRange.endDate,
+      "page",
+      input.comparisonRowLimit,
+    ),
+  ]);
+
+  return {
+    siteUrl: connection.siteUrl,
+    platform: connection.platform,
+    platformHandle: connection.platformHandle,
+    days,
+    previousDays,
+    queries,
+    previousQueries,
+    pages,
+    previousPages,
+  };
 }
 
 /** Pass-through of GSC `searchAnalytics.query` for a project's connected property. */
@@ -333,5 +445,6 @@ export const GscService = {
   setSite,
   disconnect,
   getPerformance,
+  getWeeklyPerformance,
   inspectUrls,
 };

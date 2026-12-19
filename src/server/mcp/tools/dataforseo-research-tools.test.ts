@@ -383,6 +383,45 @@ describe("DataForSEO research MCP tools", () => {
     expect(out).toContain("seo automation");
   });
 
+  it("sends keywords in the form DataForSEO has data for", async () => {
+    const keywordOverview = vi.fn().mockResolvedValue([]);
+    mocks.createDataforseoClient.mockReturnValue({
+      labs: { keywordOverview },
+    });
+
+    await researchTools.getKeywordMetricsTool.handler(
+      {
+        projectId: "project_1",
+        keywords: [
+          "İstanbul otel",
+          // Must not become "ıstanbul", which has no data either.
+          "Istanbul otel",
+          "KIRMIZI ELBİSE",
+          "ca\u0300 phe\u0302", // decomposed accents
+          "\u095e\u094b\u0928", // precomposed nukta letter
+          "ｉｐｈｏｎｅ",
+          "ｶﾌｪ",
+          "schuhe  damen",
+        ],
+      },
+      toolContext,
+    );
+
+    expect(keywordOverview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keywords: [
+          "istanbul otel",
+          "kirmizi elbise",
+          "c\u00e0 ph\u00ea",
+          "\u092b\u093c\u094b\u0928",
+          "iphone",
+          "カフェ",
+          "schuhe damen",
+        ],
+      }),
+    );
+  });
+
   it("scopes volume and CPC to a city while KD and intent stay national", async () => {
     const keywordOverview = vi.fn().mockResolvedValue([
       {

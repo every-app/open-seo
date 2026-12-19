@@ -1,3 +1,8 @@
+import type { SearchPerformanceTab } from "@/types/schemas/search-performance";
+import {
+  dimensionColumns,
+  opportunityColumns,
+} from "./SearchPerformanceColumns";
 import type { ReactNode } from "react";
 import { sort } from "remeda";
 import {
@@ -8,7 +13,7 @@ import {
   type MagnifyingGlassMinusIcon,
 } from "@phosphor-icons/react";
 import {
-  cssVars,
+  DataGrid,
   fmtInt,
   Seg,
   Spinner,
@@ -172,33 +177,45 @@ export function ErrorStrip({
   );
 }
 
-const GHOSTS = [58, 44, 66, 38, 52, 62, 46, 56, 42, 60];
-
-export function GhostRows({ cols }: { cols: number }) {
-  return (
-    <div
-      className="o-tbl o-skeleton sp-ghost-tbl"
-      aria-hidden
-      style={cssVars({ "--cols": `minmax(0, 1fr) repeat(${cols}, 96px)` })}
-    >
-      {GHOSTS.map((width, index) => (
-        <div key={index} className="o-row">
-          <span className="o-cell">
-            <span className="o-ghost" style={{ width: `${width}%` }} />
+export function LoadingTable({
+  tab,
+  showPosition,
+}: {
+  tab: SearchPerformanceTab;
+  showPosition: boolean;
+}) {
+  if (tab === "striking")
+    return (
+      <>
+        <p className="sp-tab-note" role="status">
+          <span className="o-sr">
+            Loading opportunities from Search Console
           </span>
-          {Array.from({ length: cols }, (_, col) => (
-            <span key={col} className="o-cell">
-              <span
-                className="o-ghost"
-                style={{
-                  width: 40 + ((index + col) % 3) * 8,
-                  marginLeft: "auto",
-                }}
-              />
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
+          <span className="o-ghost" style={{ width: 320, marginBlock: 4 }} />
+        </p>
+        <DataGrid
+          label="Opportunities"
+          columns={opportunityColumns()}
+          rows={[]}
+          getRowId={(row) => row.query}
+          loading={10}
+          selection={{ selected: new Set(), onChange: () => {} }}
+        />
+      </>
+    );
+  const dimension = tab === "queries" ? "query" : "page";
+  return (
+    <>
+      <p className="o-sr" role="status">
+        Loading {tab} from Search Console
+      </p>
+      <DataGrid
+        label={tab === "queries" ? "Queries" : "Pages"}
+        columns={dimensionColumns(dimension, showPosition)}
+        rows={[]}
+        getRowId={(row) => row.key}
+        loading={10}
+      />
+    </>
   );
 }

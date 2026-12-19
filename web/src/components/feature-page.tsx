@@ -226,6 +226,18 @@ function ContextSections({
           </h2>
           <p className="mt-3 text-base leading-7 text-neutral-700">
             {section.body}
+            {section.link ? (
+              <>
+                {" "}
+                <a
+                  href={section.link.href}
+                  className="font-medium text-neutral-950 underline decoration-[var(--color-brand-accent)] underline-offset-4"
+                >
+                  {section.link.label}
+                </a>
+                .
+              </>
+            ) : null}
           </p>
           {index === 0 && image ? (
             <figure className="mt-6">

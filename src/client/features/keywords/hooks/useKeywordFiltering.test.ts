@@ -7,6 +7,7 @@ import {
   toggleIntentFilter,
   type KeywordFilterValues,
 } from "@/client/features/keywords/keywordResearchTypes";
+import { Currency } from "@/shared/currency";
 import { applyKeywordFiltersAndSort } from "./useKeywordFiltering";
 
 function makeRow(keyword: string, intent: KeywordIntent): KeywordResearchRow {
@@ -27,6 +28,7 @@ function filter(
 ): KeywordResearchRow[] {
   return applyKeywordFiltersAndSort({
     rows,
+    money: { currency: Currency.Usd, perUsd: 1 },
     filters: { ...EMPTY_FILTERS, ...overrides },
     sortField: "keyword",
     sortDir: "asc",

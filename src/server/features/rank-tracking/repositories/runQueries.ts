@@ -92,6 +92,20 @@ export async function getActiveRunForConfig(configId: string) {
   return rows[0] ?? null;
 }
 
+/** The project's configs with a pending or running check. */
+export async function getConfigIdsWithActiveRun(projectId: string) {
+  const rows = await db
+    .select({ configId: rankCheckRuns.configId })
+    .from(rankCheckRuns)
+    .where(
+      and(
+        eq(rankCheckRuns.projectId, projectId),
+        inArray(rankCheckRuns.status, ["pending", "running"]),
+      ),
+    );
+  return new Set(rows.map((row) => row.configId));
+}
+
 /**
  * Task units (keywords × devices) of every check still pending or running,
  * across all organizations. Runs started before `since` are left out: a stuck

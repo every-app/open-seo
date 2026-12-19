@@ -152,7 +152,33 @@ export function IndexNowSettings({ projectId }: { projectId: string }) {
       </Section>
     );
   }
-  if (!setupQuery.data) return null;
+  // The section and a ghost of the "Set up IndexNow" row hold its place while
+  // it loads, so Crawler access below doesn't jump when it lands. That row is
+  // the common case: a project that hasn't set up IndexNow yet.
+  if (!setupQuery.data)
+    return (
+      <Section id="indexnow" title="IndexNow" description={description}>
+        <div role="status" aria-label="Loading IndexNow">
+          <Row
+            label={
+              <span className="o-ws-ghost-line">
+                <span className="o-ghost" style={{ width: 110 }} />
+              </span>
+            }
+            description={
+              <span className="o-ws-ghost-line">
+                <span className="o-ghost" style={{ width: 240 }} />
+              </span>
+            }
+          >
+            <span
+              className="o-ghost"
+              style={{ width: 124, height: 28, borderRadius: 6 }}
+            />
+          </Row>
+        </div>
+      </Section>
+    );
   const { domain, key } = setupQuery.data;
 
   return (

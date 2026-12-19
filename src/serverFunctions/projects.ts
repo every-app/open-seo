@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { WeeklyReportRepository } from "@/server/features/weekly-report/WeeklyReportRepository";
 import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import {
   requireAuthenticatedContext,
@@ -146,3 +147,12 @@ export const getProjectAccess = createServerFn({ method: "POST" })
       data.projectId,
     );
   });
+
+// The browser remembers the last project for the landing redirect; the server
+// keeps a copy for what runs without a browser, the weekly report email.
+export const rememberLastProject = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectScopedSchema)
+  .handler(({ context }) =>
+    WeeklyReportRepository.setLastProjectId(context.userId, context.projectId),
+  );

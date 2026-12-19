@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { auditIntervals } from "@/shared/audit-schedule";
+import { scheduleTimeSchema } from "./schedule-time";
 import { PAGE_FETCH_CLASSES } from "@/shared/audit-fetch-class";
 import {
   DEFAULT_AUDIT_PAGES,
@@ -6,6 +8,7 @@ import {
   PAID_MAX_AUDIT_PAGES,
 } from "@/shared/audit-limits";
 import { excludePathsSchema } from "@/shared/audit-exclude-paths";
+import { auditCrawlScopeSchema } from "@/shared/audit-scope";
 
 // ─── Server function input schemas ──────────────────────────────────────────
 
@@ -13,6 +16,7 @@ export const startAuditSchema = z.object({
   projectId: z.string().min(1),
   renderJavaScript: z.boolean().optional().default(false),
   startUrl: z.string().min(1, "URL is required").max(2048),
+  scope: auditCrawlScopeSchema.optional(),
   maxPages: z
     .number()
     .int()
@@ -23,6 +27,24 @@ export const startAuditSchema = z.object({
   lighthouseStrategy: z.enum(["auto", "none"]).optional().default("auto"),
   excludePaths: excludePathsSchema.optional(),
 });
+
+const scheduleIdentity = z.object({
+  projectId: z.string().min(1),
+  revision: z.number().int().nonnegative(),
+});
+
+export const saveAuditScheduleSchema = z.discriminatedUnion(
+  "scheduleInterval",
+  [
+    scheduleIdentity.extend({ scheduleInterval: z.literal("manual") }),
+    startAuditSchema.extend({
+      ...scheduleIdentity.shape,
+      scheduleInterval: z.enum(auditIntervals).exclude(["manual"]),
+      scheduleTime: scheduleTimeSchema.optional(),
+      lighthouseStrategy: z.enum(["none", "auto"]).default("none"),
+    }),
+  ],
+);
 
 export const getAuditStatusSchema = z.object({
   projectId: z.string().min(1),

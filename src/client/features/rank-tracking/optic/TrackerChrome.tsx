@@ -135,6 +135,7 @@ export function ControlBar({
   comparing,
   run,
   isRunning,
+  queued,
   lastCheckedAt,
   loading,
   canCheck,
@@ -150,6 +151,8 @@ export function ControlBar({
   comparing: boolean;
   run: ReturnType<typeof useRankRunPolling>;
   isRunning: boolean;
+  /** The scheduled check is past its time and hasn't started. */
+  queued: boolean;
   lastCheckedAt: string | null;
   /** Rankings still loading: no status to state yet. */
   loading: boolean;
@@ -159,7 +162,7 @@ export function ControlBar({
   hasKeywords: boolean;
 }) {
   return (
-    <div className="o-search o-lens o-thick o-cast rt-bar" data-glass="search">
+    <div className="o-search o-lens rt-bar">
       {config.devices === "both" ? (
         <Seg
           label="Device"
@@ -233,7 +236,8 @@ export function ControlBar({
             </span>
             {config.scheduleInterval !== "manual" && config.nextCheckAt ? (
               <span className="rt-run-next">
-                · next {formatNextCheck(config.nextCheckAt)}
+                · {queued ? "queued since" : "next"}{" "}
+                {formatNextCheck(config.nextCheckAt)}
               </span>
             ) : null}
           </>
@@ -264,7 +268,7 @@ export function TrackerLoading({ projectId }: { projectId: string }) {
     <PageFrame
       head={<TrackerHeadShell projectId={projectId} />}
       band={
-        <div className="o-search o-thick o-cast rt-bar" aria-hidden>
+        <div className="o-search o-lens rt-bar" aria-hidden>
           <span
             className="o-ghost"
             style={{ width: 180, height: 10, marginLeft: 12 }}

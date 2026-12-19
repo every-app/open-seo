@@ -21,7 +21,7 @@ import { createWorkersOAuthMcpProps } from "@/server/mcp/context";
 
 /**
  * Issues the MCP grant for an approved authorize request and returns the
- * client redirect. Shared by the consent screen and guest accounts.
+ * client redirect.
  */
 export async function completeMcpGrant(input: {
   request: Request;
@@ -29,7 +29,6 @@ export async function completeMcpGrant(input: {
   authRequest: AuthRequest;
   scopes: string[];
   context: { userId: string; userEmail: string; organizationId: string };
-  guestClaimToken?: string;
 }) {
   const { request, oauth, authRequest, scopes, context } = input;
   // The grant is bound to the organization active at consent: every /mcp
@@ -43,7 +42,6 @@ export async function completeMcpGrant(input: {
     baseUrl: getHostedBaseUrl(),
     clientId: authRequest.clientId,
     scopes,
-    guestClaimToken: input.guestClaimToken,
   });
 
   const { redirectTo } = await oauth.completeAuthorization({
@@ -87,15 +85,12 @@ export async function completeMcpGrant(input: {
       properties: {
         client_id: authRequest.clientId,
         scopes: scopes.join(" "),
-        guest: Boolean(input.guestClaimToken),
       },
     }),
   );
 
   return redirectTo;
 }
-
-// Request helpers shared by the consent and guest handlers.
 
 export const OAUTH_AUTHORIZATION_PARAM_NAMES = [
   "response_type",
@@ -166,9 +161,5 @@ export function getGrantedMcpScopes(requestedScopes: string[]) {
   const requested = new Set(requestedScopes);
   const granted = MCP_OAUTH_SCOPES.filter((scope) => requested.has(scope));
 
-  if (!granted.includes(MCP_SCOPE)) {
-    throw new Error("The mcp scope is required");
-  }
-
-  return granted;
+  return granted.includes(MCP_SCOPE) ? granted : null;
 }

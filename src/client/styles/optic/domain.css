@@ -135,6 +135,19 @@
 }
 
 /* ── Results head: the tabs are the panel's title ── */
+@media (max-width: 479px) {
+  .o-area-domain .o-res-head:has(.o-dom-tabs) {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+  }
+  .o-area-domain .o-res-head .o-dom-tabs {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .o-area-domain .o-res-head:has(.o-dom-tabs) > :last-child {
+    grid-column: -2;
+  }
+}
 .o-area-domain .o-dom-tabs {
   margin-right: 8px;
 }
@@ -245,7 +258,7 @@
 .o-area-domain .o-dom-sub-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--o-lead-gap);
 }
 .o-area-domain .o-dom-sub-title svg {
   width: 16px;

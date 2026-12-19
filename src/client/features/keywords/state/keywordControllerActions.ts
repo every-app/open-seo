@@ -2,14 +2,12 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
+import { fromUsd, type Money } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { SaveKeywordsInput } from "@/types/schemas/keywords";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
-import type {
-  KeywordMode,
-  ResultLimit,
-} from "@/client/features/keywords/keywordResearchTypes";
 import type { KeywordResearchControllerInput } from "./useKeywordResearchController";
 import type { KeywordResearchDisplayRow } from "@/client/features/keywords/groupSharedVolumeRows";
 import { formatLocationLabel } from "@/shared/keyword-locations";
@@ -29,11 +27,14 @@ function keywordResearchHeaders(locationName?: string) {
 
 export const KEYWORD_RESEARCH_HEADERS = keywordResearchHeaders();
 
-function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
+function keywordResearchExportRow(
+  row: KeywordResearchRow,
+  money: Money,
+): CsvValue[] {
   return [
     row.keyword,
     row.searchVolume ?? "",
-    row.cpc ?? "",
+    row.cpc == null ? "" : fromUsd(row.cpc, money),
     row.competition ?? "",
     row.keywordDifficulty ?? "",
     row.intent,
@@ -60,31 +61,6 @@ export function parseKeywordInput(value: string) {
     .filter(Boolean);
 }
 
-/**
- * Stable identity for a keyword-research request. Used to dedup the
- * URL-driven search trigger against the form-submit path so the same
- * params don't fire two requests back-to-back.
- */
-export function buildKeywordSearchKey(params: {
-  keyword: string;
-  locationCode: number | undefined;
-  locationName: string | undefined;
-  resultLimit: ResultLimit;
-  mode: KeywordMode;
-  clickstream: boolean;
-  groupKeywords: boolean;
-}) {
-  return [
-    parseKeywordInput(params.keyword).join(""),
-    params.locationCode,
-    params.locationName,
-    params.resultLimit,
-    params.mode,
-    params.clickstream ? "cs" : "",
-    params.groupKeywords ? "grouped" : "",
-  ].join("|");
-}
-
 export function getNextSortParams(
   currentField: SortField,
   currentDirection: SortDir,
@@ -108,6 +84,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     saveKeywordsMutate,
     setShowSaveDialog,
   } = params;
+  const money = useMoney();
 
   // Save and export act on the same rows: the selected rows that the current
   // filters show.
@@ -161,7 +138,9 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     exportedRows: KeywordResearchRow[],
     scope?: "selection",
   ) => {
-    const tableRows = exportedRows.map(keywordResearchExportRow);
+    const tableRows = exportedRows.map((row) =>
+      keywordResearchExportRow(row, money),
+    );
     void exportRows({
       format,
       feature: "keyword_research",

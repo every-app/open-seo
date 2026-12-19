@@ -94,11 +94,7 @@ export function LookupBar({
         void form.handleSubmit();
       }}
     >
-      <div
-        className="o-search o-lens o-thick o-cast"
-        data-glass="search"
-        data-invalid={error ? "" : undefined}
-      >
+      <div className="o-search o-lens" data-invalid={error ? "" : undefined}>
         <form.Field name="target">
           {(field) => (
             <label className="o-q">

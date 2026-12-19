@@ -181,4 +181,68 @@ describe("audit crawler access", () => {
     ).toBeUndefined();
     expect(workflowCreateMock.mock.calls[0][0].params.access).toBeUndefined();
   });
+
+  it("follows in-scope redirects but stops before a subfolder redirect leaves its prefix", async () => {
+    const startWithRedirect = async (
+      startUrl: string,
+      redirectTarget: string,
+    ) => {
+      vi.mocked(fetch).mockImplementation((url) => {
+        const href =
+          typeof url === "string"
+            ? url
+            : url instanceof URL
+              ? url.toString()
+              : url.url;
+        if (href.includes("dns-query")) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ Status: 0, Answer: [] }), {
+              status: 200,
+            }),
+          );
+        }
+        if (href === startUrl) {
+          return Promise.resolve(
+            new Response(null, {
+              status: 301,
+              headers: { location: redirectTarget },
+            }),
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 200 }));
+      });
+
+      await AuditService.startAudit({ ...input, startUrl });
+      const { params } = workflowCreateMock.mock.calls.at(-1)![0];
+      return resolveAuditStart({
+        auditId: "audit-1",
+        organizationId: "org-1",
+        projectId: "project-1",
+        startUrl: params.startUrl,
+        config: params.config,
+        access: params.access,
+      });
+    };
+
+    const inScope = await startWithRedirect(
+      "https://store.example.com/microsite",
+      "https://www.store.example.com/microsite/",
+    );
+    expect(inScope.startUrl).toBe("https://www.store.example.com/microsite/");
+    expect(inScope.config.pathPrefix).toBe("/microsite");
+
+    const toLogin = await startWithRedirect(
+      "https://store.example.com/microsite/",
+      "https://store.example.com/login/",
+    );
+    expect(toLogin.startUrl).toBe("https://store.example.com/microsite/");
+    expect(toLogin.config.pathPrefix).toBe("/microsite");
+
+    const toRoot = await startWithRedirect(
+      "https://store.example.com/microsite/",
+      "https://store.example.com/",
+    );
+    expect(toRoot.startUrl).toBe("https://store.example.com/microsite/");
+    expect(toRoot.config.pathPrefix).toBe("/microsite");
+  });
 });

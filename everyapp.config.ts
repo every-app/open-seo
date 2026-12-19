@@ -24,6 +24,7 @@ export default {
     d1: ["DB"],
     kv: ["KV"],
     durableObjects: [
+      // Kept for erasing legacy transcripts when a project is deleted.
       { name: "SAM_CHAT", className: "SamChatAgent" },
       // Each audit's crawl state, private to the audit Worker.
       {
@@ -63,7 +64,7 @@ export default {
   providers: [
     {
       id: "openrouter",
-      why: "SAM, prompt suggestions and website research run on it.",
+      why: "Prompt suggestions and website research run on it.",
     },
   ],
   // What OpenSEO calls through the gateway with keys only the gateway holds
@@ -84,10 +85,11 @@ export default {
       why: "The same SEO data from DataForSEO, bought per call from a treg balance, for a gateway without a DataForSEO key.",
     },
     // Audits run without it: the "Render JavaScript" option says an admin
-    // sets it (src/server/lib/audit/rendering-policy.ts).
+    // sets it (src/server/lib/audit/rendering-policy.ts). The web research
+    // MCP tools answer with a setup note without it (lib/context).
     context: {
       access: "read",
-      why: "Renders JavaScript-heavy pages when a site audit asks for it.",
+      why: "Renders JavaScript-heavy pages in site audits and powers the web research MCP tools (search, scraping, crawling, news, brands, styleguides, companies, and people).",
     },
     // The gateway holds the Google client and each member's connection to
     // OpenSEO, made from OpenSEO's Connect button; Search Console and GA4
@@ -95,15 +97,31 @@ export default {
     // google/gatewayGoogle.ts). Google's own scopes, read only; the gateway
     // adds the identity scopes and refuses a token carrying more. Without
     // a Google client the Google cards say so.
-    // A move from a self-hosted OpenSEO matches each person there to the
-    // member with the same email.
-    members: {
-      access: "read",
-      why: "Moving a self-hosted OpenSEO here keeps each person's chats and work with the member who has the same email.",
-    },
     "google-workspace": {
       scopes: ["webmasters.readonly", "analytics.readonly"],
       why: "Search Console and GA4 reads for your sites, with the Google account you connect in OpenSEO.",
+    },
+    // The gateway's one PostHog key reads every project's analytics
+    // (src/server/features/analytics/gatewayAnalytics.ts). HogQL queries are
+    // POSTs, which the gateway counts as write; the key's own scopes keep it
+    // read only.
+    posthog: {
+      access: "write",
+      why: "PostHog analytics for your sites: organic traffic, landing pages and conversions, read with HogQL queries (POST requests).",
+    },
+    // The gateway's one Umami key reads every project's website, on Umami
+    // Cloud or the self-hosted host UMAMI_HOST names. Every read is a GET.
+    umami: {
+      access: "read",
+      why: "Umami analytics for your sites: organic traffic, landing pages and custom events.",
+    },
+    // The gateway's one Plausible key reads every project's site, on
+    // Plausible Cloud or the Community Edition host PLAUSIBLE_HOST names.
+    // Stats queries are POSTs, which the gateway counts as write; a Stats API
+    // key only reads.
+    plausible: {
+      access: "write",
+      why: "Plausible analytics for your sites: organic traffic, landing pages and goals, read with Stats API queries (POST requests).",
     },
   },
   // OpenSEO's own, on its Workers (`pnpm everyapp secret set <NAME> --app
@@ -137,11 +155,28 @@ export default {
     // sets it (src/server/lib/audit/rendering-policy.ts).
     rendering: {
       name: "JavaScript rendering",
-      why: "Renders JavaScript-heavy pages when a site audit asks for it.",
+      why: "Renders JavaScript-heavy pages in site audits and powers the web research MCP tools (search, scraping, crawling, news, brands, styleguides, companies, and people).",
       steps: [
         "Create a Context account and copy its API key: https://www.context.dev",
       ],
       capabilities: ["context"],
+    },
+    // Without a key Local SEO maps say Google Maps is not configured and
+    // reports draw the grid without a basemap
+    // (src/server/features/local-seo/services/GoogleMapsService.ts).
+    maps: {
+      name: "Google Maps",
+      why: "Draws the Google basemap behind Local SEO rank grids and in their reports.",
+      steps: [
+        "Enable billing and the Map Tiles API: https://console.cloud.google.com/apis/library/tile.googleapis.com",
+        "Create an API key restricted to the Map Tiles API: https://console.cloud.google.com/apis/credentials",
+      ],
+      secrets: [
+        {
+          name: "GOOGLE_MAPS_API_KEY",
+          how: "The Map Tiles API key from Google Cloud: https://console.cloud.google.com/apis/credentials",
+        },
+      ],
     },
     // Without a Google client the Google cards say so.
     google: {
@@ -155,10 +190,39 @@ export default {
       ],
       capabilities: ["google-workspace"],
     },
+    // Without a key the PostHog card says so.
+    posthog: {
+      name: "PostHog",
+      why: "PostHog analytics for your sites on the dashboard and in agents' reports.",
+      steps: [
+        "Create a personal API key with the project:read and query:read scopes, in the region your PostHog projects live in: https://us.posthog.com/settings/user-api-keys (or eu.posthog.com).",
+      ],
+      capabilities: ["posthog"],
+    },
+    // Without a key the Umami card says so.
+    umami: {
+      name: "Umami",
+      why: "Umami analytics for your sites on the dashboard and in agents' reports.",
+      steps: [
+        "Sign in to Umami as a user who can view your websites (view-only is enough), open Settings, API keys, and create a key. Self-hosted Umami needs version 3.4 or later.",
+        "Set UMAMI_HOST to your self-hosted Umami's host, such as umami.example.com, or to api.umami.is for Umami Cloud.",
+      ],
+      capabilities: ["umami"],
+    },
+    // Without a key the Plausible card says so.
+    plausible: {
+      name: "Plausible",
+      why: "Plausible analytics for your sites on the dashboard and in agents' reports.",
+      steps: [
+        "In Plausible, open Account settings, API keys, and create a Stats API key. On Plausible Cloud the Stats API needs the Business plan; Community Edition needs version 3.0 or later.",
+        "Set PLAUSIBLE_HOST to your Community Edition's host, such as plausible.example.com, or to plausible.io for Plausible Cloud.",
+      ],
+      capabilities: ["plausible"],
+    },
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {
       name: "OpenRouter model",
-      why: "Picks the OpenRouter model for SAM, prompt suggestions and website research instead of the default (openai/gpt-5.6-luna).",
+      why: "Picks the OpenRouter model for prompt suggestions and website research instead of the default (openai/gpt-5.6-luna).",
       secrets: [
         {
           name: "OPENROUTER_MODEL",
@@ -175,11 +239,7 @@ export default {
   // default for them. Without it a fresh install opens to owners and admins
   // only, and an admin grants the rest by hand.
   access: "everyone",
-  // Everything else needs a signed-in member: report sharing and the other
-  // unauthenticated routes are hosted-only, and the gateway's tool calls
-  // (`/__everyapp/tools/*`) carry their own gateway-signed tokens. The one
-  // public route takes a move from a self-hosted OpenSEO and answers only to
-  // the secret of a transfer code an owner or admin made
-  // (src/server/features/every-app-transfer/).
-  public: [{ path: "/api/every-app-transfer", methods: ["POST"] }],
+  // App pages require a signed-in member. The gateway's tool calls
+  // carry their own signed tokens.
+  public: [],
 } as const;

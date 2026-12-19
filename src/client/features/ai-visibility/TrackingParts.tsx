@@ -91,16 +91,17 @@ export function StatusLine({
       <span className="av-status" role="status">
         <span>Collecting answers</span>
         {run.trigger === "manual" ? (
-          <>
-            <Sep />
-            <span className="av-status-dim">
-              ready in {aiLiveRunDuration(left)}
-            </span>
-          </>
+          <span className="av-status-dim av-then">
+            ready in {aiLiveRunDuration(left)}
+          </span>
         ) : null}
       </span>
     );
   }
+  // A schedule whose time has passed is about to run; don't word it as future.
+  const runDue =
+    tracker?.nextCheckAt != null &&
+    Date.parse(tracker.nextCheckAt) < Date.now();
   return (
     <span className="av-status">
       <span
@@ -114,39 +115,22 @@ export function StatusLine({
           : "Not scheduled"}
       </span>
       {tracker?.enabled ? (
-        <>
-          <Sep />
-          <span className="av-status-dim">
-            Next run {aiDate(tracker.nextCheckAt)}
-          </span>
-        </>
+        <span className="av-status-dim av-then">
+          {runDue ? "Run due" : `Next run ${aiDate(tracker.nextCheckAt)}`}
+        </span>
       ) : null}
       {run ? (
-        <>
-          <Sep />
-          <span className="av-status-dim">
-            Updated {aiDate(run.completedAt ?? run.createdAt)}
-          </span>
-        </>
+        <span className="av-status-dim av-then">
+          Updated {aiDate(run.completedAt ?? run.createdAt)}
+        </span>
       ) : null}
       {run?.status === "failed" || run?.status === "partial" ? (
-        <>
-          <Sep />
-          <span className="av-status-warn">
-            {run.status === "failed"
-              ? "The last run failed"
-              : `${run.failed} ${run.failed === 1 ? "answer" : "answers"} failed in the last run`}
-          </span>
-        </>
+        <span className="av-status-warn av-then">
+          {run.status === "failed"
+            ? "The last run failed"
+            : `${run.failed} ${run.failed === 1 ? "answer" : "answers"} failed in the last run`}
+        </span>
       ) : null}
-    </span>
-  );
-}
-
-function Sep() {
-  return (
-    <span className="av-sep" aria-hidden>
-      ·
     </span>
   );
 }

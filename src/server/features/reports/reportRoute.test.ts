@@ -46,6 +46,17 @@ beforeEach(() => {
 });
 
 describe("handleReportRequest", () => {
+  it("withholds a stored report when a label cut short its JSON block", async () => {
+    mocks.getReportHtml.mockResolvedValueOnce(
+      '<html><figure data-widget="rank-grid"><script type="application/json">{"label":"Sample </script> label"}</script></figure></html>',
+    );
+    const response = await handleReportRequest("report-1", request());
+    expect(response.status).toBe(422);
+    expect(response.headers.get("Content-Type")).toContain("text/plain");
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(await response.text()).not.toContain("Sample");
+  });
+
   it("serves the stored document with the sandbox headers", async () => {
     const response = await handleReportRequest("report-1", request());
 
@@ -64,6 +75,21 @@ describe("handleReportRequest", () => {
     expect(mocks.getProjectForOrganization).toHaveBeenCalledWith(
       "project-1",
       "org-1",
+    );
+  });
+
+  it("keeps old labels and the static grid printable without rewriting the report", async () => {
+    const html =
+      '<html><body><figure data-widget="rank-grid"><script type="application/json">{"keywords":[{"keyword":"A < B","points":[]}]}</script><svg></svg></figure></body></html>';
+    mocks.getReportHtml.mockResolvedValueOnce(html);
+    const response = await handleReportRequest(
+      "report-1",
+      new Request("https://app.example.com/r/report-1?print=1"),
+    );
+    expect(await response.text()).toBe(
+      html
+        .replace("A < B", "A \\u003c B")
+        .replace("</body>", `<script>${PRINT_SCRIPT}</script></body>`),
     );
   });
 

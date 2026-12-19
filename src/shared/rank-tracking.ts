@@ -222,6 +222,35 @@ export type RankTrackingSkipReason =
   | "no_keywords"
   | "insufficient_credits";
 
+// The scheduler ticks every five minutes, and set_rank_tracker_schedule tells
+// users a check starts within about 15 minutes of its time, so a check only
+// counts as queued once that window has passed.
+const SCHEDULED_CHECK_GRACE_MS = 15 * 60_000;
+
+/** What a queued scheduled check does next, wherever one is shown. */
+export const QUEUED_CHECK_COPY =
+  "It will start on its own when we have capacity.";
+
+/**
+ * Whether a tracker's scheduled check is past its time and hasn't started,
+ * because scheduled checks are running behind. A skip reason explains a check
+ * that didn't run on its own, and a running check isn't waiting.
+ */
+export function isScheduledCheckQueued(
+  tracker: Pick<
+    RankTrackingConfig,
+    "isActive" | "scheduleInterval" | "nextCheckAt" | "lastSkipReason"
+  >,
+  checkRunning: boolean,
+  now: number,
+): boolean {
+  if (!tracker.isActive || tracker.scheduleInterval === "manual") return false;
+  if (!tracker.nextCheckAt || tracker.lastSkipReason || checkRunning) {
+    return false;
+  }
+  return Date.parse(tracker.nextCheckAt) + SCHEDULED_CHECK_GRACE_MS < now;
+}
+
 export function estimateScheduledRankCheckCredits(
   keywords: readonly string[],
   devices: RankTrackingConfig["devices"],

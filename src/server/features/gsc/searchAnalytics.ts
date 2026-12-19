@@ -1,4 +1,7 @@
 import type { GscSearchAnalyticsRequest } from "@/server/lib/gscClient";
+import { GSC_SEARCH_SCOPES, type GscSearchScope } from "@/shared/gsc";
+
+export { GSC_SEARCH_SCOPES };
 
 // Shared option sets — also drive the MCP tool Zod schemas so the two stay in sync.
 export const GSC_DIMENSIONS = [
@@ -18,10 +21,17 @@ export const GSC_FILTER_OPERATORS = [
 ] as const;
 export const GSC_SEARCH_TYPES = [
   "web",
+  "webMultimodal",
   "image",
   "video",
   "news",
   "googleNews",
+  "discover",
+] as const;
+/** Search types that support `scope: "generativeAi"` in Search Analytics. */
+export const GSC_GENERATIVE_AI_TYPES = [
+  "web",
+  "webMultimodal",
   "discover",
 ] as const;
 export const GSC_DATE_RANGES = [
@@ -44,7 +54,7 @@ export const GSC_MAX_ROW_LIMIT = 1000;
 // by clicks, so a scan for low-click rows (striking distance) reads this many.
 export const GSC_API_MAX_ROW_LIMIT = 25000;
 // GSC data trails by ~2-3 days; default the end of convenience ranges before it.
-const GSC_DATA_LAG_DAYS = 3;
+export const GSC_DATA_LAG_DAYS = 3;
 
 export type GscDimension = (typeof GSC_DIMENSIONS)[number];
 type GscFilterOperator = (typeof GSC_FILTER_OPERATORS)[number];
@@ -67,6 +77,7 @@ export type GscPerformanceInput = {
   rowLimit?: number;
   startRow?: number;
   type?: GscSearchType;
+  scope?: GscSearchScope;
   dataState?: "all" | "final";
 };
 
@@ -149,13 +160,14 @@ export function buildSearchAnalyticsRequest(
   today: Date = new Date(),
 ): GscSearchAnalyticsRequest {
   const { startDate, endDate } = resolveDateRange(input, today);
+  const defaultDimension = input.scope === "generativeAi" ? "page" : "query";
   const request: GscSearchAnalyticsRequest = {
     startDate,
     endDate,
     dimensions:
       input.dimensions && input.dimensions.length > 0
         ? input.dimensions
-        : ["query"],
+        : [defaultDimension],
     rowLimit: clamp(
       input.rowLimit ?? GSC_DEFAULT_ROW_LIMIT,
       1,
@@ -164,6 +176,9 @@ export function buildSearchAnalyticsRequest(
     type: input.type ?? "web",
     dataState: input.dataState ?? "all",
   };
+  if (input.scope === "generativeAi") {
+    request.scope = "generativeAi";
+  }
   if (input.startRow && input.startRow > 0) {
     request.startRow = input.startRow;
   }

@@ -110,9 +110,15 @@ Deployments created before password accounts existed have no `AUTH_MODE` in `.en
 
 ## Workers Free plan limits
 
-A Cloudflare Workflow on the Workers Free plan can make 50 outgoing requests per run. Each site audit runs as one Workflow, so an audit stops loading pages after about 40 of them. AI visibility setup and checks can fail the same way, with "Too many subrequests". On Workers Paid, `pnpm deploy:selfhost` raises the limit to 1,000,000 requests per run; on Free, the deploy says so and keeps Cloudflare's default. See [Workflows limits](https://developers.cloudflare.com/workflows/reference/limits/). For full audits and AI visibility, use Workers Paid or [Docker](./SELF_HOSTING_DOCKER.md).
+A Cloudflare Workflow on the Workers Free plan can make 50 outgoing requests per run. Each site audit runs as one Workflow, so an audit stops loading pages after about 40 of them. AI visibility, rank tracking, and local SEO checks can fail the same way, with "Too many subrequests". On Workers Paid, `pnpm deploy:selfhost` raises the limit to 1,000,000 requests per run; on Free, the deploy says so and keeps Cloudflare's default. See [Workflows limits](https://developers.cloudflare.com/workflows/reference/limits/). For full audits and larger checks, use Workers Paid or [Docker](./SELF_HOSTING_DOCKER.md).
 
 ## Site audits
+
+In **Site Audit → Configure schedule**, choose **Weekly** or **Monthly** (the last day of the month). Saving sets a future run. The existing five-minute trigger checks for due audits. Busy projects wait, and missed runs catch up once. Check the displayed next run after daylight saving changes.
+
+Each schedule starts at 50 pages. You can choose up to 10,000 pages per audit, subject to the [Workers limits](#workers-free-plan-limits). Rendering and Lighthouse start off. Rendering uses your paid Cloudflare Browser Run account and optionally Context.dev. Lighthouse needs DataForSEO access for up to 20 checks per run. You pay your providers directly. If a required provider is missing, OpenSEO skips that run.
+
+There is no cumulative audit limit on self-hosted installs. Reports use storage until you delete them. **Start audit** and **Run again** leave the schedule unchanged. Switch to **Manual** (the default) to stop future runs. Delete a running audit to stop it.
 
 **Shopify crawler access:** saving the crawler-access signature a Shopify store creates needs `CRAWLER_ACCESS_SECRET` in `.env.selfhost`, set to at least 32 random characters (e.g. `openssl rand -hex 32`), then `pnpm deploy:selfhost --yes`. Keep the value once set: changing it makes saved signatures unreadable.
 

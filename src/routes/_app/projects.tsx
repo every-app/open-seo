@@ -389,9 +389,9 @@ function ArchivedProjects() {
           onClose={() => setDeleting(null)}
           onConfirm={() => deleteMutation.mutate(deleting.id)}
         >
-          This deletes the project and all of its data: audits, rank tracking,
-          saved keywords, reports, AI visibility, and chats. It can&apos;t be
-          undone.
+          This deletes the project and all its data, including audits, rank
+          tracking, saved keywords, reports, and AI visibility results. It
+          can&apos;t be undone.
         </ConfirmAction>
       ) : null}
     </Section>

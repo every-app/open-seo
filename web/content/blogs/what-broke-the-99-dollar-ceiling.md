@@ -41,7 +41,7 @@ That was the real bill: ten to twenty hours a week. Against twenty hours a week,
 
 **Once the twenty hours collapses, the hundred dollars starts to matter.** That is why this market exists now and did not exist two years ago.
 
-Worth being accurate about the pricing, since it is the whole argument: OpenSEO is $10 a month and free to start, and it is not free in the sense people usually mean. Good SEO data costs money everywhere, which is why every serious suite lands near the same number. You either bring your own DataForSEO key or pay a small fee on top of the data you use.
+Worth being accurate about the pricing, since it is the whole argument: OpenSEO is $10 a month and free to start, and it is not free in the sense people usually mean. Good SEO data costs money everywhere, which is why every serious suite lands near the same number. You either bring your own DataForSEO key or pay a small fee on top of the data you use. OpenSEO lays out the side-by-side numbers on its [Semrush alternative](/semrush-alternative) and [Ahrefs alternative](/ahrefs-alternative) pages.
 
 ## Your constraint moved
 

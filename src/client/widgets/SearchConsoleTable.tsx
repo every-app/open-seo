@@ -26,7 +26,7 @@ export function SearchConsoleTable({
   dimensions: string[];
   selected: Set<number>;
   setSelected: Dispatch<SetStateAction<Set<number>>>;
-  drill: (page: string) => void;
+  drill?: (page: string) => void;
   busy: boolean;
   /** Rows can be picked to save or send to the assistant. */
   selectable: boolean;
@@ -71,7 +71,7 @@ export function SearchConsoleTable({
             )}
             <TableCell className="min-w-40 max-w-72 break-words">
               {row.keys?.map((key, index) =>
-                index === pageIndex && safeHttpUrl(key) ? (
+                index === pageIndex && drill && safeHttpUrl(key) ? (
                   <button
                     key={index}
                     className="block break-all text-left text-primary hover:underline"
@@ -81,7 +81,7 @@ export function SearchConsoleTable({
                     {key}
                   </button>
                 ) : (
-                  <span key={index} className="block">
+                  <span key={index} className="block break-all">
                     {key}
                   </span>
                 ),

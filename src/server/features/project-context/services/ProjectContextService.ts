@@ -1,4 +1,4 @@
-import { runBatch } from "@/db/runBatch";
+import { runBatch, type BatchStatement } from "@/db/runBatch";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { resolveContextUpdates } from "@/server/features/project-context/services/contextUpdateOps";
 import { ReportTemplateRepository } from "@/server/features/reports/repositories/ReportTemplateRepository";
@@ -11,7 +11,7 @@ import {
   type ProjectContextSectionKey,
   type ProjectContextUpdate,
 } from "@/types/schemas/projectContext";
-// Project memory: the qualitative context SAM, MCP clients and the settings UI
+// Project memory: the qualitative context MCP clients and the settings UI
 // share. Reading, writing and rendering it all go through here; the per-op
 // caps and normalization live in contextUpdateOps.
 const RESEARCH_LOG_RETENTION_DAYS = 90;
@@ -166,7 +166,7 @@ export async function applyContextUpdates(
   // One atomic batch (D1 batch / PG transaction): a mid-batch failure rolls
   // everything back, which is what lets callers retry a whole batch safely.
   await runBatch((tx) =>
-    resolved.flatMap((op): Promise<unknown>[] => {
+    resolved.flatMap<BatchStatement>((op) => {
       switch (op.kind) {
         case "setBrandName":
           return [
@@ -251,8 +251,7 @@ function pushSection(lines: string[], heading: string, body: string[]) {
 }
 
 /**
- * The one markdown digest of a project's memory, rendered for the MCP tool's
- * `text` payload and for SAM's read-only context block. Typed sections are
+ * The markdown digest returned by the project context tools. Typed sections are
  * always listed — an empty one shows up as missing, which is the signal agents
  * use to offer setup.
  *

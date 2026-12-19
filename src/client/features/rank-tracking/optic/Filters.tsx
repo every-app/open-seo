@@ -1,7 +1,15 @@
-import { FilterChip, FilterSheet, fmtInt } from "@/client/components/optic";
 import { useMemo, useState } from "react";
-import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { fmtCompact, RangeFilter, rangeText } from "@/client/components/optic";
+import {
+  FilterActions,
+  FilterChip,
+  FilterSheet,
+  WordFilter,
+  fmtCompact,
+  rangeText,
+} from "@/client/components/optic";
+import { formatAmount, type Money } from "@/client/lib/money";
+import { KeywordMetricFilters } from "@/client/components/KeywordMetricFilters";
+import { useMoney } from "@/client/lib/useMoney";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import {
   applyFilters,
@@ -46,7 +54,11 @@ export function clearedGroup(values: Filters, group: Group): Filters {
   };
 }
 
-function groupSummary(group: Group, v: Filters): [string, string] {
+function groupSummary(
+  group: Group,
+  v: Filters,
+  money: Money,
+): [string, string] {
   switch (group) {
     case "include":
       return ["Includes", v.include];
@@ -61,17 +73,24 @@ function groupSummary(group: Group, v: Filters): [string, string] {
     case "kd":
       return ["Difficulty", rangeText(v.minKd, v.maxKd, String)];
     case "cpc":
-      return ["CPC", rangeText(v.minCpc, v.maxCpc, (n) => `$${n}`)];
+      return [
+        "CPC",
+        rangeText(v.minCpc, v.maxCpc, (n) => formatAmount(n, money)),
+      ];
   }
 }
 
 /** For an empty filtered table: the one filter whose removal brings back the most keywords. */
-export function bestFilterToRemove(rows: RankTrackingRow[], values: Filters) {
+export function bestFilterToRemove(
+  rows: RankTrackingRow[],
+  values: Filters,
+  money: Money,
+) {
   let best: { group: Group; label: string; gain: number } | null = null;
   for (const group of activeGroups(values)) {
-    const gain = applyFilters(rows, clearedGroup(values, group)).length;
+    const gain = applyFilters(rows, clearedGroup(values, group), money).length;
     if (gain > 0 && (!best || gain > best.gain)) {
-      const [name, value] = groupSummary(group, values);
+      const [name, value] = groupSummary(group, values, money);
       best = { group, label: `${name} ${value}`, gain };
     }
   }
@@ -94,6 +113,7 @@ export function FilterControls({
   devices: Device[];
   onApply: (values: Filters) => void;
 }) {
+  const money = useMoney();
   const [open, setOpen] = useState(false);
   // The sheet edits a draft. The table changes when it closes, so rows don't
   // jump around under it while you adjust.
@@ -117,7 +137,7 @@ export function FilterControls({
   return (
     <div className="o-filters">
       {groups.map((group) => {
-        const [name, value] = groupSummary(group, values);
+        const [name, value] = groupSummary(group, values, money);
         return (
           <FilterChip
             key={group}
@@ -150,12 +170,6 @@ export function FilterControls({
   );
 }
 
-const VOLUME_STOPS = [
-  0, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000,
-];
-const CPC_STOPS = [0, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 35, 50];
-const KD_STOPS = Array.from({ length: 21 }, (_, index) => index * 5);
-
 function FilterPanel({
   rows,
   values,
@@ -171,10 +185,11 @@ function FilterPanel({
   onChange: (patch: Partial<Filters>) => void;
   onApply: () => void;
 }) {
+  const money = useMoney();
   // How many keywords the draft would show, before it's applied.
   const shown = useMemo(
-    () => applyFilters(rows, values).length,
-    [rows, values],
+    () => applyFilters(rows, values, money).length,
+    [rows, values, money],
   );
   const hasAny = activeGroups(values).length > 0;
 
@@ -186,36 +201,11 @@ function FilterPanel({
       </div>
       <div className="o-filter-body">
         <div className="o-fgroup">
-          <div className="o-terms">
-            <label>
-              <span>Include words</span>
-              <span className="o-field">
-                <MagnifyingGlassIcon aria-hidden />
-                <input
-                  value={values.include}
-                  placeholder="audit, checker"
-                  aria-label="Include words, separated by commas"
-                  onChange={(event) =>
-                    onChange({ include: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-            <label>
-              <span>Exclude words</span>
-              <span className="o-field">
-                <MinusIcon aria-hidden />
-                <input
-                  value={values.exclude}
-                  placeholder="free, jobs"
-                  aria-label="Exclude words, separated by commas"
-                  onChange={(event) =>
-                    onChange({ exclude: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-          </div>
+          <WordFilter
+            values={values}
+            onChange={onChange}
+            placeholders={{ include: "audit, checker", exclude: "free, jobs" }}
+          />
         </div>
 
         {devices.includes("desktop") ? (
@@ -245,77 +235,27 @@ function FilterPanel({
           />
         ) : null}
 
-        <RangeFilter
-          title="Search volume"
-          stops={VOLUME_STOPS}
-          openEnded
-          data={rows.map((row) => row.searchVolume)}
-          min={values.minVolume}
-          max={values.maxVolume}
-          format={(n) => fmtCompact(n)}
-          onChange={(min, max) => onChange({ minVolume: min, maxVolume: max })}
-          presets={[
-            { label: "Under 1K", min: "", max: "999" },
-            { label: "100+", min: "100", max: "" },
-            { label: "1K+", min: "1000", max: "" },
-            { label: "10K+", min: "10000", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title="Keyword difficulty"
-          stops={KD_STOPS}
-          data={rows.map((row) => row.keywordDifficulty)}
-          min={values.minKd}
-          max={values.maxKd}
-          format={(n) => String(n)}
-          onChange={(min, max) => onChange({ minKd: min, maxKd: max })}
-          presets={[
-            { label: "Easy", min: "", max: "29" },
-            { label: "Medium", min: "30", max: "49" },
-            { label: "Hard", min: "50", max: "69" },
-            { label: "Very hard", min: "70", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title="Cost per click"
-          unit="$"
-          stops={CPC_STOPS}
-          openEnded
-          step="0.01"
-          data={rows.map((row) => row.cpc)}
-          min={values.minCpc}
-          max={values.maxCpc}
-          format={(n) => `$${n}`}
-          onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
-          presets={[
-            { label: "Under $1", min: "", max: "0.99" },
-            { label: "$1–$5", min: "1", max: "5" },
-            { label: "$5+", min: "5", max: "" },
-          ]}
+        <KeywordMetricFilters
+          rows={rows}
+          money={money}
+          volume={{
+            min: values.minVolume,
+            max: values.maxVolume,
+            onChange: (minVolume, maxVolume) =>
+              onChange({ minVolume, maxVolume }),
+          }}
+          values={values}
+          onChange={onChange}
         />
       </div>
-      <div className="o-filter-foot">
-        <button
-          type="button"
-          className="o-btn o-btn-quiet o-sm"
-          disabled={!hasAny}
-          onClick={() => onChange(EMPTY_FILTERS)}
-        >
-          Clear all
-        </button>
-        <button
-          type="button"
-          className="o-btn o-btn-primary o-sm"
-          aria-live="polite"
-          onClick={onApply}
-        >
-          {shown === 0
-            ? "No keywords match"
-            : shown === rows.length
-              ? `Show all ${fmtInt(shown)} keywords`
-              : `Show ${fmtInt(shown)} of ${fmtInt(rows.length)} keywords`}
-        </button>
-      </div>
+      <FilterActions
+        active={hasAny}
+        onClear={() => onChange(EMPTY_FILTERS)}
+        onApply={onApply}
+        shown={shown}
+        total={rows.length}
+        noun="keywords"
+      />
     </>
   );
 }

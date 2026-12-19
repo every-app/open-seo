@@ -24,6 +24,7 @@ import {
   getBestPositionsForKeywords,
   getSnapshotsBeforeDate,
   getEarliestSnapshotsForKeywords,
+  getEarliestSnapshotsSince,
   getKeywordHistory,
   getConfigTrend,
   getPositionMatrix,
@@ -34,6 +35,7 @@ import {
   getRunById,
   getLatestRunForConfig,
   getActiveRunForConfig,
+  getConfigIdsWithActiveRun,
   getTaskUnitsInFlight,
   insertSnapshots,
   upsertSnapshots,
@@ -268,6 +270,7 @@ async function getConfigSummaries(projectId: string) {
   const latestRuns = await db
     .select({
       configId: rankCheckRuns.configId,
+      status: rankCheckRuns.status,
       completedAt: rankCheckRuns.completedAt,
       errorMessage: rankCheckRuns.errorMessage,
     })
@@ -280,24 +283,20 @@ async function getConfigSummaries(projectId: string) {
       ),
     );
 
-  const latestRunMap = new Map<
-    string,
-    { completedAt: string | null; errorMessage: string | null }
-  >();
-  for (const run of latestRuns) {
-    latestRunMap.set(run.configId, {
-      completedAt: run.completedAt,
-      errorMessage: run.errorMessage,
-    });
-  }
+  const latestRunMap = new Map(latestRuns.map((run) => [run.configId, run]));
 
-  return configs.map((config) => ({
-    ...config,
-    keywordCount: kwCountMap.get(config.id) ?? 0,
-    lastRunCompletedAt: latestRunMap.get(config.id)?.completedAt ?? null,
-    // A finished run only has an error message when it failed or was partial.
-    lastRunIncomplete: Boolean(latestRunMap.get(config.id)?.errorMessage),
-  }));
+  return configs.map((config) => {
+    const latestRun = latestRunMap.get(config.id);
+    return {
+      ...config,
+      keywordCount: kwCountMap.get(config.id) ?? 0,
+      lastRunCompletedAt: latestRun?.completedAt ?? null,
+      // A finished run only has an error message when it failed or was partial.
+      lastRunIncomplete: Boolean(latestRun?.errorMessage),
+      checkRunning:
+        latestRun?.status === "pending" || latestRun?.status === "running",
+    };
+  });
 }
 
 export const RankTrackingRepository = {
@@ -315,6 +314,7 @@ export const RankTrackingRepository = {
   getRunById,
   getLatestRunForConfig,
   getActiveRunForConfig,
+  getConfigIdsWithActiveRun,
   getTaskUnitsInFlight,
   insertSnapshots,
   upsertSnapshots,
@@ -333,6 +333,7 @@ export const RankTrackingRepository = {
   getBestPositionsForKeywords,
   getSnapshotsBeforeDate,
   getEarliestSnapshotsForKeywords,
+  getEarliestSnapshotsSince,
   getKeywordHistory,
   getConfigTrend,
   getPositionMatrix,

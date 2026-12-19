@@ -1,26 +1,20 @@
-import { getAgentByName } from "agents";
+import { contextAuthorColumn } from "@/db/legacy-context";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { runD1ImportBatch } from "@/db/runBatch";
 import { identifier, importRowsSchema } from "./import-schema";
 import { isOperatorRequest } from "./operator-auth";
-import type { StandaloneSamChatAgent } from "./SamChatAgent";
 const requestSchema = z.discriminatedUnion("command", [
   z.object({
     command: z.literal("begin"),
     manifestHash: z.string().regex(/^[a-f0-9]{64}$/),
   }),
   z.object({ command: z.literal("rows"), ...importRowsSchema.shape }),
-  z.object({
-    command: z.literal("sam"),
-    sessionId: z.string().min(1),
-    ...importRowsSchema.shape,
-  }),
-  z.object({ command: z.literal("sam-counts"), sessionId: z.string().min(1) }),
   z.object({ command: z.literal("counts") }),
   z.object({ command: z.literal("finish") }),
 ]);
 const excluded = new Set([
+  "sam_sessions",
   "session",
   "verification",
   "apikey",
@@ -90,24 +84,6 @@ export async function handleImport(request: Request): Promise<Response> {
     await env.KV.put(marker, `complete:${state}`);
     return Response.json({ ok: true });
   }
-  if (input.command === "sam" || input.command === "sam-counts") {
-    const session = await env.DB.prepare(
-      "SELECT id FROM sam_sessions WHERE id = ?",
-    )
-      .bind(input.sessionId)
-      .first();
-    if (!session) return new Response("Unknown conversation", { status: 400 });
-    // env.d.ts declares the DO bindings untyped (ambient contexts can't import
-    // the classes); narrow here so the import RPCs are typed.
-    const namespace =
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as this class in wrangler.standalone.json
-      env.SAM_CHAT as unknown as DurableObjectNamespace<StandaloneSamChatAgent>;
-    const stub = await getAgentByName(namespace, input.sessionId);
-    if (input.command === "sam-counts")
-      return Response.json(await stub.legacyHistoryCounts());
-    await stub.importLegacyHistory(input);
-    return Response.json({ ok: true });
-  }
   const tables = await env.DB.prepare(
     "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'",
   ).all<{ name: string }>();
@@ -137,6 +113,13 @@ export async function handleImport(request: Request): Promise<Response> {
     input.rows.some((row) => row.length !== input.columns.length)
   )
     return new Response("Schema mismatch", { status: 400 });
+  const authorColumn = contextAuthorColumn(input.table);
+  if (authorColumn) {
+    const index = input.columns.indexOf(authorColumn);
+    for (const row of input.rows) {
+      if (row[index] === "sam") row[index] = "agent";
+    }
+  }
   const insert = `INSERT INTO "${input.table}" (${input.columns.map((name) => `"${name}"`).join(",")}) VALUES (${input.columns.map(() => "?").join(",")}) ON CONFLICT DO NOTHING`;
   await runD1ImportBatch(
     input.rows.map((row) => env.DB.prepare(insert).bind(...row)),

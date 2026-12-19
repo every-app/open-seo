@@ -23,8 +23,7 @@ function nearestStop(stops: number[], value: number) {
 }
 
 /**
- * A number range as a histogram of the current keywords with a two-thumb slider
- * under it. The thumbs snap to round values; the fields take exact ones.
+ * The slider snaps to round values. The fields take exact ones.
  */
 export function RangeFilter({
   title,
@@ -43,7 +42,8 @@ export function RangeFilter({
   stops: number[];
   /** The last stop means "and up". */
   openEnded?: boolean;
-  data: (number | null)[];
+  /** Omit the histogram when only one page of results is available. */
+  data?: (number | null)[];
   min: string;
   max: string;
   format: (n: number) => string;
@@ -52,10 +52,12 @@ export function RangeFilter({
   unit?: string;
   step?: string;
 }) {
+  const name = title.toLowerCase();
   const last = stops.length - 1;
   const lo = min.trim() === "" ? 0 : nearestStop(stops, Number(min));
   const hi = max.trim() === "" ? last : nearestStop(stops, Number(max));
   const bins = useMemo(() => {
+    if (!data) return null;
     const counts = Array.from({ length: last }, () => 0);
     for (const value of data) {
       if (value == null) continue;
@@ -67,13 +69,12 @@ export function RangeFilter({
     }
     return counts;
   }, [data, last, stops]);
-  const peak = Math.max(1, ...bins);
+  const peak = bins ? Math.max(1, ...bins) : 1;
   const active = min.trim() !== "" || max.trim() !== "";
   const toValue = (index: number, end: "min" | "max") => {
     if (end === "min") return index === 0 ? "" : String(stops[index]);
     if (index === last && openEnded) return "";
-    // Bins are half-open, so a max sits just under its stop.
-    return String(index === last ? stops[last] : stops[index]);
+    return String(stops[index]);
   };
 
   return (
@@ -89,17 +90,23 @@ export function RangeFilter({
           </button>
         ) : null}
       </div>
-      <div className="o-hist" data-active={active ? "" : undefined} aria-hidden>
-        {bins.map((count, index) => (
-          <i
-            key={index}
-            data-in={index >= lo && index < hi ? "" : undefined}
-            style={{
-              height: `${count === 0 ? 2 : Math.max(8, (count / peak) * 100)}%`,
-            }}
-          />
-        ))}
-      </div>
+      {bins && (
+        <div
+          className="o-hist"
+          data-active={active ? "" : undefined}
+          aria-hidden
+        >
+          {bins.map((count, index) => (
+            <i
+              key={index}
+              data-in={index >= lo && index < hi ? "" : undefined}
+              style={{
+                height: `${count === 0 ? 2 : Math.max(8, (count / peak) * 100)}%`,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <Slider.Root
         value={[lo, hi]}
         min={0}
@@ -117,7 +124,7 @@ export function RangeFilter({
             <Slider.Thumb
               index={0}
               className="o-range-thumb"
-              getAriaLabel={() => `Minimum ${title.toLowerCase()}`}
+              getAriaLabel={() => `Minimum ${name}`}
               getAriaValueText={(_, value) =>
                 value === 0 ? "No minimum" : format(stops[value])
               }
@@ -125,7 +132,7 @@ export function RangeFilter({
             <Slider.Thumb
               index={1}
               className="o-range-thumb"
-              getAriaLabel={() => `Maximum ${title.toLowerCase()}`}
+              getAriaLabel={() => `Maximum ${name}`}
               getAriaValueText={(_, value) =>
                 value === last && openEnded
                   ? "No maximum"
@@ -143,7 +150,7 @@ export function RangeFilter({
             value={min}
             step={step}
             placeholder="Min"
-            aria-label={`Minimum ${title.toLowerCase()}`}
+            aria-label={`Minimum ${name}`}
             onChange={(event) =>
               onChange(event.target.value.replace(/[^\d.]/g, ""), max)
             }
@@ -157,7 +164,7 @@ export function RangeFilter({
             value={max}
             step={step}
             placeholder="Max"
-            aria-label={`Maximum ${title.toLowerCase()}`}
+            aria-label={`Maximum ${name}`}
             onChange={(event) =>
               onChange(min, event.target.value.replace(/[^\d.]/g, ""))
             }

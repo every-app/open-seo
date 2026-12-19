@@ -43,3 +43,5 @@ If you self-host, the same reads run against your own DataForSEO account.
 ## Do I need to do anything?
 
 No. Your keywords, history, and schedules are unchanged, and scheduled checks pick up where they left off. If anything looks wrong, [tell us](/support).
+
+If this has you rethinking what you track, the [rank tracking strategies](/library/rank-tracking) start with which keywords to track and how many.

@@ -22,7 +22,7 @@ import { useAppForm } from "@/client/components/form/useAppForm";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
-import { GhostRows, LoadError, Section } from "./optic/layout";
+import { GhostMessage, LoadError, Section } from "./optic/layout";
 
 // Better Auth rejects longer names with INVALID_NAME_LENGTH.
 const MAX_KEY_NAME_LENGTH = 32;
@@ -208,7 +208,7 @@ export function ApiKeySettings() {
       flush
     >
       {apiKeysQuery.isPending ? (
-        <GhostRows rows={2} label="Loading API keys" />
+        <GhostMessage lines={1} label="Loading API keys" />
       ) : apiKeysQuery.data === undefined ? (
         <LoadError
           error={apiKeysQuery.error}

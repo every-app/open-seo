@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
 import { exportRows } from "@/client/lib/exportRows";
+import { fromUsd, type Money } from "@/client/lib/money";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
 import { formatLocationLabel } from "@/shared/keyword-locations";
@@ -187,6 +188,7 @@ export function csvChange(
 
 function buildRankTrackingExport(
   sorted: RankTrackingRow[],
+  money: Money,
   showDesktop: boolean,
   showMobile: boolean,
   locationName?: string | null,
@@ -224,7 +226,7 @@ function buildRankTrackingExport(
     row.keyword,
     row.searchVolume ?? "",
     row.keywordDifficulty ?? "",
-    row.cpc ?? "",
+    row.cpc == null ? "" : fromUsd(row.cpc, money),
     ...(showDesktop
       ? [
           row.desktop.position ?? "",
@@ -254,6 +256,7 @@ function buildRankTrackingExport(
 export function exportRankTracking(args: {
   format: "csv" | "sheets";
   rows: RankTrackingRow[];
+  money: Money;
   showDesktop: boolean;
   showMobile: boolean;
   domain: string;
@@ -263,6 +266,7 @@ export function exportRankTracking(args: {
   const { format, scope } = args;
   const { headers, rows } = buildRankTrackingExport(
     args.rows,
+    args.money,
     args.showDesktop,
     args.showMobile,
     args.locationName,

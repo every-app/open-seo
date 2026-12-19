@@ -7,6 +7,7 @@ import {
   optionalMetaOutputSchema,
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
+import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import {
   researchProjectWebsiteSchema,
   saveProjectWebsiteSetupSchema,
@@ -79,6 +80,12 @@ export const saveProjectWebsiteSetupTool = {
     async (args: z.infer<typeof saveProjectWebsiteSetupSchema>, context) => {
       const { project, seededTracking, keywordsIgnored } =
         await ProjectWebsiteService.save(args, context.billing, "mcp");
+      if (project.domain && !context.project.domain) {
+        await captureMetaSetupStep(
+          MetaSetupEvent.WebsiteAdded,
+          context.auth.organizationId,
+        );
+      }
       const warning = keywordsIgnored
         ? "The project already has Prompt Research keywords, so the suggested topics and keywords were not added to them. To change the saved keywords, use update_ai_research_keywords."
         : null;

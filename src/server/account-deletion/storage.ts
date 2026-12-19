@@ -2,7 +2,6 @@ import {
   getGoogleAccessToken,
   revokeGoogleToken,
 } from "@/server/features/google/googleOAuth";
-import type { SamChatAgent } from "@/server/features/sam/SamChatAgent";
 import { deleteR2Prefix } from "@/server/lib/r2";
 import { DashboardCacheService } from "@/server/features/dashboard/services/DashboardCacheService";
 import { deleteProjectAiObjects } from "@/server/features/ai-visibility/services/aiVisibilityStorage";
@@ -10,6 +9,10 @@ import {
   DUB_REFERRED_ORG_KV_PREFIX,
   DUB_REFERRED_USER_KV_PREFIX,
 } from "@/server/referrals/dub";
+import {
+  META_SIGNUP_ORG_KV_PREFIX,
+  META_SIGNUP_USER_KV_PREFIX,
+} from "@/server/referrals/meta";
 import type { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import type { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 
@@ -19,7 +22,7 @@ type StorageErasureInput = {
   organizationIds: string[];
   /** Every project of the erased organizations. */
   projectIds: string[];
-  samSessionIds: string[];
+  retiredChatIds: string[];
   auditIds: string[];
   activeAuditWorkflowIds: string[];
   activeRankWorkflowIds: string[];
@@ -154,13 +157,8 @@ export async function eraseAccountStorage(
     googleRevocations.push(await revokeGoogleAccount(payload.userId, account));
   }
 
-  // env.d.ts declares the DO bindings untyped (ambient contexts can't import
-  // the classes); narrow here so the erasure RPCs are typed.
-  const samChat =
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as this class in wrangler.jsonc
-    env.SAM_CHAT as unknown as DurableObjectNamespace<SamChatAgent>;
-  for (const sessionId of payload.samSessionIds) {
-    await samChat.get(samChat.idFromName(sessionId)).destroyForErasure();
+  for (const sessionId of payload.retiredChatIds) {
+    await env.SAM_CHAT.getByName(sessionId).destroyForErasure();
   }
   for (const auditId of payload.auditIds) {
     // The scratchpad DO lives in the open-seo-audit worker; destroy is the
@@ -173,12 +171,14 @@ export async function eraseAccountStorage(
   // TTL, and clearing them would let an in-flight authenticated request
   // re-create the Autumn customer before the Postgres delete lands.
 
-  // Dub referral pins key on user/org ids and store a referral click
-  // identifier. The Dub-side customer record (pseudonymous external id) is
-  // not removed here; see docs/maintainers/account-deletion.md.
+  // Dub referral and Meta signup pins key on user/org ids and store click or
+  // browser identifiers. The Dub-side customer record (pseudonymous external
+  // id) is not removed here; see docs/maintainers/account-deletion.md.
   await env.KV.delete(`${DUB_REFERRED_USER_KV_PREFIX}${payload.userId}`);
+  await env.KV.delete(`${META_SIGNUP_USER_KV_PREFIX}${payload.userId}`);
   for (const organizationId of payload.organizationIds) {
     await env.KV.delete(`${DUB_REFERRED_ORG_KV_PREFIX}${organizationId}`);
+    await env.KV.delete(`${META_SIGNUP_ORG_KV_PREFIX}${organizationId}`);
   }
 
   for (let index = 0; index < payload.r2Keys.length; index += 1_000) {
@@ -212,7 +212,7 @@ export async function eraseAccountStorage(
       localRankTerminated: localRankWorkflowsTerminated,
     },
     durableObjects: {
-      sam: payload.samSessionIds.length,
+      retiredChats: payload.retiredChatIds.length,
       auditScratchpads: payload.auditIds.length,
     },
     kv: {

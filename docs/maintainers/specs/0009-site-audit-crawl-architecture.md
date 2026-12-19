@@ -90,6 +90,23 @@ the same coverage, but a sitemap page that is only linked from unlisted pages
 (an older post behind `/page/2/`) would be crawled before the link that gives
 it a depth, on every audit, including the ones that fit the limit.
 
+### Subfolder scope
+
+An audit can scope its crawl to a subfolder (`pathPrefix` in the audit's
+config) instead of the whole origin. Starting from a URL with a path defaults
+to subfolder scope (matching Domain Overview and Backlinks), and callers can
+switch between `domain` and `subfolder` explicitly on the launch bar or in
+`run_site_audit`.
+
+Subfolder scope applies at the same gate as `robots.txt` and `excludePaths`,
+using segment-bounded matching so `/lincoln` matches `/lincoln/about` and not
+`/lincoln-newark`. Discovery still reads `/robots.txt` at the origin root,
+probes `${pathPrefix}/sitemap.xml` alongside declared sitemaps, prioritizes
+sitemaps inside or above the subfolder over sibling-directory sitemaps (such
+as other microsites on a WordPress multisite), and filters discovered URLs to
+the subfolder before applying the discovery cap. Orphan detection is skipped
+because inbound links from outside the subfolder are unread.
+
 ### Excluded paths
 
 An audit can carry a short list of path patterns to skip, set on the launch

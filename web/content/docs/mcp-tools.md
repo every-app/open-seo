@@ -18,7 +18,7 @@ OpenSEO MCP exposes tools for SEO research workflows:
 - Hydrate keywords with search volume, difficulty, intent, CPC, and trends.
 - List saved keywords from an OpenSEO project.
 - Save useful keywords back to OpenSEO.
-- Create and run rank trackers, add or remove keywords, and read the latest positions and rank history. Estimating a check's cost is free; running one uses credits.
+- Create and run rank trackers, add or remove keywords, change a tracker's schedule or archive it, and read the latest positions and rank history. Estimating a check's cost is free; running one uses credits, and a daily, weekly, or monthly schedule uses credits on every check.
 - Summarize a domain's organic footprint.
 - Find keywords a domain already ranks for.
 - Check backlink and referring-domain overview data.
@@ -29,6 +29,7 @@ OpenSEO MCP exposes tools for SEO research workflows:
 - Read and export saved AI answers, trends, citations, and competitor appearances without using credits.
 - List the Search Console sites and Google Analytics properties your connected Google accounts can see, and bind one to a project (free, no credits). Connecting a Google account itself still happens in Settings > Integrations.
 - Read first-party Google Search Console performance (clicks, impressions, CTR, position).
+- Read organic traffic, landing pages, acquisition and conversions from the project's active analytics provider. Match those metrics to pages ranking 4th to 20th in Search Console. Reports cover up to 731 days and use no credits.
 - Inspect index status, crawl, and canonical for specific URLs (up to 10 per call).
 - Tell Bing and other IndexNow search engines which pages on your site were added, changed, or removed (free, no credits). Your site hosts the project's key file, shown in Settings > Integrations. Google doesn't use IndexNow.
 - Read and update a project's shared context: business, goal, positioning, writing preferences, competitors, key pages, and a research log. Reading it also reports whether Search Console and Google Analytics are connected, and the latest reports (free, no credits).

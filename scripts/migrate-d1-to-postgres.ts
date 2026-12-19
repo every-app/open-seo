@@ -56,6 +56,7 @@
  *                     also catches updates to old rows). Deletes are not synced.
  *   --since-hours N   Window for --update (default 12).
  */
+import { contextAuthorColumn } from "../src/db/legacy-context";
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import {
@@ -298,6 +299,12 @@ function convertRow(
     let value = column.mapFromDriverValue(raw);
     if (typeof value === "string" && SPACE_TIMESTAMP.test(value)) {
       value = toIsoText(value);
+    }
+    if (
+      value === "sam" &&
+      column.name === contextAuthorColumn(getTableName(sqliteTable))
+    ) {
+      value = "agent";
     }
     out[jsKey] = value;
   }

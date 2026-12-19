@@ -1,3 +1,10 @@
+import { z } from "zod";
+import { withKeywordTimings } from "@/server/lib/searchTiming";
+import { buildCacheKey } from "@/server/lib/r2-cache";
+import { KEYWORD_CACHE_VERSION } from "@/shared/keyword-research-cache";
+import type { KeywordResearchRow } from "@/types/keywords";
+import { waitUntil } from "cloudflare:workers";
+import { handleServerFunctionError } from "@/server/lib/handleServerFunctionError";
 import { createServerFn } from "@tanstack/react-start";
 import {
   deleteSavedKeywordTagSchema,
@@ -16,6 +23,7 @@ import { KeywordResearchService } from "@/server/features/keywords/services/Keyw
 import { KeywordSuggestionService } from "@/server/features/keywords/services/KeywordSuggestionService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { requireProjectContext } from "@/serverFunctions/middleware";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { resolveMarket } from "@/shared/keyword-locations";
 
 function shouldUseKeywordE2eFixtures() {
@@ -28,21 +36,78 @@ async function getKeywordE2eFixtures() {
 
 export const researchKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(researchKeywordsSchema)
+  .validator(
+    researchKeywordsSchema.extend({
+      progressive: z.boolean().optional(),
+      cachedScope: z.string().max(100).optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
+    const { progressive, cachedScope, ...request } = data;
+    const market = resolveMarket(request, context.project);
     const input = {
-      ...data,
-      ...resolveMarket(data, context.project),
+      ...request,
+      ...market,
       projectId: context.projectId,
     };
-    if (shouldUseKeywordE2eFixtures()) {
-      const fixtures = await getKeywordE2eFixtures();
-      return fixtures.getKeywordResearchFixture(input);
+    async function run(showPreview?: (rows: KeywordResearchRow[]) => void) {
+      if (shouldUseKeywordE2eFixtures()) {
+        const fixtures = await getKeywordE2eFixtures();
+        return fixtures.getKeywordResearchFixture(input, showPreview);
+      }
+      const result = await KeywordResearchService.research(
+        input,
+        context,
+        undefined,
+        showPreview,
+      );
+      await recordResearchStep(context.projectId, "keywords");
+      return result;
     }
+    // Open tabs from before streaming still expect the original wire shape.
+    if (!progressive) return run();
+    // A research result depends on the full request. Rankings can be shared
+    // across modes and list sizes, but never across accounts or markets.
+    const identity = {
+      version: KEYWORD_CACHE_VERSION,
+      userId: context.userId,
+      organizationId: context.organizationId,
+      fixture: shouldUseKeywordE2eFixtures(),
+    };
+    const [scope, rankingScope] = await Promise.all([
+      buildCacheKey("keyword-browser", {
+        ...identity,
+        input: { ...input, keywords: input.keywords.map(normalizeKeyword) },
+      }),
+      buildCacheKey("keyword-browser", {
+        ...identity,
+        projectId: context.projectId,
+        ...market,
+        locationName: input.locationName,
+      }),
+    ]);
+    const rankingMarket = { ...market, scope: rankingScope };
+    if (cachedScope === scope) return { reuse: true as const, rankingMarket };
 
-    const result = await KeywordResearchService.research(input, context);
-    await recordResearchStep(context.projectId, "keywords");
-    return result;
+    let showPreview!: (rows: KeywordResearchRow[]) => void;
+    const preview = new Promise<KeywordResearchRow[]>((resolve) => {
+      showPreview = resolve;
+    });
+    const complete = withKeywordTimings(() => run(showPreview));
+    // A closed tab must not interrupt provider metering or cache writes.
+    waitUntil(Promise.allSettled([complete]).then(() => {}));
+    const first = await Promise.race([
+      preview.then((rows) => ({ preview: rows })),
+      complete.then((result) => ({ result })),
+    ]);
+    if ("result" in first) return { scope, rankingMarket, ...first };
+    // A late rejection is outside the server function's error middleware.
+    return {
+      scope,
+      rankingMarket,
+      ...first,
+      result: complete.catch(handleServerFunctionError),
+    };
   });
 
 export const saveKeywords = createServerFn({ method: "POST" })
@@ -129,15 +194,21 @@ export const refreshSavedKeywordMetrics = createServerFn({ method: "POST" })
 export const getSerpAnalysis = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(serpAnalysisSchema)
-  .handler(async ({ data, context }) =>
-    KeywordResearchService.getSerpAnalysis(
-      {
-        ...data,
-        ...resolveMarket(data, context.project),
-        projectId: context.projectId,
-      },
-      context,
-    ),
+  .handler(({ data, context }) =>
+    withKeywordTimings(async () => {
+      if (shouldUseKeywordE2eFixtures()) {
+        const fixtures = await getKeywordE2eFixtures();
+        return fixtures.getRankingFixture(data.keyword, data.depth);
+      }
+      return KeywordResearchService.getSerpAnalysis(
+        {
+          ...data,
+          ...resolveMarket(data, context.project),
+          projectId: context.projectId,
+        },
+        context,
+      );
+    }),
   );
 
 /** Searches worth running for the project: free, from saved topics and Search Console. */

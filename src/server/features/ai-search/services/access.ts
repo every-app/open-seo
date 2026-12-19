@@ -11,6 +11,6 @@ export async function assertPaidAiSearchPlan(
   if (await customerHasPaidPlan(organizationId)) return;
   throw new AppError(
     "PAYMENT_REQUIRED",
-    `Upgrade to the paid plan to use ${feature}`,
+    `${feature} needs a paid OpenSEO plan, and this account doesn't have one.`,
   );
 }

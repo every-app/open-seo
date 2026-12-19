@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { Spinner as OpticSpinner } from "@/client/components/optic";
+import {
+  Spinner as OpticSpinner,
+  SkeletonRows,
+} from "@/client/components/optic";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import {
   getErrorCode,
@@ -261,14 +264,8 @@ export function AiLoadFailed({
   );
 }
 
-/** A small waiting line, for a dialog or a section that loads on its own. */
 export function AiLoading({ label = "Loading" }: { label?: string }) {
-  return (
-    <div className="o-load-line av-loading" role="status">
-      <OpticSpinner />
-      <span>{label}</span>
-    </div>
-  );
+  return <SkeletonRows label={label} rows={3} />;
 }
 
 const dateTime = new Intl.DateTimeFormat("en-US", {

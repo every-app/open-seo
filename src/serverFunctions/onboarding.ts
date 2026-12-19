@@ -1,10 +1,13 @@
 import { waitUntil } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { user, userOnboardingAnswers } from "@/db/schema";
 import { db } from "@/db";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { McpConnectionsService } from "@/server/mcp/connections";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
@@ -64,14 +67,24 @@ export const getOnboardingAnswers = createServerFn({ method: "GET" })
     };
   });
 
-// The onboarding Agent setup step polls this to see when an agent connects.
-export const getMcpAuthorizedAt = createServerFn({ method: "GET" })
+export const getOnboardingAgent = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
     const activation = await ActivationRepository.getOrganizationActivation(
       context.organizationId,
     );
-    return { authorizedAt: activation?.firstMcpAuthorizedAt ?? null };
+    // Most polls end here. A teammate can set this milestone, so confirm
+    // the caller's own connection before offering the first task.
+    if (!activation?.firstMcpAuthorizedAt) return null;
+    const agent = await McpConnectionsService.getConnectedAgent(
+      context,
+      getRequest().headers,
+    );
+    if (!agent) return null;
+
+    // The website step saves the first project this user can access.
+    const [project] = await ProjectService.listProjects(context);
+    return { webChat: agent.webChat, domain: project?.domain ?? null };
   });
 
 export const saveOnboardingAnswers = createServerFn({ method: "POST" })

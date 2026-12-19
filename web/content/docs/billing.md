@@ -7,17 +7,17 @@ Hosted OpenSEO has a monthly plan that includes credits. Looking up new SEO data
 
 ## Plans
 
-| Plan   | Price      | Credits included                       |
-| ------ | ---------- | -------------------------------------- |
-| Free   | $0         | $0.50 when you sign up; doesn't refill |
-| Base   | $10/month  | $10 each month                         |
-| Pro    | $30/month  | $36 each month                         |
-| Max    | $100/month | $120 each month                        |
+| Plan | Price      | Credits included                       |
+| ---- | ---------- | -------------------------------------- |
+| Free | $0         | $0.50 when you sign up; doesn't refill |
+| Base | $10/month  | $10 each month                         |
+| Pro  | $30/month  | $36 each month                         |
+| Max  | $100/month | $120 each month                        |
 
 Signing up needs no card. A paid plan adds:
 
 - Rank checks. On the free plan you can set up trackers, but checks don't run until you upgrade.
-- Prompt Research, Prompt Explorer and Brand Lookup.
+- Prompt Research and Prompt Explorer.
 - Site audits of up to 10,000 pages, instead of 50.
 - Buying extra credits and auto-reload.
 
@@ -70,7 +70,7 @@ Open **Billing** from the menu under your email at the bottom of the sidebar. On
 ## Usage and invoices
 
 - **Usage** shows what your organization spent in the last 30 days, by day, by feature and by project.
-- **Invoices** lists your last 12 invoices with a **PDF** download for each. Older invoices are in **Manage subscription**. Turn on **Email me a receipt for each invoice** to have Stripe email a receipt to your billing email after each payment.
+- **Invoices** lists your last 12 invoices with a **PDF** download for each. Older invoices are in **Manage subscription**. New organizations get email receipts by default. Use **Email me a receipt for each invoice** to choose whether Stripe sends a receipt to your billing email after each payment.
 
 Checkout asks for your company name, tax ID and billing address so they appear on invoices. To correct them on an invoice, email [support@openseo.so](mailto:support@openseo.so).
 

@@ -16,10 +16,9 @@ vi.mock("@/server/lib/dataforseo/llm-models", () => ({
 
 import { fetchQuestionsAnswers } from "@/server/lib/dataforseo/business";
 import {
-  fetchLlmCrossAggregatedMetrics,
+  fetchLlmMentionsSearch,
   fetchLlmResponse,
 } from "@/server/lib/dataforseo/ai";
-import { buildLlmTarget } from "@/server/lib/dataforseo/shared";
 
 function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
   const body = init?.body;
@@ -87,22 +86,15 @@ describe("DataForSEO SDK-backed endpoints", () => {
     });
   });
 
-  it("serializes cross-aggregated target groups", async () => {
+  it("searches ChatGPT questions and answers in the supported US English market", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
         status_code: 20000,
         tasks: [
           {
             status_code: 20000,
-            path: [
-              "v3",
-              "ai_optimization",
-              "llm_mentions",
-              "cross_aggregated_metrics",
-              "live",
-            ],
-            cost: 0.0001,
-            result_count: 1,
+            path: ["v3", "ai_optimization", "llm_mentions", "search", "live"],
+            cost: 0.1,
             result: [{ items: [] }],
           },
         ],
@@ -110,52 +102,25 @@ describe("DataForSEO SDK-backed endpoints", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await fetchLlmCrossAggregatedMetrics({
-      groups: [
-        {
-          key: "example.com",
-          target: buildLlmTarget({ type: "domain", value: "example.com" }),
-        },
-        {
-          key: "Acme Storage",
-          target: buildLlmTarget({ type: "keyword", value: "Acme Storage" }),
-        },
-      ],
-      platform: "google",
-      locationCode: 2840,
-      languageCode: "en",
+    await fetchLlmMentionsSearch({
+      keyword: "seo tool",
+      matchType: "partial_match",
     });
 
     expect(parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1])).toEqual([
       {
-        targets: [
+        target: [
           {
-            aggregation_key: "example.com",
-            target: [
-              {
-                search_scope: ["any"],
-                search_filter: "include",
-                domain: "example.com",
-                include_subdomains: true,
-              },
-            ],
-          },
-          {
-            aggregation_key: "Acme Storage",
-            target: [
-              {
-                search_scope: ["any", "brand_entities"],
-                search_filter: "include",
-                keyword: "Acme Storage",
-                match_type: "word_match",
-              },
-            ],
+            keyword: "seo tool",
+            match_type: "partial_match",
+            search_scope: ["question", "answer"],
           },
         ],
+        platform: "chat_gpt",
         location_code: 2840,
         language_code: "en",
-        platform: "google",
-        internal_list_limit: 5,
+        order_by: ["ai_search_volume,desc"],
+        limit: 100,
       },
     ]);
   });

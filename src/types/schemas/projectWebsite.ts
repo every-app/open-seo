@@ -47,6 +47,8 @@ export const saveProjectWebsiteSetupSchema = websiteResearchSchema
     competitors: z
       .array(
         websiteCompetitorSchema.omit({ sourceUrl: true }).extend({
+          // A competitor without a name is tracked by its domain.
+          name: z.string().trim().max(120).optional(),
           notes: z.string().trim().max(500).default(""),
         }),
       )

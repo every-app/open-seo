@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   checkUsageCreditsDepleted,
   getUsageCreditsRemaining,
@@ -5,17 +6,23 @@ import {
   releaseTaskCredits,
   trackUsageCreditSpend,
   type BillingCustomerContext,
+  type UsageCreditHold,
 } from "./subscription";
+import { AUTUMN_SEO_DATA_BALANCE_FEATURE_ID } from "@/shared/billing";
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 
 export type ResearchSpend = {
-  provider: "openrouter" | "dataforseo" | "context";
+  provider: "openrouter" | "dataforseo" | "context" | "cloro";
   creditFeature: CreditFeature;
   operation: string;
   costUsd: number;
 };
+
+// The hold of the admission the current research runs under. It is still on
+// the balance when the research bills its spend.
+const admissionHold = new AsyncLocalStorage<UsageCreditHold>();
 
 /**
  * Runs paid research that any positive credit balance admits, holding some of
@@ -31,7 +38,15 @@ export async function withResearchAdmission<T>(
   if (!(await isHostedServerAuthMode())) return work();
   const gate = await checkUsageCreditsDepleted(customer);
   if (gate.depleted) throw new AppError("INSUFFICIENT_CREDITS", refusal);
-  const hold = await holdTaskCredits(customer, gate);
+  let hold = await holdTaskCredits(customer, gate);
+  if (!hold) {
+    // Research admitted at the same moment took its hold first, so the
+    // reading above is stale. Ask once more for what is left now: the rest of
+    // the monthly credits, or top-up credits once those are all held.
+    const left = await getUsageCreditsRemaining(customer.organizationId);
+    if (left.monthlyRemaining + left.topupRemaining > 0)
+      hold = await holdTaskCredits(customer, left);
+  }
   if (!hold) {
     throw new AppError(
       "INSUFFICIENT_CREDITS",
@@ -39,7 +54,7 @@ export async function withResearchAdmission<T>(
     );
   }
   try {
-    return await work();
+    return await admissionHold.run(hold, work);
   } finally {
     await releaseTaskCredits(customer, hold);
   }
@@ -60,6 +75,12 @@ export async function billResearchSpend(
     let { monthlyRemaining, topupRemaining } = await getUsageCreditsRemaining(
       customer.organizationId,
     );
+    // The reading leaves out the credits this research holds itself. Count
+    // them back in, or the spend lands on top-ups while monthly credits are left.
+    const hold = admissionHold.getStore();
+    if (hold?.featureId === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID)
+      monthlyRemaining += hold.estimatedCredits;
+    else if (hold) topupRemaining += hold.estimatedCredits;
     for (const { provider, creditFeature, operation, costUsd } of charges) {
       const { monthlyCredits, topupCredits } = await trackUsageCreditSpend({
         customer,

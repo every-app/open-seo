@@ -4,6 +4,7 @@ import type {
   PageRow,
   SortOrder,
 } from "@/client/features/domain/types";
+import { fromUsd, type Money } from "@/client/lib/money";
 import { parseResearchTarget } from "@/shared/researchScope";
 
 export function toSortMode(value: string | null): DomainSortMode | undefined {
@@ -63,7 +64,7 @@ export function getResearchInputPath(input: string): string {
 
 type ExportTable = { headers: string[]; rows: (string | number | null)[][] };
 
-export function keywordsToTable(rows: KeywordRow[]): ExportTable {
+export function keywordsToTable(rows: KeywordRow[], money: Money): ExportTable {
   return {
     headers: ["Keyword", "Rank", "Volume", "Traffic", "CPC", "URL", "Score"],
     rows: rows.map((row) => [
@@ -71,7 +72,7 @@ export function keywordsToTable(rows: KeywordRow[]): ExportTable {
       row.position,
       row.searchVolume,
       row.traffic,
-      row.cpc,
+      row.cpc == null ? null : fromUsd(row.cpc, money),
       row.url ?? row.relativeUrl,
       row.keywordDifficulty,
     ]),

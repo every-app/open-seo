@@ -12,60 +12,47 @@ type McpResponseMeta = {
   creditsRemaining?: number;
 };
 
-// The generic overload preserves each tool's concrete structuredContent shape
-// so tests (and callers) can access fields without casting. The type parameter
-// appears in exactly one position — a required `structuredContent: T` — which
-// is what makes inference work; a `T` shared between an optional field and an
-// intersection member collapses to `{}`.
-export function mcpResponse<T extends Record<string, unknown>>(opts: {
+type McpImageBlock = {
+  data: string;
+  mimeType: string;
+};
+
+// Keep literal discriminants like status: "error" for the registry's schema check.
+export function mcpResponse<const T extends Record<string, unknown>>(opts: {
   text: string;
+  images?: McpImageBlock[];
   meta?: McpResponseMeta;
   structuredContent: T;
 }): CallToolResult & {
   structuredContent: T & { meta?: Record<string, unknown> };
-};
-export function mcpResponse(opts: {
-  text: string;
-  meta?: McpResponseMeta;
-}): CallToolResult;
-export function mcpResponse(opts: {
-  text: string;
-  meta?: McpResponseMeta;
-  structuredContent?: Record<string, unknown>;
-}): CallToolResult {
+} {
   const truncationNotice =
     `\n\n[Text truncated at ${MCP_TEXT_CHAR_BUDGET.toLocaleString("en-US")} characters; this is partial text output. ` +
-    (opts.structuredContent
-      ? "The structuredContent payload is unchanged. "
-      : "") +
+    "The structuredContent payload is unchanged. " +
     "Use pagination or a narrower request where supported; another call may charge credits.]";
   const text =
     opts.text.length > MCP_TEXT_CHAR_BUDGET
       ? opts.text.slice(0, MCP_TEXT_CHAR_BUDGET - truncationNotice.length) +
         truncationNotice
       : opts.text;
-  const result: CallToolResult = {
-    content: [{ type: "text", text }],
+  const content: CallToolResult["content"] = [{ type: "text", text }];
+  for (const image of opts.images ?? []) {
+    content.push({
+      type: "image",
+      data: image.data,
+      mimeType: image.mimeType,
+    });
+  }
+  const meta = Object.fromEntries(
+    Object.entries(opts.meta ?? {}).filter(([, value]) => value !== undefined),
+  );
+  if (Object.keys(meta).length === 0)
+    return { content, structuredContent: opts.structuredContent };
+  return {
+    content,
+    structuredContent: { ...opts.structuredContent, meta },
+    _meta: meta,
   };
-  let meta: Record<string, unknown> | undefined;
-  if (opts.meta) {
-    meta = {};
-    for (const [key, value] of Object.entries(opts.meta)) {
-      if (value !== undefined) meta[key] = value;
-    }
-  }
-  const hasMeta = meta != null && Object.keys(meta).length > 0;
-  if (opts.structuredContent) {
-    result.structuredContent = hasMeta
-      ? { ...opts.structuredContent, meta }
-      : opts.structuredContent;
-  } else if (hasMeta) {
-    result.structuredContent = { meta };
-  }
-  if (hasMeta) {
-    result._meta = meta;
-  }
-  return result;
 }
 
 /**

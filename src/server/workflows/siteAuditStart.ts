@@ -26,6 +26,7 @@ export async function resolveAuditStart(input: {
   const probe = await resolveStartUrlRedirects(
     input.startUrl,
     await CrawlerCredentialService.openCrawlerAccess(input.access),
+    input.config.pathPrefix,
   );
   const startUrl = probe.url;
   const startHost = new URL(startUrl).hostname;

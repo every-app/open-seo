@@ -23,9 +23,8 @@ export function asAppError(error: unknown): AppError | null {
   return null;
 }
 
-// The client only ever receives the bare code. Server messages can carry
-// internal detail, so the client maps each code to its own copy and the full
-// message stays in the server logs.
+// The client maps the bare code to its own copy. Messages and causes can
+// contain customer input or internal details.
 export function toClientError(error: unknown): Error {
   return new Error(asAppError(error)?.code ?? "INTERNAL_ERROR");
 }

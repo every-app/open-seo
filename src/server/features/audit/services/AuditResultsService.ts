@@ -89,6 +89,8 @@ async function getSummary(auditId: string, projectId: string) {
   return {
     audit: {
       id: audit.id,
+      trigger: audit.trigger,
+      scheduledFor: audit.scheduledFor,
       startUrl: audit.startUrl,
       status: audit.status,
       pagesCrawled: audit.pagesCrawled,

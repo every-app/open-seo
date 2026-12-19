@@ -2,6 +2,7 @@ import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import type { GridColumn } from "@/client/components/optic";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type {
+  getSearchPerformanceOpportunities,
   getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
@@ -16,7 +17,10 @@ export type SearchPerformanceTableRow = Extract<
   Awaited<ReturnType<typeof getSearchPerformanceTable>>,
   { connected: true }
 >["rows"][number];
-export type OpportunityRow = Report["strikingDistance"][number];
+export type OpportunityRow = Extract<
+  Awaited<ReturnType<typeof getSearchPerformanceOpportunities>>,
+  { connected: true }
+>["rows"][number];
 
 // The dashboard formats its Search Console numbers the same way.
 export { formatCount, formatCtr, formatPosition };

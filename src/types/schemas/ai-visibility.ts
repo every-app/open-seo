@@ -11,6 +11,10 @@ export const aiEngineSchema = z.enum([
   "perplexity",
 ]);
 export const aiProjectSchema = z.object({ projectId: z.string().uuid() });
+// A project without a website names it when it starts setup.
+export const startAiResearchSetupSchema = aiProjectSchema.extend({
+  website: z.string().trim().min(1).max(2000).optional(),
+});
 const topicSchema = z.string().trim().min(1).max(100);
 const scheduleIntervalSchema = z
   .enum(["daily", "weekly", "monthly"])

@@ -198,7 +198,11 @@ export async function getPositionMatrix(
  */
 export async function getSnapshotsForConfig(
   configId: string,
-  opts: { beforeDate?: string; order: "latest" | "earliest" },
+  opts: {
+    beforeDate?: string;
+    sinceDate?: string;
+    order: "latest" | "earliest";
+  },
 ) {
   const completedRunIds = db
     .select({ id: rankCheckRuns.id })
@@ -215,6 +219,9 @@ export async function getSnapshotsForConfig(
   const conditions = [inArray(rankSnapshots.runId, completedRunIds)];
   if (opts.beforeDate) {
     conditions.push(lte(rankSnapshots.checkedAt, opts.beforeDate));
+  }
+  if (opts.sinceDate) {
+    conditions.push(gte(rankSnapshots.checkedAt, opts.sinceDate));
   }
 
   const grouped = db
@@ -261,6 +268,15 @@ export async function getSnapshotsBeforeDate(
   beforeDate: string,
 ) {
   return getSnapshotsForConfig(configId, { beforeDate, order: "latest" });
+}
+
+/** Each keyword's first snapshot per device on or after `sinceDate`
+ *  (YYYY-MM-DD, which sorts before any timestamp on that day). */
+export async function getEarliestSnapshotsSince(
+  configId: string,
+  sinceDate: string,
+) {
+  return getSnapshotsForConfig(configId, { sinceDate, order: "earliest" });
 }
 
 export async function getEarliestSnapshotsForKeywords(

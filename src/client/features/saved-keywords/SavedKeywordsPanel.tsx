@@ -16,6 +16,7 @@ import {
   Spinner,
   type GridSort,
 } from "@/client/components/optic";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow, SavedKeywordTagSummary } from "@/types/keywords";
 import { SavedKeywordsFilters } from "./SavedKeywordsFilters";
 import { SavedKeywordsTable } from "./SavedKeywordsTable";
@@ -30,8 +31,6 @@ import {
 } from "./savedKeywordsFilterTypes";
 import { SAVED_KEYWORD_PAGE_SIZES } from "./savedKeywordsUtils";
 import type { SavedKeywordsExportFormat } from "./useSavedKeywordsExport";
-
-const GHOST_WIDTHS = [62, 48, 70, 40, 56, 66, 44, 58, 50, 64];
 
 /** Below this panel width the table drops its hover actions. */
 const COMPACT_WIDTH = 640;
@@ -97,19 +96,20 @@ export function SavedKeywordsPanel(props: Props) {
       <section className="o-panel o-thick o-cast o-sk-panel">
         <SectionMessage
           icon={BookmarkSimpleIcon}
+          size="page"
           title="No saved keywords yet"
           actions={
             <>
               <Link
                 to="/p/$projectId/keywords"
                 params={{ projectId: props.projectId }}
-                className="o-btn o-btn-primary o-sm"
+                className="o-btn o-btn-primary"
               >
                 Open Keyword Research
               </Link>
               <button
                 type="button"
-                className="o-btn o-btn-secondary o-sm"
+                className="o-btn o-btn-secondary"
                 onClick={props.onImport}
               >
                 <UploadSimpleIcon aria-hidden />
@@ -177,7 +177,19 @@ export function SavedKeywordsPanel(props: Props) {
         />
       ) : null}
       {loading ? (
-        <LoadingRows />
+        <SavedKeywordsTable
+          loading={10}
+          projectId={props.projectId}
+          rows={[]}
+          sort={props.sort}
+          onSort={props.onSort}
+          selected={props.selected}
+          onSelect={props.onSelect}
+          selectedTagIds={props.selectedTagIds}
+          onToggleTag={() => {}}
+          showTags={false}
+          compact={width < COMPACT_WIDTH}
+        />
       ) : loadError && !hasData ? (
         <SectionMessage
           icon={WarningIcon}
@@ -299,38 +311,6 @@ function RetryButton({ error }: { error: NonNullable<Props["loadError"]> }) {
   );
 }
 
-function LoadingRows() {
-  return (
-    <div className="o-tbl o-skeleton o-sk-skeleton" aria-hidden>
-      {GHOST_WIDTHS.map((width, index) => (
-        <div key={index} className="o-row">
-          <span className="o-cell o-cb">
-            <span className="o-ghost" style={{ width: 16, height: 16 }} />
-          </span>
-          <span className="o-cell">
-            <span className="o-ghost" style={{ width: `${width}%` }} />
-          </span>
-          <span className="o-cell">
-            <span
-              className="o-ghost"
-              style={{ width: 52, marginLeft: "auto" }}
-            />
-          </span>
-          <span className="o-cell">
-            <span
-              className="o-ghost"
-              style={{ width: 64, marginLeft: "auto" }}
-            />
-          </span>
-          <span className="o-cell">
-            <span className="o-ghost" style={{ width: 88 }} />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Filters that show nothing: name the one filter whose removal brings back the
  * most keywords, once every saved keyword has loaded to count with.
@@ -346,10 +326,11 @@ function NoMatches(props: Props) {
     onTagsChange,
   } = props;
   useEffect(onNeedAllRows, [onNeedAllRows]);
+  const money = useMoney();
   const best = useMemo(() => {
     if (!allRows) return null;
     const count = (values: SavedKeywordsFilterValues, tagIds: string[]) => {
-      const compiled = compileSavedKeywordsFilters(values);
+      const compiled = compileSavedKeywordsFilters(values, money);
       return allRows.filter((row) =>
         matchesSavedKeywordFilters(row, compiled, tagIds),
       ).length;
@@ -360,7 +341,7 @@ function NoMatches(props: Props) {
       const next = withoutGroup(filters, group);
       const gain = count(next, selectedTagIds);
       if (gain > 0 && (!found || gain > found.gain)) {
-        const [name, value] = groupSummary(group, filters);
+        const [name, value] = groupSummary(group, filters, money);
         found = {
           label: `${name} ${value}`,
           gain,
@@ -383,7 +364,15 @@ function NoMatches(props: Props) {
       }
     }
     return found;
-  }, [allRows, filters, selectedTagIds, tags, onFiltersChange, onTagsChange]);
+  }, [
+    allRows,
+    filters,
+    money,
+    selectedTagIds,
+    tags,
+    onFiltersChange,
+    onTagsChange,
+  ]);
 
   return (
     <SectionMessage

@@ -26,7 +26,7 @@ import {
 } from "@/shared/audit-issues";
 import { PAGE_FETCH_CLASSES } from "@/shared/audit-fetch-class";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { buildProjectMeta, withSavedResultLink } from "@/server/mcp/context";
 import {
   formatMcpCell,
   formatMcpTable,
@@ -39,7 +39,7 @@ import {
 } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
-import { buildDashboardUrl } from "@/server/mcp/urls";
+import { buildPlansUrl, PlansLinkSource } from "@/server/mcp/urls";
 import {
   renderingCostText,
   renderingEstimateText,
@@ -54,13 +54,16 @@ import {
   MAX_EXCLUDE_PATHS,
 } from "@/shared/audit-exclude-paths";
 import {
+  auditCrawlScopeSchema,
+  extractAuditPathPrefix,
+} from "@/shared/audit-scope";
+import {
   DEFAULT_AUDIT_PAGES,
   FREE_MAX_AUDIT_PAGES,
   MIN_AUDIT_PAGES,
   PAID_MAX_AUDIT_PAGES,
   RENDERED_CRAWL_TIME_LIMIT_HOURS,
 } from "@/shared/audit-limits";
-import { BILLING_ROUTE } from "@/shared/billing";
 import { auditPagesSortFields } from "@/types/schemas/audit";
 
 const auditIdSchema = z
@@ -113,9 +116,15 @@ async function describeRefusedAudit(audit: AuditRow) {
   if (!(await isAuditRenderingAllowed())) {
     return `${refused} A later run may get through.`;
   }
+  const rerunScope = config.pathPrefix
+    ? 'scope "subfolder"'
+    : extractAuditPathPrefix(audit.startUrl)
+      ? 'scope "domain"'
+      : null;
   const rerunArgs = [
     `projectId "${audit.projectId}"`,
     `url "${audit.startUrl}"`,
+    rerunScope,
     `maxPages ${config.maxPages}`,
     "renderJavaScript true",
     config.excludePaths?.length
@@ -135,6 +144,11 @@ async function describeRefusedAudit(audit: AuditRow) {
 const runInputSchema = {
   projectId: projectIdSchema,
   url: z.string().min(1).max(2048).describe("Start URL to crawl."),
+  scope: auditCrawlScopeSchema
+    .optional()
+    .describe(
+      "Crawl scope: 'domain' (the whole hostname, without subdomains) or 'subfolder' (only the entered path and pages under it; requires a path on url). Defaults to 'domain' for root URLs and 'subfolder' when url has a path.",
+    ),
   maxPages: z
     .number()
     .int()
@@ -168,7 +182,7 @@ export const runSiteAuditTool = {
   config: {
     title: "Run site audit",
     description:
-      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues.",
+      "Start a site audit: crawls the site (robots.txt-aware, same-origin) and checks every page for SEO issues such as broken links, duplicate or missing titles and descriptions, redirect chains, orphan pages, canonical problems, and thin content. Optionally runs Lighthouse on a sample of pages. Pass scope: 'subfolder' (the default when url has a path) to stay inside that folder, or 'domain' to crawl the whole hostname. Pass excludePaths to leave sections of the site out. If the site rate limits the crawler it slows down and retries; pages it still cannot read are flagged as blocked or rate-limited. Shopify stores often refuse the plain crawler on every request: get_audit_status says so when it happens, and running again with renderJavaScript: true gets through. The audit runs in the background: poll get_audit_status, then read the findings with get_audit_issues. To read what a few pages say rather than check a site for issues, use crawl_website or scrape_page.",
     inputSchema: runInputSchema,
     outputSchema: z
       .object({
@@ -199,12 +213,14 @@ export const runSiteAuditTool = {
       Math.min(requestedPages, AUDIT_LIMITS[limitTier].maxPagesPerAudit),
     );
     let auditId: string;
+    let pathPrefix: string | null;
     try {
-      ({ auditId } = await AuditService.startAudit({
+      ({ auditId, pathPrefix } = await AuditService.startAudit({
         actorUserId: context.auth.userId,
         billingCustomer: context.billing,
         projectId: args.projectId,
         startUrl: args.url,
+        scope: args.scope,
         maxPages,
         lighthouseStrategy,
         limitTier,
@@ -214,6 +230,22 @@ export const runSiteAuditTool = {
     } catch (error) {
       // Expected refusals become readable answers instead of protocol errors:
       // no audit started, so there is no auditId to report.
+      if (
+        error instanceof AppError &&
+        error.code === "AUDIT_ALREADY_RUNNING" &&
+        error.details?.auditId
+      ) {
+        const running = error.details.auditId;
+        return mcpResponse({
+          structuredContent: {},
+          text: `Scheduled audit ${running} is running. Check get_audit_status before starting another.`,
+          meta: buildProjectMeta(
+            context,
+            args.projectId,
+            auditPath(args.projectId, running),
+          ),
+        });
+      }
       const refusalText =
         error instanceof AppError && error.code === "AUDIT_CAPACITY_REACHED"
           ? "Audit capacity reached for this account. list_site_audits shows a project's audits, and delete_site_audit frees capacity, but deleting permanently removes an audit's results and needs an owner or admin. Confirm with the user which audit to delete, then try again."
@@ -228,6 +260,7 @@ export const runSiteAuditTool = {
               : null;
       if (refusalText) {
         return mcpResponse({
+          structuredContent: {},
           text: refusalText,
           meta: buildProjectMeta(
             context,
@@ -259,16 +292,19 @@ export const runSiteAuditTool = {
         ? ` Audits crawl at least ${MIN_AUDIT_PAGES} pages, so this one has a budget of ${maxPages}, not the ${requestedPages} requested.`
         : maxPages < requestedPages
           ? limitTier === "free"
-            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid plan, which the organization owner can manage at ${buildDashboardUrl(context.baseUrl, BILLING_ROUTE)}.`
+            ? ` Free plan audits are limited to ${maxPages} pages, so this audit covers at most ${maxPages} of the ${requestedPages} requested. Mention this limit when you report the results. Larger audits need a paid OpenSEO plan. Plans and what they include: ${buildPlansUrl(PlansLinkSource.AuditCap)}`
             : ` Audits are limited to ${maxPages.toLocaleString("en-US")} pages, so this audit covers at most ${maxPages.toLocaleString("en-US")} of the ${requestedPages.toLocaleString("en-US")} requested.`
           : "";
 
+    const scopeNote = pathPrefix
+      ? ` Crawling only URLs under ${pathPrefix}/.`
+      : "";
     const excludeNote = args.excludePaths?.length
       ? ` Skipping URLs that match: ${args.excludePaths.join(", ")}.`
       : "";
 
     return mcpResponse({
-      text: `Audit ${auditId} started for ${args.url}.${capNote}${excludeNote} Poll get_audit_status until it finishes, then call get_audit_issues for the prioritized issue report (even a failed audit keeps results for every page it crawled).`,
+      text: `Audit ${auditId} started for ${args.url}.${scopeNote}${capNote}${excludeNote} Poll get_audit_status until it finishes, then call get_audit_issues for the prioritized issue report (even a failed audit keeps results for every page it crawled).`,
       meta: buildProjectMeta(
         context,
         args.projectId,
@@ -349,6 +385,9 @@ export const getAuditStatusTool = {
       : "";
     // Failed audits keep partial results — point agents at them instead of
     // letting a mid-crawl death read as "no data".
+    const scopeNote = status.pathPrefix
+      ? ` Scoped to ${status.pathPrefix}/.`
+      : "";
     const excludeNote =
       status.excludePaths.length > 0
         ? ` Excluded paths: ${status.excludePaths.join(", ")}.`
@@ -360,7 +399,7 @@ export const getAuditStatusTool = {
           ? ` The audit stopped early but kept results for the ${status.pagesCrawled} pages it crawled — call get_audit_issues for the partial issue report.`
           : "";
     return mcpResponse({
-      text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${excludeNote}${partialNote}${nextStep}`,
+      text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${scopeNote}${excludeNote}${partialNote}${nextStep}`,
       meta,
       structuredContent: {
         status: { ...status, crawlStop: crawlStop ?? null },
@@ -570,13 +609,13 @@ export const getAuditIssuesTool = {
             .filter((block) => block !== null)
             .join("\n\n");
 
+    const path = auditPath(args.projectId, audit.id);
+    // A running audit, or one that crawled nothing, has no results to open.
+    const hasResults =
+      audit.status !== AuditStatus.Running && audit.pagesCrawled > 0;
     return mcpResponse({
-      text,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        auditPath(args.projectId, audit.id),
-      ),
+      text: hasResults ? withSavedResultLink(text, context, path) : text,
+      meta: buildProjectMeta(context, args.projectId, path),
       structuredContent: { summary, issues, total, page },
     });
   }),
@@ -894,7 +933,10 @@ export const getAuditLighthouseTool = {
             ? `Audit ${audit.id} ran without Lighthouse, so it has no results. Call list_site_audits to find an audit that ran it, or start one with run_site_audit and runLighthouse: true.`
             : `Audit ${audit.id} has no Lighthouse results yet. get_audit_status shows its progress.`,
         meta,
-        structuredContent: { auditId: audit.id, results: [] },
+        structuredContent: {
+          auditId: audit.id,
+          results: [] satisfies LighthouseResult[],
+        },
       });
     }
 
@@ -931,6 +973,7 @@ export const getAuditLighthouseTool = {
     }
     const report = await readLighthouseIssues(row);
     const result = toLighthouseResult(row);
+    const results = [{ ...result, issues: report.issues }];
     return mcpResponse({
       text: [
         `Audit ${audit.id} (${audit.startUrl}): Lighthouse on ${args.url}, ${device}. Scores are 0–100.`,
@@ -939,10 +982,7 @@ export const getAuditLighthouseTool = {
         `Pass device: "${device === "mobile" ? "desktop" : "mobile"}" for the other run of this page.`,
       ].join("\n"),
       meta,
-      structuredContent: {
-        auditId: audit.id,
-        results: [{ ...result, issues: report.issues }],
-      },
+      structuredContent: { auditId: audit.id, results },
     });
   }),
 };

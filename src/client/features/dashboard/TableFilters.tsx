@@ -5,7 +5,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/client/components/ui/popover";
-import { fmtInt, RangeFilter, rangeText, Seg } from "@/client/components/optic";
+import {
+  FilterActions,
+  RangeFilter,
+  rangeText,
+  Seg,
+} from "@/client/components/optic";
 
 /* Filters for the dashboard's full lists: text that a column contains, a
    number range with a histogram, or one of a few choices. */
@@ -210,28 +215,14 @@ export function FilterControls<T>({
             ) : null,
           )}
         </div>
-        <div className="o-filter-foot">
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            disabled={!filters.some((filter) => isActive(filter, draft))}
-            onClick={() => setDraft({})}
-          >
-            Clear all
-          </button>
-          <button
-            type="button"
-            className="o-btn o-btn-primary o-sm"
-            aria-live="polite"
-            onClick={apply}
-          >
-            {shown === 0
-              ? `No ${noun.many} match`
-              : shown === rows.length
-                ? `Show all ${fmtInt(shown)} ${shown === 1 ? noun.one : noun.many}`
-                : `Show ${fmtInt(shown)} of ${fmtInt(rows.length)} ${noun.many}`}
-          </button>
-        </div>
+        <FilterActions
+          active={filters.some((filter) => isActive(filter, draft))}
+          onClear={() => setDraft({})}
+          onApply={apply}
+          shown={shown}
+          total={rows.length}
+          noun={noun}
+        />
       </PopoverContent>
     </Popover>
   );

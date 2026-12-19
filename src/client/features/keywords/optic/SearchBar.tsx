@@ -42,8 +42,7 @@ export function SearchBar({ controller, inputRef }: Props) {
           return (
             <>
               <div
-                className="o-search o-lens o-thick o-cast"
-                data-glass="search"
+                className="o-search o-lens"
                 data-invalid={keywordError ? "" : undefined}
               >
                 <label className="o-q">

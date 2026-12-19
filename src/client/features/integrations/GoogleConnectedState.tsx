@@ -27,9 +27,7 @@ export function GoogleConnectedState({
         <p className="o-ws-gcard-prop-name">{property || detail}</p>
         {detail || email ? (
           <p className="o-ws-gcard-prop-meta">
-            {detail ? (
-              <span>ID {detail.replace(/^properties\//, "")}</span>
-            ) : null}
+            {detail ? <span>{detail}</span> : null}
             {email ? <span>{email}</span> : null}
           </p>
         ) : null}

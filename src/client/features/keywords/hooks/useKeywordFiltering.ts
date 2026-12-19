@@ -8,9 +8,12 @@ import {
 } from "@/client/features/keywords/keywordResearchTypes";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
 import { groupSharedVolumeRows } from "@/client/features/keywords/groupSharedVolumeRows";
+import { fromUsd, type Money } from "@/client/lib/money";
 
 export function applyKeywordFiltersAndSort(params: {
   rows: KeywordResearchRow[];
+  /** CPC filter bounds are in this currency. */
+  money: Money;
   filters: KeywordFilterValues;
   sortField: SortField;
   sortDir: SortDir;
@@ -36,7 +39,7 @@ export function applyKeywordFiltersAndSort(params: {
     }
 
     const vol = row.searchVolume ?? 0;
-    const cpc = row.cpc ?? 0;
+    const cpc = fromUsd(row.cpc ?? 0, params.money);
     const kd = row.keywordDifficulty ?? 0;
 
     if (params.filters.minVol && vol < Number(params.filters.minVol))
@@ -73,6 +76,7 @@ export function applyKeywordFiltersAndSort(params: {
 
 export function useKeywordFiltering(params: {
   rows: KeywordResearchRow[];
+  money: Money;
   searchedKeyword: string;
   groupKeywords: boolean;
   filters: KeywordFilterValues;
@@ -84,6 +88,7 @@ export function useKeywordFiltering(params: {
   const filteredRows = useMemo(() => {
     const rows = applyKeywordFiltersAndSort({
       rows: params.rows,
+      money: params.money,
       filters: params.filters,
       sortField: params.sortField,
       sortDir: params.sortDir,
@@ -96,6 +101,7 @@ export function useKeywordFiltering(params: {
   }, [
     params.filters,
     params.groupKeywords,
+    params.money,
     params.rows,
     params.searchedKeyword,
     params.sortDir,

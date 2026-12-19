@@ -1,5 +1,9 @@
 import { sort } from "remeda";
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
+import {
+  resolveOpportunityPositionRange,
+  type OpportunityPositionRange,
+} from "@/types/schemas/search-performance";
 
 /**
  * Pure shaping helpers for the Search Performance page. Kept separate from the
@@ -32,10 +36,6 @@ type StrikingDistanceRow = {
   position: number;
 };
 
-// "Striking distance" = already ranking, not yet in the top spots: the queries
-// where a content improvement most plausibly moves real traffic.
-const STRIKING_DISTANCE_MIN_POSITION = 5;
-const STRIKING_DISTANCE_MAX_POSITION = 20;
 const STRIKING_DISTANCE_ROW_LIMIT = 100;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,16 +46,21 @@ export function sumSearchTotals(
   let clicks = 0;
   let impressions = 0;
   let weightedPosition = 0;
+  let positionedImpressions = 0;
   for (const row of rows) {
     clicks += row.clicks;
     impressions += row.impressions;
-    weightedPosition += row.position * row.impressions;
+    if (typeof row.position === "number") {
+      weightedPosition += row.position * row.impressions;
+      positionedImpressions += row.impressions;
+    }
   }
   return {
     clicks,
     impressions,
     ctr: impressions > 0 ? clicks / impressions : 0,
-    position: impressions > 0 ? weightedPosition / impressions : 0,
+    position:
+      positionedImpressions > 0 ? weightedPosition / positionedImpressions : 0,
   };
 }
 
@@ -72,7 +77,7 @@ export function toDimensionRows(
       clicks: row.clicks,
       impressions: row.impressions,
       ctr: row.ctr,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   return output;
@@ -90,7 +95,7 @@ export function bestPagePerQuery(
   for (const row of rows) {
     const query = row.keys?.[0];
     const page = row.keys?.[1];
-    if (!query || !page) continue;
+    if (!query || !page || typeof row.position !== "number") continue;
 
     const current = topPageByQuery.get(query);
     const isBetter =
@@ -111,24 +116,29 @@ export function bestPagePerQuery(
   return Array.from(topPageByQuery.values());
 }
 
-/** Reduce `["query","page"]` rows to one striking-distance row per query.
+/** Reduce `["query","page"]` rows to one opportunity row per query.
  *
- *  A query only belongs in "striking distance" when the site's BEST-ranking
- *  page for it sits in the 5..20 band — if any page already ranks above
- *  position 5, the site effectively ranks near the top and improving a
- *  secondary page won't move traffic. Result is sorted by impressions. */
+ *  A query belongs in the band only when the site's BEST-ranking page for it
+ *  sits within `[minPosition, maxPosition]` (default 5..20) — if any page
+ *  already ranks above the band, improving a secondary page won't move traffic.
+ *  Result is sorted by impressions desc and capped at 100 rows. */
 export function buildStrikingDistanceRows(
   rows: GscSearchAnalyticsRow[],
-  limit: number = STRIKING_DISTANCE_ROW_LIMIT,
-): StrikingDistanceRow[] {
-  return sort(
+  options: OpportunityPositionRange = {},
+): { rows: StrikingDistanceRow[]; hasMore: boolean } {
+  const { minPosition, maxPosition } = resolveOpportunityPositionRange(options);
+  const matched = sort(
     bestPagePerQuery(rows).filter(
       (row) =>
-        row.position >= STRIKING_DISTANCE_MIN_POSITION &&
-        row.position <= STRIKING_DISTANCE_MAX_POSITION,
+        (minPosition === undefined || row.position >= minPosition) &&
+        (maxPosition === undefined || row.position <= maxPosition),
     ),
     (a, b) => b.impressions - a.impressions,
-  ).slice(0, limit);
+  );
+  return {
+    rows: matched.slice(0, STRIKING_DISTANCE_ROW_LIMIT),
+    hasMore: matched.length > STRIKING_DISTANCE_ROW_LIMIT,
+  };
 }
 
 type SearchPerformanceTrendDay = {
@@ -163,7 +173,10 @@ export function buildDailyTrend(
       clicks: row?.clicks ?? 0,
       impressions: row?.impressions ?? 0,
       ctr: row?.ctr ?? 0,
-      position: row && row.impressions > 0 ? row.position : null,
+      position:
+        row && row.impressions > 0 && typeof row.position === "number"
+          ? row.position
+          : null,
     });
   }
   return days;
@@ -229,7 +242,7 @@ export function buildClickChanges(
       key,
       clicks: row.clicks,
       prevClicks: before?.clicks ?? 0,
-      position: row.position,
+      position: row.position ?? null,
       prevPosition: before?.position ?? null,
     });
   }
@@ -240,7 +253,7 @@ export function buildClickChanges(
       clicks: 0,
       prevClicks: before.clicks,
       position: null,
-      prevPosition: before.position,
+      prevPosition: before.position ?? null,
     });
   }
   return {

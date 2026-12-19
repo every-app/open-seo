@@ -20,6 +20,14 @@
     "test:protection": "vitest run && node scripts/check-free-tool-budget.cjs"
   },
   "dependencies": {
+    "@fontsource/noto-sans-armenian": "^5.3.0",
+    "@fontsource/noto-sans-bengali": "^5.3.0",
+    "@fontsource/noto-sans-hebrew": "^5.3.0",
+    "@fontsource/noto-sans-jp": "^5.3.1",
+    "@fontsource/noto-sans-kr": "^5.3.1",
+    "@fontsource/noto-sans-tc": "^5.3.1",
+    "@fontsource/noto-sans-thai": "^5.3.0",
+    "@fontsource/tajawal": "^5.3.0",
     "@openrouter/ai-sdk-provider": "^2.9.0",
     "@radix-ui/react-popover": "^1.1.15",
     "@tanstack/react-router": "^1.170.41",

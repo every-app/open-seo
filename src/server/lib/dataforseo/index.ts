@@ -14,13 +14,7 @@ export {
   type KeywordMetricRow,
 } from "@/server/lib/dataforseo/keyword-metrics";
 
-export {
-  buildLlmTarget,
-  CHATGPT_LANGUAGE_CODE,
-  CHATGPT_LOCATION_CODE,
-  MAX_TASKS_PER_POST,
-  type LlmPlatform,
-} from "@/server/lib/dataforseo/shared";
+export { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo/shared";
 
 export { SERP_ANALYSIS_DEPTH } from "@/server/lib/dataforseo/serp";
 
@@ -31,6 +25,7 @@ export { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget
 // the metering seam would charge the customer twice; business categories are
 // free ($0), so a zero-credit org can still use them.
 export {
+  fetchGoogleJobsTaskResult,
   fetchLocalSerpTaskResult,
   fetchRankCheckTaskResult,
   fetchSerpTaskResult,
@@ -57,6 +52,8 @@ export type {
 export type { AdsKeywordIdeaItem } from "@/server/lib/dataforseo/google-ads";
 
 export type {
+  GoogleJobsItem,
+  GoogleJobsQuery,
   LocalSerpTaskOutcome,
   SerpLiveItem,
   SerpTaskQuery,

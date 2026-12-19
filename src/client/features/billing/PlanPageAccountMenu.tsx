@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { GearSixIcon, UserIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, GearSixIcon } from "@phosphor-icons/react";
 import { ThemePreferenceDropdownItems } from "@/client/components/ThemePreferenceMenuItems";
 import { cn } from "cn";
 import { btnClass } from "@/client/components/optic";
@@ -21,15 +21,24 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
   return (
     <div className="o-auth-account">
       <DropdownMenu>
+        {/* The account's initial, quiet beside the lockup and the card; the
+            menu opens on the full address. The address stays out of the
+            trigger's attributes, which the analytics mask doesn't cover. */}
         <DropdownMenuTrigger
-          className={cn(btnClass("quiet"), "o-icon-btn")}
+          className={cn(btnClass("quiet"), "o-auth-account-btn")}
           aria-label="Open account menu"
         >
-          <UserIcon aria-hidden />
+          <span className="o-auth-initial" aria-hidden data-ph-mask>
+            {email.trim().charAt(0).toUpperCase()}
+          </span>
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="truncate" data-ph-mask>
+              <span className="block text-xs font-normal text-(--o-ink-3)">
+                Signed in as
+              </span>
               {email}
             </DropdownMenuLabel>
           </DropdownMenuGroup>

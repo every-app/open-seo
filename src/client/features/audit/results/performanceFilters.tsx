@@ -1,11 +1,4 @@
 import { useState } from "react";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/client/components/ui/popover";
-import { fmtInt } from "@/client/components/optic";
 import {
   EMPTY_PERFORMANCE_FILTERS,
   filterPerformanceRows,
@@ -13,6 +6,7 @@ import {
   type PerformanceRowData,
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
 import {
+  AuditFilterSheet,
   ChoiceGroup,
   NumberRange,
   type FilterChip,
@@ -97,122 +91,75 @@ export function PerformanceFilterSheet({
   const draftChips = chipsFor(draft, set).length;
 
   return (
-    <Popover
+    <AuditFilterSheet
+      title="Lighthouse checks"
+      noun="checks"
       open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setDraft(filters);
-          // Bring the table up first, so the sheet opens under its button.
-          document
-            .querySelector(".o-area-audit .o-report")
-            ?.scrollIntoView({ block: "start", behavior: "instant" });
-        } else onApply(draft);
-        setOpen(next);
+      hasChips={hasChips}
+      active={draftChips > 0}
+      shown={shown}
+      total={rows.length}
+      onOpen={() => {
+        setDraft(filters);
+        setOpen(true);
       }}
+      onApply={() => {
+        onApply(draft);
+        setOpen(false);
+      }}
+      onClear={() =>
+        setDraft({ ...EMPTY_PERFORMANCE_FILTERS, query: draft.query })
+      }
     >
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            data-filter-trigger
-          />
-        }
-      >
-        <FunnelSimpleIcon aria-hidden />
-        {hasChips ? "Edit filters" : "Filter"}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={8}
-        className="o-pop o-area-audit-pop o-sheet gap-0"
-      >
-        <div className="o-pop-h">
-          <b>Filter Lighthouse checks</b>
-          <span>Applies when you close</span>
+      <ChoiceGroup
+        title="Device"
+        choices={DEVICE_CHOICES}
+        value={draft.device}
+        onChange={(device) => set({ device })}
+      />
+      <ChoiceGroup
+        title="Check"
+        choices={STATUS_CHOICES}
+        value={draft.status}
+        onChange={(status) => set({ status })}
+      />
+      <NumberRange
+        title="Performance score"
+        min={draft.minPerf}
+        max={draft.maxPerf}
+        onChange={(minPerf, maxPerf) => set({ minPerf, maxPerf })}
+      />
+      <NumberRange
+        title="SEO score"
+        min={draft.minSeo}
+        max={draft.maxSeo}
+        onChange={(minSeo, maxSeo) => set({ minSeo, maxSeo })}
+      />
+      <div className="o-fgroup">
+        <div className="o-fgroup-h">
+          <b>Largest Contentful Paint</b>
+          {draft.maxLcpSeconds ? (
+            <button type="button" onClick={() => set({ maxLcpSeconds: "" })}>
+              Clear
+            </button>
+          ) : null}
         </div>
-        <div className="o-sheet-body">
-          <ChoiceGroup
-            title="Device"
-            choices={DEVICE_CHOICES}
-            value={draft.device}
-            onChange={(device) => set({ device })}
-          />
-          <ChoiceGroup
-            title="Check"
-            choices={STATUS_CHOICES}
-            value={draft.status}
-            onChange={(status) => set({ status })}
-          />
-          <NumberRange
-            title="Performance score"
-            min={draft.minPerf}
-            max={draft.maxPerf}
-            onChange={(minPerf, maxPerf) => set({ minPerf, maxPerf })}
-          />
-          <NumberRange
-            title="SEO score"
-            min={draft.minSeo}
-            max={draft.maxSeo}
-            onChange={(minSeo, maxSeo) => set({ minSeo, maxSeo })}
-          />
-          <div className="o-fgroup">
-            <div className="o-fgroup-h">
-              <b>Largest Contentful Paint</b>
-              {draft.maxLcpSeconds ? (
-                <button
-                  type="button"
-                  onClick={() => set({ maxLcpSeconds: "" })}
-                >
-                  Clear
-                </button>
-              ) : null}
-            </div>
-            <label className="o-field o-lcp-field">
-              <span className="o-unit">At most</span>
-              <input
-                inputMode="decimal"
-                value={draft.maxLcpSeconds}
-                placeholder="2.5"
-                aria-label="Largest Contentful Paint, at most, in seconds"
-                onChange={(event) =>
-                  set({
-                    maxLcpSeconds: event.target.value.replace(/[^\d.]/g, ""),
-                  })
-                }
-              />
-              <span className="o-unit">seconds</span>
-            </label>
-          </div>
-        </div>
-        <div className="o-filter-foot">
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            disabled={draftChips === 0}
-            onClick={() =>
-              setDraft({ ...EMPTY_PERFORMANCE_FILTERS, query: draft.query })
+        <label className="o-field o-lcp-field">
+          <span className="o-unit">At most</span>
+          <input
+            inputMode="decimal"
+            value={draft.maxLcpSeconds}
+            placeholder="2.5"
+            aria-label="Largest Contentful Paint, at most, in seconds"
+            onChange={(event) =>
+              set({
+                maxLcpSeconds: event.target.value.replace(/[^\d.]/g, ""),
+              })
             }
-          >
-            Clear all
-          </button>
-          <button
-            type="button"
-            className="o-btn o-btn-primary o-sm"
-            aria-live="polite"
-            onClick={() => {
-              onApply(draft);
-              setOpen(false);
-            }}
-          >
-            {shown === 0
-              ? "No checks match"
-              : shown === rows.length
-                ? `Show all ${fmtInt(shown)} checks`
-                : `Show ${fmtInt(shown)} of ${fmtInt(rows.length)} checks`}
-          </button>
-        </div>
-      </PopoverContent>
-    </Popover>
+          />
+          <span className="o-unit">seconds</span>
+        </label>
+      </div>
+    </AuditFilterSheet>
   );
 }

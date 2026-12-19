@@ -1,6 +1,11 @@
-import type { InferSelectModel } from "drizzle-orm";
 import { z } from "zod";
-import { rankTrackingConfigs } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import {
+  RANK_DEVICES,
+  RANK_DEVICE_OPTIONS,
+  RANK_SCHEDULE_INTERVALS,
+} from "@/shared/rank-tracking-options";
+import type { rankTrackingConfigs } from "@/db/schema";
 import {
   isSupportedLanguageCode,
   isSupportedLocationCode,
@@ -61,8 +66,8 @@ export interface RankTrackingRow {
 
 export type RankCheckScheduleTime = z.infer<typeof scheduleTimeSchema>;
 
-const devicesEnum = z.enum(rankTrackingConfigs.devices.enumValues);
-const scheduleEnum = z.enum(rankTrackingConfigs.scheduleInterval.enumValues);
+const devicesEnum = z.enum(RANK_DEVICE_OPTIONS);
+const scheduleEnum = z.enum(RANK_SCHEDULE_INTERVALS);
 // Rank tracking runs against the SERP API, which serves any language in any
 // country — but an unknown code is a *charged* DataForSEO failure, so reject
 // it here at cost 0.
@@ -163,7 +168,7 @@ export const refreshMetricsSchema = z.object({
   configId: z.string().uuid(),
 });
 
-const deviceEnum = z.enum(["desktop", "mobile"]);
+const deviceEnum = z.enum(RANK_DEVICES);
 const sinceDaysField = z.number().int().positive().max(730).default(365);
 
 export const getKeywordHistorySchema = z.object({

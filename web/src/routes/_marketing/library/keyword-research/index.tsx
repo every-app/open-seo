@@ -174,10 +174,24 @@ function KeywordResearchLibraryPage() {
             MCP
           </a>{" "}
           lets a compatible AI assistant query both sources while it works
-          through the workflow. Quality SEO data is why the big suites run
-          $100/month and up; OpenSEO's paid plan starts at $10/month and includes
-          $10 of usage, with top-ups available if you need more. You can start
-          for free.
+          through the workflow. The{" "}
+          <a
+            href="/keyword-research-mcp"
+            className="font-medium text-neutral-950 underline decoration-[var(--color-brand-accent)] underline-offset-4"
+          >
+            keyword research MCP
+          </a>{" "}
+          page lists the tools it uses, and the{" "}
+          <a
+            href="/docs/skills/keyword-research"
+            className="font-medium text-neutral-950 underline decoration-[var(--color-brand-accent)] underline-offset-4"
+          >
+            keyword research skill
+          </a>{" "}
+          gives the assistant an order of work. Quality SEO data is why the big
+          suites run $100/month and up; OpenSEO's paid plan starts at $10/month
+          and includes $10 of usage, with top-ups available if you need more.
+          You can start for free.
         </p>
       </section>
 

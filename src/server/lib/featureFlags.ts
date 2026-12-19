@@ -1,4 +1,4 @@
-import { env } from "cloudflare:workers";
+import type { Flagship } from "@cloudflare/workers-types";
 
 /**
  * Every feature flag the server reads, through isFeatureFlagOn. Each is a
@@ -11,13 +11,46 @@ export enum FeatureFlag {
   // Stops the cron starting scheduled rank checks during a DataForSEO outage.
   // Rank tracking pages warn paid users with a scheduled tracker while it's on.
   PauseScheduledRankChecks = "pause-scheduled-rank-checks",
-  // Stops new guest accounts for MCP connections; people get the normal
-  // sign-in page instead (src/server/auth/guest-accounts.ts).
-  PauseMcpGuestAccounts = "pause-mcp-guest-accounts",
+  // Stops the cron starting scheduled local SEO checks during a DataForSEO outage.
+  PauseScheduledLocalChecks = "pause-scheduled-local-checks",
+  PauseScheduledSiteAudits = "pause-scheduled-site-audits",
   // Shows "Continue with ChatGPT" on the sign-in and sign-up pages. Off until
   // OpenAI approves the OpenSEO app: before that, OpenAI turns away everyone
   // but the app's developers. Delete the flag once the button is on for good.
   ChatGptSignIn = "chatgpt-sign-in",
+  // Shows SEO Wrapped: its pages, the one-time invitation, and the Search
+  // Console queries behind them. Off, the pages are not found and nothing
+  // is queried.
+  SeoWrapped = "seo-wrapped",
+}
+
+/**
+ * Numeric feature flags read through getFeatureFlagNumber. Only hosted
+ * production binds FLAGS; everywhere else each flag returns its default.
+ */
+export enum NumericFeatureFlag {
+  // Percentage (0-100) of hosted SERP requests routed to cloro.dev instead of
+  // DataForSEO. 0 (the default) sends all traffic to DataForSEO.
+  CloroSerpTrafficPercent = "cloro-serp-traffic-percent",
+}
+
+type FlagshipBinding = Pick<Flagship, "getBooleanValue" | "getNumberValue">;
+
+async function getFlagship(): Promise<FlagshipBinding | null> {
+  try {
+    const workersModule = await import("cloudflare:workers");
+    const flags = workersModule.env?.FLAGS;
+    return typeof flags === "object" && flags !== null ? flags : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether hosted production's Flagship binding is present on this Worker.
+ */
+export async function hasFlagshipBinding(): Promise<boolean> {
+  return (await getFlagship()) !== null;
 }
 
 /**
@@ -26,6 +59,26 @@ export enum FeatureFlag {
  * answer to our flags.
  */
 export async function isFeatureFlagOn(flag: FeatureFlag): Promise<boolean> {
-  if (!env.FLAGS) return false;
-  return env.FLAGS.getBooleanValue(flag, false);
+  const flags = await getFlagship();
+  if (!flags) return false;
+  return flags.getBooleanValue(flag, false);
+}
+
+/**
+ * Numeric value of a feature flag, or `defaultValue` when FLAGS is unbound or
+ * Flagship fails to answer.
+ */
+export async function getFeatureFlagNumber(
+  flag: NumericFeatureFlag,
+  defaultValue = 0,
+): Promise<number> {
+  const flags = await getFlagship();
+  if (!flags) return defaultValue;
+  try {
+    const value = await flags.getNumberValue(flag, defaultValue);
+    return Number.isFinite(value) ? value : defaultValue;
+  } catch (error) {
+    console.warn(`feature-flags.read-failed (${flag}):`, error);
+    return defaultValue;
+  }
 }

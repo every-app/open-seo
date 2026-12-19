@@ -1,3 +1,4 @@
+import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { plural } from "./positions";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,12 +19,12 @@ import {
 } from "@/client/components/optic";
 import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import {
-  getRankTrackingConfigSummaries,
-  updateRankTrackingConfig,
-} from "@/serverFunctions/rank-tracking";
+import { updateRankTrackingConfig } from "@/serverFunctions/rank-tracking";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
-import { isScheduledRankTrackingInterval } from "@/shared/rank-tracking";
+import {
+  isScheduledCheckQueued,
+  isScheduledRankTrackingInterval,
+} from "@/shared/rank-tracking";
 import type { RankTrackingListSearch } from "@/types/schemas/rank-tracking-search";
 import {
   applyDomainListFilters,
@@ -31,15 +32,10 @@ import {
   type DomainListFilters,
 } from "../RankTrackingFilters";
 import { Notice } from "./cells";
-import { ScheduledChecksPausedNotice } from "./notices";
+import { ScheduledChecksNotice } from "./notices";
 import { ArchiveDialog } from "./dialogs";
 import { ListFilters, TrackerGrid, type ConfigSummary } from "./TrackerGrid";
-import {
-  CreditsSkipNotice,
-  ListSkeleton,
-  RetryButton,
-  StartPanel,
-} from "./ListStates";
+import { CreditsSkipNotice, RetryButton, StartPanel } from "./ListStates";
 
 // Below this many domains the list is short enough to scan by eye, so the
 // filter controls are more chrome than help. Still shown if filters are active
@@ -90,10 +86,7 @@ export function TrackerListPage({
     onSearchChange({});
   };
 
-  const summariesQuery = useQuery({
-    queryKey: ["rankTrackingConfigSummaries", projectId],
-    queryFn: () => getRankTrackingConfigSummaries({ data: { projectId } }),
-  });
+  const summariesQuery = useQuery(rankSummariesQueryOptions(projectId));
   const summaries = summariesQuery.data;
   const all = useMemo(() => summaries ?? [], [summaries]);
   const shown = applyDomainListFilters(all, filters);
@@ -131,6 +124,10 @@ export function TrackerListPage({
   const planSkips = all.filter(
     (summary) => summary.lastSkipReason === "plan_required",
   ).length;
+  const now = Date.now();
+  const queued = all.filter((summary) =>
+    isScheduledCheckQueued(summary, summary.checkRunning, now),
+  ).length;
 
   return (
     <PageFrame
@@ -153,10 +150,11 @@ export function TrackerListPage({
         />
       }
     >
-      <ScheduledChecksPausedNotice
+      <ScheduledChecksNotice
         hasScheduledCheck={all.some((summary) =>
           isScheduledRankTrackingInterval(summary.scheduleInterval),
         )}
+        queued={queued}
       />
       {creditSkips > 0 ? <CreditsSkipNotice count={creditSkips} /> : null}
       {planSkips > 0 ? (
@@ -220,7 +218,14 @@ export function TrackerListPage({
             </div>
           ) : null}
           {summariesQuery.isPending ? (
-            <ListSkeleton />
+            <TrackerGrid
+              loading
+              projectId={projectId}
+              rows={[]}
+              all={[]}
+              onOpen={open}
+              onArchive={setArchiveTarget}
+            />
           ) : !summaries ? (
             <SectionMessage
               icon={WarningIcon}

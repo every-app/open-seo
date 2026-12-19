@@ -3,7 +3,7 @@ import { KeywordResearchService } from "@/server/features/keywords/services/Keyw
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { AppError } from "@/server/lib/errors";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { buildProjectMeta, withSavedResultLink } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { resolveMarket } from "@/shared/keyword-locations";
@@ -105,13 +105,14 @@ export const saveKeywordsTool = {
         ? " If the user wants their rankings tracked, create_rank_tracker sets up a tracker."
         : " If the user wants their rankings tracked, add_rank_tracking_keywords adds them to a tracker.";
 
+    const savedPath = `/p/${args.projectId}/saved`;
     return mcpResponse({
-      text: `Saved ${args.keywords.length} keyword(s)${tagText} to project ${args.projectId}.${modeText}${trackingText}`,
-      meta: buildProjectMeta(
+      text: withSavedResultLink(
+        `Saved ${args.keywords.length} keyword(s)${tagText} to project ${args.projectId}.${modeText}${trackingText}`,
         context,
-        args.projectId,
-        `/p/${args.projectId}/saved`,
+        savedPath,
       ),
+      meta: buildProjectMeta(context, args.projectId, savedPath),
       structuredContent: {
         projectId: args.projectId,
         savedCount: args.keywords.length,

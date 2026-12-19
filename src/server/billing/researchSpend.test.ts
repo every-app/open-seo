@@ -1,0 +1,106 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+// Autumn as it behaves in test mode: a hold lowers `remaining` until it is
+// released, a refused hold takes nothing, and `remaining` stops at 0.
+const { wallet, autumn } = vi.hoisted(() => {
+  const state = {
+    balance: {} as Record<string, number>,
+    held: new Map<string, { featureId: string; credits: number }>(),
+    remaining(featureId: string) {
+      let held = 0;
+      for (const hold of state.held.values())
+        if (hold.featureId === featureId) held += hold.credits;
+      return Math.max(0, (state.balance[featureId] ?? 0) - held);
+    },
+  };
+  const fake = {
+    async check(arg: {
+      featureId: string;
+      requiredBalance?: number;
+      lock?: { lockId: string };
+    }) {
+      const allowed =
+        state.remaining(arg.featureId) >= (arg.requiredBalance ?? 1);
+      if (allowed && arg.lock)
+        state.held.set(arg.lock.lockId, {
+          featureId: arg.featureId,
+          credits: arg.requiredBalance ?? 0,
+        });
+      return {
+        allowed,
+        balance: { remaining: state.remaining(arg.featureId) },
+      };
+    },
+    async track(arg: { featureId: string; value: number }) {
+      state.balance[arg.featureId] -= arg.value;
+    },
+    balances: {
+      async finalize(arg: { lockId: string }) {
+        state.held.delete(arg.lockId);
+        return { success: true };
+      },
+    },
+    customers: { getOrCreate: async () => ({ id: "org_123" }) },
+  };
+  return { wallet: state, autumn: fake };
+});
+
+vi.mock("cloudflare:workers", () => ({
+  env: { KV: { get: async () => "1", put: async () => undefined } },
+}));
+vi.mock("@/server/billing/autumn", () => ({
+  autumn,
+  AUTUMN_TRACK_RETRY_OPTIONS: {},
+}));
+vi.mock("@/server/lib/runtime-env", () => ({
+  isHostedServerAuthMode: async () => true,
+}));
+vi.mock("@/server/lib/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/server/email/onboarding-drip", () => ({
+  sendCreditsExhaustedEvent: vi.fn(),
+}));
+
+import { billResearchSpend, withResearchAdmission } from "./researchSpend";
+
+const customer = {
+  organizationId: "org_123",
+  userId: "user_123",
+  userEmail: "alice@example.com",
+};
+
+/** One research call whose provider work costs four credits. */
+function research() {
+  return withResearchAdmission(customer, "No credits left.", async () => {
+    // Long enough for a call started alongside to ask for its own hold.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await billResearchSpend(customer, [
+      {
+        provider: "openrouter",
+        creditFeature: "agent",
+        operation: "test",
+        costUsd: 4 / 1280,
+      },
+    ]);
+  });
+}
+
+beforeEach(() => {
+  wallet.held.clear();
+});
+
+it("runs two research calls at once when the balance covers both", async () => {
+  wallet.balance = { usage_credits: 40, topup_credits: 60 };
+
+  const calls = await Promise.allSettled([research(), research()]);
+
+  expect(calls.map((call) => call.status)).toEqual(["fulfilled", "fulfilled"]);
+  expect(wallet.balance).toEqual({ usage_credits: 32, topup_credits: 60 });
+});
+
+it("spends monthly credits before top-up credits", async () => {
+  wallet.balance = { usage_credits: 26, topup_credits: 60 };
+
+  await research();
+
+  expect(wallet.balance).toEqual({ usage_credits: 22, topup_credits: 60 });
+});

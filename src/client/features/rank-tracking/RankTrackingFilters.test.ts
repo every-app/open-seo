@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Currency } from "@/shared/currency";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import {
   applyDomainListFilters,
@@ -43,8 +44,10 @@ function makeRow(
   };
 }
 
+const USD = { currency: Currency.Usd, perUsd: 1 };
+
 function keywords(rows: RankTrackingRow[], overrides: Partial<Filters>) {
-  return applyFilters(rows, { ...EMPTY_FILTERS, ...overrides }).map(
+  return applyFilters(rows, { ...EMPTY_FILTERS, ...overrides }, USD).map(
     (row) => row.keyword,
   );
 }
@@ -162,5 +165,14 @@ describe("applyFilters metric ranges", () => {
       "high volume",
       "zero volume",
     ]);
+  });
+
+  it("reads CPC bounds in the user's currency", () => {
+    // $2.50 is €2.00 at 0.8 euros per dollar.
+    const filters = { ...EMPTY_FILTERS, minCpc: "2.1" };
+    expect(applyFilters(rows, filters, USD)).toHaveLength(1);
+    expect(
+      applyFilters(rows, filters, { currency: Currency.Eur, perUsd: 0.8 }),
+    ).toEqual([]);
   });
 });

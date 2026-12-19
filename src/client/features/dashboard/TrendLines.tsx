@@ -165,8 +165,7 @@ export function TrendLines({
       {typeof document !== "undefined"
         ? createPortal(
             <div
-              className="o-tip o-lens o-thick o-cast o-dash-tip"
-              data-glass="tip"
+              className="o-tip o-lens o-dash-tip"
               data-on={point && tipAt ? "" : undefined}
               aria-hidden
               style={

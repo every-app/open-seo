@@ -12,8 +12,10 @@ type PostSignupOnboardingProps = {
   onBack: () => void;
   onStepChange: (step: number) => void;
   onSkip: () => void;
+  onConnected: () => void;
   onFinish: () => void;
   isSaving: boolean;
+  isComplete: boolean;
   accountMenu: ReactNode;
   /** Prefill for the website step, from the marketing site's free check. */
   suggestedDomain?: string;
@@ -25,8 +27,10 @@ export function PostSignupOnboarding({
   onBack,
   onStepChange,
   onSkip,
+  onConnected,
   onFinish,
   isSaving,
+  isComplete,
   accountMenu,
   suggestedDomain,
 }: PostSignupOnboardingProps) {
@@ -35,14 +39,9 @@ export function PostSignupOnboarding({
       {accountMenu}
       <OnboardingCard
         step={step + 1}
-        steps={[
-          "Website",
-          "Google Search Console",
-          "Preferences",
-          "Agent setup",
-        ]}
+        steps={["Website", "Search Console", "Preferences", "Agent"]}
         onStepChange={onStepChange}
-        disabled={isSaving}
+        disabled={isSaving || isComplete}
       >
         <fieldset disabled={isSaving} className="min-w-0">
           {ONBOARDING_STEPS[step] === "website" ? (
@@ -60,7 +59,11 @@ export function PostSignupOnboarding({
           ) : ONBOARDING_STEPS[step] === "analytics" ? (
             <AnalyticsOnboardingStep onBack={onBack} onNext={onNext} />
           ) : (
-            <AgentSetup onFinish={onFinish} onBack={onBack} />
+            <AgentSetup
+              onConnected={onConnected}
+              onFinish={onFinish}
+              onBack={onBack}
+            />
           )}
         </fieldset>
       </OnboardingCard>

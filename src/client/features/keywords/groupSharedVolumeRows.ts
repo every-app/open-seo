@@ -1,4 +1,5 @@
 import type { KeywordResearchRow } from "@/types/keywords";
+import { normalizeKeyword } from "@/shared/keyword-text";
 
 /** A visible keyword row, optionally indented beneath a shared-volume parent. */
 export type KeywordResearchDisplayRow = KeywordResearchRow & {
@@ -41,7 +42,7 @@ export function groupSharedVolumeRows(
     return rows.map((row) => ({ ...row, parentKeyword: null }));
   }
   // Row keywords are lowercase; the searched keyword arrives as typed.
-  const seed = searchedKeyword?.trim().toLowerCase();
+  const seed = searchedKeyword && normalizeKeyword(searchedKeyword);
   const groups = new Map<string, KeywordResearchRow[]>();
   const result: KeywordResearchRow[][] = [];
 

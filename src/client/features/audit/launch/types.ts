@@ -4,6 +4,7 @@ import {
   MIN_AUDIT_PAGES,
   PAID_MAX_AUDIT_PAGES,
 } from "@/shared/audit-limits";
+import type { AuditCrawlScope } from "@/shared/audit-scope";
 
 export const MIN_PAGES = MIN_AUDIT_PAGES;
 
@@ -21,6 +22,7 @@ export function clampMaxPagesInput(input: string, maxPagesLimit: number) {
 
 export type LaunchFormValues = {
   url: string;
+  scope: AuditCrawlScope;
   maxPagesInput: string;
   runLighthouse: boolean;
   renderJavaScript: boolean;
@@ -30,6 +32,7 @@ export type LaunchFormValues = {
 
 export const DEFAULT_LAUNCH_FORM_VALUES: LaunchFormValues = {
   url: "",
+  scope: "domain",
   maxPagesInput: String(DEFAULT_AUDIT_PAGES),
   runLighthouse: false,
   renderJavaScript: false,

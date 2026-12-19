@@ -13,6 +13,7 @@
 @import "./optic/ai-visibility.css";
 @import "./optic/prompt-explorer.css";
 @import "./optic/reports.css";
+@import "./optic/wrapped.css";
 @import "./optic/workspace.css";
 @import "./optic/auth.css";
 @import "./optic/status.css";
@@ -297,4 +298,27 @@ html[data-theme="openseo-dark"] {
   --trend-tooltip-bg: oklch(21% 0.01 255 / 0.95);
   --trend-tooltip-border: oklch(40% 0.01 255 / 0.65);
   --trend-tooltip-shadow: oklch(0% 0 0 / 0.35);
+}
+
+/* OpenSEO wordmark: both shades sit in the DOM and switch purely on
+   data-theme (set in <head> before paint), so toggling themes never flashes. */
+.o-wordmark {
+  display: inline-block;
+  flex-shrink: 0;
+  aspect-ratio: 888 / 166;
+  line-height: 0;
+}
+.o-wordmark > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.o-wordmark > .o-wordmark-dark {
+  display: none;
+}
+html[data-theme="openseo-dark"] .o-wordmark > .o-wordmark-light {
+  display: none;
+}
+html[data-theme="openseo-dark"] .o-wordmark > .o-wordmark-dark {
+  display: block;
 }

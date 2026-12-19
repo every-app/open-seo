@@ -1,3 +1,5 @@
+import { countryLabel } from "@/lib/free-tools/countries";
+
 // Why a request ended without a report. The "couldn't write it" email says
 // our sentence for the reason, never the model's own words: the model reads
 // pages anyone could have written, and the email goes to an address the
@@ -8,7 +10,8 @@ export enum ReportFailure {
   Closed = "closed",
   /** The site has moved to another address. */
   Moved = "moved",
-  /** The site doesn't serve the United States, the only market reports cover. */
+  OutsideMarket = "outside_market",
+  /** Older US-only runs may still have an email waiting. */
   NotUnitedStates = "not_united_states",
   /** It waited in line longer than a request may. */
   Busy = "busy",
@@ -20,18 +23,25 @@ export enum ReportFailure {
 export const STOP_REASONS = [
   ReportFailure.Closed,
   ReportFailure.Moved,
-  ReportFailure.NotUnitedStates,
+  ReportFailure.OutsideMarket,
   ReportFailure.Failed,
 ] as const;
 
-export const FAILURE_SENTENCES: Record<ReportFailure, string> = {
-  [ReportFailure.Closed]: "The site says the company has closed.",
-  [ReportFailure.Moved]:
-    "The site has moved to another address. You can ask for a report on the new one.",
-  [ReportFailure.NotUnitedStates]:
-    "Reports use United States search data, and this site doesn't appear to serve the United States.",
-  [ReportFailure.Busy]:
-    "We had more requests than we could write. You can ask again.",
-  [ReportFailure.Failed]:
-    "Something went wrong while it was being written. You can ask again.",
-};
+export function failureSentence(
+  failure: ReportFailure,
+  locationCode: number,
+): string {
+  switch (failure) {
+    case ReportFailure.Closed:
+      return "The site says the company has closed.";
+    case ReportFailure.Moved:
+      return "The site has moved to another address. You can ask for a report on the new one.";
+    case ReportFailure.NotUnitedStates:
+    case ReportFailure.OutsideMarket:
+      return `This site doesn't appear to serve the selected market (${countryLabel(locationCode)}). If you chose the wrong country, you can try again tomorrow.`;
+    case ReportFailure.Busy:
+      return "We had more requests than we could write. You can ask again.";
+    case ReportFailure.Failed:
+      return "Something went wrong while it was being written. You can ask again.";
+  }
+}

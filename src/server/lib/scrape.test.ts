@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readPages, readSite } from "@/server/lib/scrape";
+import { readSite } from "@/server/lib/scrape";
 
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: async (name: string) =>
@@ -15,37 +15,17 @@ describe("readSite SSRF guard", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(["169.254.169.254", "localhost:3000"])(
-    "blocks %s without fetching it",
-    async (host) => {
-      const result = await readSite(host);
-
-      expect(result.blocked).toBe(true);
-      expect(result.pages).toEqual([]);
-      // The blocked host must be rejected before any outbound page fetch.
-      expect(fetch).not.toHaveBeenCalled();
-    },
-  );
-});
-
-describe("readPages SSRF guard", () => {
-  beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("skips private/metadata URLs without fetching them", async () => {
-    const result = await readPages([
-      "http://169.254.169.254/latest/meta-data/",
-      "http://localhost:3000/admin",
-    ]);
+  it.each([
+    "169.254.169.254",
+    "localhost:3000",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://localhost:3000/admin",
+  ])("blocks %s without fetching it", async (host) => {
+    const result = await readSite(host);
 
     expect(result.blocked).toBe(true);
     expect(result.pages).toEqual([]);
-    // Every URL is validated before any outbound fetch.
+    // The blocked host must be rejected before any outbound page fetch.
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -187,7 +167,7 @@ describe("readSite with Context usage", () => {
   it("does not spend Context credits on a missing page", async () => {
     const usage = { cloudflareAttempts: 0, contextCredits: 0 };
 
-    await readPages(["https://store.example.com/missing"], 1, usage);
+    await readSite("https://store.example.com/missing", 1, usage);
 
     expect(usage.contextCredits).toBe(0);
   });
@@ -195,7 +175,7 @@ describe("readSite with Context usage", () => {
   it("does not send a redirect to a blocked host to Context", async () => {
     const usage = { cloudflareAttempts: 0, contextCredits: 0 };
 
-    await readPages(["https://store.example.com/internal"], 1, usage);
+    await readSite("https://store.example.com/internal", 1, usage);
 
     expect(usage.contextCredits).toBe(0);
   });

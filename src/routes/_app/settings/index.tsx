@@ -3,10 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { btnClass, Seg } from "@/client/components/optic";
 import { ApiKeySettings } from "@/client/features/settings/ApiKeySettings";
+import { CurrencySetting } from "@/client/features/settings/CurrencySetting";
 import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
-import { ImportFromSelfHosted } from "@/client/features/every-app/ImportFromSelfHosted";
-import { MoveToEveryAppSettings } from "@/client/features/every-app/MoveToEveryAppSettings";
 import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountSettings";
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
@@ -35,6 +34,7 @@ function PersonalSettings() {
           <ThemeSeg />
         </Row>
         <DistanceUnitSetting />
+        <CurrencySetting />
       </Section>
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
@@ -42,10 +42,6 @@ function PersonalSettings() {
       {isHosted ? <McpConnectionsSettings /> : null}
 
       {hasAccounts ? <ApiKeySettings /> : null}
-
-      {isHosted || isEveryAppClientAuthMode() ? null : (
-        <MoveToEveryAppSettings />
-      )}
 
       {isHosted ? (
         <PrivacySettings />
@@ -92,8 +88,6 @@ function ThemeSeg() {
   );
 }
 
-// Behind an Every App gateway, which owns the account, the team and the AI
-// connections: say so, link back, and take a move from a self-hosted install.
 function EveryAppSettings() {
   const { data: account } = useQuery(everyAppAccountQueryOptions());
   return (
@@ -108,7 +102,6 @@ function EveryAppSettings() {
           </a>
         ) : null}
       </Row>
-      <ImportFromSelfHosted />
     </Section>
   );
 }

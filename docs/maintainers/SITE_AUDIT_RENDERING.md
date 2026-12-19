@@ -4,6 +4,16 @@
 `run_site_audit` MCP tool. A rendered audit reads the content, headings and
 links that JavaScript loads.
 
+## Scheduled runs
+
+A project's weekly or month-end schedule has its own crawl options. Rendering and Lighthouse default to off. Each run resolves current crawler credentials and checks provider access again. A missing renderer skips that occurrence. The scheduler never downgrades a rendered audit to a plain crawl.
+
+Hosted schedules require a paid plan. Before starting, the scheduler checks that credits cover the rendering hold, then up to 20 individual Lighthouse calls from the remaining monthly and top-up balances. The check reserves nothing. The workflow still settles actual charges. Reports and running reservations count toward workspace capacity until the reports are deleted or their totals change.
+
+After stale audit reconciliation, each five-minute tick can launch two audits, including at most one rendered audit. One scheduled audit can run per organization. Eight running audits across the installation stop further scheduled starts. Busy work retries on a later tick. A failed or uncertain dispatch consumes its slot to avoid paying twice.
+
+Turn on `pause-scheduled-site-audits` to pause new hosted starts. Existing workflows, manual starts and reconciliation continue. On resume, each overdue schedule runs at most once. Switching a project to Manual keeps its reports and current run. Deleting a running audit still has the cancellation limits below.
+
 ## Availability
 
 Two renderers exist: [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/)
@@ -86,10 +96,11 @@ MCP tool description, the reservation and the settlement:
   $0.09 per browser hour ($0.0005), not its measured time. A flat price per
   attempt needs no millisecond accounting and makes the low estimate exact.
 - **Context:** the credits Context reports, including on error responses, at
-  $0.0025 each. A failure that reports no usage is not charged.
+  $0.0009 each, the Pro plan's included rate. A failure that reports no
+  usage is not charged.
 
 Both convert through the standard markup: about 0.64 usage credits per
-Cloudflare page and 3.84 per page that falls back to Context.
+Cloudflare page and 1.79 per page that falls back to Context.
 
 Hosted rendering uses Autumn balance locks: one reservation when the audit
 starts, one settlement when it ends. It takes and settles them with the same

@@ -1,5 +1,6 @@
 import { formatModelLabel } from "@/shared/prompt-explorer-labels";
 import type { PromptExplorerModel } from "@/types/schemas/ai-search";
+import { Comparison } from "./PromptExplorerResults";
 import { ModelIcon } from "./marks";
 
 const LINE_WIDTHS = ["92%", "100%", "84%", "96%", "71%", "88%", "64%"];
@@ -11,8 +12,10 @@ const SOURCE_WIDTHS = [70, 54, 78, 62, 48, 66];
  */
 export function PromptExplorerLoadingState({
   models,
+  brand,
 }: {
   models: PromptExplorerModel[];
+  brand: string;
 }) {
   return (
     <>
@@ -23,41 +26,11 @@ export function PromptExplorerLoadingState({
           : `${models.length} models`}
       </p>
       {models.length > 1 ? (
-        <section
-          className="o-panel pe-compare o-thick o-cast"
-          aria-busy
-          aria-label="Answers"
-        >
-          <header className="o-res-head">
-            <h2 className="o-panel-title">
-              Answers<span className="o-count">{models.length}</span>
-            </h2>
-          </header>
-          <div className="o-tbl o-skeleton pe-ghost-grid" aria-hidden>
-            {models.map((model) => (
-              <div key={model} className="o-row">
-                <span className="o-cell">
-                  <span className="pe-model">
-                    <ModelIcon k={model} />
-                    <b>{formatModelLabel(model)}</b>
-                  </span>
-                </span>
-                <span className="o-cell">
-                  <span className="o-ghost" style={{ width: 44 }} />
-                </span>
-                <span className="o-cell">
-                  <span className="o-ghost" style={{ width: 64 }} />
-                </span>
-                <span className="o-cell">
-                  <span
-                    className="o-ghost"
-                    style={{ width: 20, marginLeft: "auto" }}
-                  />
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <Comparison
+          brand={brand}
+          finished={0}
+          rows={models.map((model) => ({ model, status: "pending" }))}
+        />
       ) : null}
       <section
         className="o-panel pe-reader o-thick o-cast"

@@ -141,19 +141,6 @@ describe("createCrawlThrottle", () => {
     expect(throttle.stopped).toBe(true);
   });
 
-  it("returns to normal pacing after twenty served pages, counted across chunks", async () => {
-    let throttle = createCrawlThrottle(90_000);
-    for (const url of [URL_A, URL_B, URL_C, URL_D]) {
-      await throttle.backoff(url, "1");
-      await vi.advanceTimersByTimeAsync(1_000);
-    }
-    expect(throttle.state.intervalMs).toBe(10_000);
-    for (let i = 0; i < 9; i++) await throttle.recovered(URL_A);
-    throttle = createCrawlThrottle(Date.now() + 90_000, throttle.state);
-    for (let i = 0; i < 11; i++) await throttle.recovered(URL_A);
-    expect(throttle.state.intervalMs).toBe(1_000);
-  });
-
   it("defers a ten-minute wait without marking the audit stopped", async () => {
     const throttle = createCrawlThrottle(90_000);
     expect(await throttle.backoff(URL_A, "600")).toBe(true);

@@ -25,15 +25,12 @@ export function WebsiteSetupReview({
   saving,
   error,
   onSave,
-  onBack,
 }: {
   projectId: string;
   research: WebsiteResearch;
   saving: boolean;
   error: boolean;
   onSave: (accepted: Omit<SaveProjectWebsiteSetup, "projectId">) => void;
-  /** Omit when there is no earlier step to return to. */
-  onBack?: () => void;
 }) {
   const [brandName, setBrandName] = useState(research.name);
   const [competitors, setCompetitors] = useState<WebsiteCompetitor[]>(
@@ -45,6 +42,12 @@ export function WebsiteSetupReview({
     })),
   );
   const [editing, setEditing] = useState<string | null>(null);
+  // Blank rows are dropped and a row with only a website saves under its
+  // domain, but a name alone gives answers nothing to match.
+  const filled = competitors.filter(
+    (row) => row.name.trim() || row.domain.trim(),
+  );
+  const missingWebsite = filled.find((row) => !row.domain.trim());
   return (
     <Panel as="div" className="o-setup o-setup-wide">
       <form
@@ -57,8 +60,8 @@ export function WebsiteSetupReview({
             overview: research.overview,
             suggestedTopics: research.suggestedTopics,
             suggestedKeywords: research.suggestedKeywords,
-            competitors: competitors.map(({ name, domain, notes }) => ({
-              name,
+            competitors: filled.map(({ name, domain, notes }) => ({
+              name: name.trim() || undefined,
               domain,
               notes,
             })),
@@ -165,18 +168,17 @@ export function WebsiteSetupReview({
               websites, then try again.
             </Note>
           )}
-          <div className="flex items-center justify-between gap-3">
-            {onBack ? <Btn onClick={onBack}>Back</Btn> : <span />}
+          <div className="flex items-center justify-end gap-3">
+            {missingWebsite && (
+              <span className="o-setup-note">
+                Add a website for {missingWebsite.name.trim()}, or remove it.
+              </span>
+            )}
             <Btn
               type="submit"
               variant="primary"
               pending={saving}
-              disabled={
-                !brandName.trim() ||
-                competitors.some(
-                  (row) => !row.name.trim() || !row.domain.trim(),
-                )
-              }
+              disabled={!brandName.trim() || Boolean(missingWebsite)}
             >
               Continue
             </Btn>

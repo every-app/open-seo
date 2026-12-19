@@ -1,0 +1,247 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CLORO_USD_PER_CREDIT,
+  estimateCloroRankCheckCredits,
+} from "@/server/lib/cloro/serp";
+import {
+  fetchCloroLiveSerpsBatch,
+  postCloroRankCheckTasksOnHold,
+  settleCloroHold,
+} from "@/server/lib/cloro/metered";
+
+const mocks = vi.hoisted(() => ({
+  isHostedServerAuthMode: vi.fn<() => Promise<boolean>>(),
+  getOptionalEnvValue: vi.fn<(name: string) => Promise<string | undefined>>(),
+  getOrCreateOrganizationCustomer: vi.fn(),
+  reserveUsageCredits: vi.fn(),
+  settleUsageCredits: vi.fn(),
+}));
+
+vi.mock("cloudflare:workers", () => ({
+  waitUntil: vi.fn(),
+}));
+
+vi.mock("@/server/lib/runtime-env", () => ({
+  isHostedServerAuthMode: mocks.isHostedServerAuthMode,
+  getOptionalEnvValue: mocks.getOptionalEnvValue,
+}));
+
+vi.mock("@/server/billing/subscription", () => ({
+  getOrCreateOrganizationCustomer: mocks.getOrCreateOrganizationCustomer,
+  reserveUsageCredits: mocks.reserveUsageCredits,
+  settleUsageCredits: mocks.settleUsageCredits,
+}));
+
+const customer = {
+  organizationId: "org_1",
+  userId: "user_1",
+  userEmail: "user@example.com",
+  projectId: "proj_1",
+};
+
+beforeEach(() => {
+  mocks.isHostedServerAuthMode.mockResolvedValue(true);
+  mocks.getOptionalEnvValue.mockImplementation(async (name) =>
+    name === "CLORO_API_KEY" ? "cloro-test-key" : undefined,
+  );
+  mocks.getOrCreateOrganizationCustomer.mockResolvedValue({ id: "org_1" });
+  mocks.settleUsageCredits.mockResolvedValue(undefined);
+});
+
+describe("cloro SERP metering", () => {
+  it.each([true, false])(
+    "allows five minutes for an interactive Google search (hosted: %s)",
+    async (hosted) => {
+      mocks.isHostedServerAuthMode.mockResolvedValue(hosted);
+      if (hosted) {
+        mocks.reserveUsageCredits.mockResolvedValueOnce({
+          holds: [{ lockId: "live" }],
+          refusedCalls: [],
+        });
+      }
+      const timeout = vi.spyOn(AbortSignal, "timeout");
+      vi.stubGlobal("fetch", async () =>
+        Response.json({ success: true, result: { organicResults: [] } }),
+      );
+
+      const [result] = await fetchCloroLiveSerpsBatch(customer, [
+        { keyword: "seo", locationCode: 2840, languageCode: "en" },
+      ]);
+
+      expect(result.status).toBe("fulfilled");
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(300_000);
+    },
+  );
+
+  it("settles each live SERP call independently as it finishes and releases failed holds", async () => {
+    mocks.reserveUsageCredits
+      .mockResolvedValueOnce({
+        holds: [
+          {
+            lockId: "lock_fast",
+            featureId: "usage_credits",
+            estimatedCredits: 3,
+            callIndexes: [0],
+          },
+        ],
+        refusedCalls: [],
+      })
+      .mockResolvedValueOnce({
+        holds: [
+          {
+            lockId: "lock_slow",
+            featureId: "usage_credits",
+            estimatedCredits: 3,
+            callIndexes: [0],
+          },
+        ],
+        refusedCalls: [],
+      })
+      .mockResolvedValueOnce({
+        holds: [],
+        refusedCalls: [0],
+      });
+
+    let resolveSlow!: (res: Response) => void;
+    const slowResponse = new Promise<Response>((resolve) => {
+      resolveSlow = resolve;
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            result: {
+              organicResults: [
+                { position: 1, title: "Hit", link: "https://example.com" },
+              ],
+            },
+          }),
+          { status: 200, headers: { "x-credits-charged": "5" } },
+        ),
+      )
+      .mockReturnValueOnce(slowResponse);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const batchPromise = fetchCloroLiveSerpsBatch(customer, [
+      { keyword: "fast", locationCode: 2840, languageCode: "en", depth: 10 },
+      { keyword: "slow", locationCode: 2840, languageCode: "en", depth: 10 },
+      { keyword: "refused", locationCode: 2840, languageCode: "en", depth: 10 },
+    ]);
+
+    // Fast call settles immediately even while the slow sibling is still in flight.
+    await vi.waitFor(() => {
+      expect(mocks.settleUsageCredits).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.settleUsageCredits.mock.calls[0]?.[0]).toMatchObject({
+      provider: "cloro",
+      creditFeature: "keyword_research",
+      hold: { lockId: "lock_fast" },
+      costs: [
+        {
+          path: ["cloro", "v1", "monitor", "google"],
+          costUsd: 5 * CLORO_USD_PER_CREDIT,
+        },
+      ],
+    });
+
+    resolveSlow(new Response("boom", { status: 500 }));
+    const settled = await batchPromise;
+
+    expect(settled[0]).toEqual({
+      status: "fulfilled",
+      value: [
+        expect.objectContaining({ type: "organic", domain: "example.com" }),
+      ],
+    });
+    expect(settled[1].status).toBe("rejected");
+    expect(settled[2]).toMatchObject({
+      status: "rejected",
+      reason: { code: "INSUFFICIENT_CREDITS" },
+    });
+    expect(mocks.settleUsageCredits).toHaveBeenCalledTimes(2);
+    expect(mocks.settleUsageCredits.mock.calls[1]?.[0]).toMatchObject({
+      provider: "cloro",
+      hold: { lockId: "lock_slow" },
+      costs: [],
+    });
+  });
+
+  it("holds batch rank checks on submission, tags tasks with holdLockId, and settles on terminal costs", async () => {
+    const hold = {
+      lockId: "lock_rc",
+      featureId: "usage_credits" as const,
+      estimatedCredits: 4,
+      callIndexes: [0],
+    };
+    mocks.reserveUsageCredits.mockResolvedValue({
+      holds: [hold],
+      refusedCalls: [],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          success: true,
+          summary: { total: 1, succeeded: 1, failed: 0 },
+          results: [
+            {
+              success: true,
+              index: 0,
+              task: { id: "cloro-rc-1", status: "QUEUED" },
+              credits: { creditsToCharge: 5, creditsCharged: null },
+            },
+          ],
+        }),
+      ),
+    );
+
+    const posted = await postCloroRankCheckTasksOnHold(customer, {
+      tasks: [{ keyword: "alpha", keywordId: "kw-1", device: "desktop" }],
+      locationCode: 2840,
+      languageCode: "en",
+      depth: 20,
+    });
+
+    expect(posted.tasks).toEqual([
+      expect.objectContaining({
+        taskId: "cloro-rc-1",
+        provider: "cloro",
+        holdLockId: "lock_rc",
+      }),
+    ]);
+    expect(mocks.settleUsageCredits).not.toHaveBeenCalled();
+
+    if (!posted.hold) throw new Error("Expected open Cloro hold");
+    await settleCloroHold(customer, posted.hold, [5 * CLORO_USD_PER_CREDIT, 0]);
+    expect(mocks.settleUsageCredits).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "cloro",
+        creditFeature: "rank_tracking",
+        costs: [
+          {
+            path: ["cloro", "v1", "async", "task", "batch"],
+            costUsd: 5 * CLORO_USD_PER_CREDIT,
+          },
+        ],
+      }),
+    );
+
+    // Zero billed cost (e.g. failed tasks) releases the hold with empty costs.
+    await settleCloroHold(customer, posted.hold, [0]);
+    expect(mocks.settleUsageCredits).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        provider: "cloro",
+        costs: [],
+      }),
+    );
+  });
+
+  it("estimates rank check credits matching per-batch rounding and MAX_READS_PER_CHECK", () => {
+    expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(4);
+    expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(
+      10,
+    );
+  });
+});

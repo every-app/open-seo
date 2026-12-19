@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useGridRows } from "@/client/components/optic/useGridRows";
+import { useRef } from "react";
 import {
   ArrowDownIcon,
   CopyIcon,
@@ -12,11 +13,12 @@ import {
   Difficulty,
   fmtDecimal,
   fmtInt,
-  fmtMoney,
   IntentLabel,
   Spinner,
 } from "@/client/components/optic";
 import { copyLines } from "@/client/components/optic";
+import { cpcHelp, formatUsd, type Money } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 
 const SORT_LABEL: Record<SortField, string> = {
   keyword: "Keyword",
@@ -25,6 +27,27 @@ const SORT_LABEL: Record<SortField, string> = {
   cpc: "CPC",
   competition: "Competition",
 };
+
+export function KeywordHeaderSkeleton() {
+  return (
+    <div className="o-thead">
+      <span className="o-cell o-cb">
+        <span className="o-ghost" style={{ width: 16, height: 16 }} />
+      </span>
+      <span className="o-th o-static">{SORT_LABEL.keyword}</span>
+      <span className="o-th o-static o-num">{SORT_LABEL.searchVolume}</span>
+      <span className="o-th o-static o-num">
+        {SORT_LABEL.keywordDifficulty}
+      </span>
+      <span className="o-th o-static o-num o-c-cpc">{SORT_LABEL.cpc}</span>
+      <span className="o-th o-static o-num o-c-comp">
+        {SORT_LABEL.competition}
+      </span>
+      <span className="o-th o-static o-c-intent">Intent</span>
+      <span className="o-c-act" />
+    </div>
+  );
+}
 
 export function KeywordTable({
   controller,
@@ -43,16 +66,20 @@ export function KeywordTable({
     sortDir,
     toggleSort,
   } = controller;
+  const money = useMoney();
   const anchor = useRef<string | null>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [focusIndex, setFocusIndex] = useState(0);
+
+  const {
+    bodyRef,
+    focusIndex,
+    setFocusIndex,
+    onFocus,
+    navigateRows,
+    renderRows,
+  } = useGridRows(pageRows, true);
   const serpLoadingKeyword = controller.serpLoading
     ? controller.activeSerpKeyword
     : null;
-
-  useEffect(() => {
-    setFocusIndex(0);
-  }, [pageRows]);
 
   const pageKeys = pageRows.map((row) => row.keyword);
   const selectedOnPage = pageKeys.filter((key) => selectedRows.has(key)).length;
@@ -72,14 +99,6 @@ export function KeywordTable({
     else next.delete(keyword);
     anchor.current = keyword;
     setSelectedRows(next);
-  };
-
-  const focusRow = (index: number) => {
-    const clamped = Math.max(0, Math.min(pageRows.length - 1, index));
-    setFocusIndex(clamped);
-    bodyRef.current
-      ?.querySelector<HTMLElement>(`[data-row-index="${clamped}"]`)
-      ?.focus();
   };
 
   const header = (field: SortField, extra = "", help?: string) => {
@@ -148,7 +167,7 @@ export function KeywordTable({
           )}
         </span>
         <span role="columnheader" className="o-c-cpc">
-          {header("cpc", "", "Cost per click in USD")}
+          {header("cpc", "", cpcHelp(money))}
         </span>
         <span role="columnheader" className="o-c-comp">
           {header(
@@ -168,6 +187,7 @@ export function KeywordTable({
         ref={bodyRef}
         className="o-tbody"
         role="rowgroup"
+        onFocus={onFocus}
         onKeyDown={(event) => {
           if (
             event.target instanceof HTMLButtonElement ||
@@ -175,13 +195,7 @@ export function KeywordTable({
           )
             return;
           const row = pageRows[focusIndex];
-          if (event.key === "ArrowDown" || event.key === "j") {
-            event.preventDefault();
-            focusRow(focusIndex + 1);
-          } else if (event.key === "ArrowUp" || event.key === "k") {
-            event.preventDefault();
-            focusRow(focusIndex - 1);
-          } else if (event.key === " " && row) {
+          if (event.key === " " && row) {
             event.preventDefault();
             toggleRow(
               row.keyword,
@@ -191,13 +205,14 @@ export function KeywordTable({
           } else if (event.key === "Enter" && row) {
             event.preventDefault();
             controller.handleRowClick(row);
-          }
+          } else navigateRows(event);
         }}
       >
-        {pageRows.map((row, index) => (
+        {renderRows((row, index) => (
           <KeywordRow
-            key={row.keyword}
+            key={`row-${row.keyword}`}
             row={row}
+            money={money}
             index={index}
             focusable={index === focusIndex}
             current={overviewKeyword?.keyword === row.keyword}
@@ -220,6 +235,7 @@ export function KeywordTable({
 
 function KeywordRow({
   row,
+  money,
   index,
   focusable,
   current,
@@ -230,6 +246,7 @@ function KeywordRow({
   onResearch,
 }: {
   row: KeywordResearchDisplayRow;
+  money: Money;
   index: number;
   focusable: boolean;
   current: boolean;
@@ -246,6 +263,7 @@ function KeywordRow({
       role="row"
       tabIndex={focusable ? 0 : -1}
       data-row-index={index}
+      aria-rowindex={index + 2}
       aria-current={current ? "true" : undefined}
       aria-selected={checked}
       data-checked={checked ? "" : undefined}
@@ -295,7 +313,7 @@ function KeywordRow({
         {child ? null : row.cpc == null ? (
           <span className="o-nil">–</span>
         ) : (
-          fmtMoney(row.cpc)
+          formatUsd(row.cpc, money)
         )}
       </span>
       <span className="o-cell o-num o-c-comp" role="cell">

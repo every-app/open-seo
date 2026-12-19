@@ -18,7 +18,12 @@ export const Route = createFileRoute("/blogs/$")({
   },
   head: ({ loaderData }: { loaderData?: unknown }) => {
     const data = loaderData as
-      | { title?: string; description?: string; url?: string }
+      | {
+          title?: string;
+          description?: string;
+          url?: string;
+          ogImage?: string;
+        }
       | undefined;
     const title = data?.title ?? "OpenSEO Blog";
     const description = data?.description;
@@ -28,6 +33,7 @@ export const Route = createFileRoute("/blogs/$")({
       path: data?.url ?? "/blogs",
       titleSuffix: "OpenSEO Blog",
       ogType: "article",
+      imagePath: data?.ogImage,
     });
   },
   component: BlogPost,

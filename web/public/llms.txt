@@ -41,6 +41,7 @@ Working with OpenSEO:
 - [Features](https://openseo.so/features): Keyword research, domain overview, backlinks, rank tracking, site audit, saved keywords, and AI visibility.
 - [MCP tools](https://openseo.so/docs/mcp-tools): What the agent can do through MCP, including local SEO, reports, and project context.
 - [Google Search Console MCP](https://openseo.so/google-search-console-mcp): Read-only Search Console performance and URL inspection that use no credits. Hosted OpenSEO needs no Google Cloud project.
+- [Keyword Research MCP](https://openseo.so/keyword-research-mcp): The keyword tools an agent can call, an example prompt with its result, setup for Claude and Codex, and what each lookup costs in credits.
 - [AI visibility](https://openseo.so/docs/ai-visibility): Prompt Research, Prompt Explorer, and Prompt Tracking. Tracking covers ChatGPT, Gemini, Google AI Overviews, Claude, and Perplexity.
 - [Rank tracking](https://openseo.so/docs/rank-tracking): Trackers, schedules, the most a check can cost, and why a keyword marked "Not checked" hasn't lost its ranking.
 - [Site audits](https://openseo.so/docs/site-audits): Starting an audit, plan page limits, what Lighthouse and JavaScript rendering cost, and blocked or partial crawls.

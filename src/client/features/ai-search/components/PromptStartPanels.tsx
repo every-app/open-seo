@@ -9,7 +9,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
-import { Spinner } from "@/client/components/optic";
+import { SkeletonRows } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { aiTrackerQueryOptions } from "@/client/features/ai-visibility/shared";
 import type { PromptExplorerSearch } from "@/client/features/ai-search/promptExplorerQuery";
@@ -75,11 +75,10 @@ export function PromptStartPanels({
       >
         <div className="o-sub-head">
           <h2 className="o-sub-title flex items-center gap-2" id="recent-title">
-            {firstVisit ? null : (
-              <ClockCounterClockwiseIcon
-                className="size-4 text-(--o-ink-3)"
-                aria-hidden
-              />
+            {firstVisit ? (
+              <ChatCenteredIcon aria-hidden />
+            ) : (
+              <ClockCounterClockwiseIcon aria-hidden />
             )}
             {firstVisit ? "Try a prompt" : "Recent searches"}
           </h2>
@@ -167,6 +166,7 @@ export function PromptStartPanels({
               className="o-sub-title flex items-center gap-2"
               id="tracked-title"
             >
+              <ListChecksIcon aria-hidden />
               Prompts you track
             </h2>
             <Link
@@ -179,10 +179,7 @@ export function PromptStartPanels({
             </Link>
           </div>
           {trackerQuery.isPending ? (
-            <div className="o-serp-wait">
-              <Spinner />
-              <p>Loading your tracked prompts</p>
-            </div>
+            <SkeletonRows label="Loading your tracked prompts" rows={3} />
           ) : trackerQuery.isError ? (
             <div className="o-msg o-compact" role="alert">
               <h3>Couldn't load your tracked prompts</h3>

@@ -1,106 +1,83 @@
+import type { ReactNode } from "react";
 import {
   WarningIcon,
   ArrowClockwiseIcon,
   MagnifyingGlassMinusIcon,
 } from "@phosphor-icons/react";
-import { cssVars, Spinner } from "@/client/components/optic";
+import { cssVars, Spinner, PreviewSlot } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import type { SearchPerformanceTab } from "@/types/schemas/search-performance";
+import { ChangesGrid } from "./WhatMoved";
+import { LoadingTable } from "./tableParts";
 
-const ROWS = [58, 44, 66, 38, 52, 62, 46, 56];
-
-/**
- * The first load: every panel keeps its shape, and one line says what is
- * being fetched.
- */
-export function LoadingPanels({ isWeb }: { isWeb: boolean }) {
+/** Keep the positions of the report and both tables through the first rows. */
+export function LoadingPanels({
+  showPosition,
+  preview,
+  tab,
+  hasQueries,
+}: {
+  showPosition: boolean;
+  preview: ReactNode;
+  tab: SearchPerformanceTab;
+  hasQueries: boolean;
+}) {
   return (
     <>
-      <section
-        className="o-panel o-thick o-cast sp-summary"
-        aria-busy
-        aria-label="Loading performance"
-      >
-        <div className="sp-tiles" aria-hidden>
-          {(isWeb ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
-            <div key={index} className="sp-tile sp-tile-ghost">
-              <span className="o-ghost" style={{ width: 84, height: 6 }} />
-              <span className="o-ghost" style={{ width: 72, height: 16 }} />
-              <span className="o-ghost" style={{ width: 44, height: 6 }} />
-            </div>
-          ))}
-        </div>
-        <div className="sp-chart-wrap">
-          <div className="o-load-line sp-load-inline" role="status">
-            <Spinner />
-            <span>
-              Loading your Search Console data
-              <span className="o-sep"> · </span>
-              usually a few seconds
-            </span>
+      <section className="o-panel o-thick o-cast sp-summary">
+        {!preview && (
+          <p className="o-sr" role="status">
+            Loading your Search Console data
+          </p>
+        )}
+        <PreviewSlot preview={preview}>
+          <div
+            className="sp-tiles"
+            aria-hidden
+            style={cssVars({ "--n": showPosition ? "4" : "3" })}
+          >
+            {(showPosition ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
+              <div key={index} className="sp-tile sp-tile-ghost">
+                <span className="o-ghost" style={{ width: 84, height: 6 }} />
+                <span className="o-ghost" style={{ width: 72, height: 16 }} />
+                <span className="o-ghost" style={{ width: 44, height: 6 }} />
+              </div>
+            ))}
           </div>
-          <span className="o-ghost sp-chart-ghost" />
-        </div>
+          <div className="sp-chart-wrap">
+            <div className="sp-chart-head">
+              <span className="o-ghost" style={{ width: 176 }} />
+            </div>
+            <span className="o-ghost sp-chart-ghost" />
+          </div>
+        </PreviewSlot>
       </section>
       <section className="o-panel o-thick o-cast sp-moved" aria-hidden>
         <header className="o-res-head">
-          <span className="o-ghost" style={{ width: 120, height: 10 }} />
+          <span className="o-ghost" style={{ width: 220, height: 20 }} />
+          <span className="o-grow" />
+          {hasQueries ? (
+            <span className="o-ghost" style={{ width: 132, height: 32 }} />
+          ) : null}
         </header>
-        <div className="sp-moved-body">
-          {[0, 1].map((side) => (
-            <div key={side} className="sp-moved-side">
-              <span
-                className="o-ghost"
-                style={{ width: 96, height: 8, margin: "14px 20px 18px" }}
-              />
-              <div className="o-tbl o-skeleton">
-                {ROWS.slice(side, side + 5).map((width, index) => (
-                  <div key={index} className="o-row sp-ghost-row">
-                    <span className="o-cell">
-                      <span
-                        className="o-ghost"
-                        style={{ width: `${width}%` }}
-                      />
-                    </span>
-                    <span className="o-cell">
-                      <span
-                        className="o-ghost"
-                        style={{ width: 32, marginLeft: "auto" }}
-                      />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <ChangesGrid
+          dimension={hasQueries ? "query" : "page"}
+          showPosition={showPosition}
+        />
       </section>
-      <section className="o-panel o-thick o-cast" aria-hidden>
+      <section
+        className="o-panel o-results o-thick o-cast sp-results"
+        aria-hidden
+      >
         <header className="o-res-head">
-          <span className="o-ghost" style={{ width: 280, height: 14 }} />
+          <span
+            className="o-ghost"
+            style={{ width: hasQueries ? 250 : 72, height: 32 }}
+          />
+          <span className="o-grow" />
+          <span className="o-ghost" style={{ width: 80, height: 28 }} />
         </header>
-        <div
-          className="o-tbl o-skeleton sp-ghost-tbl"
-          style={cssVars({ "--cols": "minmax(0, 1fr) repeat(3, 96px)" })}
-        >
-          {ROWS.map((width, index) => (
-            <div key={index} className="o-row">
-              <span className="o-cell">
-                <span className="o-ghost" style={{ width: `${width}%` }} />
-              </span>
-              {[0, 1, 2].map((col) => (
-                <span key={col} className="o-cell">
-                  <span
-                    className="o-ghost"
-                    style={{
-                      width: 40 + ((index + col) % 3) * 8,
-                      marginLeft: "auto",
-                    }}
-                  />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
+        <LoadingTable tab={tab} showPosition={showPosition} />
       </section>
     </>
   );
@@ -169,13 +146,18 @@ export function ReportError({
 export function NoData({
   period,
   filtered,
+  isGenerativeAi = false,
   onClearFilters,
+  onShowAll,
   onWiden,
 }: {
   /** "Nov 1 – Nov 28" */
   period: string;
   filtered: boolean;
+  isGenerativeAi?: boolean;
   onClearFilters: () => void;
+  /** Set when viewing generative AI scope so the user can return to all search. */
+  onShowAll?: () => void;
   /** Set when a longer range is available. */
   onWiden?: () => void;
 }) {
@@ -185,11 +167,19 @@ export function NoData({
         <span className="o-ic">
           <MagnifyingGlassMinusIcon aria-hidden />
         </span>
-        <h3>No Search Console data for {period}</h3>
+        <h3>
+          {isGenerativeAi
+            ? `No AI search data for ${period}`
+            : `No Search Console data for ${period}`}
+        </h3>
         <p>
-          {filtered
-            ? "Nothing matches the filters you chose in these dates."
-            : "A new site can take a few days to show up."}
+          {isGenerativeAi
+            ? filtered
+              ? "Nothing matches the filters you chose in AI search results for these dates."
+              : "Google hasn't reported clicks or impressions from Google AI search features for this property in these dates. Data starts May 18, 2026."
+            : filtered
+              ? "Nothing matches the filters you chose in these dates."
+              : "A new site can take a few days to show up."}
         </p>
         <div className="o-actions">
           {filtered ? (
@@ -201,11 +191,20 @@ export function NoData({
               Clear filters
             </button>
           ) : null}
+          {!filtered && onShowAll ? (
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              onClick={onShowAll}
+            >
+              Show all search
+            </button>
+          ) : null}
           {onWiden ? (
             <button
               type="button"
               className={
-                filtered
+                filtered || onShowAll
                   ? "o-btn o-btn-quiet o-sm"
                   : "o-btn o-btn-secondary o-sm"
               }

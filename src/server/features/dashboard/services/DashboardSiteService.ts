@@ -130,7 +130,7 @@ async function getKeywords(projectId: string, organizationId: string) {
               query: row.keys![0],
               clicks: row.clicks,
               impressions: row.impressions,
-              position: row.position,
+              position: row.position ?? 0,
             })),
           startDate,
           endDate,
@@ -220,7 +220,7 @@ async function getEmergingQueries(projectId: string, organizationId: string) {
             query: row.keys![0],
             clicks: row.clicks,
             impressions: row.impressions,
-            position: row.position,
+            position: row.position ?? 0,
           }));
         const rows = sort(
           observed,

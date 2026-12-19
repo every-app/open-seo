@@ -25,7 +25,7 @@ _Star counts in this table were last updated November 11, 2026._
 
 ## OpenSEO
 
-OpenSEO is an open source alternative to [Semrush](/semrush-alternative) and [Ahrefs](/ahrefs-alternative), built to be the only SEO tool that companies or small agencies need. It covers keyword research, rank tracking, backlinks, site audits, AI brand visibility, and an AI search prompt explorer. See them all on the [features page](/features).
+OpenSEO is an open source alternative to [Semrush](/semrush-alternative) and [Ahrefs](/ahrefs-alternative), built to be the only SEO tool that companies or small agencies need. It covers [keyword research](/features/keyword-research), rank tracking, backlinks, site audits, AI brand visibility, and an AI search prompt explorer. See them all on the [features page](/features).
 
 It relies on [DataForSEO](https://dataforseo.com), a paid service, which is the gold standard for SEO data with pay-as-you-go pricing. Many features cost money to run, but far less than a legacy SaaS seat, and the [costs are documented](/pricing).
 

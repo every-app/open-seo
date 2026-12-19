@@ -4,11 +4,16 @@ import {
   type SerpLiveItem,
 } from "@/server/lib/dataforseo";
 import { AppError } from "@/server/lib/errors";
-import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
+import {
+  buildCacheKey,
+  getCachedStrict,
+  setCached,
+} from "@/server/lib/r2-cache";
 import type { SerpResultItem } from "@/types/keywords";
-import { z } from "zod";
+import { serpCacheSchema } from "@/shared/keyword-research-cache";
+import { timeSearch } from "@/server/lib/searchTiming";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { normalizeKeyword } from "./helpers";
+import { normalizeKeyword } from "@/shared/keyword-text";
 import { assertLocalResearchLocation } from "./local-volume";
 import { readSerps } from "./serpReads";
 
@@ -24,28 +29,10 @@ type SerpAnalysisResult = {
   reason?: SerpAnalysisReason;
 };
 
-const serpResultItemSchema = z.object({
-  rank: z.number().int(),
-  title: z.string(),
-  url: z.string(),
-  domain: z.string(),
-  description: z.string(),
-  etv: z.number().nullable(),
-  estimatedPaidTrafficCost: z.number().nullable(),
-  referringDomains: z.number().nullable(),
-  backlinks: z.number().nullable(),
-  isNew: z.boolean(),
-  rankChange: z.number().nullable(),
-});
-
-const serpCacheSchema = z.object({
-  requestedKeyword: z.string(),
-  items: z.array(serpResultItemSchema),
-  // Entries written before depth was tracked don't say how deep they went, so
-  // they're treated as the shallow floor: worst case a user re-buys a deeper
-  // crawl once, rather than being shown a shallow list as if it went to 100.
-  depth: z.number().int().default(SERP_ANALYSIS_DEPTH),
-  reason: z.enum(["no_organic_results"]).optional(),
+// Older snapshots did not record depth. They can satisfy a shallow read
+// but never a request for a deeper crawl.
+const storedSerpSchema = serpCacheSchema.extend({
+  depth: serpCacheSchema.shape.depth.default(SERP_ANALYSIS_DEPTH),
 });
 
 function mapOrganicSerpItems(items: SerpLiveItem[]): SerpResultItem[] {
@@ -97,8 +84,10 @@ async function getSerpLiveAnalysis(
   // a deeper crawl re-fetches the head too. A depth-100 snapshot therefore also
   // answers shallower requests, and a deeper request replaces the entry rather
   // than appending to it.
-  const cachedRaw = await getCached(cacheKey);
-  const cached = serpCacheSchema.safeParse(cachedRaw);
+  const cachedRaw = await timeSearch("cache_read", "rankings", () =>
+    getCachedStrict(cacheKey),
+  );
+  const cached = storedSerpSchema.safeParse(cachedRaw);
   if (cached.success && cached.data.depth >= depth) {
     return cached.data;
   }
@@ -153,12 +142,16 @@ async function getSerpLiveAnalysis(
   // waitUntil, not void: workerd cancels unregistered pending I/O once the
   // response is sent, so a fire-and-forget put never persists the cache.
   waitUntil(
-    setCached(cacheKey, result, SERP_CACHE_TTL_SECONDS).catch((error) => {
-      console.error("keywords.serp.cache-write failed:", error);
+    setCached(cacheKey, result, SERP_CACHE_TTL_SECONDS).catch(() => {
+      console.error("keywords.serp.cache-write failed");
     }),
   );
 
   return result;
 }
 
-export const getSerpAnalysis = getSerpLiveAnalysis;
+export function getSerpAnalysis(
+  ...args: Parameters<typeof getSerpLiveAnalysis>
+) {
+  return timeSearch("results", "rankings", () => getSerpLiveAnalysis(...args));
+}

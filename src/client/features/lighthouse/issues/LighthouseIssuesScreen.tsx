@@ -210,6 +210,9 @@ export function LighthouseIssuesScreen({
   );
 }
 
+// The loaded summary's shape: meta line, path and Open page, four rings with
+// captions, eight metrics. Anything shorter pushes the issue list down when the
+// check loads.
 function SummaryGhost() {
   return (
     <section
@@ -218,16 +221,35 @@ function SummaryGhost() {
       aria-label="Loading the Lighthouse check"
     >
       <div className="o-lh-head">
-        <span className="o-ghost" style={{ width: 160 }} />
-        <span
-          className="o-ghost"
-          style={{ width: "40%", height: 14, marginTop: 14 }}
-        />
+        <div className="o-lh-ghost-meta">
+          <span className="o-ghost" style={{ width: 150 }} />
+        </div>
+        <div className="o-lh-ghost-title">
+          <span className="o-ghost" style={{ width: "45%", height: 14 }} />
+        </div>
+        <span className="o-ghost o-lh-ghost-open" />
       </div>
       <div className="o-lh-body">
         <div className="o-rings">
           {[0, 1, 2, 3].map((index) => (
-            <span key={index} className="o-ring-ghost o-ghost" />
+            <div key={index} className="o-ring">
+              <span className="o-ring-ghost o-ghost" />
+              <span className="o-lh-ghost-dt">
+                <span className="o-ghost" style={{ width: 48 }} />
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="o-lh-metrics" aria-hidden>
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index}>
+              <span className="o-lh-ghost-dt">
+                <span className="o-ghost" style={{ width: 28 }} />
+              </span>
+              <span className="o-lh-ghost-dd">
+                <span className="o-ghost" style={{ width: 56, height: 12 }} />
+              </span>
+            </div>
           ))}
         </div>
       </div>

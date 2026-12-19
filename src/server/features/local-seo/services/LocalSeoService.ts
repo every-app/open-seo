@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
-import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
 import {
   getOrCreateOrganizationCustomer,
   getUsageCreditsRemaining,
@@ -10,29 +9,30 @@ import {
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { AppError } from "@/server/lib/errors";
 import {
-  creditsForProviderUsd,
-  autumnSeoDataCreditsToUsd,
-} from "@/shared/billing";
-import {
   buildLocalGrid,
+  estimateLocalLiveCheckCost,
   isLocalScanActive,
-  LocalPointStatus,
-  LocalScanStatus,
+  LocalCheckTrigger,
 } from "@/shared/local-seo";
 import {
   localBusinessSchema,
   type createLocalTrackerSchema,
   type startLocalCheckSchema,
-  type updateLocalAreaSchema,
   type updateLocalKeywordsSchema,
+  type updateLocalSettingsSchema,
 } from "@/types/schemas/local-seo";
 import {
   LocalSeoRepository as repo,
   type LocalCheckRow,
   type LocalTrackerRow,
+  type LocalTrackerUpdates,
 } from "../repositories/LocalSeoRepository";
-import { finalizeLocalCheck, localPointSearch } from "./localSeoCollection";
+import {
+  buildLocalCheckPayload,
+  finalizeLocalCheck,
+} from "./localSeoCollection";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
+import { resolveNextCheckAt } from "@/server/features/rank-tracking/services/configSchedule";
 import {
   isWorkflowActive,
   readWorkflowStatus,
@@ -152,6 +152,8 @@ async function createTracker(
   languageCode: string,
 ) {
   const keywords = [...new Set(input.keywords)];
+  const scheduleInterval = input.scheduleInterval ?? "manual";
+  const nextCheckAt = resolveNextCheckAt(scheduleInterval, input.scheduleTime);
   const tracker = {
     id: crypto.randomUUID(),
     projectId: input.projectId,
@@ -159,6 +161,9 @@ async function createTracker(
     gridSize: input.gridSize,
     spacingKm: input.spacingKm,
     languageCode,
+    scheduleInterval,
+    nextCheckAt,
+    lastSkipReason: null,
     createdAt: new Date().toISOString(),
   };
   requireGridOnMap(tracker, tracker.gridSize, tracker.spacingKm);
@@ -173,14 +178,10 @@ async function createTracker(
   return tracker;
 }
 
-/** Matches the per-search credit holds the check's live searches reserve. */
+/** Matches the per-search credit holds a manual live check reserves. */
 function checkCostCredits(tracker: LocalTrackerRow, keywords: number) {
-  const search = localPointSearch(tracker, "", tracker);
-  return (
-    keywords *
-    tracker.gridSize ** 2 *
-    creditsForProviderUsd(dataforseoPricing.serp.local(search))
-  );
+  return estimateLocalLiveCheckCost(keywords * tracker.gridSize ** 2)
+    .costCredits;
 }
 
 async function reconcileCheck(check: LocalCheckRow) {
@@ -235,7 +236,8 @@ async function getTracker(projectId: string, trackerId: string) {
       },
     ]),
   );
-  const costCredits = checkCostCredits(tracker, keywords.length);
+  const searches = keywords.length * tracker.gridSize ** 2;
+  const live = estimateLocalLiveCheckCost(searches);
   return {
     tracker,
     keywords,
@@ -245,17 +247,20 @@ async function getTracker(projectId: string, trackerId: string) {
       summary: summaryByScan.get(scan.id),
     })),
     estimate: {
-      costCredits,
-      costUsd: autumnSeoDataCreditsToUsd(costCredits),
+      costCredits: live.costCredits,
+      costUsd: live.costUsd,
       keywords: keywords.length,
       points: tracker.gridSize ** 2,
-      searches: keywords.length * tracker.gridSize ** 2,
+      searches,
     },
   };
 }
 
 /** The tracker's check that is still running, per its workflow. */
-async function runningCheck(projectId: string, trackerId: string) {
+export async function getRunningLocalCheck(
+  projectId: string,
+  trackerId: string,
+) {
   const active = await repo.getActiveCheck(projectId, trackerId);
   return active && isLocalScanActive((await reconcileCheck(active)).status)
     ? active
@@ -266,7 +271,7 @@ async function runningCheck(projectId: string, trackerId: string) {
  *  to the tracker wait for the check to finish. */
 async function requireIdleTracker(projectId: string, trackerId: string) {
   const tracker = await requireTracker(projectId, trackerId);
-  if (await runningCheck(projectId, trackerId))
+  if (await getRunningLocalCheck(projectId, trackerId))
     throw new AppError(
       "VALIDATION_ERROR",
       "Wait for the current check to finish before changing this business.",
@@ -274,12 +279,28 @@ async function requireIdleTracker(projectId: string, trackerId: string) {
   return tracker;
 }
 
-/** New checks use the new area. Earlier checks keep the points they searched. */
-async function updateArea(input: z.infer<typeof updateLocalAreaSchema>) {
-  const { projectId, trackerId, ...area } = input;
-  await requireIdleTracker(projectId, trackerId);
-  requireGridOnMap(area, area.gridSize, area.spacingKm);
-  await repo.updateTrackerArea(projectId, trackerId, area);
+/** In-flight checks use the area, but never read the schedule. */
+async function updateSettings(
+  input: z.infer<typeof updateLocalSettingsSchema>,
+) {
+  const { projectId, trackerId, area, schedule } = input;
+  const tracker = area
+    ? await requireIdleTracker(projectId, trackerId)
+    : await requireTracker(projectId, trackerId);
+  if (area) requireGridOnMap(area, area.gridSize, area.spacingKm);
+  const updates: LocalTrackerUpdates = { ...area };
+  if (schedule) {
+    const { interval, time } = schedule;
+    updates.scheduleInterval = interval;
+    updates.lastSkipReason = null;
+    if (time || interval !== tracker.scheduleInterval || !tracker.nextCheckAt)
+      updates.nextCheckAt = resolveNextCheckAt(interval, time);
+  }
+  if (!(await repo.updateTrackerSettings(projectId, trackerId, updates)))
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "The tracker changed. Reload it and try again.",
+    );
 }
 
 /**
@@ -289,7 +310,7 @@ async function updateArea(input: z.infer<typeof updateLocalAreaSchema>) {
  */
 async function deleteTracker(projectId: string, trackerId: string) {
   await requireTracker(projectId, trackerId);
-  if (await runningCheck(projectId, trackerId)) return false;
+  if (await getRunningLocalCheck(projectId, trackerId)) return false;
   await repo.deleteTracker(projectId, trackerId);
   return true;
 }
@@ -297,7 +318,7 @@ async function deleteTracker(projectId: string, trackerId: string) {
 async function updateKeywords(
   input: z.infer<typeof updateLocalKeywordsSchema>,
 ) {
-  await requireIdleTracker(input.projectId, input.trackerId);
+  const tracker = await requireIdleTracker(input.projectId, input.trackerId);
   const existing = await repo.getKeywords(input.trackerId, true);
   const keywords = [...new Set(input.keywords)];
   await repo.saveKeywords(
@@ -314,6 +335,11 @@ async function updateKeywords(
       .filter((row) => !row.archivedAt && !keywords.includes(row.keyword))
       .map((row) => row.id),
   );
+  if (keywords.length > 0 && tracker.lastSkipReason === "no_keywords") {
+    await repo.updateTrackerSettings(input.projectId, input.trackerId, {
+      lastSkipReason: null,
+    });
+  }
 }
 
 async function startCheck(
@@ -329,7 +355,7 @@ async function startCheck(
     );
   const existing = await repo.getCheck(input.projectId, input.requestId);
   if (existing) return existing;
-  const active = await runningCheck(input.projectId, tracker.id);
+  const active = await getRunningLocalCheck(input.projectId, tracker.id);
   if (active) return active;
   const costCredits = checkCostCredits(tracker, keywords.length);
   if (costCredits > input.maxCostCredits)
@@ -347,36 +373,15 @@ async function startCheck(
     )
       throw new AppError("INSUFFICIENT_CREDITS");
   }
-  const check: LocalCheckRow = {
-    id: input.requestId,
-    projectId: input.projectId,
-    trackerId: tracker.id,
-    status: LocalScanStatus.Queued,
-    error: null,
-    createdAt: new Date().toISOString(),
-    completedAt: null,
-  };
-  const scans = keywords.map((keyword) => ({
-    ...check,
-    id: crypto.randomUUID(),
-    checkId: check.id,
-    keywordId: keyword.id,
-  }));
+  const { check, scans, points } = buildLocalCheckPayload(
+    input.projectId,
+    tracker,
+    keywords,
+    input.requestId,
+    LocalCheckTrigger.Manual,
+  );
   try {
-    await repo.createCheck(
-      check,
-      scans,
-      scans.flatMap((scan) =>
-        buildLocalGrid(tracker, tracker.gridSize, tracker.spacingKm).map(
-          (point) => ({
-            id: crypto.randomUUID(),
-            scanId: scan.id,
-            ...point,
-            status: LocalPointStatus.Pending,
-          }),
-        ),
-      ),
-    );
+    await repo.createCheck(check, scans, points);
   } catch (error) {
     const blocker = await repo.getActiveCheck(input.projectId, tracker.id);
     if (blocker) return blocker;
@@ -422,9 +427,10 @@ export const LocalSeoService = {
   lookupBusiness,
   createTracker,
   getTracker,
-  updateArea,
+  updateSettings,
   deleteTracker,
   updateKeywords,
   startCheck,
   getScan,
+  getScanPoints: repo.getPointsForScans,
 };

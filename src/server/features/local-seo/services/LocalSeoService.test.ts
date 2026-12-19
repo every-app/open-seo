@@ -100,7 +100,7 @@ beforeAll(async () => {
   await client.executeMultiple(`
     PRAGMA foreign_keys = ON;
     CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, archived_at TEXT);
-    ${readFileSync("drizzle/sqlite/0060_reflective_wrecker.sql", "utf8")}
+    ${readFileSync("drizzle/sqlite/0060_reflective_wrecker.sql", "utf8")}\n${readFileSync("drizzle/sqlite/0081_bitter_bill_hollister.sql", "utf8")}
   `);
 });
 afterAll(() => client.close());
@@ -146,12 +146,10 @@ async function trackerAndInput(gridSize: 3 | 5 = 3, keywords = ["bookstore"]) {
 /** 5×5 points, 5 km apart, centered 11 km north of the listing. */
 const movedCenter = { latitude: 45.62, longitude: -122.68 };
 const changeToMetroArea = (projectId: string, trackerId: string) =>
-  LocalSeoService.updateArea({
+  LocalSeoService.updateSettings({
     projectId,
     trackerId,
-    gridSize: 5,
-    spacingKm: 5,
-    ...movedCenter,
+    area: { gridSize: 5, spacingKm: 5, ...movedCenter },
   });
 
 async function startedScan() {
@@ -163,8 +161,8 @@ async function startedScan() {
 
 async function searchedScan() {
   const scan = await startedScan();
-  const [plan] = await prepareLocalCheck(customer.projectId, scan.checkId);
-  await searchLocalPoints(plan, plan.points, customer);
+  const { plans } = await prepareLocalCheck(customer.projectId, scan.checkId);
+  await searchLocalPoints(plans[0], plans[0].points, customer);
   return scan;
 }
 

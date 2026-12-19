@@ -36,24 +36,3 @@ export class Ga4MalformedResponseError extends Error {
     this.name = "Ga4MalformedResponseError";
   }
 }
-
-type Ga4ReportErrorCode =
-  | "validation_error"
-  | "ga4_not_connected"
-  | "ga4_reconnect_required"
-  | "ga4_property_inaccessible"
-  | "ga4_report_incompatible"
-  | "ga4_quota_exhausted"
-  | "ga4_upstream_unavailable"
-  | "ga4_malformed_response";
-
-export class Ga4ReportError extends Error {
-  constructor(
-    public readonly code: Ga4ReportErrorCode,
-    message: string,
-    public readonly retryAfterSeconds: number | null = null,
-  ) {
-    super(message);
-    this.name = "Ga4ReportError";
-  }
-}

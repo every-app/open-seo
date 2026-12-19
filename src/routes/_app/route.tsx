@@ -1,8 +1,16 @@
-import { Outlet, createFileRoute, useParams } from "@tanstack/react-router";
+import {
+  Outlet,
+  createFileRoute,
+  useLocation,
+  useParams,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { prefetchBillingAccount } from "@/client/features/billing/billingAccountQuery";
-import { FreePlanBanner } from "@/client/features/billing/FreePlanBanner";
+import {
+  FreePlanBanner,
+  usePlanBannerHold,
+} from "@/client/features/billing/FreePlanBanner";
 import { TermsUpdateBanner } from "@/client/features/auth/TermsUpdateBanner";
 import { PageLoading } from "@/client/components/Spinner";
 import { getLastProjectId } from "@/client/lib/active-project";
@@ -20,6 +28,14 @@ function AppRouteLayout() {
   const authGate = useHostedAuthRouteGuard();
   const isOnboarded = useOnboardingRedirect();
   const { projectId } = useParams({ strict: false });
+  // "/" shows the dashboard's skeleton while it picks the project to open, so
+  // it gets a project page's banner too: otherwise the banner lands with the
+  // redirect and pushes the page down.
+  const { pathname } = useLocation();
+  // The path, not just the params: mid-redirect the location is already
+  // /p/... while the params are still empty, and the banner must not blink.
+  const projectPage =
+    Boolean(projectId) || pathname === "/" || pathname.startsWith("/p/");
   // The page and banners render while the session check runs, so a page shows
   // its own skeleton from the first frame and loads its data alongside the
   // check. The check only redirects (signed out, unverified email): every
@@ -33,6 +49,7 @@ function AppRouteLayout() {
   useEffect(() => {
     prefetchBillingAccount();
   }, []);
+  const holdPage = usePlanBannerHold(authGate.isHostedMode && projectPage);
 
   // Until onboarding is known to be done, show a plain spinner, so a user on
   // their way to /onboarding never sees the dashboard flash first. A browser
@@ -45,11 +62,12 @@ function AppRouteLayout() {
     <AuthenticatedAppLayout
       projectId={projectId}
       ready={ready}
+      holdContent={holdPage}
       banner={
         authGate.isHostedMode ? (
           <>
             <TermsUpdateBanner />
-            {projectId ? <FreePlanBanner /> : null}
+            {projectPage ? <FreePlanBanner /> : null}
           </>
         ) : undefined
       }

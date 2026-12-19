@@ -235,8 +235,7 @@ export function VisibilityChart({ points }: { points: Point[] }) {
       {typeof document !== "undefined"
         ? createPortal(
             <div
-              className="o-tip av-tip o-lens o-thick o-cast"
-              data-glass="tip"
+              className="o-tip av-tip o-lens"
               data-on={tip ? "" : undefined}
               aria-hidden
               style={

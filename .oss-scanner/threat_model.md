@@ -2,7 +2,7 @@
 
 ## What OpenSEO is
 
-OpenSEO is an open-source SEO platform: keyword, SERP and backlink research, site audits, rank tracking, and Google Search Console (GSC) and Google Analytics (GA4) reporting. Users save HTML reports, chat with an in-app agent called SAM, and connect AI clients through an MCP server. It is a TanStack Start app on Cloudflare Workers with D1 (SQLite) or Postgres.
+OpenSEO is an open-source SEO platform: keyword, SERP and backlink research, site audits, rank tracking, and Google Search Console (GSC) and Google Analytics (GA4) reporting. Users save HTML reports and connect AI clients through an MCP server. It is a TanStack Start app on Cloudflare Workers with D1 (SQLite) or Postgres.
 
 `AUTH_MODE` (`src/lib/auth-mode.ts`) sets how OpenSEO runs:
 
@@ -29,7 +29,7 @@ Where the code lives:
 
 The main boundary is between organizations. A user in organization A must never read or change anything that belongs to organization B:
 
-- its projects, and everything stored under a project (audits, keywords, rank trackers, AI-visibility runs, reports, SAM sessions, GSC and GA4 connections)
+- its projects, and everything stored under a project (audits, keywords, rank trackers, AI-visibility runs, reports, legacy chat records, GSC and GA4 connections)
 - its members, invitations and billing
 
 The organization id comes from the signed-in session, never from the client.
@@ -44,7 +44,7 @@ The organization id comes from the signed-in session, never from the client.
   - `/api/health`, `/api/privacy-region`, `/.well-known/openai-apps-challenge`, the Autumn webhook, and `web/src/routes/api/`
 - A signed-in hosted user: trusted only in organizations they belong to. Sign-up is free, so this is a low bar.
   - Roles (`src/lib/org-permissions.ts`): owner (billing), admin (projects, integrations, invitations), member. Handlers check them with `requireOrgPermission` (`src/server/auth/org-gate.ts`).
-- Other members of the same organization: must not use a user's MCP API keys, MCP OAuth authorizations or SAM sessions.
+- Other members of the same organization: must not use a user's MCP API keys or MCP OAuth authorizations.
 - Google connections: the OAuth grant (stored tokens, property list, disconnect) belongs to the user who authorized it. The project connection built on it is shared with every organization member by design, and queries run under the connecting member's grant (`docs/maintainers/specs/0003-google-search-console-integration.md`). Another member must not read or export the stored tokens, or connect or re-point a project using a Google account they did not authorize.
 - MCP clients: OAuth tokens (24-hour access, 30-day refresh) and `oseo_` API keys act as the user who created them. They carry no role of their own.
 - Self-host operator: fully trusted.
@@ -56,7 +56,7 @@ The organization id comes from the signed-in session, never from the client.
 1. Tenant isolation. Can a user reach another organization's data?
    Look for a request id (report, audit, session, grant) that reaches a query without the verified organization or user id.
    - Server functions: `src/start.ts` adds `ensureUserMiddleware` (`src/middleware/ensureUser.ts`) to all of them. It loads the project by project id and organization id before the handler runs. The user comes from `src/middleware/ensure-user/resolve.ts`.
-   - Routes that check access themselves: `src/routes/r/`, `src/routes/s/`, `src/routes/api/`, plus `/api/ai-visibility/download` and `/agents/*` in `src/server.ts`.
+   - Routes that check access themselves: `src/routes/r/`, `src/routes/s/`, `src/routes/api/`, plus `/api/ai-visibility/download` in `src/server.ts`.
 2. MCP server and OAuth provider. Can a token or API key reach a project its user can't, or be issued without the user's consent?
    - `src/server/mcp/oauth-provider.ts`: open client registration; consent at `POST /api/oauth/consent`
    - `src/server/mcp/api-key-auth.ts`
@@ -66,7 +66,6 @@ The organization id comes from the signed-in session, never from the client.
    Look for a provider call on none of the metered paths below, or a path entered without its credit check.
    - `createDataforseoClient` (`src/server/lib/dataforseo/client.ts`) reserves credits, makes the call, then charges the actual cost. AI-visibility LLM answers use this path too.
    - Admitted research: research jobs that check once for a positive balance, make raw provider calls, then charge through `billResearchSpend` (`src/server/billing/researchSpend.ts`). The balance may go negative once. Entry points: `src/server/features/projects/services/websiteResearch.ts` (called from `ProjectWebsiteService.ts`) and the AI-visibility research services.
-   - SAM chat (`src/server/features/sam/SamChatAgent.ts`): each turn first checks that the organization has credits (`checkUsageCreditsDepleted`). The OpenRouter cost is charged after the fact, in chunks, through `trackUsageCreditSpend`. Look for spend before the check, or an error or shutdown path that skips the charge.
 
    Other billing code:
    - Checkout accepts only fixed plan ids (`src/server/billing/checkout.ts`).
@@ -82,15 +81,15 @@ The organization id comes from the signed-in session, never from the client.
    Bypassing a control is in scope. A domain missing from the blocklist is not.
 
 5. SSRF. Can a user make the server fetch a private address?
-   `src/server/lib/audit/url-policy.ts`: `normalizeAndValidateStartUrl` for start URLs (with a DNS-over-HTTPS lookup) and `isCrawlableUrl` for links found mid-crawl (no DNS, by design). Callers include the crawler, `src/server/lib/scrape.ts` (SAM's `read_pages`) and `src/server/features/indexnow/`. On Cloudflare, `global_fetch_strictly_public` in `wrangler.jsonc` and `wrangler.audit.jsonc` also blocks private addresses. We have not confirmed that this setting works in Docker, where workerd (Cloudflare's local Workers runtime) runs the app. In Docker, treat `url-policy.ts` as the only control.
+   `src/server/lib/audit/url-policy.ts`: `normalizeAndValidateStartUrl` for start URLs (with a DNS-over-HTTPS lookup) and `isCrawlableUrl` for links found mid-crawl (no DNS, by design). Callers include the crawler, `src/server/lib/scrape.ts` (website research) and `src/server/features/indexnow/`. On Cloudflare, `global_fetch_strictly_public` in `wrangler.jsonc` and `wrangler.audit.jsonc` also blocks private addresses. We have not confirmed that this setting works in Docker, where workerd (Cloudflare's local Workers runtime) runs the app. In Docker, treat `url-policy.ts` as the only control.
 6. Report HTML. Can script in a report run outside its sandbox?
    Reports are model-written HTML stored without sanitizing (`src/server/features/reports/`). The CSP sandbox in `src/shared/report-sandbox.ts` is applied at `/r/<id>` (members) and `/s/<token>/raw` (public, hosted only).
 7. Google OAuth. Can someone use a Google account they did not authorize, or read its tokens?
    `src/server/features/google/`, callbacks in `src/routes/api/gsc/` and `src/routes/api/ga4/`. The OAuth `state` value is single-use and tied to the signed-in user. Tokens are encrypted with `BETTER_AUTH_SECRET`.
 8. Signed endpoints. Can a request without the secret get through?
    The Autumn webhook (`src/server/billing/autumn-webhook.ts`, `svix.ts`) accepts only signed requests.
-9. Prompt injection. Can a crawled page make SAM act against its user?
-   SAM (`src/server/features/sam/`) reads third-party pages. It can call tools that change the project or spend credits. It can also save notes to project memory, and those notes come back in later chats.
+9. Prompt injection. Can a crawled page steer website research beyond the user’s request?
+   Website research (`src/server/features/projects/services/websiteResearch.ts`) reads third-party pages and uses paid tools. Saved project context is also available to connected agents.
 10. Free tools. Can someone get around the spend caps?
     The free tools (`web/src/routes/api/`, `web/src/lib/free-tools/`) need no account and spend the site's DataForSEO key. Three caps limit them: Turnstile, a per-IP rate limit, and a daily budget kept in a Durable Object. `event.ts` (analytics proxy to plausible.io) and `subscribe.ts` (adds any email to the Loops newsletter) are not free tools. `subscribe.ts` refuses other sites' submissions and shares the per-IP rate limit; it has no Turnstile or budget, and `event.ts` has none of these controls. This is known, and abuse of either is Low.
 11. Account deletion (hosted). Can someone delete an account or workspace that isn't theirs?
@@ -193,7 +192,7 @@ A report without a working reproduction is capped at Medium. A dependency CVE ne
 
 **High:**
 
-- a user in organization A reads or changes a specific resource in organization B, by any path (including MCP and SAM)
+- a user in organization A reads or changes a specific resource in organization B, by any path (including MCP)
 - an MCP token or API key that still works after its user leaves the organization, or outside the `mcp` scope
 - DataForSEO or OpenRouter spend nobody paid for, such as:
   - a provider call on no metered path
@@ -207,7 +206,7 @@ A report without a working reproduction is capped at Medium. A dependency CVE ne
 **Medium:**
 
 - role escalation inside one organization (admin to owner, member to an admin action)
-- prompt injection that makes SAM spend the user's credits or write to their project without being asked
+- prompt injection that makes an agent spend the user's credits or write to their project without being asked
 - an open redirect without demonstrated token theft
 - disclosure of whether an account exists
 

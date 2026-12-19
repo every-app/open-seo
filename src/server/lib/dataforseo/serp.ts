@@ -17,6 +17,10 @@ import {
   failedResponseError,
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
+import {
+  buildRankCheckResult,
+  clampSerpDepth,
+} from "@/server/lib/serp-results";
 
 // Default depth for a single SERP. DataForSEO crawls (and bills) one Google
 // page of 10 results at a time, so depth is a lever on both latency and cost.
@@ -27,11 +31,6 @@ export const SERP_ANALYSIS_DEPTH = 10;
 
 /** High priority finishes in ~10-40 s; the normal queue takes minutes. */
 const TASK_PRIORITY_HIGH = 2;
-
-/** DataForSEO bills SERPs in pages of 10; depth outside 10-100 is rejected. */
-export function clampSerpDepth(depth: number): number {
-  return Math.min(100, Math.max(10, depth));
-}
 
 // Kept as a hand-written schema: the SDK's BaseSerpApiElementItem type omits
 // etv / estimated_paid_traffic_cost / backlinks_info / rank_changes, which we
@@ -97,7 +96,7 @@ function breadcrumbHost(breadcrumb: string | null | undefined): string | null {
 
 export type SerpLiveItem = z.infer<typeof serpSnapshotItemSchema>;
 
-interface SerpQuery {
+export interface SerpQuery {
   keyword: string;
   locationCode: number;
   languageCode: string;
@@ -150,31 +149,6 @@ export interface RankCheckResult {
   serpFeatures: string[];
 }
 
-function buildRankCheckResult(
-  input: { keywordId: string; keyword: string; targetDomain: string },
-  items: SerpLiveItem[],
-): RankCheckResult {
-  const target = input.targetDomain.toLowerCase();
-  const organicMatch = items.find((item) => {
-    if (item.type !== "organic" || item.domain == null) return false;
-    const domain = item.domain.toLowerCase();
-    return domain === target || domain.endsWith(`.${target}`);
-  });
-
-  return {
-    keywordId: input.keywordId,
-    keyword: input.keyword,
-    // rank_group = position among organic results only (what users count as
-    // "my ranking"). rank_absolute would also count SERP features (local
-    // pack, PAA, AI overviews) and reads as worse than what users see.
-    position: organicMatch
-      ? (organicMatch.rank_group ?? organicMatch.rank_absolute ?? null)
-      : null,
-    url: organicMatch?.url ?? null,
-    serpFeatures: [...new Set(items.map((item) => item.type).filter(Boolean))],
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Task-queue rank checks. DataForSEO's standard queue costs ~30% of the live
 // endpoint, resolves google.com/goto results, and tasks complete in ~5 minutes
@@ -190,6 +164,10 @@ export interface RankCheckTaskInput {
 
 export interface PostedRankCheckTask extends RankCheckTaskInput {
   taskId: string;
+  /** Absent on tasks persisted before multi-provider SERP support (DataForSEO). */
+  provider?: "dataforseo" | "cloro";
+  /** Open Autumn hold lockId covering this Cloro task until terminal poll. */
+  holdLockId?: string;
 }
 
 export async function postRankCheckTasks(input: {
@@ -290,18 +268,21 @@ export async function fetchRankCheckTaskResult(input: {
   };
 }
 
-type SerpTaskOutcome =
+export type QueuedSerpOutcome<T> =
   | { status: "pending" }
   | { status: "failed"; message: string }
-  | { status: "completed"; items: SerpLiveItem[] };
+  | { status: "completed"; items: T[] };
 
-/** Collects one queued organic SERP task. Free, so not metered (see above). */
-export async function fetchSerpTaskResult(
-  taskId: string,
+/**
+ * Collects one queued SERP task of any Google SERP type. Free, so not
+ * metered (see fetchRankCheckTaskResult).
+ */
+async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
+  input: { seType: string; taskId: string; itemSchema: T },
   signal?: AbortSignal,
-): Promise<SerpTaskOutcome> {
+): Promise<QueuedSerpOutcome<z.infer<T>>> {
   const response = await dataforseoGet(
-    `/v3/serp/google/organic/task_get/advanced/${encodeURIComponent(taskId)}`,
+    `/v3/serp/google/${input.seType}/task_get/advanced/${encodeURIComponent(input.taskId)}`,
     { signal },
   );
   const task = response?.tasks?.[0];
@@ -329,11 +310,22 @@ export async function fetchSerpTaskResult(
   return {
     status: "completed",
     items: parseTaskItems(
-      "google-organic-task-get-advanced",
+      `google-${input.seType}-task-get-advanced`,
       task,
-      serpSnapshotItemSchema,
+      input.itemSchema,
     ),
   };
+}
+
+/** Collects one queued organic SERP task. Free, so not metered (see above). */
+export function fetchSerpTaskResult(
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<QueuedSerpOutcome<SerpLiveItem>> {
+  return fetchQueuedSerpTask(
+    { seType: "organic", taskId, itemSchema: serpSnapshotItemSchema },
+    signal,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -352,23 +344,14 @@ export interface SerpTaskQuery extends SerpQuery {
   finalUrls?: boolean;
 }
 
-/**
- * Posts one query's search and returns its task id. Not retried on a 5xx,
- * which does not prove the post went unbilled.
- */
-export async function postSerpTask(
-  input: SerpTaskQuery,
+/** Posts one SERP task and returns its task id. */
+async function postOneSerpTask(
+  path: string,
+  task: Record<string, unknown>,
 ): Promise<DataforseoApiResponse<string>> {
   const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
-    "/v3/serp/google/organic/task_post",
-    [
-      {
-        ...serpQueryParams(input),
-        resolve_poisoned_results: true,
-        ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
-      },
-    ],
-    { maxServerErrorRetries: 0 },
+    path,
+    [task],
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
@@ -376,7 +359,7 @@ export async function postSerpTask(
 
   const entry = response.tasks?.[0];
   const billing = {
-    path: ["v3", "serp", "google", "organic", "task_post"],
+    path: path.split("/").filter(Boolean),
     costUsd: entry?.cost ?? 0,
   };
   if (entry?.status_code !== 20100 || !entry.id) {
@@ -390,6 +373,87 @@ export async function postSerpTask(
     );
   }
   return { data: entry.id, billing };
+}
+
+/** Posts one query's search and returns its task id. */
+export function postSerpTask(
+  input: SerpTaskQuery,
+): Promise<DataforseoApiResponse<string>> {
+  return postOneSerpTask("/v3/serp/google/organic/task_post", {
+    ...serpQueryParams(input),
+    resolve_poisoned_results: true,
+    ...(!input.finalUrls && { priority: TASK_PRIORITY_HIGH }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Google Jobs SERPs. DataForSEO has no live endpoint for them, only the task
+// queue; high priority usually finishes in under a minute. Collection through
+// task_get is free.
+// ---------------------------------------------------------------------------
+
+/** Google Jobs bills per 10 jobs and reads at most 200. */
+export const GOOGLE_JOBS_MAX_DEPTH = 200;
+
+// Only the fields the tool shows; the rest (xpath, logo and rectangle) would
+// only bloat the saved receipt.
+export const googleJobsItemSchema = z.object({
+  type: z.string(),
+  rank_group: z.number().nullish(),
+  title: z.string().nullish(),
+  employer_name: z.string().nullish(),
+  employer_url: z.string().nullish(),
+  location: z.string().nullish(),
+  source_name: z.string().nullish(),
+  source_url: z.string().nullish(),
+  salary: z.string().nullish(),
+  contract_type: z.string().nullish(),
+  time_ago: z.string().nullish(),
+  timestamp: z.string().nullish(),
+});
+
+export type GoogleJobsItem = z.infer<typeof googleJobsItemSchema>;
+
+export interface GoogleJobsQuery {
+  keyword: string;
+  locationCode: number;
+  languageCode: string;
+  /** Canonical DataForSEO name of a city, county, or region. */
+  locationName?: string;
+  /** Search radius around the location, in kilometres (up to 300). */
+  radiusKm?: number;
+  /** A multiple of 10 up to GOOGLE_JOBS_MAX_DEPTH. */
+  depth: number;
+}
+
+/** Posts one Google Jobs search at high priority and returns its task id. */
+export function postGoogleJobsTask(
+  input: GoogleJobsQuery,
+): Promise<DataforseoApiResponse<string>> {
+  return postOneSerpTask("/v3/serp/google/jobs/task_post", {
+    keyword: input.keyword,
+    ...(input.locationName
+      ? { location_name: input.locationName }
+      : { location_code: input.locationCode }),
+    language_code: input.languageCode,
+    depth: input.depth,
+    // DataForSEO documents this as a string of kilometres.
+    ...(input.radiusKm !== undefined && {
+      location_radius: String(input.radiusKm),
+    }),
+    priority: TASK_PRIORITY_HIGH,
+  });
+}
+
+/** Collects one queued Google Jobs search. Free, so not metered. */
+export function fetchGoogleJobsTaskResult(
+  taskId: string,
+  signal?: AbortSignal,
+): Promise<QueuedSerpOutcome<GoogleJobsItem>> {
+  return fetchQueuedSerpTask(
+    { seType: "jobs", taskId, itemSchema: googleJobsItemSchema },
+    signal,
+  );
 }
 
 export async function fetchLocalSerp(input: {
@@ -458,8 +522,7 @@ export async function fetchLocalSerp(input: {
 
 /**
  * Posts one Maps task per coordinate and returns the task ids in input
- * order, null where DataForSEO rejected an entry. Not retried on a 5xx,
- * which does not prove the post went unbilled.
+ * order, null where DataForSEO rejected an entry.
  */
 export async function postLocalSerpTasks(input: {
   keyword: string;
@@ -485,7 +548,6 @@ export async function postLocalSerpTasks(input: {
       // response order.
       tag: String(index),
     })),
-    { maxServerErrorRetries: 0 },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
@@ -526,6 +588,88 @@ export async function postLocalSerpTasks(input: {
   return { data: taskIds, billing };
 }
 
+export interface LocalRankCheckTaskInput {
+  tag: string;
+  keyword: string;
+  locationCoordinate: string;
+}
+
+export interface PostedLocalRankCheckTask {
+  tag: string;
+  taskId: string;
+}
+
+/**
+ * Posts up to MAX_TASKS_PER_POST Google Maps searches on DataForSEO's standard
+ * queue (no priority bump, half the high-priority rate) for scheduled local
+ * rank checks.
+ */
+export async function postLocalRankCheckTasks(input: {
+  tasks: LocalRankCheckTaskInput[];
+  languageCode: string;
+  device: "desktop" | "mobile";
+  depth: number;
+}): Promise<DataforseoApiResponse<PostedLocalRankCheckTask[]>> {
+  if (input.tasks.length === 0 || input.tasks.length > MAX_TASKS_PER_POST) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      `task_post accepts 1-${MAX_TASKS_PER_POST} tasks, got ${input.tasks.length}`,
+    );
+  }
+  const validTags = new Set(input.tasks.map((task) => task.tag));
+  if (validTags.size !== input.tasks.length) {
+    throw new AppError("INTERNAL_ERROR", "task_post tags must be unique");
+  }
+  const os = input.device === "desktop" ? "windows" : "android";
+  const response = await dataforseoPost<
+    DataforseoTaskLike & { id?: string; data?: Record<string, unknown> }
+  >(
+    "/v3/serp/google/maps/task_post",
+    input.tasks.map((task) => ({
+      keyword: task.keyword,
+      location_coordinate: task.locationCoordinate,
+      language_code: input.languageCode,
+      device: input.device,
+      os,
+      depth: input.depth,
+      search_places: false,
+      tag: task.tag,
+    })),
+  );
+  if (!response || response.status_code !== 20000) {
+    throw failedResponseError(response, "DataForSEO task_post failed");
+  }
+
+  const seen = new Set<string>();
+  const posted: PostedLocalRankCheckTask[] = [];
+  let costUsd = 0;
+  for (const entry of response.tasks ?? []) {
+    costUsd += entry.cost ?? 0;
+    const tag: unknown = entry.data?.tag;
+    if (
+      entry.status_code === 20100 &&
+      entry.id &&
+      typeof tag === "string" &&
+      validTags.has(tag) &&
+      !seen.has(tag)
+    ) {
+      seen.add(tag);
+      posted.push({ tag, taskId: entry.id });
+    } else {
+      console.warn(
+        `dataforseo.maps_task_post.rejected-entry (${entry.status_code}): ${entry.status_message}`,
+      );
+    }
+  }
+  return {
+    data: posted,
+    billing: {
+      path: ["v3", "serp", "google", "maps", "task_post"],
+      costUsd,
+    },
+  };
+}
+
 export type LocalSerpTaskOutcome =
   | { status: "pending" }
   | { status: "failed"; message: string }
@@ -537,10 +681,14 @@ export type LocalSerpTaskOutcome =
  */
 export async function fetchLocalSerpTaskResult(
   taskId: string,
+  options?: { maxServerErrorRetries?: number },
 ): Promise<LocalSerpTaskOutcome> {
   const response = await dataforseoGet<
     DataforseoItemsTask<Record<string, unknown>>
-  >(`/v3/serp/google/maps/task_get/advanced/${encodeURIComponent(taskId)}`);
+  >(
+    `/v3/serp/google/maps/task_get/advanced/${encodeURIComponent(taskId)}`,
+    options,
+  );
   const task = response?.tasks?.[0];
   if (!response || response.status_code !== 20000 || !task) {
     throw failedResponseError(response, "DataForSEO task_get failed");

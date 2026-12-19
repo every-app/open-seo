@@ -1,12 +1,5 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/client/components/ui/popover";
-import { fmtInt } from "@/client/components/optic";
 import { getAuditPages } from "@/serverFunctions/audit";
 import {
   EMPTY_PAGES_FILTERS,
@@ -15,6 +8,7 @@ import {
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
 import type { AuditRef } from "@/client/features/audit/results/issueData";
 import {
+  AuditFilterSheet,
   ChoiceGroup,
   NumberRange,
   type FilterChip,
@@ -131,106 +125,58 @@ export function PagesFilterSheet({
   const draftChips = chipsFor(draft, set).length;
 
   return (
-    <Popover
+    <AuditFilterSheet
+      title="pages"
+      noun="pages"
       open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setDraft(filters);
-          // Bring the table up first, so the sheet opens under its button.
-          document
-            .querySelector(".o-area-audit .o-report")
-            ?.scrollIntoView({ block: "start", behavior: "instant" });
-        } else onApply(draft);
-        setOpen(next);
+      hasChips={hasChips}
+      active={draftChips > 0}
+      shown={shown}
+      total={totalCount}
+      onOpen={() => {
+        setDraft(filters);
+        setOpen(true);
       }}
+      onApply={() => {
+        onApply(draft);
+        setOpen(false);
+      }}
+      onClear={() => setDraft({ ...EMPTY_PAGES_FILTERS, query: draft.query })}
     >
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            data-filter-trigger
-          />
+      <ChoiceGroup
+        title="Status"
+        choices={STATUS_CHOICES}
+        value={draft.status}
+        onChange={(status) => set({ status })}
+      />
+      <ChoiceGroup
+        title="Crawl result"
+        choices={FETCH_CHOICES}
+        value={draft.fetchClass}
+        onChange={(fetchClass) => set({ fetchClass })}
+      />
+      <ChoiceGroup
+        title="Images"
+        choices={ALT_CHOICES}
+        value={draft.missingAlt}
+        onChange={(missingAlt) => set({ missingAlt })}
+      />
+      <NumberRange
+        title="Words"
+        min={draft.minWords}
+        max={draft.maxWords}
+        onChange={(minWords, maxWords) => set({ minWords, maxWords })}
+      />
+      <NumberRange
+        title="Response time"
+        unit="ms"
+        min={draft.minResponseMs}
+        max={draft.maxResponseMs}
+        onChange={(minResponseMs, maxResponseMs) =>
+          set({ minResponseMs, maxResponseMs })
         }
-      >
-        <FunnelSimpleIcon aria-hidden />
-        {hasChips ? "Edit filters" : "Filter"}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={8}
-        className="o-pop o-area-audit-pop o-sheet gap-0"
-      >
-        <div className="o-pop-h">
-          <b>Filter pages</b>
-          <span>Applies when you close</span>
-        </div>
-        <div className="o-sheet-body">
-          <ChoiceGroup
-            title="Status"
-            choices={STATUS_CHOICES}
-            value={draft.status}
-            onChange={(status) => set({ status })}
-          />
-          <ChoiceGroup
-            title="Crawl result"
-            choices={FETCH_CHOICES}
-            value={draft.fetchClass}
-            onChange={(fetchClass) => set({ fetchClass })}
-          />
-          <ChoiceGroup
-            title="Images"
-            choices={ALT_CHOICES}
-            value={draft.missingAlt}
-            onChange={(missingAlt) => set({ missingAlt })}
-          />
-          <NumberRange
-            title="Words"
-            min={draft.minWords}
-            max={draft.maxWords}
-            onChange={(minWords, maxWords) => set({ minWords, maxWords })}
-          />
-          <NumberRange
-            title="Response time"
-            unit="ms"
-            min={draft.minResponseMs}
-            max={draft.maxResponseMs}
-            onChange={(minResponseMs, maxResponseMs) =>
-              set({ minResponseMs, maxResponseMs })
-            }
-          />
-        </div>
-        <div className="o-filter-foot">
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            disabled={draftChips === 0}
-            onClick={() =>
-              setDraft({ ...EMPTY_PAGES_FILTERS, query: draft.query })
-            }
-          >
-            Clear all
-          </button>
-          <button
-            type="button"
-            className="o-btn o-btn-primary o-sm"
-            aria-live="polite"
-            onClick={() => {
-              onApply(draft);
-              setOpen(false);
-            }}
-          >
-            {shown == null
-              ? "Show pages"
-              : shown === 0
-                ? "No pages match"
-                : shown === totalCount
-                  ? `Show all ${fmtInt(shown)} pages`
-                  : `Show ${fmtInt(shown)} of ${fmtInt(totalCount)} pages`}
-          </button>
-        </div>
-      </PopoverContent>
-    </Popover>
+      />
+    </AuditFilterSheet>
   );
 }
 

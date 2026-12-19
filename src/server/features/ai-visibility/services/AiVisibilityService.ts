@@ -27,7 +27,7 @@ export const AiVisibilityService = {
   getResearchSetup: async (input: { projectId: string }) =>
     (await import("./aiResearchKeywords")).getAiResearchSetup(input.projectId),
   startResearchSetup: async (
-    input: { projectId: string },
+    input: { projectId: string; website?: string },
     billing: BillingCustomerContext,
     options?: { runSeededTracking?: boolean },
   ) =>

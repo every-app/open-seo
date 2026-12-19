@@ -5,7 +5,12 @@ import {
   ArrowClockwiseIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react";
-import { Panel, Spinner } from "@/client/components/optic";
+import {
+  Panel,
+  SectionMessage,
+  Spinner,
+  StartSteps,
+} from "@/client/components/optic";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { Notice } from "./cells";
@@ -49,45 +54,16 @@ export function CreditsSkipNotice({ count }: { count: number }) {
   );
 }
 
-const SKELETON_WIDTHS = [46, 38, 54];
-
-export function ListSkeleton() {
-  return (
-    <div className="o-tbl o-skeleton rt-list-skeleton" aria-busy>
-      {SKELETON_WIDTHS.map((width, index) => (
-        <div key={index} className="o-row">
-          <span className="o-cell rt-domain">
-            <span className="o-ghost" style={{ width: 16, height: 16 }} />
-            <span className="o-ghost" style={{ width: `${width}%` }} />
-          </span>
-          <span className="o-cell">
-            <span className="o-ghost" style={{ width: 96 }} />
-          </span>
-          <span className="o-cell">
-            <span
-              className="o-ghost"
-              style={{ width: 28, marginLeft: "auto" }}
-            />
-          </span>
-          <span className="o-cell">
-            <span className="o-ghost" style={{ width: 72 }} />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** First visit: the action, then what rank tracking does in three steps. */
 export function StartPanel({ onAddDomain }: { onAddDomain: () => void }) {
   return (
-    <Panel className="rt-start" labelledBy="rt-start-title">
-      <div className="o-msg">
-        <span className="o-ic">
-          <TrendUpIcon aria-hidden />
-        </span>
-        <h3 id="rt-start-title">Track where you rank on Google</h3>
-        <div className="o-actions">
+    <Panel labelledBy="rt-start-title">
+      <SectionMessage
+        size="page"
+        icon={TrendUpIcon}
+        title="Track where you rank on Google"
+        titleId="rt-start-title"
+        actions={
           <button
             type="button"
             className="o-btn o-btn-primary"
@@ -96,25 +72,24 @@ export function StartPanel({ onAddDomain }: { onAddDomain: () => void }) {
             <PlusIcon aria-hidden />
             Add domain
           </button>
-        </div>
-      </div>
-      <ol className="rt-steps">
-        <li>
-          <span className="rt-step-n">1</span>
-          <b>Add a domain</b>
-          <span>Pick the country, city and devices to check.</span>
-        </li>
-        <li>
-          <span className="rt-step-n">2</span>
-          <b>Choose keywords</b>
-          <span>We suggest the ones the site already ranks for.</span>
-        </li>
-        <li>
-          <span className="rt-step-n">3</span>
-          <b>See what moved</b>
-          <span>Each check shows gains, drops and the full history.</span>
-        </li>
-      </ol>
+        }
+      />
+      <StartSteps
+        steps={[
+          {
+            title: "Add a domain",
+            body: "Pick the country, city and devices to check.",
+          },
+          {
+            title: "Choose keywords",
+            body: "We suggest the ones the site already ranks for.",
+          },
+          {
+            title: "See what moved",
+            body: "Each check shows gains, drops and the full history.",
+          },
+        ]}
+      />
     </Panel>
   );
 }

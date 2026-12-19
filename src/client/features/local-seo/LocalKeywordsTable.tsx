@@ -235,6 +235,7 @@ function LatestTable({
   if (rows.length === 0) return null;
   return (
     <DataGrid
+      virtualize
       label="Tracked keywords"
       columns={columns}
       rows={sorted}

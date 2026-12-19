@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectFirstResult, openProject } from "./performance-project";
 import {
   attachDomainPerfMetrics,
   attachJsonArtifact,
@@ -230,4 +231,49 @@ async function withDeadline<T>(
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+for (const tab of ["keywords", "pages"]) {
+  test(`the selected domain ${tab} load once even while the summary is pending`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    const project = await openProject(page);
+    let finish!: () => void;
+    const summary = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let summaries = 0;
+    let tables = 0;
+    await page.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData();
+      if (body?.includes("parallel.example.org")) {
+        if (body.includes('"pageSize"')) tables++;
+        else {
+          summaries++;
+          await summary;
+        }
+      }
+      await route.continue();
+    });
+    try {
+      await page.goto(
+        project +
+          "/domain?domain=parallel.example.org&scope=subdomains&tab=" +
+          tab,
+        { waitUntil: "domcontentloaded" },
+      );
+      const row = page
+        .locator(`[aria-label="Top ${tab}"] [data-row-index="0"]`)
+        .filter({
+          hasText: tab === "pages" ? "page-001" : "primary sample query",
+        });
+      await expectFirstResult(row, `Domain ${tab}`);
+      await expect(page.locator("#dom-title")).toHaveCount(0);
+    } finally {
+      finish();
+    }
+    await expect(page.locator("#dom-title")).toBeVisible();
+    expect({ summaries, tables }).toEqual({ summaries: 1, tables: 1 });
+  });
 }

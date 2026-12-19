@@ -173,15 +173,17 @@ export function CityField({
   value,
   onChange,
   countryCode,
+  description,
   error,
 }: {
   value: string | undefined;
   onChange: (locationName: string | undefined) => void;
   countryCode: string;
+  description?: ReactNode;
   error?: string;
 }) {
   return (
-    <FieldBlock label="City" error={error}>
+    <FieldBlock label="City" description={description} error={error}>
       <div
         className={cn(
           "o-field o-ls-city",

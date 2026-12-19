@@ -1,17 +1,27 @@
 ---
-title: "Keyword Research Agent Skill"
-description: "Find keyword opportunities from live SEO data with Claude Code, Codex, or another AI agent."
+title: "Keyword Research Skill for Claude and Codex"
+description: "A keyword research skill for Claude Code, Codex and other AI agents. It finds keyword opportunities from live SEO data. Open source on GitHub."
 ---
 
 <AddToAgentButtons copySetupPrompt />
 
 <RunSkillCallout command="/keyword-research" />
 
-The Keyword Research Agent Skill finds keywords your site can target.
+The keyword research skill finds keywords your site can target. It works in Claude, Codex, and any other agent that runs skills.
 
 Your agent pulls keyword ideas, checks difficulty, inspects SERPs, and filters terms against your company, website, and goals.
 
 You get a prioritized set of opportunities, with notes on why each keyword fits, how hard it may be to rank, and what to do next.
+
+## Install the skill
+
+The OpenSEO plugins for [Claude](/docs/claude-code-plugin) and [Codex](/docs/codex-plugin) include it. For another agent, install it with the skills CLI and pick Keyword Research when it asks:
+
+```bash
+npx skills add https://github.com/every-app/open-seo/tree/main/plugins/openseo/skills
+```
+
+The skill is open source. Read the [keyword research SKILL.md on GitHub](https://github.com/every-app/open-seo/tree/main/.agents/skills/keyword-research) to see every step your agent follows.
 
 ## What this skill helps your agent do
 
@@ -41,13 +51,7 @@ Your agent should return the one to three pages to create or rework first, each 
 
 ## Use it with OpenSEO MCP
 
-Set up [OpenSEO MCP](/docs/mcp) so your agent can research live keyword metrics, inspect Google SERPs, check saved keywords, and save selected terms with your approval.
-
-## Read the actual skill
-
-The source `SKILL.md` lives on GitHub:
-
-- [Keyword Research skill](https://github.com/every-app/open-seo/tree/main/.agents/skills/keyword-research)
+Set up [OpenSEO MCP](/docs/mcp) so your agent can research live keyword metrics, inspect Google SERPs, check saved keywords, and save selected terms with your approval. The [keyword research MCP](/keyword-research-mcp) page lists the tools the skill calls and what each lookup costs.
 
 ## Related skills
 

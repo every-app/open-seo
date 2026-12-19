@@ -65,15 +65,21 @@ export function SectionMessage({
   actions,
   compact = false,
   divider = false,
+  size,
+  titleId,
 }: {
   icon?: ComponentType<{ "aria-hidden"?: boolean }>;
-  tone?: "neutral" | "warn" | "bad";
+  tone?: "neutral" | "ok" | "warn" | "bad";
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
   compact?: boolean;
   /** Draw a hairline above, when the message follows a panel head. */
   divider?: boolean;
+  /** "page": the first-run message that is a page's main content. */
+  size?: "page";
+  /** For the panel's aria-labelledby. */
+  titleId?: string;
 }) {
   return (
     <div
@@ -81,6 +87,7 @@ export function SectionMessage({
         "o-msg",
         compact && "o-compact",
         divider && "o-msg-divider",
+        size === "page" && "o-msg-page",
       )}
       role={tone === "bad" ? "alert" : undefined}
     >
@@ -88,6 +95,7 @@ export function SectionMessage({
         <span
           className={cn(
             "o-ic",
+            tone === "ok" && "o-ok",
             tone === "warn" && "o-warn",
             tone === "bad" && "o-bad",
           )}
@@ -95,9 +103,31 @@ export function SectionMessage({
           <Icon aria-hidden />
         </span>
       ) : null}
-      <h3>{title}</h3>
+      <h3 id={titleId}>{title}</h3>
       {children ? <p>{children}</p> : null}
       {actions ? <div className="o-actions">{actions}</div> : null}
     </div>
+  );
+}
+
+/**
+ * What a feature does, in a row of numbered steps under a first-run
+ * `SectionMessage size="page"`. Step titles start on the message's text edge;
+ * phones stack the steps.
+ */
+export function StartSteps({
+  steps,
+}: {
+  steps: readonly { title: string; body: ReactNode }[];
+}) {
+  return (
+    <ol className="o-start-steps">
+      {steps.map((step) => (
+        <li key={step.title}>
+          <b>{step.title}</b>
+          <span>{step.body}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

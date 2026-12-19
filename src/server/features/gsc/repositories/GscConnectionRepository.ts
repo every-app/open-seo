@@ -27,17 +27,23 @@ async function upsert(input: {
   projectId: string;
   organizationId: string;
   siteUrl: string;
+  platform?: string | null;
+  platformHandle?: string | null;
   connectedByUserId: string;
   gscAccountId: string;
   connectedAccountEmail: string | null;
 }): Promise<GscConnection> {
+  const platform = input.platform ?? null;
+  const platformHandle = input.platformHandle ?? null;
   const [row] = await db
     .insert(gscConnections)
-    .values({ id: crypto.randomUUID(), ...input })
+    .values({ id: crypto.randomUUID(), ...input, platform, platformHandle })
     .onConflictDoUpdate({
       target: gscConnections.projectId,
       set: {
         siteUrl: input.siteUrl,
+        platform,
+        platformHandle,
         organizationId: input.organizationId,
         connectedByUserId: input.connectedByUserId,
         gscAccountId: input.gscAccountId,

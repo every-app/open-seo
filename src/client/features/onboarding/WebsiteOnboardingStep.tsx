@@ -70,7 +70,7 @@ export function WebsiteOnboardingStep({
 }
 
 const websiteSchema = z.object({
-  domain: z.string().trim().min(1, "Enter your website."),
+  domain: z.string().trim(),
   market: z.object({ locationCode: z.number(), languageCode: z.string() }),
 });
 
@@ -119,6 +119,10 @@ function WebsiteForm({
     validationLogic: revalidateLogic(),
     validators: { onDynamic: websiteSchema },
     onSubmit: async ({ value, formApi }) => {
+      if (!value.domain.trim()) {
+        onSkip();
+        return;
+      }
       try {
         await saveMutation.mutateAsync(value);
       } catch (error) {
@@ -144,6 +148,7 @@ function WebsiteForm({
           {(field) => (
             <field.TextField
               label="Website"
+              hideLabel
               placeholder="example.com"
               maxLength={255}
             />
@@ -170,17 +175,13 @@ function WebsiteForm({
           onSkip={onSkip}
           skipLabel="Skip for now"
           continueAction={
-            <form.Subscribe
-              selector={(state) => ({
-                empty: !state.values.domain.trim(),
-                submitting: state.isSubmitting,
-              })}
-            >
-              {({ empty, submitting }) => (
+            // Enabled while empty: submitting without a website skips this step.
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(submitting) => (
                 <button
                   type="submit"
                   className={cn(btnClass("primary"), "relative")}
-                  disabled={empty || submitting}
+                  disabled={submitting}
                   aria-busy={submitting || undefined}
                 >
                   {/* Hidden, not removed, so the button keeps its width. */}

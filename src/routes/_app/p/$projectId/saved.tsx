@@ -29,6 +29,7 @@ import {
   EMPTY_SAVED_KEYWORDS_FILTERS,
   type SavedKeywordsFilterValues,
 } from "@/client/features/saved-keywords/savedKeywordsFilterTypes";
+import { savedFirstPageOptions } from "@/client/features/saved-keywords/queries";
 import { toSavedKeywordSort } from "@/client/features/saved-keywords/savedKeywordsUtils";
 import { useSavedKeywordsExport } from "@/client/features/saved-keywords/useSavedKeywordsExport";
 import { useTagManage } from "@/client/features/saved-keywords/useTagManage";
@@ -38,6 +39,7 @@ import {
   filterValuesToSearch,
   normalizeFilterValues,
 } from "@/client/lib/filterSearchParams";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   exportSavedKeywords,
@@ -51,10 +53,18 @@ import {
   type SavedKeywordsSearch,
 } from "@/types/schemas/keywords";
 import { pageHead } from "@/client/lib/pageHead";
+import { currencyQueryOptions } from "@/client/features/settings/currencyQueries";
+import { queryClient as appQueryClient } from "@/client/tanstack-db/queryClient";
 
 export const Route = createFileRoute("/_app/p/$projectId/saved")({
   head: () => pageHead("Saved Keywords"),
   validateSearch: savedKeywordsSearchSchema,
+  loaderDeps: ({ search: { page, size, sort, order } }) => ({
+    page: page ?? 1,
+    size,
+    sort,
+    order,
+  }),
   // The project switcher keeps this page; selections and dialogs must not
   // follow.
   remountDeps: ({ params }) => params.projectId,
@@ -67,6 +77,15 @@ export const Route = createFileRoute("/_app/p/$projectId/saved")({
         size: 50,
       }),
     ],
+  },
+  // The first page (or the unfiltered count when filtering) needs no
+  // currency conversion. Fetch it while the user's currency loads.
+  loader: ({ params, deps }) => {
+    if (deps.page === 1)
+      void appQueryClient.prefetchQuery(
+        savedFirstPageOptions(params.projectId, deps),
+      );
+    return appQueryClient.ensureQueryData(currencyQueryOptions());
   },
   component: SavedKeywordsPage,
 });
@@ -109,9 +128,10 @@ function SavedKeywordsPage() {
       ),
     [include, exclude, minVol, maxVol, minCpc, maxCpc, minKd, maxKd],
   );
+  const money = useMoney();
   const appliedFilters = useMemo(
-    () => compileSavedKeywordsFilters(filterValues),
-    [filterValues],
+    () => compileSavedKeywordsFilters(filterValues, money),
+    [filterValues, money],
   );
   const filtered =
     selectedTagIds.length > 0 || activeGroups(filterValues).length > 0;
@@ -161,10 +181,8 @@ function SavedKeywordsPage() {
   const { data } = savedKeywordsQuery;
   // The project's whole list, for "42 of 149". Unfiltered, it is the query
   // above, so this only runs while filters or tags are on.
-  const unfilteredInput = { projectId, page: 1, pageSize, sort, order };
   const totalQuery = useQuery({
-    queryKey: ["savedKeywords", projectId, unfilteredInput],
-    queryFn: () => getSavedKeywords({ data: unfilteredInput }),
+    ...savedFirstPageOptions(projectId, search),
     placeholderData: keepPreviousData,
     enabled: filtered,
   });
@@ -181,6 +199,10 @@ function SavedKeywordsPage() {
   const total = filtered
     ? (totalQuery.data?.totalCount ?? null)
     : (data?.totalCount ?? null);
+  // The count failed, not still loading: the page shows the error instead.
+  const totalFailed = filtered
+    ? totalQuery.isError && !totalQuery.data
+    : savedKeywordsQuery.isError && !data;
   const selectedRows = rows.filter((row) => selected.has(row.id));
   const selectedIds = selectedRows.map((row) => row.id);
 
@@ -269,7 +291,9 @@ function SavedKeywordsPage() {
             title="Saved Keywords"
             description="Keywords you saved from research or imported. Tag them into lists, then export the ones you’ll work on."
             actions={
-              total ? (
+              // Shown while the count loads, so phones don't push the panel
+              // down when it arrives; an empty project has its own actions.
+              total !== 0 && !totalFailed ? (
                 <SavedKeywordsHeadActions
                   total={total}
                   refreshing={refreshMetricsMutation.isPending}

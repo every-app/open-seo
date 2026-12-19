@@ -3,6 +3,12 @@ import { chunk } from "remeda";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
+  getObservations,
+  getObservation,
+  getObservationSummaries,
+} from "./aiVisibilityResultRepository";
+export type { ObservationWithPrompt } from "./aiVisibilityResultRepository";
+import {
   aiTrackers,
   aiPrompts,
   aiRuns,
@@ -87,60 +93,6 @@ async function getActiveRun(trackerId: string) {
             inArray(aiRuns.status, ACTIVE_RUN_STATUSES),
           ),
         )
-        .limit(1)
-    )[0] ?? null
-  );
-}
-
-const observationColumns = {
-  id: aiObservations.id,
-  runId: aiObservations.runId,
-  promptId: aiObservations.promptId,
-  engine: aiObservations.engine,
-  branded: aiObservations.branded,
-  status: aiObservations.status,
-  collectedAt: aiObservations.collectedAt,
-  answerMarkdown: aiObservations.answerMarkdown,
-  error: aiObservations.error,
-  prompt: aiPrompts.text,
-  topic: aiPrompts.topic,
-};
-export type ObservationWithPrompt = ObservationRow & {
-  prompt: string;
-  topic: string;
-};
-
-/** Answers with their prompt's exact text and current topic. */
-async function getObservations(
-  runIds: string[],
-  promptId?: string,
-): Promise<ObservationWithPrompt[]> {
-  if (!runIds.length) return [];
-  return db
-    .select(observationColumns)
-    .from(aiObservations)
-    .innerJoin(aiPrompts, eq(aiPrompts.id, aiObservations.promptId))
-    .where(
-      and(
-        inArray(aiObservations.runId, runIds),
-        promptId ? eq(aiObservations.promptId, promptId) : undefined,
-      ),
-    )
-    .orderBy(
-      asc(aiPrompts.topic),
-      asc(aiPrompts.text),
-      asc(aiObservations.engine),
-    );
-}
-
-async function getObservation(id: string) {
-  return (
-    (
-      await db
-        .select(observationColumns)
-        .from(aiObservations)
-        .innerJoin(aiPrompts, eq(aiPrompts.id, aiObservations.promptId))
-        .where(eq(aiObservations.id, id))
         .limit(1)
     )[0] ?? null
   );
@@ -322,6 +274,7 @@ export const AiVisibilityRepository = {
         .returning({ id: aiRuns.id })
     ).length > 0,
   getObservations,
+  getObservationSummaries,
   getObservation,
   listAnsweredPromptIds,
   getObservationStatuses: (runIds: string[]) =>

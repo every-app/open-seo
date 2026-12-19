@@ -5,24 +5,34 @@ import { fetchDataforseoTask } from "@/lib/free-tools/server";
 // These are the five lookups the customer-keywords skill names, answered in
 // the same columns OpenSEO's own tools answer in, because the skill reads
 // them by name: `intent` on a keyword, and `position` on a results page.
-//
-// Every report is for one market: the United States, in English.
 
-const MARKET = { location_code: 2840, language_code: "en" };
 const DOMAIN_KEYWORDS = 100;
 const SEED_KEYWORDS = 150;
 const SERP_ROWS = 20;
 
 /** What a lookup was charged, added to the report's running total. */
 type Charge = (usd: number) => void;
-type Lookup = { apiKey: string; charge: Charge };
+type Lookup = {
+  apiKey: string;
+  charge: Charge;
+  locationCode: number;
+  languageCode: string;
+};
 
 async function ask(
   lookup: Lookup,
   path: string,
   payload: Record<string, unknown>,
 ) {
-  const task = await fetchDataforseoTask(path, payload, lookup.apiKey);
+  const task = await fetchDataforseoTask(
+    path,
+    {
+      ...payload,
+      location_code: lookup.locationCode,
+      language_code: lookup.languageCode,
+    },
+    lookup.apiKey,
+  );
   lookup.charge(task.cost);
   return task.result;
 }
@@ -83,7 +93,7 @@ export async function domainOverview(lookup: Lookup, domain: string) {
   const result = await ask(
     lookup,
     "/v3/dataforseo_labs/google/domain_rank_overview/live",
-    { target: domain, ...MARKET, limit: 1 },
+    { target: domain, limit: 1 },
   );
   const organic = z
     .looseObject({
@@ -116,7 +126,6 @@ export async function domainKeywords(lookup: Lookup, domain: string) {
     "/v3/dataforseo_labs/google/ranked_keywords/live",
     {
       target: domain,
-      ...MARKET,
       limit: DOMAIN_KEYWORDS,
       item_types: ["organic"],
       order_by: ["ranked_serp_element.serp_item.etv,desc"],
@@ -156,7 +165,7 @@ export async function keywordMetrics(lookup: Lookup, keywords: string[]) {
   const result = await ask(
     lookup,
     "/v3/dataforseo_labs/google/keyword_overview/live",
-    { keywords, ...MARKET },
+    { keywords },
   );
   const rows = itemsOf(result).map(keywordRow);
   const missing =
@@ -200,7 +209,6 @@ async function seedIdeas(lookup: Lookup, seed: string): Promise<string> {
     "/v3/dataforseo_labs/google/keyword_suggestions/live",
     {
       keyword: wildcard ? anchor : seed,
-      ...MARKET,
       limit: SEED_KEYWORDS,
       include_serp_info: false,
       include_clickstream_data: false,
@@ -270,7 +278,6 @@ function siteOf(item: SerpItem): string | null {
 async function resultsFor(lookup: Lookup, keyword: string) {
   const result = await ask(lookup, "/v3/serp/google/organic/live/advanced", {
     keyword,
-    ...MARKET,
     device: "desktop",
     depth: 10,
     // Google serves automated searches pages that leave out sites that really

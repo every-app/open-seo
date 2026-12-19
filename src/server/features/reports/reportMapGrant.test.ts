@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { parseReportGrids } from "@/server/features/reports/reportGridData";
 import {
   createReportMapGrants,
   grantCoversTile,
@@ -8,6 +9,12 @@ import {
 const reportWithGrid = `<!doctype html><html><body>
 <figure data-widget="rank-grid"><script type="application/json">{"version":1,"center":{"lat":40.44,"lng":-79.99},"keywords":[{"keyword":"self storage","points":[{"row":0,"col":0,"lat":40.458,"lng":-80.013,"rank":3},{"row":2,"col":2,"lat":40.422,"lng":-79.967,"rank":null}]}]}</script><svg></svg></figure>
 </body></html>`;
+
+function grantsFor(html: string) {
+  const report = parseReportGrids(html);
+  if (!report) throw new Error("Invalid grid fixture");
+  return createReportMapGrants(report.blocks);
+}
 
 // Web-mercator tile at zoom 14 containing a coordinate.
 function tileAt(lat: number, lng: number, z = 14) {
@@ -28,7 +35,7 @@ describe("report map grants", () => {
   });
 
   it("covers the report's grid and nothing far from it", async () => {
-    const [grant] = await createReportMapGrants(reportWithGrid);
+    const [grant] = await grantsFor(reportWithGrid);
     const scope = await verifyReportMapGrant(grant ?? "");
 
     expect(scope).not.toBeNull();
@@ -39,7 +46,7 @@ describe("report map grants", () => {
   });
 
   it("stops a few zooms past the fitted view", async () => {
-    const [grant] = await createReportMapGrants(reportWithGrid);
+    const [grant] = await grantsFor(reportWithGrid);
     const scope = await verifyReportMapGrant(grant ?? "");
 
     expect(scope).not.toBeNull();
@@ -62,7 +69,7 @@ describe("report map grants", () => {
         )
         .replaceAll("40.4", "40.7") + "</body>",
     );
-    const grants = await createReportMapGrants(twoLocations);
+    const grants = await grantsFor(twoLocations);
     const scopes = await Promise.all(grants.map(verifyReportMapGrant));
 
     expect(scopes).toHaveLength(2);
@@ -74,7 +81,7 @@ describe("report map grants", () => {
   });
 
   it("rejects a grant whose area was widened", async () => {
-    const [grant = ""] = await createReportMapGrants(reportWithGrid);
+    const [grant = ""] = await grantsFor(reportWithGrid);
     const widened = grant.replace(/^[^~]+/, "-80");
 
     expect(await verifyReportMapGrant(widened)).toBeNull();
@@ -83,6 +90,6 @@ describe("report map grants", () => {
   it("issues no grant without a Maps key", async () => {
     vi.stubEnv("GOOGLE_MAPS_API_KEY", "");
 
-    expect(await createReportMapGrants(reportWithGrid)).toEqual([]);
+    expect(await grantsFor(reportWithGrid)).toEqual([]);
   });
 });

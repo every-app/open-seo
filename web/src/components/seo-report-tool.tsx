@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { trackTool } from "@/lib/free-tools/analytics";
 import {
+  DEFAULT_COUNTRY_CODE,
+  countryLanguageLabel,
+} from "@/lib/free-tools/countries";
+import {
+  CountrySelect,
   FIELD_CLASS,
   FieldLabel,
   SubmitButton,
@@ -35,6 +40,8 @@ async function sendRequest(body: Record<string, unknown>) {
 
 export function SeoReportTool({ initialSite }: { initialSite?: string }) {
   const [site, setSite] = useState("");
+  const [locationCode, setLocationCode] =
+    useState<number>(DEFAULT_COUNTRY_CODE);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [answer, setAnswer] = useState<SeoReportStatus | null>(null);
@@ -75,12 +82,12 @@ export function SeoReportTool({ initialSite }: { initialSite?: string }) {
   return (
     <ToolForm
       onSubmit={send}
-      input={{ site, email }}
+      input={{ site, email, locationCode }}
       status={status}
       errorMessage={answer ? SEO_REPORT_MESSAGES[answer] : ""}
       notes={false}
     >
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_15rem_auto]">
         <div>
           <FieldLabel htmlFor="seo-report-site">Website</FieldLabel>
           <input
@@ -116,6 +123,17 @@ export function SeoReportTool({ initialSite }: { initialSite?: string }) {
             className={`${FIELD_CLASS} mt-1.5`}
           />
         </div>
+        <div>
+          <FieldLabel htmlFor="seo-report-country">Target country</FieldLabel>
+          <div className="mt-1.5">
+            <CountrySelect
+              id="seo-report-country"
+              value={locationCode}
+              onChange={setLocationCode}
+              disabled={status === "loading"}
+            />
+          </div>
+        </div>
         <SubmitButton
           status={status}
           idleLabel="Email me the report"
@@ -123,8 +141,8 @@ export function SeoReportTool({ initialSite }: { initialSite?: string }) {
         />
       </div>
       <p className="mt-2.5 text-xs text-[var(--color-brand-muted)]">
-        Free. We email the report and nothing else. Reports use United States
-        search data, in English.
+        Free. We research keywords in {countryLanguageLabel(locationCode)} and
+        email you the report in English.
       </p>
     </ToolForm>
   );

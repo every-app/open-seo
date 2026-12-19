@@ -233,10 +233,6 @@
   opacity: 0.5;
   transition-delay: 180ms;
 }
-.o-area-saved-keywords .o-sk-skeleton {
-  --cols: 36px minmax(180px, 340px) 96px 116px minmax(120px, 1fr);
-  box-shadow: inset 0 1px 0 var(--o-line);
-}
 .o-area-saved-keywords .o-sk-strip {
   margin-top: 0;
 }

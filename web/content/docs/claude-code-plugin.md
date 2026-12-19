@@ -31,18 +31,18 @@ If the install summary says `Run /reload-plugins to activate.`, run that command
 
 Claude Code connects OpenSEO MCP at `https://app.openseo.so/mcp` and enables twelve skills:
 
-- SEO Project Setup
-- SEO Coach
-- SEO Audit
-- AI Visibility Audit
-- AI Prompt Research
-- Keyword Research
-- Keyword Clustering
-- Competitive Landscape
-- Competitor Analysis
-- Local SEO
-- Link Prospecting
-- SEO Report
+- [SEO Project Setup](/docs/skills/seo-project-setup)
+- [SEO Coach](/docs/skills/seo-coach)
+- [SEO Audit](/docs/skills/seo-audit)
+- [AI Visibility Audit](/docs/skills/ai-visibility-audit)
+- [AI Prompt Research](/docs/skills/ai-prompt-research)
+- [Keyword Research](/docs/skills/keyword-research)
+- [Keyword Clustering](/docs/skills/keyword-clustering)
+- [Competitive Landscape](/docs/skills/competitive-landscape)
+- [Competitor Analysis](/docs/skills/competitor-analysis)
+- [Local SEO](/docs/skills/local-seo)
+- [Link Prospecting](/docs/skills/link-prospecting)
+- [SEO Report](/docs/skills/seo-report)
 
 ### MCP only in Claude Code
 

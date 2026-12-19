@@ -10,12 +10,9 @@ import { mcpResponse } from "@/server/mcp/formatters";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
-import {
-  buildConnectGscUrl,
-  buildDashboardUrl,
-  buildGuestSignUpUrl,
-  GUEST_SIGN_UP_NOTE,
-} from "@/server/mcp/urls";
+import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
+import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
+import { formatGscPlatformLabel } from "@/shared/gsc";
 
 // MCP counterparts of the dashboard's "pick a Search Console property / GA4
 // property" screens, so an agent can finish project setup after the user has
@@ -80,7 +77,7 @@ export const listSearchConsoleSitesTool = {
   config: {
     title: "List Search Console sites",
     description:
-      "List the Search Console properties visible to each Google account the user has connected in the OpenSEO dashboard, and flag the one bound to the project. Use it to find the siteUrl (such as sc-domain:example.com) and accountId to pass to set_search_console_site. It cannot connect a new Google account: connectUrl is the page where the user does that. Uses no credits.",
+      "List the Search Console properties (websites, domains, and verified YouTube/Instagram/TikTok/X platform properties) visible to each Google account the user has connected in the OpenSEO dashboard, and flag the one bound to the project. Use it to find the siteUrl (such as sc-domain:example.com or sc-creator-profile:...) and accountId to pass to set_search_console_site. It cannot connect a new Google account: connectUrl is the page where the user does that. Uses no credits.",
     inputSchema: { projectId: projectIdSchema } as const,
     outputSchema: z.looseObject({
       ok: z.boolean(),
@@ -92,6 +89,12 @@ export const listSearchConsoleSitesTool = {
             z.looseObject({
               siteUrl: z.string(),
               permissionLevel: z.string(),
+              platformProperty: z
+                .looseObject({
+                  platform: z.string(),
+                  handle: z.string().optional(),
+                })
+                .optional(),
               isSelected: z.boolean(),
             }),
           ),
@@ -103,11 +106,7 @@ export const listSearchConsoleSitesTool = {
     annotations: listAnnotations,
   },
   handler: withMcpProjectAuth(async (args: { projectId: string }, context) => {
-    const connectUrl = buildConnectGscUrl(
-      context.baseUrl,
-      args.projectId,
-      Boolean(context.auth.guestClaimToken),
-    );
+    const connectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
     const [siteList, connection] = await Promise.all([
       GscService.listSitesForUserWithGrantStatus(context.auth.userId),
       GscService.getConnection(args.projectId),
@@ -117,6 +116,9 @@ export const listSearchConsoleSitesTool = {
       sites: grant.sites.map((site) => ({
         siteUrl: site.siteUrl,
         permissionLevel: site.permissionLevel,
+        ...(site.platformProperty
+          ? { platformProperty: site.platformProperty }
+          : {}),
         // Connections made before accounts were recorded have no
         // gscAccountId; match them on the site alone.
         isSelected:
@@ -131,10 +133,17 @@ export const listSearchConsoleSitesTool = {
             .map((grant) =>
               [
                 grantHeader(grant),
-                ...grant.sites.map(
-                  (site) =>
-                    `    ${site.siteUrl}  ${site.permissionLevel}${site.isSelected ? "  [selected]" : ""}`,
-                ),
+                ...grant.sites.map((site) => {
+                  const platformLabel = formatGscPlatformLabel(
+                    site.platformProperty,
+                  );
+                  return (
+                    `    ${site.siteUrl}` +
+                    (platformLabel ? `  (${platformLabel})` : "") +
+                    `  ${site.permissionLevel}` +
+                    (site.isSelected ? "  [selected]" : "")
+                  );
+                }),
               ].join("\n"),
             )
             .join("\n") +
@@ -160,7 +169,7 @@ const setSiteInputSchema = {
     .trim()
     .min(1)
     .describe(
-      "Search Console property exactly as list_search_console_sites returns it (e.g. sc-domain:example.com or https://www.example.com/).",
+      "Search Console property exactly as list_search_console_sites returns it (e.g. sc-domain:example.com, https://www.example.com/, or sc-creator-profile:youtube.com/channel/...).",
     ),
   gscAccountId: accountIdSchema,
 } as const;
@@ -178,6 +187,8 @@ export const setSearchConsoleSiteTool = {
       ok: z.boolean(),
       projectId: z.string(),
       siteUrl: z.string(),
+      platform: z.string().nullable().optional(),
+      platformHandle: z.string().nullable().optional(),
       gscAccountId: z.string(),
       connectedByEmail: z.string().nullable(),
       ...optionalMetaOutputSchema,
@@ -195,6 +206,10 @@ export const setSearchConsoleSiteTool = {
     });
     // Same activation signals as the dashboard's setGscSite.
     await markOnboardingMilestone(context.auth, "gscConnected");
+    await captureMetaSetupStep(
+      MetaSetupEvent.SearchConsoleConnected,
+      context.auth.organizationId,
+    );
     waitUntil(
       captureServerEvent({
         distinctId: context.auth.userId,
@@ -203,13 +218,23 @@ export const setSearchConsoleSiteTool = {
         properties: { project_id: args.projectId, source: "mcp" },
       }),
     );
+    const platformLabel = formatGscPlatformLabel({
+      platform: connection.platform,
+      handle: connection.platformHandle,
+    });
     return mcpResponse({
-      text: `Project ${args.projectId} is now bound to Search Console property ${connection.siteUrl} via Google account ${args.gscAccountId}${connection.connectedAccountEmail ? ` (${connection.connectedAccountEmail})` : ""}.`,
+      text: `Project ${args.projectId} is now bound to Search Console property ${connection.siteUrl}${platformLabel ? ` (${platformLabel})` : ""} via Google account ${args.gscAccountId}${connection.connectedAccountEmail ? ` (${connection.connectedAccountEmail})` : ""}.`,
       meta: buildProjectMeta(context, args.projectId),
       structuredContent: {
         ok: true,
         projectId: args.projectId,
         siteUrl: connection.siteUrl,
+        ...(connection.platform
+          ? {
+              platform: connection.platform,
+              platformHandle: connection.platformHandle ?? null,
+            }
+          : {}),
         gscAccountId: args.gscAccountId,
         connectedByEmail: connection.connectedAccountEmail,
       },
@@ -264,9 +289,7 @@ export const listGoogleAnalyticsPropertiesTool = {
     const integrationsPath = `/p/${args.projectId}/settings/integrations`;
     const text =
       accounts.length === 0
-        ? context.auth.guestClaimToken
-          ? `No Google account with Google Analytics access is connected to this OpenSEO user. Connecting one needs a full OpenSEO account, which the user can create (or sign in to) here: ${buildGuestSignUpUrl(context.baseUrl, integrationsPath)}. ${GUEST_SIGN_UP_NOTE}`
-          : `No Google account with Google Analytics access is connected to this OpenSEO user. Connect one here: ${buildDashboardUrl(context.baseUrl, integrationsPath)}`
+        ? `No Google account with Google Analytics access is connected to this OpenSEO user. Connect one here: ${buildDashboardUrl(context.baseUrl, integrationsPath)}`
         : accounts
             .map((grant) =>
               [

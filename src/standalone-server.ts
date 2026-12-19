@@ -11,8 +11,11 @@ export {
   AuditScratchpad,
   SiteAuditWorkflow,
 } from "./audit-worker";
-export { LocalRankWorkflow, RankCheckWorkflow, default } from "./server";
-// Same binding and class name as hosted (the SAM_CHAT binding and migrations
-// in wrangler.standalone.json), with the legacy-import RPC added.
-export { StandaloneSamChatAgent as SamChatAgent } from "./server/standalone/SamChatAgent";
+export {
+  LocalRankWorkflow,
+  RankCheckWorkflow,
+  SamChatAgent,
+  WeeklyReportWorkflow,
+  default,
+} from "./server";
 export { AiVisibilityWorkflow } from "./server/workflows/AiVisibilityWorkflow";

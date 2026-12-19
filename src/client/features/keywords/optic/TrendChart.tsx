@@ -145,8 +145,7 @@ export function TrendChart({
       {typeof document !== "undefined"
         ? createPortal(
             <div
-              className="o-tip o-lens o-thick o-cast"
-              data-glass="tip"
+              className="o-tip o-lens"
               data-on={point && tipAt ? "" : undefined}
               aria-hidden
               style={

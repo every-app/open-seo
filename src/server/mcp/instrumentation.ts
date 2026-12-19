@@ -16,12 +16,7 @@ import {
 } from "@/server/mcp/context";
 import { incrementSelfHostMcpToolCallCount } from "@/server/lib/self-host-telemetry";
 import { toolErrorMessage } from "@/server/mcp/tool-error-message";
-import {
-  buildDashboardUrl,
-  buildGuestSignUpUrl,
-  GUEST_SIGN_UP_NOTE,
-} from "@/server/mcp/urls";
-import { BILLING_ROUTE } from "@/shared/billing";
+import { buildPlansUrl, PlansLinkSource } from "@/server/mcp/urls";
 
 type ToolHandler<TArgs> = (
   args: TArgs,
@@ -39,12 +34,6 @@ function formatValidationIssues(error: z.ZodError) {
     .slice(0, 500);
 }
 
-/**
- * Usage analytics for every MCP tool invocation. `clientId` distinguishes
- * external MCP clients (OAuth) from the in-app agent (first-party auth, null
- * clientId); self-hosted installs never report because captureServerEvent is
- * gated to hosted mode.
- */
 function captureMcpToolCall(
   toolName: string,
   context: ToolContext,
@@ -71,8 +60,7 @@ function captureMcpToolCall(
         success: outcome.success,
         error_code: outcome.errorCode,
         client_id: auth.clientId,
-        source: auth.clientId ? "mcp_client" : "in_app_agent",
-        turn_id: context.turnId,
+        source: "mcp_client",
         duration_ms: outcome.durationMs,
         project_id: outcome.projectId,
         row_count: outcome.rowCount,
@@ -232,17 +220,10 @@ export function instrumentMcpToolHandler<TArgs>(
                   : undefined,
             },
       );
-      // Activation milestone for the dashboard and the onboarding emails: a
-      // successful call from an external MCP client (OAuth clientId or API
-      // key; SAM and the self-hosted transport are first-party with clientId
-      // null). Awaited so the write stays inside
-      // the request's DB scope; a per-isolate memo keeps this off the hot
-      // path after the first call.
-      if (succeeded) {
-        const auth = context.auth;
-        if (auth.clientId) {
-          await recordExternalMcpToolCall(auth);
-        }
+      // Keep activation inside the request's database scope. Only external
+      // clients with a hosted credential count towards onboarding.
+      if (succeeded && context.auth.clientId) {
+        await recordExternalMcpToolCall(context.auth);
       }
       return result;
     } catch (error) {
@@ -268,49 +249,43 @@ export function instrumentMcpToolHandler<TArgs>(
           ),
         );
       }
-      throw agentFacingError(error, appError, context.auth);
+      throw agentFacingError(error, appError);
     }
   };
 }
 
 // The agent sees only the error message, and a bare INSUFFICIENT_CREDITS code
 // or paid-plan refusal gives it nothing to tell the user, so it tends to
-// retry. Explain it instead, with a plain billing link and no upgrade or
-// purchase pitch (directory policies ban promotional content). A provider
-// outage or an unknown area gets the same note as per-item tool errors; every
-// other error passes through unchanged.
-function agentFacingError(
-  error: unknown,
-  appError: AppError | null,
-  auth: Pick<ToolContext["auth"], "baseUrl" | "guestClaimToken">,
-): unknown {
+// retry. Explain it instead, with the plans link (buildPlansUrl) and no
+// prices, plan list, or upgrade pitch: app directories allow a tool to say
+// what the user's plan or credits don't cover, not to sell an upgrade. A
+// provider outage or an unknown area gets the same note as per-item tool
+// errors; every other error passes through unchanged.
+function agentFacingError(error: unknown, appError: AppError | null): unknown {
   if (
     appError?.code === "UPSTREAM_UNAVAILABLE" ||
     appError?.code === "UNKNOWN_LOCATION"
   )
     return new AppError(appError.code, toolErrorMessage(appError));
-  if (appError?.code === "PAYMENT_REQUIRED" && !auth.guestClaimToken) {
-    const message = /[.!?]$/.test(appError.message)
-      ? appError.message
-      : `${appError.message}.`;
+  if (appError?.code === "PAYMENT_REQUIRED") {
     return new AppError(
       "PAYMENT_REQUIRED",
-      `${message} Retrying won't help. The organization owner can manage the plan at ${buildDashboardUrl(auth.baseUrl, BILLING_ROUTE)}`,
+      `${asSentence(appError.message)} Retrying won't help. Plans and what they include: ${buildPlansUrl(PlansLinkSource.PaidGate)}`,
     );
   }
   if (appError?.code !== "INSUFFICIENT_CREDITS") return error;
   const detail =
-    appError.message === appError.code ? "" : `${appError.message} `;
-  // A guest can't buy credits until it has a real account, so its link
-  // creates one (keeping the guest's projects) and then opens Billing.
-  if (auth.guestClaimToken) {
-    return new AppError(
-      "INSUFFICIENT_CREDITS",
-      `${detail}This guest OpenSEO account has used its free credits. Retrying won't help. To add credits, the user needs a full OpenSEO account: they can create one, or sign in to an existing one, at ${buildGuestSignUpUrl(auth.baseUrl, BILLING_ROUTE)}. ${GUEST_SIGN_UP_NOTE}`,
-    );
-  }
+    appError.message === appError.code
+      ? ""
+      : `${asSentence(appError.message)} `;
+  // A refusal with its own message already says why, and some (a held
+  // balance, a spent auto-reload budget) clear without new credits.
   return new AppError(
     "INSUFFICIENT_CREDITS",
-    `${detail}This OpenSEO organization doesn't have enough credits for this request. Retrying won't help until the organization has more credits. The organization owner can add credits at ${buildDashboardUrl(auth.baseUrl, BILLING_ROUTE)}`,
+    `${detail || "This OpenSEO account doesn't have enough credits for this request. Retrying won't help until this account has more credits. "}Plans and what they include: ${buildPlansUrl(PlansLinkSource.CreditsRefused)}`,
   );
+}
+
+function asSentence(message: string) {
+  return /[.!?]$/.test(message) ? message : `${message}.`;
 }
