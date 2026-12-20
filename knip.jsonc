@@ -20,6 +20,10 @@
     "src/db/app.schema.ts",
     "src/db/better-auth-schema.ts",
     "src/db/pg/schema.ts",
+    // Fork tables: empty upstream, filled in by forks (see docs/LOCAL_DEVELOPMENT.md)
+    "src/db/fork/schema.ts",
+    "src/db/fork/d1/schema.ts",
+    "src/db/fork/pg/schema.ts",
     // Standalone CLI/dev scripts, invoked via package.json scripts
     "scripts/**",
   ],

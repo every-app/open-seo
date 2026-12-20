@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -9,6 +9,9 @@ import { getTableConfig as pgConfig } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import * as sqlite from "../src/db/d1/schema";
 import * as pg from "../src/db/pg/schema";
+import * as forkSqlite from "../src/db/fork/d1/schema";
+import * as forkPg from "../src/db/fork/pg/schema";
+import { forkSqliteCopies, isForkCopy } from "./fork-migrations";
 
 type Dialect = "sqlite" | "pg";
 
@@ -82,8 +85,24 @@ function tableShape(table: Table, dialect: Dialect, auth: boolean) {
   };
 }
 
-async function tables(dialect: Dialect, schema: Record<string, unknown>) {
-  const directory = dialect === "pg" ? "src/db/pg" : "src/db";
+// The schema files of one dialect and the barrel that must export them:
+// upstream's src/db and src/db/pg, or a fork's src/db/fork and src/db/fork/pg.
+type Source = { directory: string; barrel: string; fork: boolean };
+
+function source(dialect: Dialect, fork: boolean): Source {
+  const root = fork ? "src/db/fork" : "src/db";
+  return {
+    directory: dialect === "pg" ? `${root}/pg` : root,
+    barrel: `${root}/${dialect === "pg" ? "pg" : "d1"}/schema.ts`,
+    fork,
+  };
+}
+
+async function tables(
+  dialect: Dialect,
+  schema: Record<string, unknown>,
+  { directory, barrel, fork }: Source,
+) {
   const auth = new Set<string>();
   // A new table missing from both barrels would be invisible to drizzle-kit.
   for (const file of readdirSync(directory)) {
@@ -97,16 +116,17 @@ async function tables(dialect: Dialect, schema: Record<string, unknown>) {
       if (!is(value, Table)) continue;
       assert(
         schema[name] === value,
-        `Export ${name} from src/db/${dialect === "pg" ? "pg" : "d1"}/schema.ts (${file}).`,
+        `Export ${name} from ${barrel} (${file}).`,
       );
       if (file === "better-auth-schema.ts") auth.add(name);
     }
   }
-  for (const name of Object.keys(requiredIndexes))
-    assert(
-      auth.has(name),
-      `${dialect} is missing the Better Auth table ${name}.`,
-    );
+  if (!fork)
+    for (const name of Object.keys(requiredIndexes))
+      assert(
+        auth.has(name),
+        `${dialect} is missing the Better Auth table ${name}.`,
+      );
   const result = new Map<string, ReturnType<typeof tableShape>>();
   for (const [name, table] of Object.entries(schema)) {
     if (is(table, Table))
@@ -121,10 +141,23 @@ const journal = z.object({
 const snapshot = z.looseObject({ id: z.string(), prevId: z.string() });
 const json = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 
-function checkMigrations(dialect: Dialect, generated: unknown) {
-  const dir = `drizzle/${dialect}`;
+function checkMigrations(dialect: Dialect, generated: unknown, fork: boolean) {
+  const dir = fork ? `drizzle/${dialect}-fork` : `drizzle/${dialect}`;
+  const command = fork ? "fork" : dialect === "pg" ? "pg" : "d1";
+  if (fork && !existsSync(`${dir}/meta/_journal.json`)) {
+    const generatedTables = z
+      .object({ tables: z.record(z.string(), z.unknown()) })
+      .parse(generated).tables;
+    assert(
+      Object.keys(generatedTables).length === 0,
+      `${dir} has no migrations for the fork tables. Run pnpm db:generate:fork and commit them.`,
+    );
+    return;
+  }
   const { entries } = journal.parse(json(`${dir}/meta/_journal.json`));
-  const sql = readdirSync(dir).filter((name) => name.endsWith(".sql"));
+  const sql = readdirSync(dir).filter(
+    (name) => name.endsWith(".sql") && (fork || !isForkCopy(name)),
+  );
   assert.deepEqual(
     new Set(sql),
     new Set(entries.map(({ tag }) => tag + ".sql")),
@@ -160,7 +193,6 @@ function checkMigrations(dialect: Dialect, generated: unknown) {
   for (const field of ["id", "prevId", "_meta"]) fields.delete(field);
   for (const field of fields) {
     if (isDeepStrictEqual(latest[field], current[field])) continue;
-    const command = dialect === "pg" ? "pg" : "d1";
     throw new Error(
       `${dir} snapshot does not match the ${field} in the schema. Run pnpm db:generate:${command} and commit the migration.`,
     );
@@ -168,15 +200,52 @@ function checkMigrations(dialect: Dialect, generated: unknown) {
   console.log(`${dialect}: ${sql.length} migrations, snapshot matches schema`);
 }
 
-const d1Tables = await tables("sqlite", sqlite);
-const pgTables = await tables("pg", pg);
-assert.deepEqual(new Set(pgTables.keys()), new Set(d1Tables.keys()));
-for (const [name, table] of d1Tables)
-  assert.deepEqual(pgTables.get(name), table);
-console.log(`SQLite and Postgres agree on ${d1Tables.size} tables.`);
+// The fork's SQLite migrations are mirrored into drizzle/sqlite as 9000-series
+// files for the D1 appliers; a stale mirror would ship a migration no fork
+// journal describes, or miss one.
+function checkForkCopies() {
+  const expected = forkSqliteCopies();
+  const actual = new Map(
+    readdirSync("drizzle/sqlite")
+      .filter((name) => name.endsWith(".sql") && isForkCopy(name))
+      .map((name) => [name, readFileSync(`drizzle/sqlite/${name}`, "utf8")]),
+  );
+  assert.deepEqual(
+    actual,
+    expected,
+    "drizzle/sqlite does not mirror drizzle/sqlite-fork. Run pnpm db:generate:fork.",
+  );
+}
+
+async function checkParity(
+  d1: Record<string, unknown>,
+  postgres: Record<string, unknown>,
+  fork: boolean,
+) {
+  const d1Tables = await tables("sqlite", d1, source("sqlite", fork));
+  const pgTables = await tables("pg", postgres, source("pg", fork));
+  assert.deepEqual(new Set(pgTables.keys()), new Set(d1Tables.keys()));
+  for (const [name, table] of d1Tables)
+    assert.deepEqual(pgTables.get(name), table);
+  return d1Tables;
+}
+
+const upstream = await checkParity(sqlite, pg, false);
+console.log(`SQLite and Postgres agree on ${upstream.size} tables.`);
+const fork = await checkParity(forkSqlite, forkPg, true);
+for (const name of fork.keys())
+  assert(
+    !upstream.has(name),
+    `Fork table ${name} has the name of an upstream table.`,
+  );
+if (fork.size > 0)
+  console.log(`SQLite and Postgres agree on ${fork.size} fork tables.`);
 if (!process.argv.includes("--before-generate")) {
   const { generateDrizzleJson, generateSQLiteDrizzleJson } =
     await import("drizzle-kit/api");
-  checkMigrations("sqlite", await generateSQLiteDrizzleJson(sqlite));
-  checkMigrations("pg", generateDrizzleJson(pg));
+  checkMigrations("sqlite", await generateSQLiteDrizzleJson(sqlite), false);
+  checkMigrations("pg", generateDrizzleJson(pg), false);
+  checkMigrations("sqlite", await generateSQLiteDrizzleJson(forkSqlite), true);
+  checkMigrations("pg", generateDrizzleJson(forkPg), true);
+  checkForkCopies();
 }

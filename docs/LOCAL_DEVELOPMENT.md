@@ -117,6 +117,47 @@ Migrate local DB:
 pnpm run db:migrate:local
 ```
 
+### Adding tables in a fork
+
+Upstream migrations are numbered in sequence, so a table added to a fork with
+`pnpm db:generate` takes the number of upstream's next migration. The next
+upstream release then conflicts with it in both migration journals, and renaming
+the fork's migration makes installs that track migrations by file name (wrangler,
+Alchemy, Every App, the Docker runtime) run it again. Fork tables therefore keep
+migrations of their own:
+
+1. Define the table in `src/db/fork/<name>.schema.ts` (SQLite) and
+   `src/db/fork/pg/<name>.schema.ts` (Postgres), and export both from
+   `src/db/fork/d1/schema.ts` and `src/db/fork/pg/schema.ts`. Upstream ships
+   those two files empty and never adds to them, so a merge leaves them alone.
+2. Run `pnpm db:generate:fork`. It writes the fork journals under
+   `drizzle/sqlite-fork` and `drizzle/pg-fork`, then mirrors each SQLite
+   migration into `drizzle/sqlite` as a 9000-series file (`9000_<name>.sql`,
+   `9001_<name>.sql`). The D1 appliers order files by number, so fork migrations
+   run after upstream's, and their names never change across merges.
+   `pnpm db:migrate:pg` applies the fork journal too, in its own
+   `__drizzle_migrations_fork` table.
+3. Take the tables from the fork barrel in the code you add:
+
+   ```ts
+   import { fork } from "@/db/fork/schema";
+
+   const { myTable } = fork;
+   ```
+
+`pnpm db:check` fails when the two dialects disagree, when a fork table shares
+an upstream table's name, or when `drizzle/sqlite` no longer mirrors
+`drizzle/sqlite-fork`. Write fork migrations the way
+[`docs/maintainers/sqlite-migrations.md`](./maintainers/sqlite-migrations.md)
+describes; the cascading-drop check covers the mirrored files.
+
+If a fork already shipped a table with a numbered migration, delete that
+migration and its journal entries (upstream's journals win on the next merge),
+move the table under `src/db/fork`, and generate. Installs that already ran the
+old file by name will run the 9000-series file too, so make that first fork
+migration safe to repeat: `CREATE TABLE IF NOT EXISTS` and
+`CREATE INDEX IF NOT EXISTS`.
+
 ## Postgres backend (optional)
 
 D1 (SQLite) is the default. To run against Postgres locally instead — the opt-in
