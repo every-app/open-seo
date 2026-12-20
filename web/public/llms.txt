@@ -33,6 +33,7 @@ Working with OpenSEO:
 - [Pricing](https://openseo.so/pricing): One plan, what uses credits, and a cost estimator.
 - [OpenSEO vs DataForSEO](https://openseo.so/openseo-vs-dataforseo): What OpenSEO adds on top of the DataForSEO data it's built on, and what it costs.
 - [OpenSEO vs Semrush](https://openseo.so/semrush-alternative): Comparison with cost examples.
+- [OpenSEO vs Moz Pro](https://openseo.so/moz-alternative): Comparison with cost examples, Domain Authority, and MCP access.
 - [OpenSEO vs Ahrefs](https://openseo.so/ahrefs-alternative): Comparison with cost examples and notes on backlink data.
 - [GitHub](https://github.com/every-app/open-seo): MIT-licensed source code.
 

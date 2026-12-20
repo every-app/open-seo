@@ -29,6 +29,7 @@ import { Route as MarketingDomainAgeCheckerRouteImport } from './routes/_marketi
 import { Route as MarketingGoogleSearchConsoleMcpRouteImport } from './routes/_marketing/google-search-console-mcp'
 import { Route as MarketingKeywordGeneratorRouteImport } from './routes/_marketing/keyword-generator'
 import { Route as MarketingKeywordResearchMcpRouteImport } from './routes/_marketing/keyword-research-mcp'
+import { Route as MarketingMozAlternativeRouteImport } from './routes/_marketing/moz-alternative'
 import { Route as MarketingOpenSourceSeoRouteImport } from './routes/_marketing/open-source-seo'
 import { Route as MarketingOpenseoVsDataforseoRouteImport } from './routes/_marketing/openseo-vs-dataforseo'
 import { Route as MarketingPartnerTermsRouteImport } from './routes/_marketing/partner-terms'
@@ -228,6 +229,11 @@ const MarketingKeywordResearchMcpRoute =
     path: '/keyword-research-mcp',
     getParentRoute: () => MarketingRoute,
   } as any)
+const MarketingMozAlternativeRoute = MarketingMozAlternativeRouteImport.update({
+  id: '/moz-alternative',
+  path: '/moz-alternative',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const MarketingOpenSourceSeoRoute = MarketingOpenSourceSeoRouteImport.update({
   id: '/open-source-seo',
   path: '/open-source-seo',
@@ -749,6 +755,7 @@ export interface FileRoutesByFullPath {
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
   '/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
+  '/moz-alternative': typeof MarketingMozAlternativeRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/partner-terms': typeof MarketingPartnerTermsRoute
@@ -857,6 +864,7 @@ export interface FileRoutesByTo {
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
   '/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
+  '/moz-alternative': typeof MarketingMozAlternativeRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/partner-terms': typeof MarketingPartnerTermsRoute
@@ -968,6 +976,7 @@ export interface FileRoutesById {
   '/_marketing/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/_marketing/keyword-generator': typeof MarketingKeywordGeneratorRoute
   '/_marketing/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
+  '/_marketing/moz-alternative': typeof MarketingMozAlternativeRoute
   '/_marketing/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/_marketing/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/_marketing/partner-terms': typeof MarketingPartnerTermsRoute
@@ -1080,6 +1089,7 @@ export interface FileRouteTypes {
     | '/google-search-console-mcp'
     | '/keyword-generator'
     | '/keyword-research-mcp'
+    | '/moz-alternative'
     | '/open-source-seo'
     | '/openseo-vs-dataforseo'
     | '/partner-terms'
@@ -1188,6 +1198,7 @@ export interface FileRouteTypes {
     | '/google-search-console-mcp'
     | '/keyword-generator'
     | '/keyword-research-mcp'
+    | '/moz-alternative'
     | '/open-source-seo'
     | '/openseo-vs-dataforseo'
     | '/partner-terms'
@@ -1298,6 +1309,7 @@ export interface FileRouteTypes {
     | '/_marketing/google-search-console-mcp'
     | '/_marketing/keyword-generator'
     | '/_marketing/keyword-research-mcp'
+    | '/_marketing/moz-alternative'
     | '/_marketing/open-source-seo'
     | '/_marketing/openseo-vs-dataforseo'
     | '/_marketing/partner-terms'
@@ -1560,6 +1572,13 @@ declare module '@tanstack/react-router' {
       path: '/keyword-research-mcp'
       fullPath: '/keyword-research-mcp'
       preLoaderRoute: typeof MarketingKeywordResearchMcpRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/moz-alternative': {
+      id: '/_marketing/moz-alternative'
+      path: '/moz-alternative'
+      fullPath: '/moz-alternative'
+      preLoaderRoute: typeof MarketingMozAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/open-source-seo': {
@@ -2216,6 +2235,7 @@ interface MarketingRouteChildren {
   MarketingGoogleSearchConsoleMcpRoute: typeof MarketingGoogleSearchConsoleMcpRoute
   MarketingKeywordGeneratorRoute: typeof MarketingKeywordGeneratorRoute
   MarketingKeywordResearchMcpRoute: typeof MarketingKeywordResearchMcpRoute
+  MarketingMozAlternativeRoute: typeof MarketingMozAlternativeRoute
   MarketingOpenSourceSeoRoute: typeof MarketingOpenSourceSeoRoute
   MarketingOpenseoVsDataforseoRoute: typeof MarketingOpenseoVsDataforseoRoute
   MarketingPartnerTermsRoute: typeof MarketingPartnerTermsRoute
@@ -2296,6 +2316,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingGoogleSearchConsoleMcpRoute: MarketingGoogleSearchConsoleMcpRoute,
   MarketingKeywordGeneratorRoute: MarketingKeywordGeneratorRoute,
   MarketingKeywordResearchMcpRoute: MarketingKeywordResearchMcpRoute,
+  MarketingMozAlternativeRoute: MarketingMozAlternativeRoute,
   MarketingOpenSourceSeoRoute: MarketingOpenSourceSeoRoute,
   MarketingOpenseoVsDataforseoRoute: MarketingOpenseoVsDataforseoRoute,
   MarketingPartnerTermsRoute: MarketingPartnerTermsRoute,
