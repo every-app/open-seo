@@ -7,7 +7,12 @@ import {
   getPostgresConnectionString,
 } from "@/db/provider";
 import { withQueryRetries } from "./retry";
-import * as schema from "./schema";
+import * as fork from "../fork/pg/schema";
+import * as upstream from "./schema";
+
+// The tables a fork adds ride along, so `db.query` and the relational API see
+// them with the upstream ones.
+const schema = { ...upstream, ...fork };
 
 // Postgres on Cloudflare Workers requires a PER-REQUEST client: the runtime
 // forbids using a socket created by one request from a different request

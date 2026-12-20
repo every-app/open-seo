@@ -17,6 +17,8 @@ dist/
 # generated migrations; the drizzle-kit configs beside them are still formatted
 drizzle/sqlite/
 drizzle/pg/
+drizzle/sqlite-fork/
+drizzle/pg-fork/
 planning/
 src/worker-configuration.d.ts
 web/

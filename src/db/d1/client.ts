@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
-import * as schema from "./schema";
+import * as fork from "../fork/d1/schema";
+import * as upstream from "./schema";
+
+// The tables a fork adds ride along, so `db.query` and the relational API see
+// them with the upstream ones.
+const schema = { ...upstream, ...fork };
 
 function createDatabase(binding: D1Database) {
   return drizzle(binding, { schema });
