@@ -19,6 +19,7 @@ import { Route as CampaignAgenciesRouteImport } from './routes/_campaign/agencie
 import { Route as CampaignAgentsRouteImport } from './routes/_campaign/agents'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as MarketingAboutRouteImport } from './routes/_marketing/about'
+import { Route as MarketingAccurankerAlternativeRouteImport } from './routes/_marketing/accuranker-alternative'
 import { Route as MarketingAhrefsAlternativeRouteImport } from './routes/_marketing/ahrefs-alternative'
 import { Route as MarketingAhrefsFreeTrialRouteImport } from './routes/_marketing/ahrefs-free-trial'
 import { Route as MarketingAhrefsPricingRouteImport } from './routes/_marketing/ahrefs-pricing'
@@ -169,6 +170,12 @@ const MarketingAboutRoute = MarketingAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => MarketingRoute,
 } as any)
+const MarketingAccurankerAlternativeRoute =
+  MarketingAccurankerAlternativeRouteImport.update({
+    id: '/accuranker-alternative',
+    path: '/accuranker-alternative',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingAhrefsAlternativeRoute =
   MarketingAhrefsAlternativeRouteImport.update({
     id: '/ahrefs-alternative',
@@ -739,6 +746,7 @@ export interface FileRoutesByFullPath {
   '/agencies': typeof CampaignAgenciesRoute
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
+  '/accuranker-alternative': typeof MarketingAccurankerAlternativeRoute
   '/ahrefs-alternative': typeof MarketingAhrefsAlternativeRoute
   '/ahrefs-free-trial': typeof MarketingAhrefsFreeTrialRoute
   '/ahrefs-pricing': typeof MarketingAhrefsPricingRoute
@@ -847,6 +855,7 @@ export interface FileRoutesByTo {
   '/agencies': typeof CampaignAgenciesRoute
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
+  '/accuranker-alternative': typeof MarketingAccurankerAlternativeRoute
   '/ahrefs-alternative': typeof MarketingAhrefsAlternativeRoute
   '/ahrefs-free-trial': typeof MarketingAhrefsFreeTrialRoute
   '/ahrefs-pricing': typeof MarketingAhrefsPricingRoute
@@ -958,6 +967,7 @@ export interface FileRoutesById {
   '/_campaign/agencies': typeof CampaignAgenciesRoute
   '/_campaign/agents': typeof CampaignAgentsRoute
   '/_marketing/about': typeof MarketingAboutRoute
+  '/_marketing/accuranker-alternative': typeof MarketingAccurankerAlternativeRoute
   '/_marketing/ahrefs-alternative': typeof MarketingAhrefsAlternativeRoute
   '/_marketing/ahrefs-free-trial': typeof MarketingAhrefsFreeTrialRoute
   '/_marketing/ahrefs-pricing': typeof MarketingAhrefsPricingRoute
@@ -1070,6 +1080,7 @@ export interface FileRouteTypes {
     | '/agencies'
     | '/agents'
     | '/about'
+    | '/accuranker-alternative'
     | '/ahrefs-alternative'
     | '/ahrefs-free-trial'
     | '/ahrefs-pricing'
@@ -1178,6 +1189,7 @@ export interface FileRouteTypes {
     | '/agencies'
     | '/agents'
     | '/about'
+    | '/accuranker-alternative'
     | '/ahrefs-alternative'
     | '/ahrefs-free-trial'
     | '/ahrefs-pricing'
@@ -1288,6 +1300,7 @@ export interface FileRouteTypes {
     | '/_campaign/agencies'
     | '/_campaign/agents'
     | '/_marketing/about'
+    | '/_marketing/accuranker-alternative'
     | '/_marketing/ahrefs-alternative'
     | '/_marketing/ahrefs-free-trial'
     | '/_marketing/ahrefs-pricing'
@@ -1490,6 +1503,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof MarketingAboutRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/accuranker-alternative': {
+      id: '/_marketing/accuranker-alternative'
+      path: '/accuranker-alternative'
+      fullPath: '/accuranker-alternative'
+      preLoaderRoute: typeof MarketingAccurankerAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/ahrefs-alternative': {
@@ -2206,6 +2226,7 @@ const CampaignRouteWithChildren = CampaignRoute._addFileChildren(
 
 interface MarketingRouteChildren {
   MarketingAboutRoute: typeof MarketingAboutRoute
+  MarketingAccurankerAlternativeRoute: typeof MarketingAccurankerAlternativeRoute
   MarketingAhrefsAlternativeRoute: typeof MarketingAhrefsAlternativeRoute
   MarketingAhrefsFreeTrialRoute: typeof MarketingAhrefsFreeTrialRoute
   MarketingAhrefsPricingRoute: typeof MarketingAhrefsPricingRoute
@@ -2286,6 +2307,7 @@ interface MarketingRouteChildren {
 
 const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingAboutRoute: MarketingAboutRoute,
+  MarketingAccurankerAlternativeRoute: MarketingAccurankerAlternativeRoute,
   MarketingAhrefsAlternativeRoute: MarketingAhrefsAlternativeRoute,
   MarketingAhrefsFreeTrialRoute: MarketingAhrefsFreeTrialRoute,
   MarketingAhrefsPricingRoute: MarketingAhrefsPricingRoute,
