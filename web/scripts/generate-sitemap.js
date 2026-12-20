@@ -36,6 +36,7 @@ const STATIC_PATHS = [
   "/semrush-alternative",
   "/semrush-pricing",
   "/ahrefs-alternative",
+  "/serpstat-alternative",
   "/ahrefs-pricing",
   "/ahrefs-free-trial",
   "/openseo-vs-dataforseo",
