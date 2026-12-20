@@ -1,8 +1,20 @@
 import { timeSearch } from "@/server/lib/searchTiming";
-import { shiftDate } from "@/server/features/analytics/analyticsDates";
+import {
+  dateInTimeZone,
+  shiftDate,
+} from "@/server/features/analytics/analyticsDates";
 import { ANALYTICS_PROVIDER_ADAPTERS } from "@/server/features/analytics/analyticsProviderAdapters";
 import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
-import type { DashboardMetricFormat } from "@/shared/analytics";
+import {
+  AnalyticsProvider,
+  type DashboardMetricFormat,
+} from "@/shared/analytics";
+import {
+  Ga4ReportingService,
+  type Ga4ReportInput,
+} from "@/server/features/ga4/services/Ga4ReportingService";
+import type { ga4DashboardInput } from "@/types/schemas/dashboard";
+import type { z } from "zod";
 
 type Row = Record<string, string | number | null> | null;
 
@@ -67,4 +79,69 @@ async function getDashboardReport(projectId: string) {
   };
 }
 
-export const AnalyticsDashboardService = { getDashboardReport };
+type DetailInput = z.infer<typeof ga4DashboardInput>;
+
+function reportOptions(
+  view: DetailInput["view"],
+): Omit<Ga4ReportInput, "projectId"> {
+  switch (view) {
+    case "channel_group":
+    case "source_medium":
+    case "campaign":
+      return {
+        kind: "traffic_acquisition",
+        acquisitionBreakdown: view,
+        channel: "all",
+      };
+    case "device":
+    case "country":
+    case "new_vs_returning":
+      return { kind: "audience_breakdown", audienceBreakdown: view };
+    case "event":
+    case "event_and_landing_page":
+      return { kind: "key_events", breakdown: view };
+    case "site_search":
+      return { kind: view, channel: "all" };
+    case "item":
+      return { kind: "ecommerce_performance", ecommerceBreakdown: view };
+    case "landing_pages":
+    case "page_performance":
+      return { kind: view };
+  }
+}
+
+async function getGa4Details({
+  projectId,
+  view,
+  channel,
+  days,
+  page,
+}: DetailInput) {
+  const active =
+    await AnalyticsConnectionService.getProjectAnalytics(projectId);
+  if (active?.provider !== AnalyticsProvider.GoogleAnalytics) return null;
+  const endDate = shiftDate(dateInTimeZone(new Date(), active.timeZone), -1);
+  const limit = 25;
+  const report = await Ga4ReportingService.runReport({
+    projectId,
+    channel,
+    ...reportOptions(view),
+    startDate: shiftDate(endDate, 1 - days),
+    endDate,
+    limit,
+    offset: (page - 1) * limit,
+  });
+  return {
+    property: report.source.propertyDisplayName,
+    ...report.request.resolvedDateRange,
+    dimensions: report.request.dimensions,
+    metrics: report.request.metrics,
+    currency: report.request.currencyCode,
+    limited: report.reportMetadata.hasLimitedData,
+    rows: report.rows,
+    total: report.totalRowCount,
+    pages: Math.ceil(report.totalRowCount / limit),
+  };
+}
+
+export const AnalyticsDashboardService = { getDashboardReport, getGa4Details };

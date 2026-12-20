@@ -28,6 +28,8 @@ import {
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
 import { AnalyticsCard } from "./AnalyticsCard";
+import { DashboardAnalytics } from "./DashboardAnalytics";
+import { AnalyticsProvider } from "@/shared/analytics";
 import { RankingsPanel } from "./RankingsPanel";
 import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
@@ -42,6 +44,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "keywords", label: "Keywords" },
   { value: "backlinks", label: "Backlinks" },
+  { value: "analytics", label: "Analytics" },
 ];
 
 /**
@@ -126,6 +129,7 @@ export function DashboardPage({
   return (
     <DashboardFrame
       tab={tab}
+      showAnalytics={analyticsProvider === AnalyticsProvider.GoogleAnalytics}
       onTabChange={onTabChange}
       actions={
         <Link
@@ -212,6 +216,10 @@ export function DashboardPage({
             ) : null}
           </div>
         </>
+      ) : tab === "analytics" ? (
+        <div role="tabpanel" aria-label="Analytics" className="o-dash-view">
+          <DashboardAnalytics key={projectId} projectId={projectId} />
+        </div>
       ) : tab === "keywords" ? (
         <div role="tabpanel" aria-label="Keywords" className="o-dash-view">
           <DashboardKeywords
@@ -261,11 +269,13 @@ export function DashboardPage({
  */
 function DashboardFrame({
   tab,
+  showAnalytics,
   onTabChange,
   actions,
   children,
 }: {
   tab: Tab;
+  showAnalytics?: boolean;
   onTabChange?: (tab: Tab) => void;
   actions?: React.ReactNode;
   children: React.ReactNode;
@@ -274,7 +284,13 @@ function DashboardFrame({
     <div className="o-area-dashboard">
       <PageFrame
         head={<PageHead title="Dashboard" actions={actions} />}
-        band={<ViewTabs value={tab} onChange={onTabChange} />}
+        band={
+          <ViewTabs
+            value={tab}
+            onChange={onTabChange}
+            showAnalytics={showAnalytics}
+          />
+        }
       >
         {children}
       </PageFrame>
@@ -283,18 +299,24 @@ function DashboardFrame({
 }
 
 /**
- * The dashboard's three views as tabs on a glass lozenge.
+ * The dashboard's views as tabs on a glass lozenge.
  */
 function ViewTabs({
   value,
   onChange,
+  showAnalytics,
 }: {
   value: Tab;
+  showAnalytics?: boolean;
   onChange?: (tab: Tab) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const lz = useRef<HTMLSpanElement>(null);
   useLozenge(box, lz, value);
+  const tabs = TABS.filter(
+    (item) =>
+      item.value !== "analytics" || showAnalytics || value === "analytics",
+  );
   return (
     <div
       ref={box}
@@ -305,8 +327,8 @@ function ViewTabs({
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (!step || !onChange) return;
         event.preventDefault();
-        const index = TABS.findIndex((item) => item.value === value);
-        const next = TABS[(index + step + TABS.length) % TABS.length];
+        const index = tabs.findIndex((item) => item.value === value);
+        const next = tabs[(index + step + tabs.length) % tabs.length];
         onChange(next.value);
         box.current
           ?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)
@@ -314,7 +336,7 @@ function ViewTabs({
       }}
     >
       <span ref={lz} className="o-lz o-thick o-cast" aria-hidden />
-      {TABS.map((item) => {
+      {tabs.map((item) => {
         const on = item.value === value;
         return (
           <button
@@ -381,11 +403,7 @@ export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
             <header className="o-res-head">
               <Ghost width={140} />
             </header>
-            <SkeletonRows
-              label={
-                tab === "keywords" ? "Loading keywords" : "Loading backlinks"
-              }
-            />
+            <SkeletonRows label={`Loading ${tab}`} />
           </section>
         )}
       </PageFrame>
