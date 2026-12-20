@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { WorkspacePage } from "@/client/features/settings/optic/layout";
+import { ProjectCrumb } from "./ProjectCrumb";
 import { projectsQueryOptions } from "./projectQueries";
 import { SettingsTabs } from "./SettingsTabs";
 
@@ -30,13 +31,7 @@ export function ProjectSettingsPage({
           </Link>
           <CaretRightIcon aria-hidden />
           {project ? (
-            <Link
-              className="o-crumb-link"
-              to="/p/$projectId"
-              params={{ projectId }}
-            >
-              {project.name}
-            </Link>
+            <ProjectCrumb project={project} />
           ) : (
             <span className="o-ghost" style={{ width: 72, height: 10 }} />
           )}

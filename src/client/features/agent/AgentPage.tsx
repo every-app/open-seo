@@ -21,6 +21,7 @@ import {
   Spinner,
 } from "@/client/components/optic";
 import { Textarea } from "@/client/components/ui/textarea";
+import { ProjectCrumb } from "@/client/features/projects/ProjectCrumb";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { getLastProjectId } from "@/client/lib/active-project";
 import {
@@ -296,11 +297,7 @@ function Chat({ project }: { project: Project }) {
   return (
     <main className="o-page agent-page">
       <PageHead
-        parent={
-          <span className="truncate" title={project.name}>
-            {project.name}
-          </span>
-        }
+        parent={<ProjectCrumb project={project} />}
         title="Agent"
         actions={
           lastTurn && (
