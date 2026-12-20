@@ -35,6 +35,7 @@ import { Route as MarketingPartnerTermsRouteImport } from './routes/_marketing/p
 import { Route as MarketingPricingRouteImport } from './routes/_marketing/pricing'
 import { Route as MarketingPrivacyRouteImport } from './routes/_marketing/privacy'
 import { Route as MarketingRoadmapRouteImport } from './routes/_marketing/roadmap'
+import { Route as MarketingSeRankingAlternativeRouteImport } from './routes/_marketing/se-ranking-alternative'
 import { Route as MarketingSemrushAlternativeRouteImport } from './routes/_marketing/semrush-alternative'
 import { Route as MarketingSemrushPricingRouteImport } from './routes/_marketing/semrush-pricing'
 import { Route as MarketingSeoReportRouteImport } from './routes/_marketing/seo-report'
@@ -259,6 +260,12 @@ const MarketingRoadmapRoute = MarketingRoadmapRouteImport.update({
   path: '/roadmap',
   getParentRoute: () => MarketingRoute,
 } as any)
+const MarketingSeRankingAlternativeRoute =
+  MarketingSeRankingAlternativeRouteImport.update({
+    id: '/se-ranking-alternative',
+    path: '/se-ranking-alternative',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingSemrushAlternativeRoute =
   MarketingSemrushAlternativeRouteImport.update({
     id: '/semrush-alternative',
@@ -755,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
   '/roadmap': typeof MarketingRoadmapRoute
+  '/se-ranking-alternative': typeof MarketingSeRankingAlternativeRoute
   '/semrush-alternative': typeof MarketingSemrushAlternativeRoute
   '/semrush-pricing': typeof MarketingSemrushPricingRoute
   '/seo-report': typeof MarketingSeoReportRoute
@@ -863,6 +871,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
   '/roadmap': typeof MarketingRoadmapRoute
+  '/se-ranking-alternative': typeof MarketingSeRankingAlternativeRoute
   '/semrush-alternative': typeof MarketingSemrushAlternativeRoute
   '/semrush-pricing': typeof MarketingSemrushPricingRoute
   '/seo-report': typeof MarketingSeoReportRoute
@@ -974,6 +983,7 @@ export interface FileRoutesById {
   '/_marketing/pricing': typeof MarketingPricingRoute
   '/_marketing/privacy': typeof MarketingPrivacyRoute
   '/_marketing/roadmap': typeof MarketingRoadmapRoute
+  '/_marketing/se-ranking-alternative': typeof MarketingSeRankingAlternativeRoute
   '/_marketing/semrush-alternative': typeof MarketingSemrushAlternativeRoute
   '/_marketing/semrush-pricing': typeof MarketingSemrushPricingRoute
   '/_marketing/seo-report': typeof MarketingSeoReportRoute
@@ -1086,6 +1096,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/roadmap'
+    | '/se-ranking-alternative'
     | '/semrush-alternative'
     | '/semrush-pricing'
     | '/seo-report'
@@ -1194,6 +1205,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/roadmap'
+    | '/se-ranking-alternative'
     | '/semrush-alternative'
     | '/semrush-pricing'
     | '/seo-report'
@@ -1304,6 +1316,7 @@ export interface FileRouteTypes {
     | '/_marketing/pricing'
     | '/_marketing/privacy'
     | '/_marketing/roadmap'
+    | '/_marketing/se-ranking-alternative'
     | '/_marketing/semrush-alternative'
     | '/_marketing/semrush-pricing'
     | '/_marketing/seo-report'
@@ -1602,6 +1615,13 @@ declare module '@tanstack/react-router' {
       path: '/roadmap'
       fullPath: '/roadmap'
       preLoaderRoute: typeof MarketingRoadmapRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/se-ranking-alternative': {
+      id: '/_marketing/se-ranking-alternative'
+      path: '/se-ranking-alternative'
+      fullPath: '/se-ranking-alternative'
+      preLoaderRoute: typeof MarketingSeRankingAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/semrush-alternative': {
@@ -2222,6 +2242,7 @@ interface MarketingRouteChildren {
   MarketingPricingRoute: typeof MarketingPricingRoute
   MarketingPrivacyRoute: typeof MarketingPrivacyRoute
   MarketingRoadmapRoute: typeof MarketingRoadmapRoute
+  MarketingSeRankingAlternativeRoute: typeof MarketingSeRankingAlternativeRoute
   MarketingSemrushAlternativeRoute: typeof MarketingSemrushAlternativeRoute
   MarketingSemrushPricingRoute: typeof MarketingSemrushPricingRoute
   MarketingSeoReportRoute: typeof MarketingSeoReportRoute
@@ -2302,6 +2323,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingPricingRoute: MarketingPricingRoute,
   MarketingPrivacyRoute: MarketingPrivacyRoute,
   MarketingRoadmapRoute: MarketingRoadmapRoute,
+  MarketingSeRankingAlternativeRoute: MarketingSeRankingAlternativeRoute,
   MarketingSemrushAlternativeRoute: MarketingSemrushAlternativeRoute,
   MarketingSemrushPricingRoute: MarketingSemrushPricingRoute,
   MarketingSeoReportRoute: MarketingSeoReportRoute,
