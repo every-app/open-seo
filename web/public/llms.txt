@@ -35,6 +35,7 @@ Working with OpenSEO:
 - [OpenSEO vs Semrush](https://openseo.so/semrush-alternative): Comparison with cost examples.
 - [OpenSEO vs Ahrefs](https://openseo.so/ahrefs-alternative): Comparison with cost examples and notes on backlink data.
 - [GitHub](https://github.com/every-app/open-seo): MIT-licensed source code.
+- [OpenSEO vs SpyFu](https://openseo.so/spyfu-alternative): Comparison with cost examples, and where SpyFu's Google Ads research is the better fit.
 
 ## Features
 
