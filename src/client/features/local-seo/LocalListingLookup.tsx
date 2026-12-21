@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { revalidateLogic } from "@tanstack/react-form";
 import {
@@ -10,14 +9,15 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { useAppForm } from "@/client/components/form/useAppForm";
+import { LocationChipSelect } from "@/client/components/LocationSelect";
 import { GlassDialog, Spinner } from "@/client/components/optic";
 import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { lookupLocalBusiness } from "@/serverFunctions/local-seo";
 import {
+  DEFAULT_LOCATION_CODE,
   getIsoCountryCode,
-  LOCATION_OPTIONS,
 } from "@/shared/keyword-locations";
 import { CityField, FieldBlock } from "./LocalFields";
 import { LocalListingChoices, type Listing } from "./LocalListingChoices";
@@ -34,11 +34,11 @@ export function ListingLookup({
   onSelect: (listing: Listing) => void;
 }) {
   const market = useProjectMarket(projectId);
-  const countryCode = market ? getIsoCountryCode(market.locationCode) : "us";
-  // The city search only covers the project's country, so say which one.
-  const countryLabel = LOCATION_OPTIONS.find(
-    (option) => option.code === market?.locationCode,
-  )?.label;
+  const [pickedCountry, setPickedCountry] = useState<number>();
+  // A business can be in another country than the one the project targets.
+  const locationCode =
+    pickedCountry ?? market?.locationCode ?? DEFAULT_LOCATION_CODE;
+  const countryCode = getIsoCountryCode(locationCode);
   usePrewarmSerpLocations(countryCode, Boolean(market));
   const [selected, setSelected] = useState(0);
   const lookup = useMutation({
@@ -175,26 +175,32 @@ export function ListingLookup({
               );
             }}
           </form.Field>
+          <FieldBlock label="Country" htmlFor="local-business-country">
+            <div className="o-field o-ls-city">
+              <LocationChipSelect
+                value={locationCode}
+                onChange={(next) => {
+                  if (next === locationCode) return;
+                  setPickedCountry(next);
+                  // A picked city belongs to the previous country.
+                  form.setFieldValue("locationName", "");
+                }}
+                trigger={
+                  <button
+                    type="button"
+                    id="local-business-country"
+                    className="o-ls-city-btn"
+                  />
+                }
+              />
+            </div>
+          </FieldBlock>
           <form.Field name="locationName">
             {(field) => (
               <CityField
                 value={field.state.value || undefined}
                 onChange={(next) => field.handleChange(next ?? "")}
                 countryCode={countryCode}
-                description={
-                  countryLabel ? (
-                    <>
-                      Cities in {countryLabel}, this project's country.{" "}
-                      <Link
-                        to="/p/$projectId/settings"
-                        params={{ projectId }}
-                        className="o-ls-link"
-                      >
-                        Change
-                      </Link>
-                    </>
-                  ) : undefined
-                }
                 error={field.state.meta.errors[0]?.message}
               />
             )}
