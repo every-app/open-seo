@@ -24,6 +24,7 @@ If you want an agent to run the checks below for you, connect [OpenSEO MCP](/doc
 - [Is AI click-through rate higher or lower than regular search?](#is-ai-click-through-rate-higher-or-lower-than-regular-search)
 - [Pages with AI impressions and no clicks](#pages-with-ai-impressions-and-no-clicks)
 - [How to check your own AI clicks in five steps](#how-to-check-your-own-ai-clicks-in-five-steps)
+- [In OpenSEO](#in-openseo)
 - [Ask your agent for the AI click ratio](#ask-your-agent-for-the-ai-click-ratio)
 
 ## What the Generative AI report shows now
@@ -126,6 +127,15 @@ Expect your ratios to differ from these medians. On 20 of 26 sites with both kin
 5. Filter by device and note mobile and desktop separately. Then save this table. Next month, compare AI clicks and AI impressions as separate lines.
 
 Search Console doesn't show which questions produced the AI answer. To see that side, [Prompt Tracking](/docs/ai-visibility) in OpenSEO can check saved questions in Google AI Overviews and Google AI Mode and record whether each answer mentions or cites your site. Tracking uses credits and shows an estimate before each check.
+
+## In OpenSEO
+
+GSC Insights and [OpenSEO MCP](/docs/mcp) read the same AI search data, with no credits:
+
+- **AI search toggle.** Switch the scope from **All search** to **AI search** in the scope bar or the filter sheet. The choice is saved in the URL, so you can bookmark or share the AI view. It works with Web, Multimodal and Discover, and is turned off for Google News, which has no AI search data.
+- **AI downloads.** Exports from the AI search scope are named `search-performance-ai-*` and leave out the Position column, because Google doesn't report position for AI search.
+- **MCP.** Your agent sets `scope: "generativeAi"` in `get_search_console_performance` to get AI clicks, impressions and CTR by page, country, device or date, from May 18, 2026.
+- **Platform properties.** If you've verified a YouTube, Instagram, TikTok or X property in Search Console, you can connect it to a project just like a website.
 
 ## Ask your agent for the AI click ratio
 
