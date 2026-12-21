@@ -41,6 +41,8 @@ export async function buildSubfolderOverview(
       backlinks: allLinks.totalCount,
       referringPages: null,
       referringDomains: perDomain.totalCount,
+      referringDomainsNofollow: null,
+      referringMainDomainsNofollow: null,
       brokenBacklinks: null,
       brokenPages: null,
       backlinksSpamScore: null,
