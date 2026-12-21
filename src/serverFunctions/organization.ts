@@ -4,12 +4,19 @@ import { APIError } from "better-auth/api";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getAuth, getHostedBaseUrl } from "@/lib/auth";
-import { isEveryAppAuthMode, isHostedAuthMode } from "@/lib/auth-mode";
+import {
+  getAuthMode,
+  isEveryAppAuthMode,
+  isHostedAuthMode,
+  usesBetterAuth,
+} from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
+import { getAccessOwnerEmails } from "@/server/auth/access-owners";
 import { consumeInvitationSendBudget } from "@/server/auth/invitation-send-limit";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { transferOrganizationOwnership } from "@/server/auth/ownership-transfer";
 import {
+  listAccessMembers,
   listTeamPicks,
   resolveTeamAccess,
   setInvitationAccess,
@@ -25,6 +32,16 @@ import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 /** Teams, invitations and ownership live on the Every App gateway. */
 function refuseBehindEveryAppGateway() {
   if (isEveryAppAuthMode(env.AUTH_MODE)) throw new AppError("NOT_FOUND");
+}
+
+/** Behind Cloudflare Access there is a team to manage only when
+ *  ACCESS_OWNER_EMAILS separates owners from everyone else. */
+function managesAccessTeam(role: string) {
+  return (
+    getAuthMode(env.AUTH_MODE) === "cloudflare_access" &&
+    getAccessOwnerEmails() !== null &&
+    hasOrgPermission(role, { member: ["update"] })
+  );
 }
 
 // The client's source of truth for "who am I in this organization": the active
@@ -46,6 +63,7 @@ export const getOrganizationContext = createServerFn({ method: "GET" })
         organizationId: context.organizationId,
         organizationName,
         role: context.role,
+        hasTeam: false,
         organizations: [
           {
             organizationId: context.organizationId,
@@ -66,6 +84,8 @@ export const getOrganizationContext = createServerFn({ method: "GET" })
       organizationId: context.organizationId,
       organizationName: active?.organizationName ?? "Organization",
       role: context.role,
+      // Whether to show the Organization settings tab.
+      hasTeam: usesBetterAuth(env.AUTH_MODE) || managesAccessTeam(context.role),
       organizations: memberships,
     };
   });
@@ -79,7 +99,13 @@ export const getOrganizationContext = createServerFn({ method: "GET" })
 export const getTeam = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
-    refuseBehindEveryAppGateway();
+    if (!usesBetterAuth(env.AUTH_MODE)) {
+      if (!managesAccessTeam(context.role)) throw new AppError("NOT_FOUND");
+      return {
+        members: await listAccessMembers(context.organizationId),
+        pendingInvitations: [],
+      };
+    }
     const fullOrganization = await getAuth().api.getFullOrganization({
       headers: getRequest().headers,
       query: { organizationId: context.organizationId },

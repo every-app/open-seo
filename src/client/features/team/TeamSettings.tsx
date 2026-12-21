@@ -33,6 +33,7 @@ import {
 import { TransferOwnershipModal } from "@/client/features/team/TransferOwnershipModal";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, useSession } from "@/lib/auth-client";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { getTeam, sendTeamInvitation } from "@/serverFunctions/organization";
 
@@ -146,6 +147,9 @@ export function TeamSettings() {
   // disabled app-wide, so it would read as a dead capability).
   const isOwner = hasOrgPermission(role, { billing: ["manage"] });
 
+  // Behind Cloudflare Access, the Access policy adds and removes people.
+  const hasInvitations = usesBetterAuthClient();
+
   const members = teamQuery.data?.members ?? [];
   const pendingInvitations = teamQuery.data?.pendingInvitations ?? [];
 
@@ -185,7 +189,7 @@ export function TeamSettings() {
       flush
       className="o-ws-team"
       actions={
-        canManageTeam ? (
+        canManageTeam && hasInvitations ? (
           <Btn
             variant="primary"
             size="sm"
@@ -202,6 +206,13 @@ export function TeamSettings() {
           Ask an organization owner or admin to invite or remove teammates.
         </Note>
       ) : null}
+      {hasInvitations ? null : (
+        <Note>
+          People appear here after they first sign in through Cloudflare Access.
+          They open no projects until you edit their access. Owners are set in
+          ACCESS_OWNER_EMAILS and aren&apos;t listed.
+        </Note>
+      )}
       {loadError}
 
       {failedQuery &&

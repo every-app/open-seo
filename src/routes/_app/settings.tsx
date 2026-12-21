@@ -1,7 +1,9 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
+import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import {
   NavSeg,
   navLinkActive,
@@ -17,9 +19,9 @@ export const Route = createFileRoute("/_app/settings")({
 // signed-in user (theme, API keys, analytics); Organization = the active org
 // (team). Billing keeps its own page — it's linked from paywalls all over.
 function SettingsLayout() {
-  // Access / no-auth self-host has no memberships — the organization tab
-  // would 404.
-  const hasOrganization = usesBetterAuthClient();
+  // Modes without memberships have no organization tab.
+  const { data: organization } = useQuery(organizationContextQueryOptions());
+  const hasOrganization = organization?.hasTeam ?? usesBetterAuthClient();
 
   return (
     <WorkspacePage

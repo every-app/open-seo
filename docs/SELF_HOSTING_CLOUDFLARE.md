@@ -108,6 +108,18 @@ Open the printed URL and sign in with Cloudflare Access. Access can take about 2
 
 Deployments created before password accounts existed have no `AUTH_MODE` in `.env.selfhost`, which still means Cloudflare Access, so they keep working unchanged. Deployments upgraded from older versions (which gave each user a separate workspace) show a one-time dashboard banner — clicking it migrates all previous per-user work into the shared workspace.
 
+### Limit people to specific projects
+
+By default, everyone who gets through Cloudflare Access opens every project. To limit some of them, set `ACCESS_OWNER_EMAILS` in `.env.selfhost` to the comma-separated emails that keep full access, including your own, and redeploy.
+
+Everyone else sees no projects until an owner picks some for them:
+
+1. Add the person to `ACCESS_ALLOWED_EMAILS`, redeploy, and ask them to sign in once.
+2. Open **Settings**, choose the **Organization** tab, and pick **Edit access** in their row menu.
+3. Choose **Member** and tick their projects, or **Admin** for every project.
+
+The limit also applies to their agents over MCP. To remove someone, take their email off `ACCESS_ALLOWED_EMAILS` and redeploy. If you unset `ACCESS_OWNER_EMAILS`, everyone Access lets in has full access again.
+
 ## Workers Free plan limits
 
 A Cloudflare Workflow on the Workers Free plan can make 50 outgoing requests per run. Each site audit runs as one Workflow, so an audit stops loading pages after about 40 of them. AI visibility, rank tracking, and local SEO checks can fail the same way, with "Too many subrequests". On Workers Paid, `pnpm deploy:selfhost` raises the limit to 1,000,000 requests per run; on Free, the deploy says so and keeps Cloudflare's default. See [Workflows limits](https://developers.cloudflare.com/workflows/reference/limits/). For full audits and larger checks, use Workers Paid or [Docker](./SELF_HOSTING_DOCKER.md).

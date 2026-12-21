@@ -69,4 +69,4 @@ You can't delete your account while you own an organization that has other membe
 ## Self-hosting
 
 - **Password sign-in** (the default for Docker and Cloudflare): invitations work, but no email is sent. OpenSEO copies the invitation link so you can send it yourself. People can't sign up without one.
-- **Cloudflare Access:** everyone shares one organization, and there's no Organization tab. To add someone, add their email to `ACCESS_ALLOWED_EMAILS` and redeploy. See [Cloudflare](/docs/self-hosting/cloudflare).
+- **Cloudflare Access:** everyone shares one organization and opens every project. To add someone, add their email to `ACCESS_ALLOWED_EMAILS` and redeploy. To limit people to specific projects, set `ACCESS_OWNER_EMAILS`. See [Cloudflare](/docs/self-hosting/cloudflare#limit-people-to-specific-projects).

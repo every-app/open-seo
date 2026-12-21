@@ -12,7 +12,7 @@ import { AppError } from "@/server/lib/errors";
 import { assertLanguageForLocation } from "@/server/lib/market";
 import { getLanguageCode } from "@/shared/keyword-locations";
 import { hasOrgPermission } from "@/lib/org-permissions";
-import { usesBetterAuthServer } from "@/server/lib/runtime-env";
+import { isEveryAppServerAuthMode } from "@/server/lib/runtime-env";
 
 /** Who is asking for a project: the caller's organization, user and role. */
 type ProjectAccess = { organizationId: string; userId: string; role: string };
@@ -71,12 +71,12 @@ const RESERVED_DEFAULT_MESSAGE =
 
 // Owners and admins open every project in their organization. A member opens
 // only the projects picked for them, which live beside OpenSEO's own member
-// rows (hosted and password modes). Behind an Every App gateway there are no
-// member rows to pick from, so its members keep every project.
+// rows. Behind an Every App gateway there are no member rows to pick from, so
+// its members keep every project.
 export async function isLimitedToPickedProjects(role: string) {
   return (
     !hasOrgPermission(role, { project: ["accessAll"] }) &&
-    (await usesBetterAuthServer())
+    !(await isEveryAppServerAuthMode())
   );
 }
 

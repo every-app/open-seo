@@ -25,7 +25,7 @@ vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
 }));
 
 vi.mock("@/server/lib/runtime-env", () => ({
-  usesBetterAuthServer: async () => true,
+  isEveryAppServerAuthMode: async () => false,
 }));
 
 const admin = { organizationId: "org_1", userId: "user_1", role: "admin" };

@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { chunk } from "remeda";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
@@ -8,6 +8,7 @@ import {
   member,
   memberProjects,
   projects,
+  user,
 } from "@/db/schema";
 
 // D1 binds at most 100 parameters per statement, and each pick row takes two.
@@ -116,6 +117,45 @@ async function getMemberInOrganization(
   return row ?? null;
 }
 
+/** The user's role in the organization, adding them as a member with no
+ *  projects picked when they have none. */
+async function ensureMemberRole(userId: string, organizationId: string) {
+  const [existing] = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(
+      and(eq(member.userId, userId), eq(member.organizationId, organizationId)),
+    )
+    .limit(1);
+  if (existing) return existing.role;
+  await db
+    .insert(member)
+    .values({
+      id: crypto.randomUUID(),
+      organizationId,
+      userId,
+      role: "member",
+      createdAt: new Date(),
+    })
+    // Concurrent first requests race to add the same row.
+    .onConflictDoNothing();
+  return "member";
+}
+
+async function listMembers(organizationId: string) {
+  return db
+    .select({
+      id: member.id,
+      userId: member.userId,
+      role: member.role,
+      user: { name: user.name, email: user.email },
+    })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(eq(member.organizationId, organizationId))
+    .orderBy(asc(member.createdAt));
+}
+
 export const TeamAccessRepository = {
   listOrganizationProjectIds,
   setMemberAccess,
@@ -123,4 +163,6 @@ export const TeamAccessRepository = {
   grantInvitationProjects,
   listOrganizationPicks,
   getMemberInOrganization,
+  ensureMemberRole,
+  listMembers,
 } as const;

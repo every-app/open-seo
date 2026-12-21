@@ -51,6 +51,11 @@ accepted).
 - **No implicit project.** The project list creates a Default project when an
   organization has none; it never does that for a member, who sees an empty
   state instead.
+- **Behind Cloudflare Access** everyone is an owner of one shared organization
+  unless `ACCESS_OWNER_EMAILS` names the owners. Then anyone else gets a member
+  row with no projects on their first request, because Access only reveals a
+  person's id once they sign in. Access decides who gets in, so this mode has
+  no invitations, removal or ownership transfer.
 - **Behind an Every App gateway** there are no member rows to pick projects
   from, so the gateway's members keep every project.
 

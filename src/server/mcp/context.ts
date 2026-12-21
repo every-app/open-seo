@@ -14,8 +14,7 @@ export type ToolAuthContext = {
   // uses a single organization.
   organizationId: string;
   // Org role for permission gates (owner/admin/member, comma-joined when
-  // multiple). Hosted: stamped per request from the member row in
-  // transport.ts. Self-host/delegated: one implicit user per org → "owner".
+  // multiple), stamped per request in transport.ts.
   role: string;
   scopes: string[];
   // OAuth client id, the literal "api_key", or null for first-party callers
@@ -56,9 +55,8 @@ const applicationAuthContextSchema = z.object({
   userId: z.string().min(1),
   userEmail: z.string().min(1),
   organizationId: z.string().min(1),
-  // Absent from OAuth grant props (role is stamped per request by the hosted
-  // transport, never baked into tokens) and from delegated modes (implicit
-  // owner).
+  // Absent from OAuth grant props: the transport stamps the role per request,
+  // it is never baked into tokens.
   role: z.string().min(1).optional(),
   baseUrl: z.string().url(),
   // Compatibility fallback until workers-oauth-provider supplies the verified
@@ -149,14 +147,10 @@ export function createMcpToolContext(
   const authInfo = context.http?.authInfo;
   const clientId = authInfo?.clientId ?? applicationAuth.clientId ?? null;
   const scopes = authInfo?.scopes ?? applicationAuth.scopes ?? [];
-  // Hosted credentials get their role stamped per request by transport.ts
-  // from the member row; one arriving without it bypassed that check, so fail
-  // closed. Delegated/self-hosted modes have no member rows and a single
-  // implicit owner per org.
-  if (isHostedMcpClient({ clientId }) && !applicationAuth.role) {
-    throw new Error("MCP auth context is missing a role for a hosted client");
-  }
-  const role = applicationAuth.role ?? "owner";
+  // transport.ts stamps the caller's current role on every request; props
+  // arriving without it bypassed that check, so fail closed.
+  const { role } = applicationAuth;
+  if (!role) throw new Error("MCP auth context is missing a role");
 
   return {
     auth: {

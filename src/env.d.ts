@@ -62,6 +62,9 @@ declare namespace Cloudflare {
     EVERYAPP_AUDIENCE?: string;
     TEAM_DOMAIN?: string;
     POLICY_AUD?: string;
+    // Cloudflare Access mode: comma-separated emails that open every project.
+    // Unset makes everyone Access admits an owner.
+    ACCESS_OWNER_EMAILS?: string;
     // Flagship app holding our feature flags (src/server/lib/featureFlags.ts).
     // Bound only on hosted production; everywhere else every flag reads off.
     // oxlint-disable-next-line typescript-eslint/consistent-type-imports

@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { getAuthMode } from "@/lib/auth-mode";
+import { hasOrgPermission } from "@/lib/org-permissions";
+import { requireOrgPermission } from "@/server/auth/org-gate";
 import { WorkspaceMergeService } from "@/server/auth/workspace-merge";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
@@ -14,8 +16,11 @@ function isCloudflareAccessMode() {
 
 export const getWorkspaceMergeStatus = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .handler(async () => {
-    if (!isCloudflareAccessMode()) {
+  .handler(async ({ context }) => {
+    if (
+      !isCloudflareAccessMode() ||
+      !hasOrgPermission(context.role, { project: ["accessAll"] })
+    ) {
       return { legacyWorkspaceCount: 0 };
     }
 
@@ -24,9 +29,11 @@ export const getWorkspaceMergeStatus = createServerFn({ method: "POST" })
     };
   });
 
-// Any authenticated user may run the merge: everyone behind the same Access
-// policy is equally trusted in this deployment model. The service itself
-// refuses to run outside cloudflare_access mode.
+// Anyone who opens every project may run the merge. The service itself refuses
+// to run outside cloudflare_access mode.
 export const mergeLegacyWorkspaces = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
-  .handler(async () => WorkspaceMergeService.mergeLegacyWorkspaces());
+  .handler(async ({ context }) => {
+    requireOrgPermission(context, { project: ["accessAll"] });
+    return WorkspaceMergeService.mergeLegacyWorkspaces();
+  });

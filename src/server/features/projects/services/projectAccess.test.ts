@@ -13,7 +13,7 @@ import { getAccessibleProject, listProjects } from "./projects";
 const state = vi.hoisted(() => ({ database: null as DatabaseSync | null }));
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/lib/runtime-env", () => ({
-  usesBetterAuthServer: async () => true,
+  isEveryAppServerAuthMode: async () => false,
 }));
 vi.mock("@/db/runBatch", () => ({
   // Sequential is enough for these single-writer tests.

@@ -4,6 +4,8 @@ import {
   ensureDelegatedOrganizationForUser,
   ensureSharedWorkspaceOrganization,
 } from "@/server/auth/delegated-organization";
+import { getAccessOwnerEmails } from "@/server/auth/access-owners";
+import { TeamAccessRepository } from "@/server/auth/repositories/TeamAccessRepository";
 import { eq } from "drizzle-orm";
 import type { EnsuredUserContext } from "./types";
 
@@ -86,15 +88,21 @@ export async function resolveSharedWorkspaceContext(
 ): Promise<EnsuredUserContext> {
   const ensuredEmail = await ensureUserRecord(userId, userEmail);
   const organizationId = await ensureSharedWorkspaceOrganization();
+  const ownerEmails = getAccessOwnerEmails();
+  const isOwner =
+    !ownerEmails || ownerEmails.has(ensuredEmail.trim().toLowerCase());
 
   return {
     userId,
     userEmail: ensuredEmail,
     emailVerified: true,
     organizationId,
-    // The Access policy is the authorization boundary; everyone it admits has
-    // full control of the shared workspace.
-    role: "owner",
+    // Without ACCESS_OWNER_EMAILS, everyone the Access policy admits has full
+    // control of the shared workspace. With it, anyone not listed starts as a
+    // member with no projects picked.
+    role: isOwner
+      ? "owner"
+      : await TeamAccessRepository.ensureMemberRole(userId, organizationId),
   };
 }
 

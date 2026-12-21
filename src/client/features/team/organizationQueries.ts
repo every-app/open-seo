@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import {
   hasOrgPermission,
   type OrgPermissionRequest,
@@ -26,7 +26,7 @@ export function useOrgPermission(permissions: OrgPermissionRequest) {
  *  gateway there are no picks, so every member there opens every project. */
 export function useIsLimitedToPickedProjects() {
   const canOpenAllProjects = useOrgPermission({ project: ["accessAll"] });
-  return !canOpenAllProjects && usesBetterAuthClient();
+  return !canOpenAllProjects && !isEveryAppClientAuthMode();
 }
 
 export function useCanManageBilling() {

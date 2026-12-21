@@ -22,6 +22,7 @@ vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn(async () => true),
   usesBetterAuthServer: async () => true,
+  isEveryAppServerAuthMode: async () => false,
 }));
 vi.mock("@/db", async () => ({
   db: drizzle(
