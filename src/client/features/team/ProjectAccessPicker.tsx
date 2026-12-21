@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
 
 const ROLE_CHOICES = [
   {
@@ -163,7 +164,7 @@ export function ProjectAccessPicker({
             ))}
           </div>
           <p className="o-ws-hint">
-            {value.length === 0
+            {value.length === 0 && usesBetterAuthClient()
               ? "Pick at least one project."
               : `${value.length} of ${allProjects.length} selected`}
           </p>

@@ -60,6 +60,7 @@ export const getOrganizationContext = createServerFn({ method: "GET" })
     if (isEveryAppAuthMode(env.AUTH_MODE)) {
       const organizationName = "Organization";
       return {
+        userId: context.userId,
         organizationId: context.organizationId,
         organizationName,
         role: context.role,
@@ -81,6 +82,7 @@ export const getOrganizationContext = createServerFn({ method: "GET" })
     );
 
     return {
+      userId: context.userId,
       organizationId: context.organizationId,
       organizationName: active?.organizationName ?? "Organization",
       role: context.role,
@@ -211,7 +213,7 @@ export const switchToProjectOrganization = createServerFn({ method: "POST" })
 
 const sendInvitationSchema = z.object({
   email: z.string().email(),
-  projectIds: teamProjectIdsSchema,
+  projectIds: teamProjectIdsSchema.refine((ids) => ids?.length !== 0),
 });
 
 // Invite (or re-invite) a teammate. better-auth creates the pending

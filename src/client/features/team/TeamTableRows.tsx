@@ -223,12 +223,16 @@ export function MemberMenu({
   });
   // Owners are protected server-side (only an owner can touch an owner; the
   // last owner can't be removed) — don't render controls that would just 403.
-  const canRemove = canManageTeam && !isSelf && (!memberIsOwner || isOwner);
-  // Owners can always remove, so these only ever add to the remove menu.
+  // Behind Cloudflare Access, the Access policy removes people.
+  const canRemove =
+    canManageTeam &&
+    !isSelf &&
+    (!memberIsOwner || isOwner) &&
+    usesBetterAuthClient();
   const canTransferOwnership =
     isOwner && !isSelf && !memberIsOwner && usesBetterAuthClient();
   const canEditAccess = canManageTeam && !isSelf && !memberIsOwner;
-  if (!canRemove) return null;
+  if (!canRemove && !canEditAccess) return null;
 
   return (
     <RowMenu label={`Actions for ${member.user.email}`}>
@@ -244,7 +248,7 @@ export function MemberMenu({
           Transfer ownership
         </DropdownMenuItem>
       ) : null}
-      {usesBetterAuthClient() ? (
+      {canRemove ? (
         <DropdownMenuItem
           variant="destructive"
           disabled={isRemoving}

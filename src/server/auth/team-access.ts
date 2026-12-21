@@ -6,11 +6,8 @@ import { TeamAccessRepository } from "@/server/auth/repositories/TeamAccessRepos
 import { AppError } from "@/server/lib/errors";
 
 // A teammate opens every project (Admin) or only the picked ones (Member).
-// null picks every project.
-export const teamProjectIdsSchema = z
-  .array(z.string().min(1))
-  .min(1)
-  .nullable();
+// null picks every project. Only an edit may pick none.
+export const teamProjectIdsSchema = z.array(z.string().min(1)).nullable();
 
 type TeamProjectIds = z.infer<typeof teamProjectIdsSchema>;
 

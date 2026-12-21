@@ -1,15 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Btn, GlassDialog } from "@/client/components/optic";
-import {
-  ProjectAccessPicker,
-  projectAccessSchema,
-} from "@/client/features/team/ProjectAccessPicker";
+import { ProjectAccessPicker } from "@/client/features/team/ProjectAccessPicker";
 import type { Member } from "@/client/features/team/TeamTableRows";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { setMemberAccess } from "@/serverFunctions/organization";
 
 export function EditAccessModal({
@@ -34,8 +30,6 @@ export function EditAccessModal({
 
   const form = useAppForm({
     defaultValues: { projectIds: member.projectIds },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: z.object({ projectIds: projectAccessSchema }) },
     onSubmit: ({ value }) => saveMutation.mutateAsync(value.projectIds),
   });
 
@@ -76,7 +70,8 @@ export function EditAccessModal({
                 <Btn
                   type="submit"
                   variant="primary"
-                  disabled={noProjectsPicked}
+                  // Without "Remove member", picking none takes access away.
+                  disabled={noProjectsPicked && usesBetterAuthClient()}
                   pending={isSubmitting}
                 >
                   Save

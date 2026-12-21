@@ -116,7 +116,7 @@ Everyone else sees no projects until an owner picks some for them:
 
 1. Add the person to `ACCESS_ALLOWED_EMAILS`, redeploy, and ask them to sign in once.
 2. Open **Settings**, choose the **Organization** tab, and pick **Edit access** in their row menu.
-3. Choose **Member** and tick their projects, or **Admin** for every project.
+3. Choose **Member** and tick their projects, or **Admin** for every project. With nothing ticked, they see no projects.
 
 The limit also applies to their agents over MCP. To remove someone, take their email off `ACCESS_ALLOWED_EMAILS` and redeploy. If you unset `ACCESS_OWNER_EMAILS`, everyone Access lets in has full access again.
 

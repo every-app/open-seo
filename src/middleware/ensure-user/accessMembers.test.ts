@@ -207,6 +207,10 @@ describe("ACCESS_OWNER_EMAILS", () => {
     expect(
       await callMcpTool("get_project_context", { projectId: "beta" }),
     ).toContain("NOT_FOUND");
+
+    await pick("guest", []);
+    await signIn("guest");
+    expect(await projectIds()).toEqual([]);
   });
 
   it("keeps organization-wide actions from people who aren't owners", async () => {
@@ -223,10 +227,12 @@ describe("ACCESS_OWNER_EMAILS", () => {
       code: "FORBIDDEN",
     });
     await expect(getTeam()).rejects.toMatchObject({ code: "NOT_FOUND" });
-    const own = await fixture.db.query.member.findFirst();
-    if (!own) throw new Error("No member row");
+    const guest = await fixture.db.query.member.findFirst();
+    if (!guest) throw new Error("No member row");
+    await signIn("other");
+    await projectIds();
     await expect(
-      setMemberAccess({ data: { memberId: own.id, projectIds: null } }),
+      setMemberAccess({ data: { memberId: guest.id, projectIds: null } }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
