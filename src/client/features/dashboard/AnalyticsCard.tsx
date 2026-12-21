@@ -8,10 +8,7 @@ import {
   formatCount,
   formatCtr,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
-import {
-  DashboardMetricFormat,
-  type AnalyticsProvider,
-} from "@/shared/analytics";
+import { DashboardMetricFormat, AnalyticsProvider } from "@/shared/analytics";
 import { getAnalyticsDashboardReport } from "@/serverFunctions/analytics";
 import { AnalyticsConnectCard } from "./AnalyticsConnectCard";
 import {
@@ -77,8 +74,8 @@ export function AnalyticsCard({
   if (!provider) return <AnalyticsConnectCard projectId={projectId} />;
 
   // The active provider can change between the activation and report reads.
-  const { name, Logo } =
-    ANALYTICS_PROVIDERS[report?.connected ? report.provider : provider];
+  const active = report?.connected ? report.provider : provider;
+  const { name, Logo } = ANALYTICS_PROVIDERS[active];
   const manage = {
     to: "/p/$projectId/settings/integrations",
     params: { projectId },
@@ -90,7 +87,19 @@ export function AnalyticsCard({
       title="Organic traffic"
       icon={<Logo className="size-4" />}
       meta={<MetaParts parts={[name, "last 28 days"]} />}
-      action={<PanelLink {...manage}>Manage</PanelLink>}
+      action={
+        active === AnalyticsProvider.GoogleAnalytics ? (
+          <PanelLink
+            to="/p/$projectId"
+            params={{ projectId }}
+            search={{ tab: "analytics" }}
+          >
+            View details
+          </PanelLink>
+        ) : (
+          <PanelLink {...manage}>Manage</PanelLink>
+        )
+      }
     >
       {reportQuery.isError ? (
         <PanelError

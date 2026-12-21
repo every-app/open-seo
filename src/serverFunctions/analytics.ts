@@ -14,6 +14,7 @@ import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { AnalyticsProvider } from "@/shared/analytics";
 import { requireProjectContext } from "@/serverFunctions/middleware";
+import { ga4DashboardInput } from "@/types/schemas/dashboard";
 
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 
@@ -22,40 +23,58 @@ const RATE_LIMIT_CODES: ReadonlySet<AnalyticsErrorCode> = new Set([
   AnalyticsErrorCode.RateLimited,
 ]);
 
+async function dashboardResult<T extends object>(
+  read: () => Promise<T | null>,
+) {
+  try {
+    const report = await read();
+    return report
+      ? { connected: true as const, ...report }
+      : { connected: false as const };
+  } catch (error) {
+    // Not connected, a dead grant or key, or a lost property or project:
+    // the card falls back to the connect card instead of retrying a report
+    // that can never succeed. Other report errors are real faults.
+    if (
+      error instanceof AnalyticsReportError &&
+      ANALYTICS_RECONNECT_CODES.has(error.code)
+    ) {
+      return { connected: false as const };
+    }
+    // The provider's reporting quota is spent: external and transient, not
+    // an app fault. RATE_LIMITED keeps it out of error tracking; the card
+    // keeps its own "try again" copy.
+    if (
+      error instanceof AnalyticsReportError &&
+      RATE_LIMIT_CODES.has(error.code)
+    ) {
+      throw new AppError("RATE_LIMITED");
+    }
+    throw error;
+  }
+}
+
 /** The dashboard's analytics card, from whichever provider the project uses. */
 export const getAnalyticsDashboardReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
-  .handler(async ({ context }) => {
-    try {
-      const report = await AnalyticsDashboardService.getDashboardReport(
-        context.projectId,
-      );
-      return report
-        ? { connected: true as const, ...report }
-        : { connected: false as const };
-    } catch (error) {
-      // Not connected, a dead grant or key, or a lost property or project:
-      // the card falls back to the connect card instead of retrying a report
-      // that can never succeed. Other report errors are real faults.
-      if (
-        error instanceof AnalyticsReportError &&
-        ANALYTICS_RECONNECT_CODES.has(error.code)
-      ) {
-        return { connected: false as const };
-      }
-      // The provider's reporting quota is spent: external and transient, not
-      // an app fault. RATE_LIMITED keeps it out of error tracking; the card
-      // keeps its own "try again" copy.
-      if (
-        error instanceof AnalyticsReportError &&
-        RATE_LIMIT_CODES.has(error.code)
-      ) {
-        throw new AppError("RATE_LIMITED");
-      }
-      throw error;
-    }
-  });
+  .handler(({ context }) =>
+    dashboardResult(() =>
+      AnalyticsDashboardService.getDashboardReport(context.projectId),
+    ),
+  );
+
+export const getGa4DashboardDetails = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(ga4DashboardInput)
+  .handler(({ context, data }) =>
+    dashboardResult(() =>
+      AnalyticsDashboardService.getGa4Details({
+        ...data,
+        projectId: context.projectId,
+      }),
+    ),
+  );
 
 /** Each connected provider and which one the dashboard and agents read. */
 export const getProjectAnalyticsSources = createServerFn({ method: "POST" })
