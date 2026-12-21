@@ -76,9 +76,11 @@ function isWorkerdConnectionLost(error: unknown): boolean {
 function isRetryable(error: unknown, query: string): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   const transient =
-    typeof code === "string"
+    (error instanceof Error &&
+      error.message === "Egress connection severed outside of Hyperdrive") ||
+    (typeof code === "string"
       ? TRANSIENT_ERROR_CODES.has(code)
-      : isWorkerdConnectionLost(error);
+      : isWorkerdConnectionLost(error));
   if (!transient) {
     return false;
   }
