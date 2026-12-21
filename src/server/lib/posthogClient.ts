@@ -7,7 +7,10 @@ import {
   requestAnalyticsApi,
   type AnalyticsKeyAuth,
 } from "@/server/lib/analyticsKeyRequest";
-import { screenSelfHostedOrigin } from "@/server/lib/selfHostedOrigin";
+import {
+  isTrustedAnalyticsOrigin,
+  screenSelfHostedOrigin,
+} from "@/server/lib/selfHostedOrigin";
 import { PosthogCloudHost } from "@/shared/analytics";
 import { timeZoneSchema } from "@/types/schemas/schedule-time";
 
@@ -66,7 +69,8 @@ export function createPosthogClient(input: {
     return requestAnalyticsApi({
       providerName: PROVIDER_NAME,
       auth: input.auth,
-      cloud: isPosthogCloudHost(origin),
+      cloud:
+        isPosthogCloudHost(origin) || (await isTrustedAnalyticsOrigin(origin)),
       url: `${origin}${path}`,
       ...(body === undefined ? {} : { method: "POST" as const, body }),
     });

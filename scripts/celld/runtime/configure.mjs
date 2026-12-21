@@ -60,6 +60,7 @@ const allowed = [
   "GOOGLE_CLIENT_SECRET",
   "GOOGLE_MAPS_API_KEY",
   "CRAWLER_ACCESS_SECRET",
+  "TRUSTED_ANALYTICS_ORIGINS",
 ];
 config.vars = {
   ...secrets,
