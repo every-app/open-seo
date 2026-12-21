@@ -54,6 +54,15 @@ The other half of the mine runs in the opposite direction. Look for pages with h
 
 Sort those by impressions and read the queries attached. When the queries do not match what the page is about, you have found a page drifting off its topic, and the fix is usually a split rather than a rewrite. When the queries match and the clicks still do not come, the fix is the title. Both are cheaper than new content, and both come from data you already own.
 
+## Mine the AI search and Multimodal views
+
+Two newer slices of Search Console have no query data, so you mine them by page.
+
+- **AI search.** In GSC Insights, switch the scope to **AI search** to see clicks, impressions and CTR from AI Overviews and AI Mode for each page. The data starts May 18, 2026. Pages with heavy AI impressions and few AI clicks are the zero-click pages of the answer layer, and the same title-or-topic question applies.
+- **Multimodal.** On an image-led site (products, recipes, design, places), set the search type to **Multimodal** to see which pages people reach through Google Lens and Circle to Search. In All search, average position, device and country filters still work there.
+
+Downloads from the AI search scope are named `search-performance-ai-*` and have no Position column, because Google doesn't report position for AI search. Keep them apart from your all-search exports so the missing column doesn't break a spreadsheet join.
+
 ## Do it with OpenSEO
 
 Because the Search Console connection runs through OpenSEO, your agent can query it alongside your ranking data without a second integration. Connect the [OpenSEO MCP](/docs/mcp) once, or read how the [Search Console MCP](/google-search-console-mcp) fits together, then run the workflow with this prompt.
@@ -76,6 +85,10 @@ whether they match the page's actual topic.
 For my top 10 pages by clicks, compare total clicks against the sum
 of clicks in the named-query table. Report the difference as a
 percentage. Those are the pages where I am planning blind.
+
+4. AI search
+Pull clicks and impressions by page with scope "generativeAi" for
+the same pages. Flag pages with AI impressions and a CTR under 1%.
 
 Output as a document I can review.
 ```

@@ -90,6 +90,7 @@ For ChatGPT web or desktop, follow the [ChatGPT setup steps and plan requirement
 - "Are any of my blog posts competing with each other for the same query?"
 - "Is `/pricing` indexed? If not, what's blocking it?"
 - "Which queries lost the most clicks over the last 28 days?"
+- "Which pages got the most clicks from AI Overviews and AI Mode last month?"
 
 ## What your agent can read
 
@@ -100,6 +101,24 @@ Two read-only tools over the property you connect. Both pull Google's own number
 **URL inspection.** Whether a page is indexed and, if not, why: coverage status, last crawl, the canonical Google chose versus the one you declared, plus mobile and rich-result checks. Up to 10 URLs at a time.
 
 The agent can read and inspect. It cannot change anything in your account.
+
+## AI search and Multimodal
+
+Search Console reports two kinds of search on their own, and your agent can read both:
+
+- **AI search.** Set `scope: "generativeAi"` to get clicks, impressions and CTR from AI Overviews, AI Mode and Discover AI features. Google reports this by page, with no queries or average position. The data starts May 18, 2026.
+- **Multimodal.** Searches made with an image, such as Google Lens and Circle to Search. There's no query data, so your agent groups it by page, country, device or date. Average position is still there.
+
+A prompt that uses the AI scope:
+
+```txt
+Using the OpenSEO MCP, pull my Search Console clicks by page for the
+last 28 days, once for all search and once with scope "generativeAi".
+For my top 20 pages, show what share of clicks came from AI search,
+and flag pages with AI impressions but a CTR under 1%.
+```
+
+**Platform properties.** If you've verified a YouTube, Instagram, TikTok or X property in Search Console, your agent sees it in the property list with its platform and can bind it to a project like a website. URL inspection works on website and domain properties only.
 
 ## What it costs
 
@@ -126,6 +145,10 @@ Yes. OpenSEO requests read-only access (`webmasters.readonly`). Your agent can r
 ### Which AI clients work?
 
 Any MCP client, including Claude Code, Claude Desktop, Cursor, Codex, and OpenClaw. Add the OpenSEO MCP endpoint and sign in.
+
+### Does it show clicks from AI Overviews and AI Mode?
+
+Yes. Ask for AI search (`scope: "generativeAi"`) and your agent gets clicks, impressions and CTR from AI Overviews, AI Mode and Discover AI features, page by page, from May 18, 2026. Google doesn't report queries or average position for AI search.
 
 ### How fresh is the data?
 

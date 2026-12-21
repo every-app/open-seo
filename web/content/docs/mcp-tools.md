@@ -27,10 +27,10 @@ OpenSEO MCP exposes tools for SEO research workflows:
 - Add and remove the keywords listed on Prompt Research (free, no credits).
 - Configure AI prompt tracking, preview cost, and start or pause scheduled checks.
 - Read and export saved AI answers, trends, citations, and competitor appearances without using credits.
-- List the Search Console sites and Google Analytics properties your connected Google accounts can see, and bind one to a project (free, no credits). Connecting a Google account itself still happens in Settings > Integrations.
-- Read first-party Google Search Console performance (clicks, impressions, CTR, position).
+- List the Search Console sites and Google Analytics properties your connected Google accounts can see, and bind one to a project (free, no credits). Search Console results include verified YouTube, Instagram, TikTok and X platform properties, labelled with their platform. Connecting a Google account itself still happens in Settings > Integrations.
+- Read first-party Google Search Console performance (clicks, impressions, CTR, position) for web, Multimodal (image searches such as Google Lens and Circle to Search), image, video, news, Discover and Google News. Set `scope: "generativeAi"` for clicks, impressions and CTR from AI Overviews, AI Mode and Discover AI features, by page, from May 18, 2026. Google reports no queries or position there.
 - Read organic traffic, landing pages, acquisition and conversions from the project's active analytics provider. Match those metrics to pages ranking 4th to 20th in Search Console. Reports cover up to 731 days and use no credits.
-- Inspect index status, crawl, and canonical for specific URLs (up to 10 per call).
+- Inspect index status, crawl, and canonical for specific URLs (up to 10 per call). Works on website and domain properties, not platform properties.
 - Tell Bing and other IndexNow search engines which pages on your site were added, changed, or removed (free, no credits). Your site hosts the project's key file, shown in Settings > Integrations. Google doesn't use IndexNow.
 - Read and update a project's shared context: business, goal, positioning, writing preferences, competitors, key pages, and a research log. Reading it also reports whether Search Console and Google Analytics are connected, and the latest reports (free, no credits).
 - Get the current report format, and save and read HTML reports on a project (free, no credits). New reports are private. On hosted OpenSEO, explicitly ask the agent to publish with `set_report_sharing` (`public: true`) or revoke the link (`public: false`). `get_report` returns `report.shareUrl` for an existing public link, or `null` when unavailable.
