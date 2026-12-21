@@ -1,0 +1,144 @@
+---
+title: "Is OpenSEO Worth It? Carter Smith Answers Ryan Doser"
+description: "OpenSEO founding engineer Carter Smith sat down with Ryan Doser on AI Rabbit Holes. Here is what he said about pricing, self-hosting, rank tracking after the SERP changes, and showing up in AI answers, and what to do with it."
+author: "Jeremy Rivera"
+date: "2026-12-21"
+---
+
+If you have been asking whether OpenSEO is worth paying for, or whether you should self-host it, Carter Smith answered both on camera. Carter is a founding engineer at OpenSEO, and Ryan Doser interviewed him for 45 minutes on his show, AI Rabbit Holes. Ryan does SEO and AI search work for SaaS and B2B companies, so he pushed on the questions a skeptical practitioner would ask.
+
+This post pulls out the answers you can act on: who the tool is for, what you actually pay for, when to self-host, whether rank tracking still holds up, and what Carter thinks about getting cited by AI tools. Watch the full conversation first if you have the time.
+
+<iframe
+  className="my-8 aspect-video w-full rounded-xl border border-neutral-200"
+  src="https://www.youtube-nocookie.com/embed/XSLEWUdOSTc"
+  title="Is OpenSEO Worth It? Ryan Doser interviews Carter Smith on AI Rabbit Holes"
+  loading="lazy"
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+/>
+
+_Video: [Ryan Doser](https://www.youtube.com/@RyanDoserAI), AI Rabbit Holes. Ryan also wrote up [his own OpenSEO review](https://ryandoser.com/openseo-review/)._
+
+## Table of Contents
+
+- [Who OpenSEO is built for](#who-openseo-is-built-for)
+- [What you pay for](#what-you-pay-for)
+- [Hosted or self-hosted](#hosted-or-self-hosted)
+- [Rank tracking after the SERP changes](#rank-tracking-after-the-serp-changes)
+- [Getting cited by AI tools](#getting-cited-by-ai-tools)
+- [Run the report Carter demoed](#run-the-report-carter-demoed)
+
+## Who OpenSEO is built for
+
+Carter opened with the short definition:
+
+> Open SEO is what we believe to be the premier open source SEO tool for SEO work for you and your AI agent.
+
+The "your AI agent" part is the point. OpenSEO is built so Claude, ChatGPT, Codex or another agent can run keyword research, rank tracking, site audits, AI visibility checks and reports with live data, through the [OpenSEO MCP](/docs/mcp). You can still click around the app, but Carter recommended the agent route because it takes the tedious parts off your plate.
+
+The people getting the most out of it are mostly not SEO professionals. Carter named solo marketers, SaaS developers, people vibe coding their own products, and founders trying SEO for the first time. More of them are arriving because their AI assistant pointed them there:
+
+> people are asking Claude and ChatGPT to do their SEO and it's sending them to us
+
+Ryan's follow-up was the one every SEO has seen play out: someone types "do my SEO" into a chatbot and gets junk back. Carter agreed, and he was specific about why:
+
+> if you just kind of let it run wild without the correct tools or the correct data ... it's going to create slop.
+
+If that is you, the fix is to give the agent real data before you give it a task. Connect the MCP, save your project context, and ask for research before you ask for pages.
+
+## What you pay for
+
+All OpenSEO usage is metered. Carter put it this way:
+
+> the only time that you pay for anything in Open SEO is when your agent or you actually pull live SEO data from your site.
+
+On the show, he described the entry plan as $10 a month with $10 of usage included, and said the base subscription unlocks everything, MCP included. The [pricing page](/pricing) today has three paid plans:
+
+| Plan | Price        | Usage included each month | What it adds                                                                       |
+| ---- | ------------ | ------------------------- | ---------------------------------------------------------------------------------- |
+| Base | $10 a month  | $10                       | Keyword research, backlinks, rank tracking, site audits, AI visibility, MCP access |
+| Pro  | $30 a month  | $36                       | 20% more usage than you pay for, priority email support                            |
+| Max  | $100 a month | $120                      | 20% more usage, a Slack Connect channel, hands-on agent setup help                 |
+
+Your projects, saved results, exports and Google Search Console data don't use any usage. New SEO data does: a keyword search is about $0.05, and a rank check is up to 1.5 cents per keyword.
+
+Carter's case against the big suites was about how they charge, more than what they cost. Semrush and Ahrefs "basically built this industry," he said, and their tools are powerful. But gating features behind upsells, especially MCP access, is the model OpenSEO was built to avoid. The tool started because the founder, Ben Senescu, couldn't find an SEO tool priced for someone marketing his own small products. Ben tells that story in [The Future of SEO Software Is Open Source](/blogs/why-openseo-is-open-source).
+
+## Hosted or self-hosted
+
+Ryan asked the question a lot of technical SEOs have asked: isn't OpenSEO a DataForSEO wrapper? Carter didn't argue with the premise.
+
+> if you know enough to say that OpenSEO is a DataForSEO wrapper and you're building your own tools, you should self-host OpenSEO.
+
+The code is on [GitHub](https://github.com/every-app/open-seo). Self-hosting means you bring your own DataForSEO key and pay DataForSEO directly. What you get on top of a raw DataForSEO connection, per Carter, is the work already done: data models for rank tracking and SERPs, stored results, and responses trimmed for agents.
+
+> we trim all of DataForSEO's responses so they're not necessarily polluting your context window as much.
+
+He also pointed to the traction of the hosted product:
+
+> we've proven that our platform is easy to use and works extremely well with agents for over 10,000 customers we have of our hosted product.
+
+A simple way to decide:
+
+- **Self-host** if you already pay for DataForSEO, run your own agent harness, and want to fork features into your own product. Start with the [self-hosting guide](/docs/self-hosting).
+- **Use the hosted app** if you want to connect an agent today and not maintain anything.
+- **Compare first** if you are weighing it against the raw API. The [OpenSEO vs DataForSEO page](/openseo-vs-dataforseo) lays out the difference.
+
+## Rank tracking after the SERP changes
+
+Ryan brought up the "poisoned SERPs" studies, which show scrapers and agents getting different Google results than a person in an incognito window. Carter said OpenSEO users had flagged odd results before those studies came out, and that the problem is not unique to one vendor:
+
+> this affects every rank tracker. So how can you justify paying hundreds of dollars per month for any of these services going forward when even they are not able to guarantee to you that their rank tracking is going to be completely accurate?
+
+OpenSEO shipped fixes that restored the original rank tracking behavior. Carter wrote up both rounds: [Rank Tracking Changes in OpenSEO](/blogs/rank-tracking-changes) and [State of Rank Tracking: November 2026](/blogs/state-of-rank-tracking-november-2026). He also said he was working on letting users choose their search data provider. Treat that as roadmap until it ships.
+
+What to do with your own tracking right now:
+
+1. Track fewer keywords, and pick the ones tied to revenue.
+2. Read [rank tracking](/features/rank-tracking) as a trend, and check big moves against Search Console clicks and impressions before you report them.
+3. Don't pay a premium for "accuracy" no vendor can promise. Pay for the data you actually use.
+
+## Getting cited by AI tools
+
+Ryan asked whether AEO and GEO are a sham. Carter said no, and that AI visibility may become as important as SEO. He was just as direct about the sellers:
+
+> I think that obviously a lot of people are selling snake oil in terms of AEO and GEO.
+
+His argument is that the fundamentals carry over. Google can use its ranking systems to choose AI Overview citations, and other AI tools find sources by running web searches.
+
+> if you're not able to rank on Google, you're certainly not going to be able to rank on these AI tools.
+
+The exceptions he named are the third-party sources AI tools lean on, like Reddit, Trustpilot and Google Maps for local businesses. And he didn't promise a shortcut:
+
+> I don't think that there's a magic answer, just as there's no magic answer for SEO ... to show up in AI search.
+
+What he does recommend is measurement. [AI visibility in OpenSEO](/blogs/ai-visibility-in-openseo) finds the questions your buyers ask AI tools, then tracks whether you are mentioned, which sources get cited, and whether your competitors show up. It runs on the same plan as your SEO data, which is Carter's point about not paying for a separate AI tracking subscription. The [AI visibility audit skill](/docs/skills/ai-visibility-audit) turns those results into one to three changes.
+
+## Run the report Carter demoed
+
+The most useful few minutes of the video are Carter's screen share. He asked Claude, in one prompt, to use OpenSEO to build a competitor alternatives report comparing OpenSEO to Semrush. The report's headline was blunt: "OpenSEO isn't on page one for any Semrush alternative search." It then sized the keyword, recommended an alternatives page with suggested content, and pulled complaints about Semrush from social and review sites using the [web research tools](/blogs/web-research-mcp-tools). One section was titled "Pitch OpenSEO to the listicles that are leaving it out."
+
+Ryan's comment on that section is worth remembering: third-party listicles you don't control move the needle in AI search results and citations. OpenSEO now has its own [Semrush alternative page](/semrush-alternative).
+
+You can run the same check on your own product. Connect the [OpenSEO MCP](/docs/mcp), then paste this into your agent:
+
+```text
+Use OpenSEO to build a competitor alternatives report for [your product] against [main competitor].
+1. Find the "[competitor] alternative" searches, with volume and difficulty, and check whether we rank on page one for any of them.
+2. List the third-party listicles that rank for those searches and note which ones leave us out.
+3. Pull public complaints about [competitor] from review sites and social posts, grouped by theme.
+4. Recommend the one page we should publish first and outline its content.
+Save it as a report in OpenSEO.
+```
+
+Then work the listicle list with the [link prospecting skill](/docs/skills/link-prospecting) and save the result with the [SEO report skill](/docs/skills/seo-report).
+
+Carter's prediction for 2027 explains why OpenSEO is built this way:
+
+> agent first software is going to continue to become more and more of a priority for people
+
+---
+
+_Carter Smith is a founding engineer at OpenSEO; follow him on [X](https://x.com/carterwsmith). The interview is from [Ryan Doser's YouTube channel](https://www.youtube.com/@RyanDoserAI) and his show AI Rabbit Holes, published 20 December 2026._
