@@ -1,3 +1,4 @@
+import type { ZodType } from "zod";
 import type * as Start from "@tanstack/react-start";
 import type * as Jose from "jose";
 import { SignJWT } from "jose";
@@ -50,19 +51,21 @@ vi.mock("@tanstack/react-start/server", () => ({
 vi.mock("@tanstack/react-start", async (importOriginal) => ({
   ...(await importOriginal<typeof Start>()),
   createServerFn: () => ({
+    schema: undefined as ZodType | undefined,
     middleware() {
       return this;
     },
-    validator() {
+    validator(schema: ZodType) {
+      this.schema = schema;
       return this;
     },
-    handler:
-      (handler: (args: { data: unknown; context: unknown }) => unknown) =>
-      async (input?: { data: unknown }) =>
+    handler(handler: (args: { data: unknown; context: unknown }) => unknown) {
+      return async (input?: { data: unknown }) =>
         handler({
-          data: input?.data,
+          data: this.schema?.parse(input?.data),
           context: await resolveUserContextFromHeaders(mocks.headers),
-        }),
+        });
+    },
   }),
 }));
 
