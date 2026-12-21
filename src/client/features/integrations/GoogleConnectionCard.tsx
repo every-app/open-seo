@@ -7,8 +7,9 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { Btn, ConfirmAction, Panel } from "@/client/components/optic";
+import { Btn, Panel } from "@/client/components/optic";
 import { GoogleConnectedState } from "@/client/features/integrations/GoogleConnectedState";
+import { GoogleDisconnectConfirm } from "@/client/features/integrations/GoogleDisconnectConfirm";
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
 import { GoogleOAuthSetupWarning } from "@/client/features/integrations/GoogleOAuthSetupWarning";
 import { GoogleProjectEmptyState } from "@/client/features/integrations/GoogleProjectEmptyState";
@@ -255,7 +256,7 @@ export function GoogleConnectionCard({
                 >
                   Cancel
                 </Btn>
-                {connected ? null : dismissButton}
+                {connected || bare ? null : dismissButton}
               </>
             }
             onRetry={() => void accountsQuery.refetch()}
@@ -288,18 +289,15 @@ export function GoogleConnectionCard({
       ) : null}
     </div>
   );
-  const confirm = confirmingDisconnect ? (
-    <ConfirmAction
-      title={`Disconnect ${config.name}?`}
-      confirmLabel="Disconnect"
+  const confirm = (
+    <GoogleDisconnectConfirm
+      open={confirmingDisconnect}
+      name={config.name}
       pending={disconnectMutation.isPending}
       onClose={() => setConfirmingDisconnect(false)}
       onConfirm={() => disconnectMutation.mutate()}
-    >
-      This project stops showing {config.name} data. Your Google account stays
-      linked, so you can choose the property again any time.
-    </ConfirmAction>
-  ) : null;
+    />
+  );
   if (bare)
     return (
       <div className="o-ws-gcard o-ws-gcard-bare">

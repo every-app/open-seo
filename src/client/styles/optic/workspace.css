@@ -933,96 +933,94 @@ a.o-btn {
   justify-content: flex-end;
   gap: 8px;
 }
-.o-an-provider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.o-an-provider-logo {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-.o-an-provider-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.o-an-provider-name,
-.o-an-provider-detail {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.o-an-provider-name {
-  font-weight: 500;
-}
-.o-an-provider-detail {
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-}
-.o-an-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.o-an-choice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 12px 0 14px;
-  border: 0;
-  border-radius: var(--o-r-ctl);
-  background: var(--o-raised);
-  box-shadow: inset 0 0 0 1px var(--o-line);
-  color: var(--o-ink);
-  font: inherit;
-  font-size: var(--o-t-sm);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-.o-an-choice:hover {
-  background: var(--o-fill);
-}
-.o-an-choice:focus-visible {
-  outline: 2px solid var(--o-accent);
-  outline-offset: 2px;
-}
-.o-an-choice-caret {
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-  color: var(--o-ink-3);
-}
 
 /* ═══════════════ Integrations ═══════════════ */
-.o-area-workspace .o-ws-anchor {
+/* One integration: logo and name on the left, its status or action on the
+   right. A name alone and a name with a line under it are the same height, so
+   nothing moves when a connection loads. */
+.o-ws-int {
   display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  min-height: 60px;
+  padding: 10px var(--o-pad);
   scroll-margin-top: 24px;
 }
-.o-area-workspace .o-ws-anchor > .o-ws-gcard {
+.o-ws-int + .o-ws-int {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-ws-int > svg {
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+  flex: none;
+  color: var(--o-ink-2);
+}
+.o-ws-int-text {
   flex: 1;
+  min-width: 0;
 }
-.o-area-workspace .o-ws-sec-wrap:has(> .o-ws-analytics) {
+.o-ws-int-text > :is(h2, h3) {
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-ws-int-text > p {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  color: var(--o-ink-2);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.o-ws-int-text [data-bad] {
+  color: var(--o-bad);
+}
+.o-ws-int-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+/* Folds away the integrations a project doesn't need. The caret sits in the
+   logos' column, the label under the names. */
+.o-ws-int-more {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--o-pad);
+  border: 0;
+  background: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-2);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  cursor: pointer;
+}
+.o-ws-int-more:hover {
+  color: var(--o-ink);
+}
+.o-ws-int-more:focus-visible {
+  outline: 2px solid var(--o-accent);
+  outline-offset: -2px;
+}
+.o-ws-int-more > svg {
+  width: 14px;
+  height: 14px;
+  margin: 0 calc((var(--o-lead-ic) - 14px) / 2);
+  transition: transform 140ms;
+}
+.o-ws-int-more[data-panel-open] > svg {
+  transform: rotate(90deg);
+}
+.o-ws-int-more + * > .o-ws-int:first-child {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+#search-console,
+#analytics {
   scroll-margin-top: 24px;
-}
-/* Provider rows hold a name and what it reads: rows grow to fit, as the
-   team list's do, and the last one keeps a gap above the panel's edge. */
-.o-area-workspace .o-ws-analytics .o-tbody .o-row {
-  height: auto;
-  min-height: 56px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-.o-area-workspace .o-ws-analytics .o-tbl {
-  padding-bottom: 8px;
-}
-.o-area-workspace .o-ws-analytics .o-cell.o-act .o-btn:not([data-popup-open]) {
-  color: var(--o-ink-3);
 }
 .o-area-workspace .o-ws-embed {
   display: flex;
@@ -1044,9 +1042,6 @@ a.o-btn {
 }
 .o-ws-copy-field > input {
   flex: 1;
-}
-.o-area-workspace .o-ws-indexnow {
-  padding: 20px 0;
 }
 .o-ws-indexnow-form {
   display: flex;
@@ -1151,16 +1146,6 @@ a.o-btn {
 }
 .o-ws-disclosed {
   margin-top: 8px;
-}
-.o-area-workspace .o-ws-shopify-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 640px;
-  padding: 16px var(--o-pad) 20px;
-}
-.o-area-workspace .o-ws-shopify-form + .o-tbl {
-  box-shadow: inset 0 1px 0 var(--o-line);
 }
 .o-area-workspace .o-ws-sec .o-tbl .o-thead {
   box-shadow: inset 0 -1px 0 var(--o-line);

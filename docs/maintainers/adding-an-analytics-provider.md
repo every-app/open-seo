@@ -6,7 +6,7 @@ How to add a provider such as Matomo next to Google Analytics, PostHog, Umami an
 
 Shared, and normally left alone:
 
-- **Choosing the active provider.** `AnalyticsConnectionService` lists each connected provider and picks the active one. The settings table, the dashboard's connect card and the provider order come from `ANALYTICS_PROVIDER_ORDER` and `ANALYTICS_PROVIDER_LABELS` in `src/shared/analytics.ts`.
+- **Choosing the active provider.** `AnalyticsConnectionService` lists each connected provider and picks the active one. The settings rows, the dashboard's connect card and the provider order come from `ANALYTICS_PROVIDER_ORDER` and `ANALYTICS_PROVIDER_LABELS` in `src/shared/analytics.ts`.
 - **Storage.** API-key providers share `analytics_key_connections`: host, encrypted key and hint, the provider's site id and name, and its time zone, with one row per project and provider. A new key-based provider needs no migration. Member removal, account erasure and workspace merges already cover the table.
 - **Keys and addresses.** `apiKeyEncryption.ts` encrypts keys with `BETTER_AUTH_SECRET`. `screenSelfHostedOrigin` (in `selfHostedOrigin.ts`) screens a self-hosted address; send requests to it with `publicFetch` and `redirect: "manual"`.
 - **Every App gateway.** `gatewayAnalytics.ts` says whether the gateway holds the keys, whether it holds one for a provider, and gives the fetch that adds it. The gateway capability has the provider's own id.

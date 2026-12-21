@@ -2,7 +2,7 @@ import { ProjectSettingsPage } from "@/client/features/projects/ProjectPage";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { createFileRoute } from "@tanstack/react-router";
-import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
+import { SearchConsoleSettings } from "@/client/features/integrations/SearchConsoleSettings";
 import {
   AnalyticsSettings,
   analyticsSourcesOptions,
@@ -11,8 +11,8 @@ import { posthogConnectionOptions } from "@/client/features/analytics/PosthogCon
 import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
-import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
+import { Section } from "@/client/features/settings/optic/layout";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
@@ -32,8 +32,8 @@ export const Route = createFileRoute(
     void queryClient.prefetchQuery(
       plausibleConnectionOptions(params.projectId),
     );
-    // AnalyticsSettings reserves its own rows. A slow list must not
-    // block the Search Console card or the independent IndexNow check.
+    // Each row waits for its own connection. A slow list must not block
+    // Search Console or the independent IndexNow check.
     void queryClient.prefetchQuery(analyticsSourcesOptions(params.projectId));
   },
   component: ProjectIntegrationsRoute,
@@ -45,18 +45,14 @@ function ProjectIntegrationsRoute() {
   return (
     <ProjectSettingsPage projectId={projectId}>
       {/* #search-console and #analytics are where old deep links to the
-          settings index land (#google-analytics lands on #analytics). */}
-      <section id="search-console" className="o-ws-anchor">
-        <GoogleConnectionCard provider="gsc" projectId={projectId} />
-      </section>
-
+          settings index land (#google-analytics lands on #analytics), and
+          agents link to #indexnow. */}
+      <SearchConsoleSettings projectId={projectId} />
       <AnalyticsSettings projectId={projectId} />
-
-      <IndexNowSettings projectId={projectId} />
-
-      <CrawlerAccessSettings projectId={projectId} />
-
-      <EmbedSettings projectId={projectId} />
+      <Section title="Indexing and crawling" flush>
+        <IndexNowSettings projectId={projectId} />
+        <CrawlerAccessSettings projectId={projectId} />
+      </Section>
     </ProjectSettingsPage>
   );
 }

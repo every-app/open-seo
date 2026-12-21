@@ -7,7 +7,7 @@ An embed link shows a page of your project, live and read-only, on another site,
 
 ## Get an embed link
 
-1. Open **Project settings**, then **Integrations**.
+1. Open **Project settings**. Embed links are on the **General** tab.
 2. In **Embed links**, turn on **Show this project in another dashboard**.
 3. Choose a report from the **Embed link** dropdown. Preview it or copy the link below the dropdown.
 

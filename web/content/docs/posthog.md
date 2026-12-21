@@ -9,7 +9,7 @@ If your site runs PostHog instead of Google Analytics, connect it to see your or
 
 1. In PostHog, create a [personal API key](https://us.posthog.com/settings/user-api-keys) with **Project: Read** and **Query: Read** access. On EU Cloud, create it at [eu.posthog.com](https://eu.posthog.com/settings/user-api-keys).
 2. In OpenSEO, open your project's **Project settings** and choose the **Integrations** tab.
-3. Under **Analytics**, click **Connect provider** and choose **PostHog**.
+3. Under **Analytics**, click **Connect** next to **PostHog**. If another provider is already connected, click **See all providers** first.
 4. Pick your region (US Cloud, EU Cloud or Self-hosted), paste the key and click **Find projects**. For a self-hosted instance, enter its public https address too.
 5. Choose the PostHog project and click **Connect**.
 

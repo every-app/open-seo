@@ -11,7 +11,7 @@ OpenSEO reads Plausible through its Stats API. On Plausible Cloud the Stats API 
 
 1. In Plausible, open **Account settings**, then **API keys**, and create a **Stats API** key. A Stats API key can only read stats.
 2. In OpenSEO, open your project's **Project settings** and choose the **Integrations** tab.
-3. Under **Analytics**, click **Connect provider** and choose **Plausible**.
+3. Under **Analytics**, click **Connect** next to **Plausible**. If another provider is already connected, click **See all providers** first.
 4. Pick **Plausible Cloud** or **Community Edition**, and paste the key. For Community Edition, enter its public https address too.
 5. Enter the site's domain as it appears in your Plausible site list, such as `example.com`, and check its time zone. It starts as your browser's; pick the one set for the site in Plausible.
 6. Click **Connect**.

@@ -6,7 +6,7 @@ Accepted. Builds on public share links (`specs/0014-public-share-links.md`) and 
 
 ## What it does
 
-- Owners and admins manage links in Project settings → Integrations. One switch enables all reports or revokes every link.
+- Owners and admins manage links in Project settings → General. One switch enables all reports or revokes every link.
 - A dropdown selects a single report or an overview of all enabled reports. The two Search Console options open the same report with a different search scope. Viewers can switch scopes in either view.
 - The pages are live and read-only. Viewers can switch trackers and devices, sort, page, change Search Console views and refresh. Nothing they do changes the project or spends credits.
 - Any site can frame the pages. Agencies frame them from their own white-label domains, so there is no allowlist to keep.

@@ -12,6 +12,7 @@ import {
   aiTrackerQueryOptions,
   aiVisibilityKey,
 } from "@/client/features/ai-visibility/shared";
+import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
 import {
   GhostRows,
@@ -79,6 +80,7 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
       ) : null}
       {/* key resets the form's local state when switching between projects */}
       <GeneralSection key={project.id} project={project} />
+      <EmbedSettings projectId={project.id} />
       <ArchiveSection project={project} canArchive={projects.length > 1} />
     </>
   );

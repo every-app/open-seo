@@ -9,7 +9,7 @@ Connect Google Search Console to see the clicks, impressions and positions Googl
 
 1. In your project, open **Project settings**. The gear next to the project name and the button on the project dashboard both open it.
 2. Choose the **Integrations** tab.
-3. On the **Google Search Console** card, click **Connect**. For Google Analytics, click **Connect provider** under **Analytics** and choose **Google Analytics**.
+3. Click **Connect** next to **Google Search Console**, or next to **Google Analytics** under **Analytics**. If another analytics provider is already connected, click **See all providers** first.
 4. Pick your Google account and allow access on Google's screens. Leave every permission box checked.
 5. Back in OpenSEO, choose your site or property and click **Save property**.
 
@@ -19,14 +19,16 @@ Google Analytics sits under **Analytics** on the Integrations tab, next to [Post
 
 Each project connects to one Search Console site and one Analytics property. Once your Google account is linked, you can pick its sites and properties for your other projects without signing in to Google again.
 
-The connection uses the Google account of whoever connected it, and the card shows that account's email. Everyone in your organization sees the data. If that person leaves the organization, the connection is removed and someone else needs to connect it again.
+The connection uses the Google account of whoever connected it, and Search Console shows that account's email under its name. Everyone in your organization sees the data. If that person leaves the organization, the connection is removed and someone else needs to connect it again.
 
 Owners and admins can connect, change and disconnect projects. See [Teams](/docs/teams).
 
 ## Change or remove a connection
 
-- **Change property or account:** pick a different site or property, or click **Add Google account** to use another Google account.
-- **Disconnect project:** removes the connection from this project only. It happens straight away, with no confirmation.
+On the **Integrations** tab, open the **…** menu next to the connection.
+
+- **Change property or account** (**Change property** for Google Analytics): pick a different site or property, or click **Add Google account** to use another Google account.
+- **Disconnect:** removes the connection from this project only.
 - **Remove a Google account:** open the account list and click **Remove**. This disconnects that account from every project you connected with it, and the dialog lists how many.
 
 ## If your site isn't listed

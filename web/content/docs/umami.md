@@ -9,7 +9,7 @@ If your site runs Umami, on Umami Cloud or your own server, connect it to see yo
 
 1. In Umami, sign in as a user who can view the website, open **Settings**, then **API keys**, and create a key. A user with view-only access is enough, and keeps the key from changing anything. Self-hosted Umami needs version 3.4 or later.
 2. In OpenSEO, open your project's **Project settings** and choose the **Integrations** tab.
-3. Under **Analytics**, click **Connect provider** and choose **Umami**.
+3. Under **Analytics**, click **Connect** next to **Umami**. If another provider is already connected, click **See all providers** first.
 4. Pick **Umami Cloud** or **Self-hosted**, paste the key and click **Find websites**. For a self-hosted instance, enter its public https address too.
 5. Choose the website and click **Connect**.
 
