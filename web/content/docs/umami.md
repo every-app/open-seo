@@ -48,7 +48,6 @@ Google Analytics' ecommerce, site search, audience and measurement health report
 - **"Umami rejected this key"** means the key is wrong or was deleted, or your self-hosted Umami is older than 3.4 and has no API keys. Create a new key, or update Umami.
 - **"This key can't see any Umami websites"** means the key's user can't view any website. Give the user access to the website in Umami.
 - **"OpenSEO can't reach that address"** means the self-hosted address isn't a public https address.
-- **"This OpenSEO install can connect Umami Cloud only"** appears on the Docker edition of OpenSEO, which can't reach a self-hosted Umami. Connect an Umami Cloud website instead.
 
 ## Self-hosting
 

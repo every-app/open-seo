@@ -47,7 +47,6 @@ Google Analytics' ecommerce, site search, audience and measurement health report
 - **"Plausible rejected this key for that site"** means the key is wrong or was deleted, it isn't a Stats API key, or the domain doesn't match a site the key's account can read. Plausible answers the same way for each, so check both.
 - **"This Plausible plan doesn't include the Stats API"** means the account is on a Plausible Cloud plan without it. The Stats API is part of the Business plan.
 - **"OpenSEO can't reach that address"** means the Community Edition address isn't a public https address.
-- **"This OpenSEO install can connect Plausible Cloud only"** appears on the Docker edition of OpenSEO, which can't reach a self-hosted Plausible. Connect a Plausible Cloud site instead.
 
 ## Self-hosting
 
