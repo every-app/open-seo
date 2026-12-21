@@ -13,6 +13,11 @@ declare namespace Cloudflare {
     CONTEXT_API_KEY?: string;
     OAUTH_KV: KVNamespace;
 
+    AGENT_TURN: DurableObjectNamespace<
+      // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+      import("./server/features/agent/AgentTurn").AgentTurn
+    >;
+
     // Legacy transcripts can only be erased.
     SAM_CHAT: DurableObjectNamespace<
       // oxlint-disable-next-line typescript-eslint/consistent-type-imports

@@ -30,7 +30,7 @@ export type ResearchSpend = {
 const admissionHold = new AsyncLocalStorage<UsageCreditHold>();
 
 /**
- * Runs paid research that any positive credit balance admits, holding some of
+ * Runs paid research that by default any positive balance admits, holding some of
  * that balance until it finishes (see holdTaskCredits). Its provider calls
  * finish and bill even if the balance goes negative meanwhile. Self-hosted
  * research has no balance and runs ungated.
@@ -38,9 +38,10 @@ const admissionHold = new AsyncLocalStorage<UsageCreditHold>();
 export async function withResearchAdmission<T>(
   customer: BillingCustomerContext,
   refusal: string,
-  work: () => Promise<T>,
+  work: (availableCredits: number | null) => Promise<T>,
+  minimumCredits = 0,
 ): Promise<T> {
-  if (!(await isHostedServerAuthMode())) return work();
+  if (!(await isHostedServerAuthMode())) return work(null);
   // Model-backed tools admit work before the exact provider cost is known.
   const budget = toolCreditBudget.getStore();
   if (budget && budget.remaining < TASK_HOLD_CREDITS)
@@ -49,14 +50,17 @@ export async function withResearchAdmission<T>(
       "This lookup would exceed the research budget for this turn.",
     );
   const gate = await checkUsageCreditsDepleted(customer);
-  if (gate.depleted) throw new AppError("INSUFFICIENT_CREDITS", refusal);
+  let available = gate.monthlyRemaining + gate.topupRemaining;
+  if (gate.depleted || available < minimumCredits)
+    throw new AppError("INSUFFICIENT_CREDITS", refusal);
   let hold = await holdTaskCredits(customer, gate);
   if (!hold) {
     // Research admitted at the same moment took its hold first, so the
     // reading above is stale. Ask once more for what is left now: the rest of
     // the monthly credits, or top-up credits once those are all held.
     const left = await getUsageCreditsRemaining(customer.organizationId);
-    if (left.monthlyRemaining + left.topupRemaining > 0)
+    available = left.monthlyRemaining + left.topupRemaining;
+    if (available > 0 && available >= minimumCredits)
       hold = await holdTaskCredits(customer, left);
   }
   if (!hold) {
@@ -66,7 +70,7 @@ export async function withResearchAdmission<T>(
     );
   }
   try {
-    return await admissionHold.run(hold, work);
+    return await admissionHold.run(hold, work, available);
   } finally {
     await releaseTaskCredits(customer, hold);
   }

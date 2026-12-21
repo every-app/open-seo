@@ -1,4 +1,5 @@
 import { tool, toolSearch, type ToolSet } from "ai";
+import { isPlainObject, omit } from "remeda";
 import { z } from "zod";
 import { asAppError } from "@/server/lib/errors";
 import { registerOpenSeoTools, type ToolArgs } from "@/server/mcp/catalog";
@@ -174,10 +175,11 @@ export function createAgentTools(
         )
       )
         return;
-      const schema =
+      const schema: z.ZodObject =
         def.config.inputSchema instanceof z.ZodObject
           ? def.config.inputSchema
           : z.object(def.config.inputSchema);
+      const projectScoped = "projectId" in schema.shape;
       const handler = instrumentMcpToolHandler(
         def.name,
         objectSchema(def.config.outputSchema),
@@ -186,7 +188,15 @@ export function createAgentTools(
       const title = def.config.title ?? def.name.replaceAll("_", " ");
       tools[def.name] = tool({
         description: def.config.description,
-        inputSchema: schema,
+        // Strip stale IDs before the SDK validates even strict tools. Other
+        // unknown fields still follow each tool's own validation rules.
+        inputSchema: projectScoped
+          ? z.preprocess(
+              (input: unknown) =>
+                isPlainObject(input) ? omit(input, ["projectId"]) : input,
+              schema.omit({ projectId: true }),
+            )
+          : schema,
         deferLoading: def.name !== "get_project_context",
       });
       actions.set(def.name, {
@@ -195,9 +205,10 @@ export function createAgentTools(
         changesProject: projectWrites.has(def.name) || undefined,
         async run(input, context, item) {
           const args = z.record(z.string(), z.unknown()).parse(input);
-          if ("projectId" in schema.shape && args.projectId !== projectId)
-            throw new Error("Wrong project");
-          const parsed = schema.parse(args);
+          // Never let a model-supplied ID select the target of a read or write.
+          const parsed = schema.parse(
+            projectScoped ? { ...args, projectId } : args,
+          );
           try {
             const result = await handler(
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- validated against this registration's schema before calling

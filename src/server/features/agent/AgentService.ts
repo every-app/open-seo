@@ -1,6 +1,7 @@
 import { checkUsageCreditsDepleted } from "@/server/billing/subscription";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
-import { waitUntil } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
+import { pick } from "remeda";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import {
@@ -53,7 +54,11 @@ async function history(user: Owner, options: HistoryOptions = {}) {
   return { turns, older, newer };
 }
 
-async function send(user: AgentContext, input: SendInput, request: Request) {
+export async function streamTurn(
+  user: AgentContext,
+  input: SendInput,
+  request: Request,
+) {
   const { parentId, id, text } = input;
   const { latest, turns } = await read(user, { count: 8 });
   if (
@@ -197,8 +202,8 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
           error_code: turn.error,
         });
       }
-      // A disconnected reader can rejoin through history. An evicted Worker
-      // leaves a stale checkpoint, never an automatically retried paid task.
+      // The hosted turn runs in its own Durable Object. Only the reader
+      // disconnects. A runtime reset still leaves a checkpoint, never a retry.
       waitUntil(
         work().catch((error) => {
           if (connected) stream.error(new Error("Reply interrupted"));
@@ -219,7 +224,26 @@ async function send(user: AgentContext, input: SendInput, request: Request) {
 }
 
 export const AgentService = {
-  send,
+  async send(user: AgentContext, input: SendInput, request: Request) {
+    if (!(await isHostedServerAuthMode()))
+      return streamTurn(user, input, request);
+    // Forward session headers for per-step authorization, never the consumed
+    // server function body or the browser's cancellation signal.
+    const turn = env.AGENT_TURN.get(env.AGENT_TURN.newUniqueId());
+    return turn.start(
+      pick(user, [
+        "userId",
+        "userEmail",
+        "emailVerified",
+        "organizationId",
+        "role",
+        "projectId",
+        "project",
+      ]),
+      input,
+      new Request(request.url, { headers: request.headers }),
+    );
+  },
   history,
   async rate(user: Owner, id: string, rating: AgentRating | null) {
     await requireAgent(user);

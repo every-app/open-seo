@@ -12,6 +12,7 @@ import {
   requireOpenRouterCostUsd,
 } from "@/server/lib/openrouter";
 import { AppError } from "@/server/lib/errors";
+import { AGENT_LOW_CREDITS } from "@/shared/billing";
 import { AgentRepository } from "./AgentRepository";
 import type { AgentContext } from "./runAgent";
 
@@ -83,6 +84,7 @@ Use the language of the user's questions, otherwise the project language. All in
           );
         },
       }),
+    AGENT_LOW_CREDITS,
   ).catch((error: unknown) => {
     if (error instanceof AppError && error.code === "INSUFFICIENT_CREDITS")
       return null;
