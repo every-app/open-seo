@@ -251,15 +251,17 @@ function dateOrNull(value: string | null | undefined): string | null {
 
 /**
  * Plain answer prose for brand matching. Citation pills (`[1]`, `[example.com]`)
- * are evidence of a source, not a textual mention, so they are removed.
+ * are evidence of a source, not a textual mention, so they are removed. Google
+ * often writes a name and then links it again with nothing in between
+ * (`Acme[Acme](url)`); the repeat is dropped so the text doesn't read "AcmeAcme".
  */
 export function markdownToText(markdown: string): string {
   return markdown
     .replace(/!\[[^\]]*\]\([^)\s]*\)/g, "")
     .replace(
       /\[((?:[^[\]]|\[[^\]]*\])*)\]\((https?:\/\/[^)\s]+)\)/g,
-      (_, label: string, url: string) =>
-        citationPill(label, url) ? "" : label,
+      (_, label: string, url: string, offset: number, whole: string) =>
+        citationPill(label, url) || whole.endsWith(label, offset) ? "" : label,
     )
     .replace(/\*\*|__|`/g, "")
     .replace(/^#{1,6}\s+/gm, "")

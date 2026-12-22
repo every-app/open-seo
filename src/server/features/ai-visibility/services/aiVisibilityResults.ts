@@ -292,8 +292,25 @@ function answerView(
   const markdown = observation.answerMarkdown;
   const answerText = markdown ? markdownToText(markdown) : null;
   const limit = full ? Infinity : ANSWER_LIMIT;
+  // Positions are worked out from the text returned here. The stored one came
+  // from the text as it was read when the answer was collected.
+  const mentions = answerText
+    ? row.brands
+        .filter((b) => b.mentioned)
+        .map((b) => ({
+          domain: b.domain,
+          spans: aiMentionSpans(answerText, aiBrandNames(b)),
+        }))
+    : [];
+  const starts = new Map(mentions.map((m) => [m.domain, m.spans[0]?.start]));
   return {
-    observation: row,
+    observation: {
+      ...row,
+      brands: row.brands.map((b) => ({
+        ...b,
+        firstMention: starts.get(b.domain) ?? b.firstMention,
+      })),
+    },
     answerText: answerText?.slice(0, limit) ?? null,
     answerMarkdown: markdown?.slice(0, limit) ?? null,
     sources: evidence.sources.map(({ url, domain, title, position }) => ({
@@ -302,17 +319,10 @@ function answerView(
       title,
       position,
     })),
-    // Highlights are worked out for the open answer, not stored.
-    mentions: answerText
-      ? row.brands
-          .filter((b) => b.mentioned)
-          .map((b) => ({
-            domain: b.domain,
-            spans: aiMentionSpans(answerText, aiBrandNames(b)).filter(
-              (span) => span.end <= limit,
-            ),
-          }))
-      : [],
+    mentions: mentions.map(({ domain, spans }) => ({
+      domain,
+      spans: spans.filter((span) => span.end <= limit),
+    })),
     requestedLocationCode: run.locationCode,
     requestedLanguageCode: run.languageCode,
     truncated: (markdown?.length ?? 0) > limit,

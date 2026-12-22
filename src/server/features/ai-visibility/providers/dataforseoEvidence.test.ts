@@ -33,6 +33,22 @@ describe("DataForSEO answer evidence", () => {
     });
   });
 
+  it("reads a name Google writes and then links again as one name", () => {
+    const result = parseDataforseoAnswer(
+      {
+        items: [
+          {
+            type: "ai_overview",
+            markdown:
+              "Een bedrijf zoals **Tegen Inbraak[Tegen Inbraak](https://tegeninbraak.nl/pkvw/)**.",
+          },
+        ],
+      },
+      "google_ai_overview",
+    );
+    expect(result?.answerText).toBe("Een bedrijf zoals Tegen Inbraak.");
+  });
+
   it("removes NUL characters, which Postgres text columns reject", () => {
     const result = parseDataforseoAnswer(
       {

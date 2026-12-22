@@ -273,6 +273,10 @@ describe("AI visibility results", () => {
     expect(answer.mentions).toEqual([
       { domain: "openseo.so", spans: [{ start: 4, end: 11 }] },
     ]);
+    // Seeded as 6, its place in the markdown.
+    expect(answer.observation.brands).toContainEqual(
+      expect.objectContaining({ domain: "openseo.so", firstMention: 4 }),
+    );
   });
 });
 
