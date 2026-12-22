@@ -105,6 +105,7 @@ function fittedZoomRange(grid: MapArea) {
   const height = (mercatorY(grid.south) - mercatorY(grid.north)) * 256;
   const fit = (w: number, h: number) =>
     Math.log2(Math.min(w / width, h / height));
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const clamp = (zoom: number) =>
     Math.min(REPORT_MAP_MAX_ZOOM, Math.max(0, zoom));
   return {

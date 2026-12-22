@@ -1,3 +1,4 @@
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import { z } from "zod";
 import { TAG_COLOR_KEYS } from "@/shared/tag-colors";
 import {
@@ -222,10 +223,8 @@ export const serpAnalysisSchema = z.object({
   languageCode: z.string().min(2).max(8).optional(),
   // Same area as the research it belongs to, for a local SERP.
   locationName: z.string().trim().min(1).max(200).optional(),
-  // Only the two depths the app offers: the default page 1 snapshot, and the
-  // full 100 the SERP panel buys when a user pages past the loaded results.
-  // Each 10 of depth is another crawled Google page (~3.5 credits).
-  depth: z.union([z.literal(10), z.literal(100)]).default(10),
+  // The panel buys a deeper search only when the user asks for more results.
+  depth: z.union([z.literal(10), z.literal(MAX_ORGANIC_DEPTH)]).default(10),
 });
 
 /* ------------------------------------------------------------------ */

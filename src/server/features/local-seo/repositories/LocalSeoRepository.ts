@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, notExists, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { getPendingPointIds, savePoint } from "./localPointQueries";
 import { getKeywords, saveKeywords } from "./localKeywordQueries";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -17,7 +18,6 @@ export type LocalTrackerRow = typeof localRankTrackers.$inferSelect;
 type LocalScanRow = typeof localRankScans.$inferSelect;
 export type LocalCheckRow = typeof localRankChecks.$inferSelect;
 export type LocalPointRow = typeof localRankPoints.$inferSelect;
-type BusinessRow = typeof localRankBusinesses.$inferInsert;
 
 async function listTrackers(projectId: string) {
   return db
@@ -315,36 +315,6 @@ async function getPointsForScans(projectId: string, scanIds: string[]) {
     .orderBy(asc(localRankPoints.row), asc(localRankPoints.col));
 }
 
-async function savePoint(
-  point: Pick<LocalPointRow, "id" | "scanId">,
-  businesses: BusinessRow[],
-  rankings: { businessId: string; rank: number }[],
-  rank: number | null,
-  resultsCount: number,
-) {
-  await runBatch((tx) => [
-    ...businesses.map((business) =>
-      tx.insert(localRankBusinesses).values(business).onConflictDoNothing(),
-    ),
-    ...rankings.map((result) =>
-      tx
-        .insert(localRankResults)
-        .values({ id: crypto.randomUUID(), pointId: point.id, ...result })
-        .onConflictDoNothing(),
-    ),
-    tx
-      .update(localRankPoints)
-      .set({
-        status: LocalPointStatus.Completed,
-        rank,
-        resultsCount,
-        error: null,
-        collectedAt: new Date().toISOString(),
-      })
-      .where(eq(localRankPoints.id, point.id)),
-  ]);
-}
-
 async function failPoint(pointId: string, error: string) {
   await db
     .update(localRankPoints)
@@ -421,6 +391,7 @@ export const LocalSeoRepository = {
   updateScan,
   getPoints,
   getPointsForScans,
+  getPendingPointIds,
   savePoint,
   failPoint,
   failPendingPoints,

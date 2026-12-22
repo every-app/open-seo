@@ -57,14 +57,27 @@ export function buildPageResult<TRow>(
   offset: number,
   data: { rows: TRow[]; totalCount: number | null },
 ) {
+  const shortPage = data.rows.length < input.pageSize;
   const hasMore =
-    data.totalCount != null
+    !shortPage &&
+    (data.totalCount != null
       ? offset + data.rows.length < data.totalCount
-      : data.rows.length === input.pageSize;
+      : true);
+  // DataForSEO's total_count can overshoot the actual rows in grouped modes
+  // (e.g. one_per_domain). Once a short page reaches the real end, report that
+  // exact count instead of an unreachable total; keep the provider's count on
+  // an empty page past page 1 where the true end wasn't observed.
+  const observedEnd = shortPage && (data.rows.length > 0 || offset === 0);
+  const totalCount =
+    observedEnd &&
+    data.totalCount != null &&
+    data.totalCount > offset + data.rows.length
+      ? offset + data.rows.length
+      : data.totalCount;
 
   return {
     rows: data.rows,
-    totalCount: data.totalCount,
+    totalCount,
     hasMore,
     page: input.page,
     pageSize: input.pageSize,

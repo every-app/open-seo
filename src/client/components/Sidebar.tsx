@@ -5,6 +5,8 @@ import { useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Wordmark } from "@/client/components/Wordmark";
+import { useAgentAccess } from "@/client/features/agent/useAgentAccess";
+import { NotificationBell } from "@/client/features/notifications/NotificationBell";
 import {
   ArrowsLeftRightIcon,
   CheckIcon,
@@ -14,14 +16,13 @@ import {
   SignOutIcon,
   GearSixIcon,
   UserIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { switchOrganization } from "@/serverFunctions/organization";
 import { clearLastProjectId } from "@/client/lib/active-project";
-import {
-  connectNavGroup,
-  getProjectNavGroups,
-} from "@/client/navigation/items";
+import { toolTabs, getProjectNavGroups } from "@/client/navigation/items";
+import { SidebarNotice } from "@/client/navigation/SidebarNotice";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -32,6 +33,7 @@ import {
 } from "@/lib/auth-mode";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { BILLING_ROUTE } from "@/shared/billing";
+import { SheetClose } from "@/client/components/ui/sheet";
 import {
   Sidebar as UiSidebar,
   SidebarContent,
@@ -72,14 +74,11 @@ function SidebarNavLink({
 }) {
   const { setOpenMobile } = useSidebar();
   const matchRoute = useMatchRoute();
-  const isPromptHistory =
-    linkProps.to === "/p/$projectId/ai-visibility" &&
-    Boolean(
-      matchRoute({
-        to: "/p/$projectId/ai-visibility/prompts/$promptId",
-        fuzzy: true,
-      }),
-    );
+  const isOtherTab = Object.values(toolTabs).some(
+    (tabs) =>
+      tabs.some(({ to }) => to === linkProps.to) &&
+      tabs.some(({ to }) => matchRoute({ to, fuzzy: true })),
+  );
   const row = (isActive: boolean) => (
     <SidebarMenuButton
       render={<span />}
@@ -89,6 +88,7 @@ function SidebarNavLink({
     >
       <Icon className="size-4" />
       <span>{label}</span>
+      {linkProps.to === "/agent" && <span className="o-badge">Beta</span>}
     </SidebarMenuButton>
   );
   return (
@@ -104,11 +104,9 @@ function SidebarNavLink({
             ...linkProps.activeOptions,
           }}
           onClick={() => setOpenMobile(false)}
-          inactiveProps={
-            isPromptHistory ? { "aria-current": "page" } : undefined
-          }
+          inactiveProps={isOtherTab ? { "aria-current": "page" } : undefined}
         >
-          {({ isActive }) => row(isActive || isPromptHistory)}
+          {({ isActive }) => row(isActive || isOtherTab)}
         </Link>
       )}
     </SidebarMenuItem>
@@ -126,29 +124,45 @@ export function Sidebar({
   /** The session is confirmed, so the sidebar's own data can load. */
   ready: boolean;
 }) {
+  const agentAccess = useAgentAccess(
+    ready && projectId ? projectId : undefined,
+  );
   // Until a project is known, show the project nav as rows without links, so
   // the sidebar has its full shape from the first paint instead of growing
   // once projects load. The placeholder rows never render these links.
   const navPlaceholder = projectId === null && projectPending;
   const navGroups =
     projectId !== null || navPlaceholder
-      ? getProjectNavGroups(projectId ?? "")
-      : [connectNavGroup];
-  const { setOpenMobile } = useSidebar();
+      ? getProjectNavGroups(
+          projectId ?? "",
+          agentAccess.isSuccess && agentAccess.data,
+        )
+      : [];
+  const { setOpenMobile, isMobile } = useSidebar();
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
-      <SidebarHeader
-        className={cn("gap-0 px-2 pb-1", everyApp ? "pt-2" : "pt-3")}
-      >
+      <SidebarHeader className={cn("gap-0 pb-1", !everyApp && "md:pt-3")}>
         {everyApp ? <EveryAppLink /> : null}
-        <Link
-          to="/"
-          onClick={() => setOpenMobile(false)}
-          className="o-brand o-brand-sm px-2 pb-3 pt-0.5"
-        >
-          <Wordmark />
-        </Link>
+        <div className="flex items-center justify-between pb-2">
+          <Link
+            to="/"
+            onClick={() => setOpenMobile(false)}
+            className="o-brand o-brand-sm min-h-(--o-h-sm) px-2"
+          >
+            <Wordmark />
+          </Link>
+          {isMobile ? (
+            <SheetClose
+              aria-label="Close sidebar"
+              className="o-btn o-btn-quiet o-icon-btn"
+            >
+              <XIcon aria-hidden />
+            </SheetClose>
+          ) : (
+            ready && <NotificationBell mobile={false} />
+          )}
+        </div>
         <ProjectSwitcher
           activeProjectId={projectId}
           ready={ready}
@@ -162,17 +176,19 @@ export function Sidebar({
           aria-busy={navPlaceholder || undefined}
         >
           {navGroups.map((group) => (
-            <SidebarGroup key={group.label} className="py-1">
-              <SidebarGroupLabel className="h-7 uppercase tracking-wider">
-                {group.label}
-              </SidebarGroupLabel>
+            <SidebarGroup key={group.label ?? "project"} className="py-1">
+              {group.label && (
+                <SidebarGroupLabel className="h-7 uppercase tracking-wider">
+                  {group.label}
+                </SidebarGroupLabel>
+              )}
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const { icon, label, ...linkProps } = item;
                     return (
                       <SidebarNavLink
-                        key={linkProps.to}
+                        key={label}
                         icon={icon}
                         label={label}
                         linkProps={linkProps}
@@ -185,6 +201,7 @@ export function Sidebar({
             </SidebarGroup>
           ))}
         </nav>
+        {ready && projectId && <SidebarNotice projectId={projectId} />}
       </SidebarContent>
       <AccountFooter ready={ready} />
     </UiSidebar>

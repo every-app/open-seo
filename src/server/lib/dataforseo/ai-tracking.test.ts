@@ -53,6 +53,21 @@ describe("AI tracking requests", () => {
     ]);
   });
 
+  it("skips a paid live check if its collection deadline passed in the queue", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      fetchAiTrackingLiveAnswer({
+        engine: "chatgpt",
+        locationCode: 2840,
+        languageCode: "en",
+        deadline: Date.now() - 1,
+        task: { tag: "answer-1", prompt: "Which SEO tools?" },
+      }),
+    ).rejects.toThrow("Answer collection timed out.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   // A live search leaves each cited page wrapped in google.com/goto unless
   // asked to resolve it, so every source would be credited to google.com.
   it("asks a live AI Overview search for the cited pages' own URLs", async () => {

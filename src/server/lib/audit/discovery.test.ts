@@ -23,6 +23,23 @@ describe("discoverUrls", () => {
     vi.unstubAllGlobals();
   });
 
+  it("decodes numeric character references before stripping URL fragments", async () => {
+    const xml = sitemapXml([
+      "https://example.com/chevrolet/silverado&#x2B;1500-for-sale",
+    ]);
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/robots.txt")
+        ? new Response("")
+        : new Response(xml, { headers: { "content-type": "application/xml" } }),
+    );
+
+    const { urls } = await discoverUrls("https://example.com");
+
+    expect(urls).toEqual([
+      "https://example.com/chevrolet/silverado+1500-for-sale",
+    ]);
+  });
+
   // Shopify's edge refuses a crawler's first requests now and then; a sitemap
   // shard dropped on a 429 took every URL in it out of the audit.
   it("retries a sitemap refused with 429 after its Retry-After", async () => {

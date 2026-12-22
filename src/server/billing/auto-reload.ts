@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
-import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { autumn, AUTUMN_CHARGE_OPTIONS } from "@/server/billing/autumn";
 import { isNoAnswerError } from "@/server/billing/autumnOutage";
 import {
   AUTO_RELOAD_FAILURE_METADATA_KEY,
@@ -136,10 +136,7 @@ async function buyFirstReload(customerId: string, amountUsd: number) {
         // Charge the saved card now; a checkout link is of no use here.
         redirectMode: "never",
       },
-      // A charge has no idempotency key, so the SDK's default retry on a 5xx
-      // or dropped connection after Autumn charged the card would charge it
-      // again.
-      AUTUMN_TRACK_RETRY_OPTIONS,
+      AUTUMN_CHARGE_OPTIONS,
     ));
   } catch (error) {
     // No answer is not no charge: the generic "please try again" would invite

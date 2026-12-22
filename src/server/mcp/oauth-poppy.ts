@@ -90,7 +90,8 @@ async function readBoundedBodyText(
     }
   }
 
-  const body = request.body;
+  // The Workers types leave a body's chunks as `any`; they are bytes.
+  const body = request.body as ReadableStream<Uint8Array> | null;
   if (!body) return "";
 
   const reader = body.getReader();

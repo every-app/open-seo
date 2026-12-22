@@ -1,6 +1,7 @@
 import { and, count, desc, eq, isNotNull, isNull, ne, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { projects, reports } from "@/db/schema";
+import { AppError } from "@/server/lib/errors";
 import type { ReportMetadata } from "@/types/schemas/reports";
 
 // Backing store for reports. Every query filters on `project_id` as well as
@@ -158,6 +159,7 @@ async function insertReport(params: {
 async function updateReportContent(params: {
   reportId: string;
   projectId: string;
+  expectedShareToken: string | null;
   title: string;
   summary: string;
   html: string;
@@ -166,7 +168,7 @@ async function updateReportContent(params: {
   sizeBytes: number;
   skillsOutdated: boolean;
 }): Promise<void> {
-  await db
+  const [updated] = await db
     .update(reports)
     .set({
       title: params.title,
@@ -182,8 +184,18 @@ async function updateReportContent(params: {
       and(
         eq(reports.id, params.reportId),
         eq(reports.projectId, params.projectId),
+        params.expectedShareToken === null
+          ? isNull(reports.shareToken)
+          : eq(reports.shareToken, params.expectedShareToken),
       ),
+    )
+    .returning({ id: reports.id });
+  if (!updated) {
+    throw new AppError(
+      "CONFLICT",
+      "The report or its sharing settings changed during the save. Reload the report and check its public link before replacing it.",
     );
+  }
 }
 
 // The share link's own read, and the second query here with no project id to

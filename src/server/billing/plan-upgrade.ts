@@ -1,6 +1,6 @@
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
-import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { autumn, AUTUMN_CHARGE_OPTIONS } from "@/server/billing/autumn";
 import { isNoAnswerError } from "@/server/billing/autumnOutage";
 import { AppError } from "@/server/lib/errors";
 import { captureServerError } from "@/server/lib/posthog";
@@ -102,10 +102,7 @@ export async function upgradeOrganizationPlan(
         redirectMode: "if_required",
         successUrl: new URL(BILLING_ROUTE, origin).href,
       },
-      // A charge has no idempotency key, so the SDK's default retry on a 5xx
-      // or dropped connection after Autumn charged the card would charge it
-      // again.
-      AUTUMN_TRACK_RETRY_OPTIONS,
+      AUTUMN_CHARGE_OPTIONS,
     );
   } catch (error) {
     // No answer is not no charge: the page asks them to check their plan

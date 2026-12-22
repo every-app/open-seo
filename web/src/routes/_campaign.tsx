@@ -50,19 +50,9 @@ function CampaignLayout() {
   );
 }
 
-/**
- * Count sign-up clicks as a Plausible goal, which Plausible attributes to the
- * visit's campaign, and carry the ad's UTM tags onto the sign-up link so a
- * completed signup can be tied back to the campaign that sent it. Rewrites the
- * link at click time, so it also covers links that render later, like the free
- * tool's upsell.
- */
+// The site-wide signup link handler carries any allowed campaign tags.
 function useTrackSignupClicks() {
   useEffect(() => {
-    const utm = [...new URLSearchParams(window.location.search)].filter(
-      ([key]) => key.startsWith("utm_"),
-    );
-
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>(
@@ -72,10 +62,6 @@ function useTrackSignupClicks() {
       // Cookieless, like the rest of the site's visit statistics.
       const plausible: unknown = Reflect.get(window, "plausible");
       if (typeof plausible === "function") plausible("Start trial click");
-      if (utm.length === 0) return;
-      const url = new URL(link.href);
-      for (const [key, value] of utm) url.searchParams.set(key, value);
-      link.href = url.toString();
     };
     document.addEventListener("click", onClick, { capture: true });
     return () =>

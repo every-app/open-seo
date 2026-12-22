@@ -2,6 +2,7 @@ import { DashboardCacheService } from "@/server/features/dashboard/services/Dash
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
 import { GoogleAccountRepository } from "./GoogleAccountRepository";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { getGoogleAccessToken, revokeGoogleToken } from "./googleOAuth";
 
 type AccountInput = {

@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { UsersIcon } from "@phosphor-icons/react";
-import { sort } from "remeda";
 import { cssVars, Panel, Favicon } from "@/client/components/optic";
 import {
   AI_ENGINE_LABELS,
@@ -17,22 +16,7 @@ import { EngineMark, pct, useWidth } from "./marks";
 import { SuggestedCompetitors } from "./SuggestedCompetitors";
 import { AiQueryError } from "./shared";
 
-/**
- * Brands ranked by how often the latest run's answers name them, like the
- * server's competitor summary: non-branded prompts only, so prompts that name
- * you don't inflate your share.
- */
-export function brandShares(rows: AiObservationRow[], engines: AiEngine[]) {
-  const scoped = rows.filter(
-    (row) => !row.branded && engines.includes(row.engine),
-  );
-  const summaries = sort(
-    summarizeAiBrands(scoped),
-    (a, b) => b.mentions - a.mentions || Number(b.own) - Number(a.own),
-  );
-  const total = summaries.reduce((sum, brand) => sum + brand.mentions, 0);
-  return { scoped, summaries, total };
-}
+import { brandShares } from "@/shared/ai-visibility-results";
 
 /** The Competitors view: share of voice by brand, and by AI model. */
 export function CompetitorsView({
@@ -190,7 +174,7 @@ export function CompetitorsView({
         {views}
         <span className="o-grow" />
         <Link
-          to="/p/$projectId/context"
+          to="/p/$projectId/settings/context"
           params={{ projectId }}
           className="o-btn o-btn-secondary o-sm"
         >

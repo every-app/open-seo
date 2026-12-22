@@ -217,6 +217,21 @@
 .o-area-ai-visibility .av-overview[data-single] {
   grid-template-columns: minmax(0, 1fr);
 }
+.o-area-ai-visibility .av-overview .o-ov-head h2 {
+  margin-right: auto;
+}
+@media (max-width: 540px) {
+  .av-overview .o-ov-head[data-export] {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .av-overview .o-ov-head[data-export] h2 {
+    flex-basis: 100%;
+  }
+  .av-overview .o-ov-head[data-export] .o-seg {
+    flex: 1;
+  }
+}
 .o-area-ai-visibility .av-overview .o-metrics {
   gap: 16px 40px;
 }
@@ -848,9 +863,6 @@
   opacity: 1;
   transform: none;
 }
-.o-area-ai-visibility .av-status-warn {
-  color: var(--o-warn);
-}
 .o-area-ai-visibility .av-key-sm {
   gap: 12px;
 }
@@ -885,21 +897,10 @@
   font-size: var(--o-t-xs);
   font-variant-numeric: tabular-nums;
 }
-.o-area-ai-visibility .av-model-track {
-  position: relative;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--o-track);
-  overflow: hidden;
-}
-.o-area-ai-visibility .av-model-track i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--v);
-  border-radius: inherit;
+.o-area-ai-visibility .av-model-bar .o-rate-bar i {
   background: var(--av-mention);
 }
-.o-area-ai-visibility .av-model-bar.av-s-citation .av-model-track i {
+.o-area-ai-visibility .av-model-bar.av-s-citation .o-rate-bar i {
   background: var(--av-citation);
 }
 .o-area-ai-visibility .av-model-bar b {

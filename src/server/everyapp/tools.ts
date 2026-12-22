@@ -30,24 +30,22 @@ const INSTRUCTIONS =
   "OpenSEO's research tools call DataForSEO, which bills this organization's DataForSEO account per request through the gateway. Start with list_projects: most tools take a projectId. Ask before planned batches of more than a few hundred keywords or pages.";
 
 function toolContext(user: EveryAppUser, request: Request) {
-  return resolveEveryAppUserContext(user).then(
-    (context): ToolContext => ({
-      auth: {
-        userId: context.userId,
-        userEmail: context.userEmail,
-        organizationId: context.organizationId,
-        role: context.role,
-        // The signed identity names one organization per call; "pinned" keeps
-        // every tool on it and off member rows, which never authorize here.
-        scopes: user.scopes,
-        // The gateway's connection (`oauth:…`, `pat:…`): an external client.
-        clientId: user.actor.sub,
-        // The gateway calls the app on its public host.
-        baseUrl: new URL(request.url).origin,
-        clientLabel: "Every App",
-      },
-    }),
-  );
+  return resolveEveryAppUserContext(user).then((context): ToolContext => ({
+    auth: {
+      userId: context.userId,
+      userEmail: context.userEmail,
+      organizationId: context.organizationId,
+      role: context.role,
+      // The signed identity names one organization per call; "pinned" keeps
+      // every tool on it and off member rows, which never authorize here.
+      scopes: user.scopes,
+      // The gateway's connection (`oauth:…`, `pat:…`): an external client.
+      clientId: user.actor.sub,
+      // The gateway calls the app on its public host.
+      baseUrl: new URL(request.url).origin,
+      clientLabel: "Every App",
+    },
+  }));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

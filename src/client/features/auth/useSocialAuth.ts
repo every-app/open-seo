@@ -3,6 +3,7 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
 import { toAuthCallbackURL } from "@/lib/auth-redirect";
 import { CHATGPT_PROVIDER_ID } from "@/shared/chatgpt-sign-in";
+import type { SignupSource } from "@/shared/signup-source";
 
 const PROVIDER_LABELS = { google: "Google", chatgpt: "ChatGPT" };
 
@@ -12,9 +13,11 @@ export function useSocialAuth(
   {
     redirectTo,
     postSignupRedirect,
+    signupSource,
   }: {
     redirectTo: string;
     postSignupRedirect?: string;
+    signupSource?: SignupSource;
   },
 ) {
   const [isStarting, setIsStarting] = useState(false);
@@ -32,6 +35,9 @@ export function useSocialAuth(
         { redirect_to: redirectTo },
       );
       const destination = {
+        ...(signupSource && Object.keys(signupSource).length
+          ? { additionalData: { signupSource } }
+          : {}),
         callbackURL: toAuthCallbackURL(redirectTo),
         ...(isSignUp
           ? {

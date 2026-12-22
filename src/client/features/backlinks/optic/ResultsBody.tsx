@@ -232,12 +232,9 @@ export function ResultsFooter({
   const { page, pageSize, totalCount, hasMore } = pagination;
   const start = (page - 1) * pageSize + 1;
   const end = start + shown - 1;
-  const pageCount =
-    totalCount != null
-      ? Math.max(1, Math.ceil(totalCount / pageSize))
-      : hasMore
-        ? page + 1
-        : page;
+  const rawPageCount =
+    totalCount != null ? Math.max(1, Math.ceil(totalCount / pageSize)) : null;
+  const pageCount = hasMore ? Math.max(page + 1, rawPageCount ?? 0) : page;
   const showSizes =
     (totalCount ?? (hasMore ? Infinity : shown)) > BACKLINKS_PAGE_SIZES[0];
 

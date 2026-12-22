@@ -76,10 +76,10 @@ pnpm --dir tests/badseo run dev               # serves on http://localhost:8787
 Use the Vite dev server above when running the audit locally. Its sitemap URLs
 should use `http://localhost:8787`, matching the origin passed to the harness.
 
-Format BadSEO files with the repository's root Prettier installation:
+Format BadSEO files with the repository's root formatter:
 
 ```bash
-pnpm exec prettier --write "tests/badseo/**/*.{ts,tsx,json,jsonc,md}"
+pnpm format:write tests/badseo
 ```
 
 ## Run the end-to-end audit

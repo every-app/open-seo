@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PromptResearchStage } from "@/shared/ai-visibility";
 import { aiEngineSchema as engine } from "@/types/schemas/ai-visibility";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 
@@ -15,6 +16,7 @@ const coverage = z.looseObject({
 });
 export const aiRunOutput = z.looseObject({
   id: text,
+  failureNotice: z.looseObject({ title: text, detail: text }).nullable(),
   status: z.enum(["queued", "running", "completed", "partial", "failed"]),
   trigger: z.enum(["baseline", "scheduled", "manual"]),
   ...coverage.shape,
@@ -72,6 +74,7 @@ export const aiCostOutput = z.looseObject({
   costUsd: money,
   costCredits: money,
   runNowCostUsd: money,
+  baselineCostUsd: money.nullable(),
   runNowCostCredits: money,
   scheduleInterval: text,
   checksPerMonth: count,
@@ -262,6 +265,9 @@ export function aiToolOutput<T extends z.ZodType>(data: T) {
     });
 }
 export const aiPromptResearchOutput = z.looseObject({
+  running: flag,
+  stage: z.enum(PromptResearchStage).optional(),
+  partial: flag,
   keyword: text,
   prompts: z.array(
     z.looseObject({

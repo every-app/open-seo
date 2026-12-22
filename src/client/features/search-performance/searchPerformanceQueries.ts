@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { z } from "zod";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import {
   getSearchPerformanceChanges,
@@ -10,55 +9,15 @@ import {
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
 import {
-  effectiveSearchScope,
   SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
-  searchSupportsDevice,
-  searchSupportsQueries,
   type OpportunityPositionRange,
-  type searchPerformanceInputSchema,
-  type SearchPerformanceSearch,
   type SearchPerformanceTab,
   type SearchPerformanceTableDimension,
 } from "@/types/schemas/search-performance";
 
-export type FilterInput = Omit<
-  z.infer<typeof searchPerformanceInputSchema>,
-  "projectId"
->;
-
-export function buildFilterInput(search: SearchPerformanceSearch): FilterInput {
-  const type = search.type ?? "web";
-  const scope = effectiveSearchScope(type, search.scope);
-  const hasQueries = searchSupportsQueries(type, scope);
-  // Google rejects a device filter on Discover, so ignore one left in the URL.
-  const device = searchSupportsDevice(type) ? search.device : undefined;
-  // Only overall web queries are split, and never under a query filter.
-  const brand = hasQueries && !search.queryText ? search.brand : undefined;
-  return {
-    searchType: type,
-    searchScope: scope,
-    dateRange: search.range ?? "last_28_days",
-    ...(device ? { device } : {}),
-    ...(search.country ? { country: search.country } : {}),
-    ...(brand ? { brand } : {}),
-    ...(search.pageText
-      ? {
-          pageFilter: {
-            operator: search.pageMatch ?? "contains",
-            expression: search.pageText,
-          },
-        }
-      : {}),
-    ...(search.queryText && hasQueries
-      ? {
-          queryFilter: {
-            operator: search.queryMatch ?? "contains",
-            expression: search.queryText,
-          },
-        }
-      : {}),
-  };
-}
+export { useReportFilters } from "./reportFilters";
+import type { FilterInput } from "./reportFilters";
+export type { FilterInput } from "./reportFilters";
 
 function reportQueryOptions(projectId: string, filterInput: FilterInput) {
   return queryOptions({

@@ -1,20 +1,14 @@
 #!/bin/sh
 set -eu
 
-# Overlap formatting with the read-only checks. Keep TypeScript and
-# type-aware Oxlint separate so their memory peaks don't coincide.
-prettier --check . &
-format_pid=$!
-trap 'kill "$format_pid" 2>/dev/null || true' EXIT
-
+pnpm format:check
 knip
 pnpm db:check
+# `pnpm lint` reports type errors too, but only in the files it lints. These
+# runs stay as the reference and cover the rest, such as scripts/.
 tsc --noEmit -p tests/badseo/tsconfig.json
-tsc --noEmit -p tsconfig.report-widgets.json
+tsc --noEmit -p src/report-widgets
 tsc --noEmit
-
-wait "$format_pid"
-trap - EXIT
 pnpm lint
 
 pnpm sync-plugin-skills

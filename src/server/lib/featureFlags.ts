@@ -1,4 +1,7 @@
-import type { Flagship } from "@cloudflare/workers-types";
+import type {
+  Flagship,
+  FlagshipEvaluationContext,
+} from "@cloudflare/workers-types";
 
 /**
  * Every feature flag the server reads, through isFeatureFlagOn. Each is a
@@ -29,9 +32,13 @@ export enum FeatureFlag {
  * production binds FLAGS; everywhere else each flag returns its default.
  */
 export enum NumericFeatureFlag {
+  // Stable percentage of hosted organizations with access to the project agent.
+  AgentRolloutPercent = "agent-rollout-percent",
   // Percentage (0-100) of hosted SERP requests routed to cloro.dev instead of
   // DataForSEO. 0 (the default) sends all traffic to DataForSEO.
   CloroSerpTrafficPercent = "cloro-serp-traffic-percent",
+  CloroAiLiveTrafficPercent = "cloro-ai-live-traffic-percent",
+  CloroAiScheduledTrafficPercent = "cloro-ai-scheduled-traffic-percent",
 }
 
 type FlagshipBinding = Pick<Flagship, "getBooleanValue" | "getNumberValue">;
@@ -71,11 +78,12 @@ export async function isFeatureFlagOn(flag: FeatureFlag): Promise<boolean> {
 export async function getFeatureFlagNumber(
   flag: NumericFeatureFlag,
   defaultValue = 0,
+  ...context: [context?: FlagshipEvaluationContext]
 ): Promise<number> {
   const flags = await getFlagship();
   if (!flags) return defaultValue;
   try {
-    const value = await flags.getNumberValue(flag, defaultValue);
+    const value = await flags.getNumberValue(flag, defaultValue, ...context);
     return Number.isFinite(value) ? value : defaultValue;
   } catch (error) {
     console.warn(`feature-flags.read-failed (${flag}):`, error);

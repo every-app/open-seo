@@ -346,6 +346,7 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
 }
 
 export const ProjectContextService = {
+  saveGoal: ProjectContextRepository.saveGoal,
   getProjectContext,
   applyContextUpdates,
   renderProjectContextMarkdown,

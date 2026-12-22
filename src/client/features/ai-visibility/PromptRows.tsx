@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { sort } from "remeda";
 import { cn } from "cn";
@@ -98,7 +98,7 @@ export function TopicRow({
   open: boolean;
   onToggle: () => void;
   columns: PromptColumns;
-  actions: RowActions;
+  actions?: RowActions;
   onRename: () => void;
 }) {
   const paused = prompts.every((prompt) => prompt.paused);
@@ -129,24 +129,26 @@ export function TopicRow({
           <CompetitorStack rows={rows} loading={loading} />
         </span>
       ) : null}
-      <span className="o-cell o-act" role="cell">
-        <PromptActionsMenu
-          label={`Actions for topic ${topic}`}
-          kind="topic"
-          paused={paused}
-          scheduled={actions.scheduled}
-          pending={actions.pending}
-          onEdit={onRename}
-          onTogglePause={() => actions.onTogglePause(prompts, !paused)}
-          onArchive={() =>
-            actions.onArchive(
-              "topic",
-              topic,
-              prompts.map((prompt) => prompt.id),
-            )
-          }
-        />
-      </span>
+      {actions && (
+        <span className="o-cell o-act" role="cell">
+          <PromptActionsMenu
+            label={`Actions for topic ${topic}`}
+            kind="topic"
+            paused={paused}
+            scheduled={actions.scheduled}
+            pending={actions.pending}
+            onEdit={onRename}
+            onTogglePause={() => actions.onTogglePause(prompts, !paused)}
+            onArchive={() =>
+              actions.onArchive(
+                "topic",
+                topic,
+                prompts.map((prompt) => prompt.id),
+              )
+            }
+          />
+        </span>
+      )}
     </div>
   );
 }
@@ -157,6 +159,7 @@ export function TopicRow({
  */
 export function PromptRow({
   projectId,
+  onOpen,
   prompt,
   rows,
   allRows,
@@ -165,7 +168,8 @@ export function PromptRow({
   actions,
   onEdit,
 }: {
-  projectId: string;
+  projectId?: string;
+  onOpen?: (prompt: AiPrompt) => void;
   prompt: AiPrompt;
   /** This prompt's answers in the run. */
   rows: AiObservationRow[];
@@ -173,26 +177,21 @@ export function PromptRow({
   allRows: AiObservationRow[] | undefined;
   loading: boolean;
   columns: PromptColumns;
-  actions: RowActions;
+  actions?: RowActions;
   onEdit: () => void;
 }) {
-  const navigate = useNavigate();
   const ready = promptHasResults(prompt, allRows);
   const running = !ready && rows.some((row) => row.status === "pending");
-  const openPrompt = () =>
-    void navigate({
-      to: "/p/$projectId/ai-visibility/prompts/$promptId",
-      params: { projectId, promptId: prompt.id },
-    });
+  const canOpen = ready && onOpen && projectId;
   return (
     <div
-      className={cn("o-row av-prow", !ready && "o-row-static")}
+      className={cn("o-row av-prow", !canOpen && "o-row-static")}
       role="row"
       data-dim={ready ? undefined : ""}
-      onClick={ready ? openPrompt : undefined}
+      onClick={canOpen ? () => onOpen(prompt) : undefined}
     >
       <span className="o-cell av-pcell" role="cell">
-        {ready ? (
+        {canOpen ? (
           <Link
             to="/p/$projectId/ai-visibility/prompts/$promptId"
             params={{ projectId, promptId: prompt.id }}
@@ -240,25 +239,29 @@ export function PromptRow({
           <CompetitorStack rows={rows} loading={loading} />
         </span>
       ) : null}
-      <span
-        className="o-cell o-act"
-        role="cell"
-        // Menu items portal out, but their clicks still bubble to the row.
-        onClick={(event) => event.stopPropagation()}
-      >
-        <PromptActionsMenu
-          label={`Actions for ${prompt.text}`}
-          kind="prompt"
-          paused={prompt.paused}
-          scheduled={actions.scheduled}
-          pending={actions.pending}
-          onEdit={onEdit}
-          onTogglePause={() => actions.onTogglePause([prompt], !prompt.paused)}
-          onArchive={() =>
-            actions.onArchive("prompt", prompt.text, [prompt.id])
-          }
-        />
-      </span>
+      {actions && (
+        <span
+          className="o-cell o-act"
+          role="cell"
+          // Menu items portal out, but their clicks still bubble to the row.
+          onClick={(event) => event.stopPropagation()}
+        >
+          <PromptActionsMenu
+            label={`Actions for ${prompt.text}`}
+            kind="prompt"
+            paused={prompt.paused}
+            scheduled={actions.scheduled}
+            pending={actions.pending}
+            onEdit={onEdit}
+            onTogglePause={() =>
+              actions.onTogglePause([prompt], !prompt.paused)
+            }
+            onArchive={() =>
+              actions.onArchive("prompt", prompt.text, [prompt.id])
+            }
+          />
+        </span>
+      )}
     </div>
   );
 }

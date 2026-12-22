@@ -59,6 +59,7 @@ const run = {
   createdAt: "2026-09-05T00:00:00Z",
   completedAt: null,
   pollAfterSeconds: 30,
+  failureNotice: null,
 };
 beforeEach(() => {
   mocks.authorize.mockResolvedValue({ id: projectId, domain: "example.com" });

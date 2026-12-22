@@ -36,6 +36,8 @@ const SITEMAP_RETRIES = 1;
 // generators shard far below this.
 const MAX_SITEMAP_BYTES = 10 * 1024 * 1024;
 const xmlParser = new XMLParser({
+  // Decode numeric references like &#x2B; before URL parsing treats # as a fragment.
+  htmlEntities: true,
   ignoreAttributes: false,
   isArray: (name) => name === "sitemap" || name === "url",
 });

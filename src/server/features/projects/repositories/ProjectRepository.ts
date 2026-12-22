@@ -334,6 +334,7 @@ async function deleteArchivedProject(
 }
 
 export const ProjectRepository = {
+  selectMemberProjects,
   listProjects,
   listProjectsForMember,
   listArchivedProjects,

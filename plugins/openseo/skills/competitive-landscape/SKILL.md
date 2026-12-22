@@ -71,7 +71,7 @@ If a report template applies (see the report format), its sections and tone repl
 
 Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For a market read:
 
-1. **Verdict**: who leads, the most winnable area, and the biggest barrier, in one sentence.
+1. **Verdict**: lead with the best place to compete. Name the leader and explain the biggest barrier.
 2. **The moves**: one per opening to go after, three at most.
    - **Facts**: the theme's estimated demand, who owns it now, and where the user stands.
    - **Do this**: the page or group of pages to build, then the workflow to run next for it: competitor analysis on a named domain, keyword clustering, or a content brief.

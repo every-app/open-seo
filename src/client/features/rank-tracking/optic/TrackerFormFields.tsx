@@ -1,5 +1,5 @@
 import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
-import { pagesToDepth } from "@/shared/rank-tracking";
+import { MAX_ORGANIC_DEPTH, pagesToDepth } from "@/shared/rank-tracking";
 import { domainField } from "@/types/schemas/domain";
 import { useId, type ReactNode } from "react";
 import { GlobeIcon, XIcon } from "@phosphor-icons/react";
@@ -27,12 +27,13 @@ export const LANGUAGE_ITEMS = SERP_LANGUAGE_OPTIONS.map((language) => ({
   label: language.label,
 }));
 
-export const DEPTH_ITEMS = Array.from({ length: 10 }, (_, i) => i + 1).map(
-  (pages) => ({
-    value: pagesToDepth(pages),
-    label: `Top ${pages * 10} results · ${pages} ${pages === 1 ? "page" : "pages"}`,
-  }),
-);
+export const DEPTH_ITEMS = Array.from(
+  { length: MAX_ORGANIC_DEPTH / 10 },
+  (_, i) => i + 1,
+).map((pages) => ({
+  value: pagesToDepth(pages),
+  label: `Top ${pages * 10} results · ${pages} ${pages === 1 ? "page" : "pages"}`,
+}));
 
 export function validate(values: FormValues) {
   const fields: Partial<Record<keyof FormValues, string>> = {};

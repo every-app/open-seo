@@ -8,6 +8,7 @@ export const Route = createFileRoute("/api/event")({
       POST: async ({ request }) => {
         const proxyRequest = new Request(PLAUSIBLE_EVENT_URL, request);
         proxyRequest.headers.delete("cookie");
+        proxyRequest.headers.delete("referer");
 
         const upstreamResponse = await fetch(proxyRequest);
         return new Response(upstreamResponse.body, {

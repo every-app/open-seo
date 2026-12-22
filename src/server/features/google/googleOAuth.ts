@@ -3,7 +3,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { account } from "@/db/schema";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { getAuth } from "@/lib/auth";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { AppError } from "@/server/lib/errors";
 import { responseForAppError } from "@/server/lib/http-errors";

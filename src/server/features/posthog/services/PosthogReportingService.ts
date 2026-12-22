@@ -3,6 +3,7 @@ import {
   previousPeriod,
   resolveReportDateRange,
 } from "@/server/features/analytics/analyticsDates";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PosthogService } from "@/server/features/posthog/services/PosthogService";
 import {
   keyConnectionSource,

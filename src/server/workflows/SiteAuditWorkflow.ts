@@ -14,6 +14,7 @@ import { withPgClient } from "@/db";
 import { yieldingStep } from "@/server/workflows/yieldingStep";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
+import { notifyAuditChanges } from "@/server/features/notifications/auditNotifications";
 import {
   CrawlerCredentialService,
   type SealedCrawlerAccess,
@@ -121,6 +122,13 @@ export class SiteAuditWorkflow extends WorkflowEntrypoint<Env, AuditParams> {
         renderUsage,
         renderHold: renderHoldFor(event),
       });
+      // The report is already final. Retry delivery independently and never
+      // turn a notification failure into an audit failure.
+      await pgStep(step, "notify-audit-changes", DB_STEP, () =>
+        notifyAuditChanges(projectId, auditId),
+      ).catch((error) =>
+        console.error("Audit notification failed", auditId, error),
+      );
     } catch (error) {
       console.error(`Audit ${auditId} failed: ${describeError(error)}`, error);
       // Deploy-time resets are expected churn, not actionable errors.

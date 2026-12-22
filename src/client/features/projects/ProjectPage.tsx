@@ -3,21 +3,17 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { WorkspacePage } from "@/client/features/settings/optic/layout";
+import { ProjectCrumb } from "./ProjectCrumb";
 import { projectsQueryOptions } from "./projectQueries";
+import { SettingsTabs } from "./SettingsTabs";
 
-/**
- * A page about one project: "Projects › project › title", then the page. The
- * project's name links to its dashboard.
- */
-export function ProjectPage({
+export function ProjectSettingsPage({
   projectId,
-  title,
-  nav,
+  dock,
   children,
 }: {
   projectId: string;
-  title: string;
-  nav?: ReactNode;
+  dock?: ReactNode;
   children: ReactNode;
 }) {
   const projectsQuery = useQuery(projectsQueryOptions());
@@ -25,8 +21,9 @@ export function ProjectPage({
 
   return (
     <WorkspacePage
-      title={title}
-      nav={nav}
+      title="Settings"
+      nav={<SettingsTabs projectId={projectId} />}
+      dock={dock}
       parent={
         <>
           <Link className="o-crumb-link" to="/projects">
@@ -34,13 +31,7 @@ export function ProjectPage({
           </Link>
           <CaretRightIcon aria-hidden />
           {project ? (
-            <Link
-              className="o-crumb-link"
-              to="/p/$projectId"
-              params={{ projectId }}
-            >
-              {project.name}
-            </Link>
+            <ProjectCrumb project={project} />
           ) : (
             <span className="o-ghost" style={{ width: 72, height: 10 }} />
           )}

@@ -28,11 +28,17 @@ export function TableFoot({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
-  const pageCount =
+  const rawPageCount =
     totalCount != null ? Math.max(1, Math.ceil(totalCount / pageSize)) : null;
+  const pageCount =
+    rawPageCount != null
+      ? hasNextPage
+        ? Math.max(page + 1, rawPageCount)
+        : Math.min(page, rawPageCount)
+      : null;
   const outOfRange = pageCount != null && page > pageCount;
   const current = outOfRange ? pageCount : page;
-  const canNext = pageCount != null ? current < pageCount : hasNextPage;
+  const canNext = hasNextPage && (pageCount == null || current < pageCount);
 
   // A stale link can point past the end. Show the last page instead of nothing.
   useEffect(() => {

@@ -41,10 +41,8 @@ import {
 import { fetchLighthouseResult } from "@/server/lib/dataforseo/lighthouse";
 import { resolveGotoUrls } from "@/server/lib/dataforseo/appendix";
 import {
-  fetchLlmMentionsSearch,
   fetchLlmResponse,
   LLM_RESPONSE_WEB_SEARCH_DEFAULT,
-  LLM_MENTIONS_LIMIT,
 } from "@/server/lib/dataforseo/ai";
 import type { LlmResponseModelSlug } from "@/server/lib/dataforseo/llm-models";
 import {
@@ -61,6 +59,7 @@ import {
 } from "@/shared/local-seo";
 import {
   costPerSerpRead,
+  GOTO_URL_CONVERTER_USD,
   serpKeywordCostMultiplier,
 } from "@/shared/rank-tracking";
 
@@ -112,14 +111,6 @@ const EXTENDED_REVIEWS_PRIORITY_PER_20_USD = 0.01;
 const UPDATES_PRIORITY_TASK_USD = 0.003;
 const UPDATES_PRIORITY_PER_10_USD = 0.0015;
 
-// Appendix goto URL converter: $0.001 per request of up to 100 URLs, from
-// DataForSEO's Nov 30, 2026 pricing notice (free before then).
-const GOTO_URL_CONVERTER_USD = 0.001;
-
-// AI Optimization (dataforseo.com/pricing/ai-optimization/llm-mentions):
-// $0.1 per request + $0.001 per row for a prompt search.
-const LLM_MENTIONS_TASK_USD = 0.1;
-const LLM_MENTIONS_ROW_USD = 0.001;
 // measured, token-priced: $0.0006 + the model's own bill. Measured with a
 // long-answer prompt at the 4096-token output cap on the model Prompt Explorer
 // sends per slug, then padded ~1.25x without web search and ~1.3x with it,
@@ -313,10 +304,6 @@ export const dataforseoPricing = {
     live: priced(fetchLighthouseResult, () => LIGHTHOUSE_LIVE_USD),
   },
   aiSearch: {
-    mentionsSearch: priced(
-      fetchLlmMentionsSearch,
-      () => LLM_MENTIONS_TASK_USD + LLM_MENTIONS_LIMIT * LLM_MENTIONS_ROW_USD,
-    ),
     // One standard-queue answer per task, on every tracked engine.
     trackingTaskPost: priced(
       postAiTrackingTasks,

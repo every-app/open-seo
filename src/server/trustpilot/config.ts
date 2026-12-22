@@ -15,7 +15,7 @@ export async function getTrustpilotConfig(
         "TRUSTPILOT_BUSINESS_UNIT_ID",
         "TRUSTPILOT_BUSINESS_USER_ID",
         "TRUSTPILOT_TEMPLATE_ID",
-      ].map(lookup),
+      ].map(async (name) => lookup(name)),
     );
   if (!apiKey || !apiSecret || !businessUnitId || !businessUserId) {
     return null;

@@ -98,6 +98,10 @@ export function ProjectSwitcher({
     onCloseDrawer?.();
     if (project.id === activeProjectId) return;
     setLastProjectId(project.id);
+    if (router.state.location.pathname === "/agent") {
+      void router.navigate({ to: "/agent", search: { project: project.id } });
+      return;
+    }
     // Keep the current section when it exists in the new project. Detail
     // routes refer to entities in the old project and fall back to the section.
     const stayable = findLast(

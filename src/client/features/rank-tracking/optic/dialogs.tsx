@@ -1,6 +1,16 @@
 import { ConfirmAction, fmtInt } from "@/client/components/optic";
-import { devicesCount, RANK_CHECK_DURATION_COPY } from "@/shared/rank-tracking";
-import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import {
+  devicesCount,
+  estimateRankCheckCredits,
+  isScheduledRankTrackingInterval,
+  formatRankCheckCost,
+  RANK_CHECK_DURATION_COPY,
+} from "@/shared/rank-tracking";
+import type {
+  RankTrackingConfig,
+  RankTrackingRow,
+} from "@/types/schemas/rank-tracking";
+import type { useRankCheckTrigger } from "../useRankCheckTrigger";
 
 /* Confirmations for the rank-tracking pages: one question, what happens, two buttons. */
 
@@ -33,37 +43,41 @@ export function RemoveDialog({
 }
 
 export function CheckDialog({
-  open,
-  keywordCount,
-  devices,
-  costUsd,
-  isScheduled,
-  pending,
-  onConfirm,
-  onClose,
+  check,
+  config,
+  rows,
 }: {
-  open: boolean;
-  keywordCount: number;
-  devices: RankTrackingConfig["devices"];
-  /** Server estimate; it prices each keyword's text (operators cost 5x). */
-  costUsd: number | undefined;
-  isScheduled: boolean;
-  pending: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
+  check: ReturnType<typeof useRankCheckTrigger>;
+  config: RankTrackingConfig;
+  rows: RankTrackingRow[];
 }) {
-  if (!open) return null;
-  const dc = devicesCount(devices);
+  const { quote, estimating, keywordCount } = check;
+  const dc = devicesCount(config.devices);
+  const isScheduled = isScheduledRankTrackingInterval(config.scheduleInterval);
+  const retry = !estimating && !quote;
+  let cost = "Estimating…";
+  if (quote) cost = formatRankCheckCost(quote.costUsd);
+  else if (retry) {
+    const fallback =
+      check.costEstimate ??
+      estimateRankCheckCredits(
+        rows.map((row) => row.keyword),
+        config.devices,
+        config.serpDepth,
+      );
+    cost = `~${formatRankCheckCost(fallback.costUsd)}`;
+  }
   const noun = keywordCount === 1 ? "keyword" : "keywords";
   return (
     <ConfirmAction
       className="o-area-rank-tracking"
       title={`Check ${keywordCount} ${noun} now?`}
-      confirmLabel="Start check"
+      confirmLabel={retry ? "Retry estimate" : "Start check"}
+      confirmDisabled={estimating || check.isBusy || (!retry && !keywordCount)}
       tone="default"
-      pending={pending}
-      onConfirm={onConfirm}
-      onClose={onClose}
+      pending={check.isPending}
+      onConfirm={retry ? check.retryEstimate : check.startCheck}
+      onClose={check.closeDialog}
       extra={
         <dl className="rt-cost">
           <div>
@@ -72,12 +86,10 @@ export function CheckDialog({
               {keywordCount} {noun} × {dc} {dc === 1 ? "device" : "devices"}
             </dd>
           </div>
-          {costUsd != null ? (
-            <div>
-              <dt>Costs up to</dt>
-              <dd>${costUsd.toFixed(2)}</dd>
-            </div>
-          ) : null}
+          <div>
+            <dt>{quote ? "Costs up to" : "Estimated cost"}</dt>
+            <dd aria-live="polite">{cost}</dd>
+          </div>
         </dl>
       }
     >

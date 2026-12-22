@@ -7,11 +7,10 @@ import {
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
-import { cpcHelp, formatUsd } from "@/client/lib/money";
-import { useMoney } from "@/client/lib/useMoney";
+import { cpcHelp, formatUsd, type Money } from "@/client/lib/money";
 import { googleSerpUrl } from "@/shared/google-serp-url";
 import type {
-  RankTrackingConfig,
+  RankReportConfig,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
 import type { RankTrackingDetailSearch } from "@/types/schemas/rank-tracking-search";
@@ -75,6 +74,7 @@ export function sortRows(
 
 export function KeywordTable({
   rows,
+  money,
   config,
   device,
   since,
@@ -86,20 +86,19 @@ export function KeywordTable({
   onOpen,
   onSetPinned,
 }: {
+  money: Money;
   rows: RankTrackingRow[];
-  config: RankTrackingConfig;
+  config: RankReportConfig;
   device: Device;
   since: string;
   sort: GridSort;
   onSort: (column: string) => void;
-  selected: Set<string>;
-  onSelect: (next: Set<string>) => void;
-  currentId: string | null;
-  onOpen: (row: RankTrackingRow) => void;
-  onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
+  selected?: Set<string>;
+  onSelect?: (next: Set<string>) => void;
+  currentId?: string | null;
+  onOpen?: (row: RankTrackingRow) => void;
+  onSetPinned?: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
 }) {
-  const money = useMoney();
-  const depth = config.serpDepth;
   // An empty column adds nothing: show SERP features only when some row has one.
   const anyFeatures = rows.some((row) =>
     row[device].serpFeatures.some((feature) => feature in FEATURE_SHORT_LABELS),
@@ -110,7 +109,7 @@ export function KeywordTable({
     {
       id: "keyword",
       header: "Keyword",
-      width: "minmax(220px, 1.3fr)",
+      width: "minmax(0, 1.3fr)",
       sortable: true,
       cell: (row) => (
         <span className="rt-kw">
@@ -125,30 +124,32 @@ export function KeywordTable({
               Aa
             </span>
           ) : null}
-          <button
-            type="button"
-            className="rt-pin"
-            aria-pressed={row.pinned}
-            aria-label={
-              row.pinned
-                ? `Unpin ${row.keyword}`
-                : `Pin ${row.keyword} to the top`
-            }
-            title={
-              row.pinned
-                ? "Pinned to the top. Click to unpin"
-                : "Pin to the top"
-            }
-            onClick={(event) => {
-              event.stopPropagation();
-              onSetPinned({
-                trackingKeywordId: row.trackingKeywordId,
-                pinned: !row.pinned,
-              });
-            }}
-          >
-            <StarIcon aria-hidden />
-          </button>
+          {onSetPinned && (
+            <button
+              type="button"
+              className="rt-pin"
+              aria-pressed={row.pinned}
+              aria-label={
+                row.pinned
+                  ? `Unpin ${row.keyword}`
+                  : `Pin ${row.keyword} to the top`
+              }
+              title={
+                row.pinned
+                  ? "Pinned to the top. Click to unpin"
+                  : "Pin to the top"
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                onSetPinned({
+                  trackingKeywordId: row.trackingKeywordId,
+                  pinned: !row.pinned,
+                });
+              }}
+            >
+              <StarIcon aria-hidden />
+            </button>
+          )}
         </span>
       ),
     },
@@ -158,13 +159,21 @@ export function KeywordTable({
       width: "128px",
       align: "end",
       sortable: true,
-      help: `Google position on the latest check. We look through the top ${depth}.`,
-      cell: (row) => <PositionValue result={row[device]} depth={depth} />,
+      help: "Google position on the latest check.",
+      cell: (row) => (
+        <>
+          <PositionValue result={row[device]} />
+          <span className="rt-inline-change">
+            <ChangeValue result={row[device]} since={since} />
+          </span>
+        </>
+      ),
     },
     {
       id: "change",
       header: "Change",
       width: "84px",
+      hideBelow: 480,
       align: "end",
       help: `Places gained or lost since ${since}`,
       cell: (row) => <ChangeValue result={row[device]} since={since} />,
@@ -245,27 +254,32 @@ export function KeywordTable({
       getRowId={(row) => row.trackingKeywordId}
       sort={sort}
       onSort={onSort}
-      selection={{ selected, onChange: onSelect }}
+      selection={
+        selected && onSelect ? { selected, onChange: onSelect } : undefined
+      }
       currentRowId={currentId}
       onRowOpen={onOpen}
       actionsWidth="48px"
-      rowActions={(row) => (
-        <a
-          className="o-btn o-btn-quiet o-sm o-icon-btn"
-          href={googleSerpUrl(row.keyword, {
-            locationCode: config.locationCode,
-            languageCode: config.languageCode,
-            locationName: config.locationName ?? undefined,
-          })}
-          target="_blank"
-          rel="noopener noreferrer"
-          tabIndex={-1}
-          aria-label={`Search ${row.keyword} on Google`}
-          title="Search on Google with this tracker's country, city and language"
-        >
-          <ArrowSquareOutIcon aria-hidden />
-        </a>
-      )}
+      rowActions={
+        onOpen &&
+        ((row) => (
+          <a
+            className="o-btn o-btn-quiet o-sm o-icon-btn"
+            href={googleSerpUrl(row.keyword, {
+              locationCode: config.locationCode,
+              languageCode: config.languageCode,
+              locationName: config.locationName ?? undefined,
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={-1}
+            aria-label={`Search ${row.keyword} on Google`}
+            title="Search on Google with this tracker's country, city and language"
+          >
+            <ArrowSquareOutIcon aria-hidden />
+          </a>
+        ))
+      }
     />
   );
 }

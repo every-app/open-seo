@@ -94,7 +94,11 @@ describe("KeywordSuggestionService.getSuggestions", () => {
       rows: [
         queryPage("jeep wrangler lease", "/wrangler", 12),
         queryPage("jeep wrangler lease", "/lease", 18),
-        queryPage("jeep lease", "/lease", 5),
+        {
+          ...queryPage("jeep lease", "/lease", 5),
+          clicks: 100,
+          impressions: 20000,
+        },
         // Already in the top 3 through its best page.
         queryPage("jeep dealer", "/", 2),
         queryPage("jeep dealer", "/about", 6),
@@ -110,6 +114,10 @@ describe("KeywordSuggestionService.getSuggestions", () => {
     ]);
 
     expect(await KeywordSuggestionService.getSuggestions(project)).toEqual({
+      goalKeyword: {
+        keyword: "jeep lease",
+        reason: KeywordSuggestionReason.CloseToTopThree,
+      },
       suggestions: [
         {
           keyword: "jeep lease",
@@ -131,6 +139,7 @@ describe("KeywordSuggestionService.getSuggestions", () => {
 
   it("offers generation to a project with a website but no topics", async () => {
     expect(await KeywordSuggestionService.getSuggestions(project)).toEqual({
+      goalKeyword: null,
       suggestions: [],
       canGenerate: true,
       searchConsoleConnected: false,

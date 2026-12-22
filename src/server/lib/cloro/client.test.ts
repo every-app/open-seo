@@ -41,6 +41,7 @@ describe("cloro HTTP client", () => {
   });
 
   it("classifies 400 validation, 403 account error without leaking Cloro copy, 429 rate limit, and timeouts", async () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const reply = (res: Response) =>
       vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(res));
 

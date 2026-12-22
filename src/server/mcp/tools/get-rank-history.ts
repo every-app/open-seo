@@ -187,14 +187,12 @@ export const getRankHistoryTool = {
     const columns: McpTableColumn<HistoryRow>[] = [
       { header: "trackingKeywordId", value: (row) => row.trackingKeywordId },
       { header: "keyword", value: (row) => row.keyword },
-      ...runs.map(
-        (run): McpTableColumn<HistoryRow> => ({
-          header: run.checkedAt.replace("T", " ").slice(0, 16),
-          value: (row) =>
-            historyCell(row.history.find((point) => point.runId === run.runId)),
-          format: (value) => String(value),
-        }),
-      ),
+      ...runs.map((run): McpTableColumn<HistoryRow> => ({
+        header: run.checkedAt.replace("T", " ").slice(0, 16),
+        value: (row) =>
+          historyCell(row.history.find((point) => point.runId === run.runId)),
+        format: (value) => String(value),
+      })),
     ];
 
     const text = [

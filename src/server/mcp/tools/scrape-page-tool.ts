@@ -80,7 +80,7 @@ const scrapePageInput = {
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      `JSON Schema for the object to extract, not an example object. Must describe a top-level object, up to 50 KB. Makes total cost ~${quote.scrapeWithJson} credits.`,
+      "JSON Schema describing a top-level object to extract, up to 50 KB.",
     ),
   jsonInstructions: z
     .string()
@@ -172,8 +172,8 @@ function clippedJson(value: Record<string, unknown>, maxChars: number) {
 export const scrapePageTool = {
   name: "scrape_page",
   config: {
-    title: "Read a web page",
-    description: `Scrape one known URL and return any combination of Markdown, relevant highlights, the full rendered HTML, a screenshot at a chosen viewport size, schema-shaped JSON, or prebuilt-parser output. Returns the page's main content plus SEO tags (title, meta description, canonical, robots, H1/H2 headings, schema types, and main-content word/link/image counts) at no extra cost. Follows google.com/goto links from get_serp_results. For site-wide SEO issues use run_site_audit; for several pages of one site crawl_website costs less per page. Costs ~${quote.scrape} credits (same with parser or screenshot), ~${quote.scrapeWithQuery} with query, ~${quote.scrapeWithJson} with jsonSchema. ${UNTRUSTED}`,
+    title: "Read a public web page",
+    description: `Read one public HTTP or HTTPS page for SEO research. OpenSEO sends the URL, extraction options and your organization ID to an external web service. Use a public URL without credentials or access tokens. Returns Markdown, query highlights, rendered HTML, a screenshot, structured JSON or parser results. When HTML is available, it includes SEO tags, headings and counts of words, links and images. Follows google.com/goto links from get_serp_results. Use crawl_website for several pages or run_site_audit for site-wide issues. Costs ~${quote.scrape} credits including a parser or screenshot, ~${quote.scrapeWithQuery} with query, ~${quote.scrapeWithJson} with jsonSchema or ~${quote.scrapeWithQueryAndJson} with both. ${UNTRUSTED}`,
     inputSchema: scrapePageInput,
     outputSchema: scrapePageOutput,
     annotations: paidAnnotations,

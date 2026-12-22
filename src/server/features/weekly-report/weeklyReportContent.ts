@@ -246,8 +246,8 @@ async function summarizeRankTracking(projectId: string, now: Date) {
       for (const result of [row.desktop, row.mobile]) {
         if (result.checkedAt === null) continue;
         tracked++;
-        // Not ranking sorts below every position.
-        const position = result.position ?? Infinity;
+        const position = result.position;
+        if (position === null) continue;
         const previousPosition = result.previousPosition ?? Infinity;
         if (position < previousPosition) up++;
         else if (position > previousPosition) down++;

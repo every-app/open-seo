@@ -28,7 +28,8 @@ export async function setSchedule(
     await repo.updateTracker(tracker.id, { enabled: false });
     return { state: await getTracker(input), run: null };
   }
-  if (!activeAiPrompts(config).length)
+  const prompts = activeAiPrompts(config);
+  if (!prompts.length)
     throw new AiVisibilityError(
       "NO_ACTIVE_PROMPTS",
       "Add active prompts before enabling scheduled tracking.",
@@ -46,16 +47,30 @@ export async function setSchedule(
     !tracker.nextCheckAt
       ? computeNextCheckAt(scheduleInterval, null, input.scheduleTime)
       : tracker.nextCheckAt;
-  await repo.updateTracker(tracker.id, {
-    enabled: true,
-    scheduleInterval,
-    nextCheckAt,
-    lastSkipReason: null,
-  });
+  const saveSchedule = async () => {
+    // The baseline and recurring checks must use the same configuration.
+    const enabled = await repo.enableScheduleIfUnchanged(
+      tracker,
+      prompts.map((p) => p.id),
+      { enabled: true, scheduleInterval, nextCheckAt, lastSkipReason: null },
+    );
+    if (!enabled)
+      throw new AppError(
+        "CONFLICT",
+        "The AI tracker changed while scheduling checks. Refresh the tracker and try again.",
+      );
+  };
   let run: AiRun | null = null;
-  if (!(await repo.getLatestScheduledRun(input.projectId))) {
+  if (await repo.getLatestScheduledRun(input.projectId)) {
+    await saveSchedule();
+  } else {
     try {
-      run = await startRun(config, "baseline", billing);
+      // Check the live price before enabling recurring charges. A credit
+      // shortfall after approval still leaves the schedule in place.
+      run = await startRun(config, "baseline", billing, {
+        maxCostUsd: input.maxBaselineCostUsd ?? 0,
+        onApproved: saveSchedule,
+      });
     } catch (error) {
       // A check already running stands in for the baseline. Without credits
       // the schedule still saves, and the tracker says why no check ran.

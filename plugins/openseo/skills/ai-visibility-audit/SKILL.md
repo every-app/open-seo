@@ -31,6 +31,16 @@ The project-context tools are free and shared with the app and other agents.
 - `get_ranked_keywords`, `get_serp_results`, `get_backlinks_overview`: optional context when an owned page's search performance or authority could change a recommendation.
 - Web reading (fetch, scrape or search): `robots.txt`, the owned pages that should be cited, and the pages AI answers cite instead.
 
+## Progress in chat
+
+During a full audit, give up to three short updates as you work. Write each as one sentence in chat before the next tool call. Skip any update that would repeat an earlier one.
+
+- When you choose the evidence, say which saved run you can reuse and how many answers it covers. Combine this with the credit notice if spot-checks are next.
+- Once you verify a gap, give one concrete finding and say what you’ll check to test it. Keep spot-checks separate from measured rates.
+- Before writing the report, name the change the evidence supports and say you’re putting the evidence into the report.
+
+Keep these updates separate from the final verdict. Never claim a report is saved until the save succeeds.
+
 ## Workflow
 
 ### 1. Get evidence
@@ -89,10 +99,10 @@ For each: the prompts it serves, the evidence (answers, cited pages, engines), t
 
 Deliver through the `seo-report` skill, saving with `skill: "ai-visibility-audit"` and the title "AI visibility audit". If that skill is unavailable, say so and stop before writing HTML. Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For this audit:
 
-1. **Verdict**: the sentence a founder would repeat, built from the evidence: how often AI answers name the brand, with the denominator, and who they name instead.
+1. **Verdict**: lead with the first change. Say who the answers name instead of the brand. Keep the count of brand mentions with its denominator in the supporting figures.
 2. **The moves**: one to three in priority order.
    - **Facts**: the prompts the move serves out of those checked ("6 of 14 prompts"), the engines, and the source cited instead.
-   - **Do this**: two to four steps, starting with a verb and naming the page or the third-party source.
+   - **Do this**: name the page or third-party source for each action.
    - **Why**: the prompts and engines, the cited pages behind the gap, and the main uncertainty.
    - A small evidence table: Prompt | Engines naming a competitor, not you | Pages cited instead.
 3. **Where you stand in AI answers**: three bullets. Mention and citation rates with denominators for the strongest and weakest topics (or engines, when only one topic has neutral prompts), the number of branded prompts left out of these rates, the competitor that appears most often when the brand does not, and what is already working.
@@ -100,7 +110,7 @@ Deliver through the `seo-report` skill, saving with `skill: "ai-visibility-audit
 5. **What else we checked**: Opportunity | What we found | Decision, one line per shortlist row that did not become a move.
 6. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/ai-visibility-audit`, text "OpenSEO AI Visibility Audit skill"), the run ID, collection date, market, engines and coverage, then the closed "Evidence and methodology" block with the prompts, the answers and pages read, any fan-out queries checked, and the `robots.txt` rules found.
 
-In chat, lead with one sentence a founder would repeat, built from the evidence, for example: "When people ask AI for the best invoicing app for freelancers, 3 of 4 engines name FreshBooks and cite two review articles that don't list you." Then the leading recommendation and the report link.
+In chat, give the finding in plain language. For example, "We asked about invoicing apps for freelancers. Three of the four AI tools named FreshBooks. Neither review they cited lists your app." Then give the leading recommendation and the report link.
 
 ## Guardrails
 

@@ -4,6 +4,7 @@ import {
   isNoResultsTask,
   isTaskInProgress,
   isUpstreamFailureStatus,
+  dataforseoChargeUsd,
   type DataforseoApiResponse,
   type DataforseoTaskLike,
   failedResponseError,
@@ -57,8 +58,10 @@ const LIVE_REQUEST_TIMEOUT_MS = 190_000;
 export interface PostedAiTrackingTask {
   tag: string;
   taskId: string;
-  /** What DataForSEO charged for this task, owed only if its answer arrives. */
+  /** Actual submission charge. Zero when the task is billed at completion. */
   costUsd: number;
+  /** A batch charge could not be attributed to individual entries. */
+  charged?: boolean;
 }
 
 /**
@@ -97,14 +100,17 @@ function aiTrackingTaskBody(
 
 /**
  * Posts up to 100 prompts for one engine. DataForSEO bills at task_post; the
- * metered client holds credits for it and charges each task once its answer
- * arrives. Rejected entries come back without a task; the caller fails their
- * answers.
+ * response includes charges even for entries without a usable receipt.
  */
 export async function postAiTrackingTasks(
   input: AiTrackingMarket & {
     engine: AiEngine;
     tasks: AiTrackingTaskInput[];
+    onUpstreamFailure?: (
+      tag: string,
+      status: number | undefined,
+      charged: boolean,
+    ) => void;
   },
 ): Promise<DataforseoApiResponse<PostedAiTrackingTask[]>> {
   if (input.tasks.length === 0 || input.tasks.length > MAX_TASKS_PER_POST) {
@@ -123,20 +129,33 @@ export async function postAiTrackingTasks(
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");
   }
-  // Cost is summed over every entry, accepted or not, so anything DataForSEO
-  // charged is metered.
+  // A charge with no matching item cannot safely be assigned to a free retry.
+  const costUsd = dataforseoChargeUsd(response);
+  const tasks = response.tasks ?? [];
+  const unallocated = costUsd - dataforseoChargeUsd({ tasks }) > 1e-9;
   const posted: PostedAiTrackingTask[] = [];
-  let costUsd = 0;
-  for (const entry of response.tasks ?? []) {
-    costUsd += entry.cost ?? 0;
+  for (const entry of tasks) {
+    const cost = dataforseoChargeUsd(entry);
     const tag: unknown = entry.data?.tag;
     if (entry.status_code !== 20100 || !entry.id || typeof tag !== "string") {
-      console.warn(
-        `dataforseo.ai_tracking.task_post.rejected-entry (${entry.status_code}): ${entry.status_message}`,
-      );
+      if (typeof tag === "string" && isUpstreamFailureStatus(entry.status_code))
+        input.onUpstreamFailure?.(
+          tag,
+          entry.status_code,
+          unallocated || cost > 0,
+        );
+      console.warn("dataforseo.ai_tracking.task_post.rejected-entry", {
+        status:
+          typeof entry.status_code === "number" ? entry.status_code : undefined,
+      });
       continue;
     }
-    posted.push({ tag, taskId: entry.id, costUsd: entry.cost ?? 0 });
+    posted.push({
+      tag,
+      taskId: entry.id,
+      costUsd: cost,
+      ...(unallocated && { charged: true }),
+    });
   }
   return {
     data: posted,
@@ -150,8 +169,8 @@ export async function postAiTrackingTasks(
 export type AiTrackingAnswer =
   | {
       status: "failed";
-      /** The provider's message, for the logs. Users see `code`. */
-      message: string;
+      providerCode?: number;
+      charged: boolean;
       code: ErrorCode;
       /** DataForSEO's own backend failed the task, so a new one can succeed. */
       retryable: boolean;
@@ -176,19 +195,20 @@ export async function fetchAiTrackingTaskResult(input: {
     throw failedResponseError(response, "DataForSEO task_get failed");
   }
   if (isTaskInProgress(task)) return { status: "pending" };
-  return aiTrackingAnswer(task);
+  return aiTrackingAnswer(task, dataforseoChargeUsd(response) > 0);
 }
 
 function aiTrackingAnswer(
   task: DataforseoTaskLike & { result?: unknown[] | null },
+  charged: boolean,
 ): AiTrackingAnswer {
   if (task.status_code !== 20000) {
     if (isNoResultsTask(task)) return { status: "completed", result: null };
     const upstream = isUpstreamFailureStatus(task.status_code);
     return {
       status: "failed",
-      message:
-        task.status_message || `DataForSEO task failed (${task.status_code})`,
+      providerCode: task.status_code,
+      charged,
       // Like assertOk: the provider's own failure, or a request we got wrong.
       code: upstream ? "UPSTREAM_UNAVAILABLE" : "INTERNAL_ERROR",
       retryable: upstream,
@@ -206,22 +226,42 @@ export async function fetchAiTrackingLiveAnswer(
   input: AiTrackingMarket & {
     engine: AiEngine;
     task: AiTrackingTaskInput;
+    forceWebSearch?: boolean;
+    deadline?: number;
+    retryConcurrency?: () => boolean;
   },
 ): Promise<DataforseoApiResponse<AiTrackingAnswer>> {
+  const remaining =
+    input.deadline === undefined
+      ? LIVE_REQUEST_TIMEOUT_MS
+      : input.deadline - Date.now();
+  if (remaining <= 0)
+    throw new AppError("UPSTREAM_UNAVAILABLE", "Answer collection timed out.");
   const endpoint = `${trackingEndpoint(input.engine)}/live/advanced`;
   const response = await dataforseoPost<
     DataforseoTaskLike & { result?: unknown[] | null }
-  >(endpoint, [aiTrackingTaskBody(input.engine, input, input.task)], {
-    // A billed live call must never be replayed on an ambiguous 5xx.
-    maxServerErrorRetries: 0,
-    signal: AbortSignal.timeout(LIVE_REQUEST_TIMEOUT_MS),
-  });
+  >(
+    endpoint,
+    [
+      {
+        ...aiTrackingTaskBody(input.engine, input, input.task),
+        ...(input.forceWebSearch ? { force_web_search: true } : {}),
+      },
+    ],
+    {
+      // A billed live call must never be replayed on an ambiguous 5xx.
+      maxServerErrorRetries: 0,
+      retryLimits: input.retryConcurrency ?? true,
+      signal: AbortSignal.timeout(Math.min(remaining, LIVE_REQUEST_TIMEOUT_MS)),
+    },
+  );
   const task = response?.tasks?.[0];
   if (!response || response.status_code !== 20000 || !task) {
     throw failedResponseError(response, "DataForSEO live request failed");
   }
+  const costUsd = dataforseoChargeUsd(response);
   return {
-    data: aiTrackingAnswer(task),
-    billing: { path: endpoint.slice(1).split("/"), costUsd: task.cost ?? 0 },
+    data: aiTrackingAnswer(task, costUsd > 0),
+    billing: { path: endpoint.slice(1).split("/"), costUsd },
   };
 }

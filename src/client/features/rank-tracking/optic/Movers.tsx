@@ -21,7 +21,7 @@ export function MoversColumn({
   since: string;
   hasChecks: boolean;
   compared: boolean;
-  onOpenKeyword: (row: RankTrackingRow) => void;
+  onOpenKeyword?: (row: RankTrackingRow) => void;
 }) {
   const { gains, drops } = useMemo(
     () => biggestMoves(rows, device, depth, MOVER_LIMIT),
@@ -47,7 +47,9 @@ export function MoversColumn({
             Nothing to compare yet. Moves show after the next check.
           </p>
         ) : none ? (
-          <p className="rt-movers-empty">No keyword moved since {since}.</p>
+          <p className="rt-movers-empty">
+            No measured position changes since {since}.
+          </p>
         ) : (
           <>
             {gains.length > 0 ? (
@@ -55,7 +57,6 @@ export function MoversColumn({
                 title="Up"
                 movers={gains}
                 device={device}
-                depth={depth}
                 onOpenKeyword={onOpenKeyword}
               />
             ) : null}
@@ -64,7 +65,6 @@ export function MoversColumn({
                 title="Down"
                 movers={drops}
                 device={device}
-                depth={depth}
                 onOpenKeyword={onOpenKeyword}
               />
             ) : null}
@@ -79,14 +79,12 @@ function MoverGroup({
   title,
   movers,
   device,
-  depth,
   onOpenKeyword,
 }: {
   title: string;
   movers: Mover[];
   device: Device;
-  depth: number;
-  onOpenKeyword: (row: RankTrackingRow) => void;
+  onOpenKeyword?: (row: RankTrackingRow) => void;
 }) {
   return (
     <div className="rt-mover-group">
@@ -99,17 +97,22 @@ function MoverGroup({
               <button
                 type="button"
                 className="rt-mover"
-                onClick={() => onOpenKeyword(row)}
-                title={`${row.keyword}: position history`}
+                disabled={!onOpenKeyword}
+                onClick={() => onOpenKeyword?.(row)}
+                title={
+                  onOpenKeyword
+                    ? `${row.keyword}: position history`
+                    : row.keyword
+                }
               >
                 <span className="rt-mover-move">
                   <MoveBadge move={move} />
                 </span>
                 <span className="rt-mover-kw">{row.keyword}</span>
                 <span className="rt-mover-path">
-                  <span>{result.previousPosition ?? `>${depth}`}</span>
+                  <span>{result.previousPosition ?? "–"}</span>
                   <ArrowRightIcon aria-hidden />
-                  <b>{result.position ?? `>${depth}`}</b>
+                  <b>{result.position}</b>
                 </span>
               </button>
             </li>

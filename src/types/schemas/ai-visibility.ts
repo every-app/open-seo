@@ -89,6 +89,13 @@ export const estimateAiCostSchema = aiProjectSchema.extend({
 });
 export const setAiScheduleSchema = aiProjectSchema.extend({
   enabled: z.boolean(),
+  maxBaselineCostUsd: z
+    .number()
+    .nonnegative()
+    .optional()
+    .describe(
+      "Required if enabling or changing the schedule starts a live check. Pass the approved baselineCostUsd from estimate_ai_visibility_cost. Defaults to 0.",
+    ),
   scheduleInterval: scheduleIntervalSchema
     .optional()
     .describe(
@@ -176,6 +183,9 @@ export const aiTrendSchema = aiProjectSchema.extend({
       "Length of each period. Compares the latest N days with the N days before.",
     ),
 });
+export const aiTrendBreakdownSchema = aiTrendSchema.extend({
+  end: z.iso.datetime({ precision: 3 }),
+});
 export const aiAnswerSchema = aiProjectSchema.extend({
   observationId: z.string().uuid(),
 });
@@ -193,3 +203,4 @@ export type AiPageResultsInput = z.infer<typeof aiPageResultsSchema>;
 export type AiSourcesInput = z.infer<typeof aiSourcesSchema>;
 export type AiExportInput = z.infer<typeof aiExportSchema>;
 export type AiTrendInput = z.infer<typeof aiTrendSchema>;
+export type AiTrendBreakdownInput = z.infer<typeof aiTrendBreakdownSchema>;

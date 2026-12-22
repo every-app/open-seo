@@ -21,7 +21,6 @@ vi.mock("@/server/billing/autumn", async (importOriginal) => ({
     billing: { attach: attachMock },
     customers: { get: getMock, update: updateMock },
   },
-  AUTUMN_TRACK_RETRY_OPTIONS: { retryCodes: ["429"] },
 }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerEvent: vi.fn() }));
 // No request context here, so runAfterResponse awaits the capture.
@@ -40,6 +39,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: vi.fn().mockResolvedValue("loops-key"),
 }));
 
+import { AUTUMN_CHARGE_OPTIONS } from "@/server/billing/autumn";
 import {
   disableAutoReloadIfUnpaid,
   handleAutoReloadWebhook,
@@ -173,8 +173,9 @@ describe("setOrganizationAutoReload", () => {
           ],
           redirectMode: "never",
         },
-        // A replayed charge would be a second charge.
-        { retryCodes: ["429"] },
+        // No replay, which would be a second charge, and time for the
+        // charge to finish.
+        AUTUMN_CHARGE_OPTIONS,
       );
       // The purchase lands before the control, so Autumn's own enable-time
       // purchase sees a balance above the threshold and does not double up.
@@ -205,9 +206,10 @@ describe("setOrganizationAutoReload", () => {
   it("sends a charge that got no answer to the balance, not to a retry", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     getMock.mockResolvedValue(customer({ purchases: [] }));
-    const timeout = new Error("timed out");
-    timeout.name = "RequestTimeoutError";
-    attachMock.mockRejectedValueOnce(timeout);
+    // What the SDK throws when its request times out.
+    attachMock.mockRejectedValueOnce(
+      Object.assign(new Error("Status 555"), { statusCode: 555 }),
+    );
 
     await expect(
       setOrganizationAutoReload(owner, { enabled: true, ...settings }),
@@ -326,6 +328,7 @@ describe("disableAutoReloadIfUnpaid", () => {
 });
 
 describe("handleAutoReloadWebhook", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const failed = (reason: string) => ({
     type: "billing.auto_topup_failed",
     occurred_at: 1_700_000_000_000,

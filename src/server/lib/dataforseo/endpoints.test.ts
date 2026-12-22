@@ -15,10 +15,9 @@ vi.mock("@/server/lib/dataforseo/llm-models", () => ({
 }));
 
 import { fetchQuestionsAnswers } from "@/server/lib/dataforseo/business";
-import {
-  fetchLlmMentionsSearch,
-  fetchLlmResponse,
-} from "@/server/lib/dataforseo/ai";
+import { fetchLlmResponse } from "@/server/lib/dataforseo/ai";
+import { fetchAdsSearchVolume } from "@/server/lib/dataforseo/google-ads";
+import { fetchLiveSerp, postSerpTask } from "@/server/lib/dataforseo/serp";
 
 function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
   const body = init?.body;
@@ -29,6 +28,84 @@ function parseDataforseoRequestBody(init: RequestInit | undefined): unknown {
 }
 
 describe("DataForSEO SDK-backed endpoints", () => {
+  it("preserves a charged refusal without replaying the search", async () => {
+    const request = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        status_code: 20000,
+        tasks: [{ status_code: 40209, cost: 0.002, path: ["serp"] }],
+      }),
+    );
+    vi.stubGlobal("fetch", request);
+    await expect(
+      fetchLiveSerp({ keyword: "seo", locationCode: 2840, languageCode: "en" }),
+    ).rejects.toMatchObject({ billing: { costUsd: 0.002 } });
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("retries an uncharged submission and returns the accepted receipt", async () => {
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({ status_code: 40209 }, { status: 429 }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          status_code: 20000,
+          tasks: [{ status_code: 20100, id: "accepted", cost: 0.002 }],
+        }),
+      );
+    vi.stubGlobal("fetch", request);
+    vi.useFakeTimers();
+    try {
+      const result = postSerpTask({
+        keyword: "seo",
+        locationCode: 2840,
+        languageCode: "en",
+      });
+      await vi.runAllTimersAsync();
+      expect(await result).toMatchObject({
+        data: "accepted",
+        billing: { costUsd: 0.002 },
+      });
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("backs off on the Google Ads minute limit and stops after four attempts", async () => {
+    const request = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        status_code: 40202,
+        tasks: [{ cost: 0 }],
+        status_message:
+          "The rates limit per minute has been exceeded: 12 >= 12.",
+      }),
+    );
+    vi.stubGlobal("fetch", request);
+    vi.useFakeTimers();
+    try {
+      const result = fetchAdsSearchVolume({
+        keywords: ["seo"],
+        locationCode: 2840,
+        languageCode: "en",
+      }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(request).toHaveBeenCalledOnce();
+      await vi.runAllTimersAsync();
+      expect(await result).toMatchObject({
+        code: "RATE_LIMITED",
+        message: "The search provider is busy. Try again shortly.",
+      });
+      expect(request).toHaveBeenCalledTimes(4);
+      expect(request.mock.calls[3][1]?.signal).toBe(
+        request.mock.calls[0][1]?.signal,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("uses the live endpoint for Google Business Q&A and returns items + billing", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
@@ -84,45 +161,6 @@ describe("DataForSEO SDK-backed endpoints", () => {
       path: ["v3", "business_data", "google", "questions_and_answers", "live"],
       costUsd: 0.0006,
     });
-  });
-
-  it("searches ChatGPT questions and answers in the supported US English market", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({
-        status_code: 20000,
-        tasks: [
-          {
-            status_code: 20000,
-            path: ["v3", "ai_optimization", "llm_mentions", "search", "live"],
-            cost: 0.1,
-            result: [{ items: [] }],
-          },
-        ],
-      }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await fetchLlmMentionsSearch({
-      keyword: "seo tool",
-      matchType: "partial_match",
-    });
-
-    expect(parseDataforseoRequestBody(fetchMock.mock.calls[0]?.[1])).toEqual([
-      {
-        target: [
-          {
-            keyword: "seo tool",
-            match_type: "partial_match",
-            search_scope: ["question", "answer"],
-          },
-        ],
-        platform: "chat_gpt",
-        location_code: 2840,
-        language_code: "en",
-        order_by: ["ai_search_volume,desc"],
-        limit: 100,
-      },
-    ]);
   });
 
   it("drops the search country when web search is off — DataForSEO rejects it", async () => {

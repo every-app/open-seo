@@ -70,6 +70,20 @@ async function listSections(projectId: string) {
     .orderBy(asc(projectContextSections.key));
 }
 
+// The first teammate to choose a goal wins, even if two setup screens are open.
+async function saveGoal(projectId: string, content: string) {
+  await db
+    .insert(projectContextSections)
+    .values({
+      projectId,
+      key: "current_goal",
+      content,
+      updatedBy: "user",
+      updatedAt: new Date().toISOString(),
+    })
+    .onConflictDoNothing();
+}
+
 function upsertSection(
   tx: Tx,
   params: {
@@ -285,6 +299,7 @@ export const ProjectContextRepository = {
   getBrandName,
   setBrandName,
   listSections,
+  saveGoal,
   upsertSection,
   deleteSection,
   listCompetitors,

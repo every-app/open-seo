@@ -299,6 +299,7 @@ describe("handleStripeProjectsRequest", () => {
       } = await response.json();
       return json;
     };
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const keyIds = async () =>
       new Set(
         (await client.execute("SELECT id FROM apikey")).rows.map(

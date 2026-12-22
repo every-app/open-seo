@@ -68,7 +68,7 @@ If a report template applies (see the report format), its sections and tone repl
 
 Use the report shape from `get_report_format`: the verdict, "What to do", the moves, then the data. For keyword research:
 
-1. **Verdict**: the best theme and why the site can win it now, with its demand.
+1. **Verdict**: lead with the best topic. Explain why the site can compete now. Put search demand in the plan or facts.
 2. **The moves**: one per page to create or rework, three at most, ordered by fit and winnability, not volume. A move covers every keyword one page should target, never one keyword.
    - **Facts**: the page's estimated monthly demand with close variants counted once, the lead keyword's KD (keyword difficulty, 0 to 100), and where the site ranks today if it does.
    - **Do this**: the page to create or rework (its URL or a proposed slug), a draft title built on the lead keyword, and the secondary keywords nested as the sections to cover.

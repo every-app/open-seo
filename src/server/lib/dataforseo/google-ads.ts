@@ -96,6 +96,7 @@ export async function fetchAdsSearchVolume(input: {
         language_code: adsLanguageCode(input.languageCode),
       },
     ],
+    { retryLimits: true },
   );
   const task = assertOk(response);
   return {

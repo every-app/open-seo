@@ -168,13 +168,15 @@ export function AnswerView({
         <div className="o-msg o-msg-divider o-compact">
           <h3>
             {observation.status === "failed"
-              ? `${AI_ENGINE_LABELS[observation.engine]} didn't return this answer`
+              ? `We couldn't retrieve this ${AI_ENGINE_LABELS[observation.engine]} answer`
               : `${AI_ENGINE_LABELS[observation.engine]} · ${aiObservationStatusLabel(observation.status)}`}
           </h3>
           <p>
-            {observation.error
-              ? getStandardErrorMessage(new Error(observation.error))
-              : "This answer isn't available yet."}{" "}
+            {observation.error === "UPSTREAM_UNAVAILABLE"
+              ? "Our data provider couldn't return this answer."
+              : observation.error
+                ? getStandardErrorMessage(new Error(observation.error))
+                : "This answer isn't available yet."}{" "}
             It's left out of visibility rates.
           </p>
         </div>

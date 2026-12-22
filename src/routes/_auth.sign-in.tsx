@@ -21,6 +21,7 @@ import {
   toAuthCallbackURL,
 } from "@/lib/auth-redirect";
 import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
+import { signupSourceSchema } from "@/shared/signup-source";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
 
@@ -33,7 +34,7 @@ const CHATGPT_AUTO_STARTED_KEY = "chatgpt-sign-in-auto-started";
 
 export const Route = createFileRoute("/_auth/sign-in")({
   head: () => pageHead("Sign in"),
-  validateSearch: authRedirectSearchSchema,
+  validateSearch: authRedirectSearchSchema.extend(signupSourceSchema.shape),
   component: SignInPage,
 });
 
@@ -54,8 +55,9 @@ function SignInPage() {
   // visitor is sent to create the admin account instead.
   const emailOnly = isBetterAuthMode && !isHostedMode;
   const emailFormVisible = showEmailForm || emailOnly;
-  const google = useSocialAuth("google", { redirectTo });
-  const chatGpt = useSocialAuth("chatgpt", { redirectTo });
+  const signupSource = signupSourceSchema.parse(search);
+  const google = useSocialAuth("google", { redirectTo, signupSource });
+  const chatGpt = useSocialAuth("chatgpt", { redirectTo, signupSource });
   // Someone who chose "Continue with ChatGPT" in ChatGPT's connect window has
   // already picked how to sign in, so start it without another click. Once
   // per connection: coming back here (the browser's back button) shows the
@@ -173,7 +175,7 @@ function SignInPage() {
             {showEmailForm ? (
               <Link
                 to="/sign-up"
-                search={getSignInSearch(redirectTo)}
+                search={{ ...getSignInSearch(redirectTo), ...signupSource }}
                 className="o-auth-link"
               >
                 Create account
@@ -184,7 +186,7 @@ function SignInPage() {
                 New to OpenSEO?{" "}
                 <Link
                   to="/sign-up"
-                  search={getSignInSearch(redirectTo)}
+                  search={{ ...getSignInSearch(redirectTo), ...signupSource }}
                   className="o-auth-link"
                 >
                   Create an account

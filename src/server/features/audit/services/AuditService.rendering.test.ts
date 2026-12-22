@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
     renderingAllowed: vi.fn(),
     lock: vi.fn(),
     release: vi.fn(),
+    // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- lets tests set AUTH_MODE on env
     env: {
       SITE_AUDIT_WORKFLOW: {
         create: workflowCreate,

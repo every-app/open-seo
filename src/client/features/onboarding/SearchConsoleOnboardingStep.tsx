@@ -145,6 +145,7 @@ function GscConnect({
     },
   });
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const handleConnect = () => {
     captureClientEvent("onboarding:gsc_connect_clicked");
     // Google sends the user back to this URL, and the step lives in the URL,

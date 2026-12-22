@@ -57,8 +57,10 @@ export async function readBodyCapped(
   response: Response,
   maxBytes: number,
 ): Promise<string | null> {
-  if (!response.body) return "";
-  const reader = response.body.getReader();
+  // The Workers types leave a body's chunks as `any`; they are bytes.
+  const body = response.body as ReadableStream<Uint8Array> | null;
+  if (!body) return "";
+  const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {

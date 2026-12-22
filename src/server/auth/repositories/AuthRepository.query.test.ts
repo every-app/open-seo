@@ -31,6 +31,12 @@ beforeAll(async () => {
 
   await client.executeMultiple(`
     CREATE TABLE guest_accounts (user_id TEXT PRIMARY KEY);
+    CREATE TABLE user_signup_campaigns (
+      referrer_domain TEXT,
+      user_id TEXT PRIMARY KEY, organization_id TEXT, entry TEXT, was_guest INTEGER,
+      agent TEXT, landing_page TEXT, last_page TEXT, utm_source TEXT,
+      utm_medium TEXT, utm_campaign TEXT, utm_content TEXT
+    );
     CREATE TABLE organization (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT, logo TEXT, created_at INTEGER, metadata TEXT);
     CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT);
     CREATE TABLE member (
@@ -70,6 +76,38 @@ async function insertMember(input: {
     ],
   });
 }
+
+it.each(["signup", "workspace"])(
+  "keeps both halves of attribution when %s comes first",
+  async (first) => {
+    const signup = () =>
+      AuthRepository.saveSignupCampaign(first, {
+        entry: "app",
+        wasGuest: false,
+        agent: null,
+        landingPage: "/backlink-checker",
+        lastPage: "/pricing",
+        referrerDomain: null,
+        utmSource: null,
+        utmMedium: null,
+        utmCampaign: null,
+        utmContent: null,
+      });
+    const workspace = () =>
+      AuthRepository.saveSignupCampaign(first, { organizationId: "org" });
+    const steps =
+      first === "signup" ? [signup, workspace] : [workspace, signup];
+    for (const step of steps) await step();
+    const { rows } = await client.execute({
+      sql: "SELECT landing_page, organization_id FROM user_signup_campaigns WHERE user_id = ?",
+      args: [first],
+    });
+    expect(rows[0]).toMatchObject({
+      landing_page: "/backlink-checker",
+      organization_id: "org",
+    });
+  },
+);
 
 describe("findFirstFoundedOrganizationIdForUser", () => {
   it("returns the org where the user is the founding owner", async () => {
@@ -114,6 +152,7 @@ describe("findFirstFoundedOrganizationIdForUser", () => {
 });
 
 describe("transferOwnership", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   async function roleOf(userId: string, organizationId = "org") {
     return (await AuthRepository.getMembership(userId, organizationId))?.role;
   }

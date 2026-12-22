@@ -17,6 +17,7 @@ import type * as WorkspaceMergeModule from "./workspace-merge";
 
 const mockEnv = vi.hoisted(
   () =>
+    // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- gives mockEnv its optional AUTH_MODE
     ({ DATABASE_PROVIDER: "d1" }) as {
       DATABASE_PROVIDER: string;
       AUTH_MODE?: string;

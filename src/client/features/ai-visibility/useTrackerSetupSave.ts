@@ -31,7 +31,12 @@ export function useTrackerSetupSave({
       try {
         // A first schedule also collects a baseline now.
         const scheduled = await setAiVisibilitySchedule({
-          data: { projectId, enabled: true, scheduleInterval: "weekly" },
+          data: {
+            projectId,
+            enabled: true,
+            scheduleInterval: "weekly",
+            maxBaselineCostUsd: accepted.estimate.baselineCostUsd ?? 0,
+          },
         });
         return { state: scheduled.state, run: scheduled.run ?? undefined };
       } catch (scheduleError) {

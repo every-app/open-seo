@@ -334,8 +334,10 @@ describe("local SEO schedule management and queued collection", () => {
       maxServerErrorRetries: 0,
     });
 
-    // Re-collecting task-0 (e.g. retried workflow step) does not duplicate rows.
-    await collectLocalQueuedRound(prepared.tracker, [pending[0]]);
+    // A retried chunk should only fetch the points still pending.
+    await collectLocalQueuedRound(prepared.tracker, pending.slice(0, 3));
+    expect(mocks.fetchQueued).toHaveBeenCalledTimes(pending.length + 1);
+    expect(mocks.fetchQueued.mock.lastCall?.[0]).toBe("task-2");
 
     // Round 2: remaining tasks complete.
     mocks.fetchQueued.mockResolvedValue({

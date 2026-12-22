@@ -21,6 +21,7 @@ vi.mock(
   () => ({ RankTrackingRepository: mocks }),
 );
 vi.mock("@/server/lib/runtime-env", () => ({
+  getOptionalEnvValue: vi.fn(),
   isHostedServerAuthMode: mocks.isHostedServerAuthMode,
 }));
 vi.mock("@/server/billing/subscription", () => ({
@@ -176,13 +177,13 @@ describe("RankTrackingService management invariants", () => {
     await expect(
       RankTrackingService.addKeywords(tracker, ["seo", "technical seo"], {
         kind: "credit_ceiling",
-        maxEstimatedScheduledCheckCredits: 14,
+        maxEstimatedScheduledCheckCredits: 17,
       }),
     ).resolves.toMatchObject({
       added: 2,
       scheduledEstimate: {
         scheduleInterval: "weekly",
-        costCredits: 14,
+        costCredits: 17,
         checksPerMonth: 4,
       },
     });
@@ -209,7 +210,7 @@ describe("RankTrackingService management invariants", () => {
       ["seo", "technical seo"],
       {
         kind: "credit_ceiling",
-        maxEstimatedScheduledCheckCredits: 14,
+        maxEstimatedScheduledCheckCredits: 17,
       },
     ).catch((cause: unknown) => cause);
     expect(error).toBeInstanceOf(Error);
@@ -287,27 +288,23 @@ describe("RankTrackingService management invariants", () => {
   it("starts a run only at or below its approved credit ceiling", async () => {
     mocks.beginRankCheckRun.mockResolvedValue({ ok: true, runId: "run_1" });
     const run = {
-      configId: "config_1",
-      projectId: "project_1",
+      configId: config.id,
+      projectId: config.projectId,
       billingCustomer,
     };
 
-    const error: unknown = await RankTrackingService.triggerCheck({
-      ...run,
-      maxCostCredits: 13,
-    }).catch((cause: unknown) => cause);
-    expect(error).toBeInstanceOf(Error);
-    if (!(error instanceof Error) || !("code" in error)) throw error;
-    expect(error.code).toBe("VALIDATION_ERROR");
-    expect(error.message).toContain("costs 14 credits");
+    await expect(
+      RankTrackingService.triggerCheck({ ...run, maxCostCredits: 16 }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(mocks.beginRankCheckRun).not.toHaveBeenCalled();
 
     await expect(
-      RankTrackingService.triggerCheck({ ...run, maxCostCredits: 14 }),
+      RankTrackingService.triggerCheck({ ...run, maxCostCredits: 17 }),
     ).resolves.toEqual({ ok: true, runId: "run_1" });
-    expect(mocks.beginRankCheckRun).toHaveBeenCalledWith(
-      expect.objectContaining({ maxCostCredits: 14 }),
-    );
+    expect(mocks.beginRankCheckRun.mock.calls[0][0]).toMatchObject({
+      maxCostCredits: 17,
+      serpProvider: "dataforseo",
+    });
   });
 
   it("rejects hosted unpaid metrics refresh before provider work", async () => {

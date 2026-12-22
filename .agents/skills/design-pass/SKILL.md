@@ -168,4 +168,4 @@ pattern others must follow.
   changed for users, and the copy changes to approve.
 - A review page: before beside after at 1280 dark (and 390 where the phone changed), at most three
   bullets each, then what was not checked.
-- Typecheck, `pnpm lint`, prettier on changed files, and one scoped test run for files with tests.
+- Typecheck, `pnpm lint`, `pnpm format:write` on changed files, and one scoped test run for files with tests.

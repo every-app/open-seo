@@ -131,7 +131,7 @@ export function comparisonValue(
 }
 
 /** The first instant of `date` in `timeZone`: 00:00, or the end of a DST gap. */
-function startOfDayMs(date: string, timeZone: string): number {
+export function startOfDayMs(date: string, timeZone: string): number {
   const wallClock = Date.parse(`${date}T00:00:00.000Z`);
   const offsetAt = (instant: number) => {
     const parts = Object.fromEntries(

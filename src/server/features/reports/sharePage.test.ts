@@ -5,7 +5,7 @@ import { REPORT_IFRAME_SANDBOX } from "@/shared/report-sandbox";
 
 const mocks = vi.hoisted(() => ({
   env: {
-    AUTH_MODE: "hosted" as string | undefined,
+    AUTH_MODE: "hosted",
   },
   getSharedReportByToken: vi.fn(),
 }));

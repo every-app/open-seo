@@ -53,7 +53,7 @@ export const researchProjectWebsiteTool = {
         meta: buildProjectMeta(
           context,
           args.projectId,
-          `/p/${args.projectId}/context`,
+          `/p/${args.projectId}/settings/context`,
         ),
       });
     },
@@ -99,7 +99,7 @@ export const saveProjectWebsiteSetupTool = {
         meta: buildProjectMeta(
           context,
           args.projectId,
-          `/p/${args.projectId}/context`,
+          `/p/${args.projectId}/settings/context`,
         ),
       });
     },

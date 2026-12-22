@@ -75,6 +75,7 @@ export const AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID = "topup_credits";
 export const AUTUMN_SEO_DATA_CREDITS_PER_USD = 1000;
 const SEO_DATA_COST_MARKUP = 1.28;
 export const LOW_CREDITS_THRESHOLD_USD = 0.25;
+export const AGENT_LOW_CREDITS = 25;
 
 // Auto-reload: Autumn buys top-up credits with the saved card whenever the
 // top-up balance is at or below the threshold, and a monthly budget caps

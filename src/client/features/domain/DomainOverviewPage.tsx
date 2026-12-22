@@ -1,4 +1,4 @@
-/* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
+/* eslint-disable max-lines -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
 import {
   useCallback,
   useEffect,

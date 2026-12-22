@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { CircleIcon, CheckCircleIcon } from "@phosphor-icons/react";
 import { Spinner } from "@/client/components/optic";
 
-// Research reports no progress, so steps advance on a timer. The last step
-// stays in progress until the run finishes.
+// Website setup doesn't report progress. Only this flow estimates the step.
 const STEP_MS = 15_000;
 
 /** Research fills only missing context, so only those steps are listed. */
@@ -29,6 +28,24 @@ export function WebsiteResearchProgress({
     );
     return () => window.clearInterval(interval);
   }, [steps.length]);
+  return (
+    <ResearchProgress
+      current={current}
+      steps={steps}
+      note={`This can take a few minutes.${note ? ` ${note}` : ""}`}
+    />
+  );
+}
+
+export function ResearchProgress({
+  current,
+  steps,
+  note,
+}: {
+  current: number;
+  steps: string[];
+  note: string;
+}) {
   return (
     <div className="flex flex-col items-center gap-5 py-12 text-center">
       {steps.length > 1 && (
@@ -61,9 +78,7 @@ export function WebsiteResearchProgress({
           </li>
         ))}
       </ol>
-      <p className="max-w-sm text-xs text-muted-foreground">
-        This can take a few minutes.{note ? ` ${note}` : ""}
-      </p>
+      <p className="max-w-sm text-xs text-muted-foreground">{note}</p>
     </div>
   );
 }

@@ -218,6 +218,7 @@ describe("analyzeHtml parity with the DOM reference", () => {
 });
 
 describe("analyzeHtml word count", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const analyzeBody = (body: string) =>
     analyzeHtml(`<body>${body}</body>`, PAGE_URL, 200, 0);
 
@@ -243,6 +244,7 @@ describe("analyzeHtml word count", () => {
 });
 
 describe("analyzeHtml meta names are case-insensitive", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const analyzeHead = (head: string) =>
     analyzeHtml(`<head>${head}</head>`, PAGE_URL, 200, 0);
 

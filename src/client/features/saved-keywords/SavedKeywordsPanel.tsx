@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useWidth } from "@/client/hooks/useWidth";
 import { Link } from "@tanstack/react-router";
 import {
   WarningIcon,
@@ -29,11 +30,8 @@ import {
   withoutGroup,
   type SavedKeywordsFilterValues,
 } from "./savedKeywordsFilterTypes";
-import { SAVED_KEYWORD_PAGE_SIZES } from "./savedKeywordsUtils";
+import { COMPACT_WIDTH, SAVED_KEYWORD_PAGE_SIZES } from "./savedKeywordsUtils";
 import type { SavedKeywordsExportFormat } from "./useSavedKeywordsExport";
-
-/** Below this panel width the table drops its hover actions. */
-const COMPACT_WIDTH = 640;
 
 type Props = {
   projectId: string;
@@ -73,17 +71,9 @@ type Props = {
 
 /** The saved keywords: tags, filters, the table, and its pages. */
 export function SavedKeywordsPanel(props: Props) {
+  const money = useMoney();
   const panelRef = useRef<HTMLElement>(null);
-  const [width, setWidth] = useState(1200);
-  useLayoutEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    const resize = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
-    );
-    resize.observe(el);
-    return () => resize.disconnect();
-  }, []);
+  const width = useWidth(panelRef);
 
   const { hasData, loadError, total, shown, rows } = props;
   const loading = !hasData && !loadError;
@@ -178,6 +168,7 @@ export function SavedKeywordsPanel(props: Props) {
       ) : null}
       {loading ? (
         <SavedKeywordsTable
+          money={money}
           loading={10}
           projectId={props.projectId}
           rows={[]}
@@ -214,6 +205,7 @@ export function SavedKeywordsPanel(props: Props) {
           ) : (
             <>
               <SavedKeywordsTable
+                money={money}
                 projectId={props.projectId}
                 rows={rows}
                 sort={props.sort}

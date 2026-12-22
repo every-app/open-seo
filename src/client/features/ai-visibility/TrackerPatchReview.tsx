@@ -10,7 +10,12 @@ import {
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 import type { AiPrompt, AiTrackerState } from "@/shared/ai-visibility";
 import { TopicField } from "./TopicField";
-import { AiLoading, AiQueryError, aiVisibilityKey } from "./shared";
+import {
+  AiLoading,
+  AiQueryError,
+  aiVisibilityKey,
+  ScheduledCheckCost,
+} from "./shared";
 
 export function TrackerPatchReview({
   projectId,
@@ -78,6 +83,9 @@ export function TrackerPatchReview({
         />
       ) : (
         <>
+          {needsEstimate && estimate.data && (
+            <ScheduledCheckCost estimate={estimate.data} />
+          )}
           {save.error && <AiQueryError error={save.error} />}
           <div className="o-dialog-actions">
             <Btn variant="quiet" disabled={save.isPending} onClick={onClose}>

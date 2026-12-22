@@ -7,7 +7,7 @@ A report is one HTML page that your agent writes when it finishes a workflow, su
 
 ## Find your reports
 
-Open **Reports** in the project sidebar, under AI Tools. It lists the 100 most recent reports, with who made each one (for example "Ben · Claude Code"), the skill or template it followed, and when it was last updated.
+Open **Reports** below **Agent** in the project sidebar. It lists the 100 most recent reports, with who made each one (for example "Ben · Claude Code"), the skill or template it followed, and when it was last updated.
 
 There's no button to write a report in the app. Your agent creates reports with the `save_report` tool, usually at the end of a skill such as [SEO Audit](/docs/skills/seo-audit). To get one, ask for a workflow ("audit badseo.dev") or ask the agent to save its findings as a report.
 
@@ -45,7 +45,7 @@ A template is a reusable brief for a kind of report: who it's for, which section
 2. Click **New template**.
 3. Give it a **Name**, a short **Description**, and the **Instructions** your agent should follow.
 
-Each project holds up to 10 templates. Your agent follows a template when you name it, or when you ask for the kind of report it describes ("write the client-ready audit summary"). Brand voice for the whole project belongs in **Context**, under Writing preferences, rather than in each template.
+Each project holds up to 10 templates. Your agent follows a template when you name it, or when you ask for the kind of report it describes ("write the client-ready audit summary"). Set the project’s brand voice in **Project settings → Context → Writing preferences**.
 
 Editing or deleting a template doesn't change reports already written from it. Templates belong to one project; to reuse one elsewhere, ask your agent to copy it to the other project.
 

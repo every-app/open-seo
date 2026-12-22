@@ -23,6 +23,14 @@ const requestSchema = z.object({
   locationCode: z.number().int(),
   turnstileToken: z.string().max(2048).optional(),
 });
+const keywordSuggestionsResultSchema = itemsResultSchema.extend({
+  seed_keyword_data: z.unknown().nullish(),
+});
+
+function normalizeKeyword(keyword: string): string {
+  return keyword.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export const Route = createFileRoute("/api/keyword-generator")({
   server: {
     handlers: {
@@ -38,7 +46,7 @@ export const Route = createFileRoute("/api/keyword-generator")({
         const language = countryLanguage(parsed.data.locationCode);
         if (!language)
           return jsonResponse({ error: "Pick a supported country" }, 400);
-        const value = parsed.data.keyword.toLowerCase().replace(/\s+/g, " ");
+        const value = normalizeKeyword(parsed.data.keyword);
         const blocked = await guardToolRequest({
           tool: TOOL,
           request,
@@ -47,7 +55,7 @@ export const Route = createFileRoute("/api/keyword-generator")({
         if (blocked) return blocked;
         const apiKey = dataforseoKey();
         if (!apiKey) return serviceUnavailable(TOOL);
-        const key = `core-v2|${value}|${parsed.data.locationCode}`;
+        const key = `core-v3|${value}|${parsed.data.locationCode}`;
         const cached = await readCached(TOOL, key);
         if (cached)
           return cached.ok
@@ -64,7 +72,7 @@ export const Route = createFileRoute("/api/keyword-generator")({
             "/v3/dataforseo_labs/google/keyword_suggestions/live",
             {
               keyword: value,
-              include_seed_keyword: false,
+              include_seed_keyword: true,
               include_serp_info: false,
               include_clickstream_data: false,
               exact_match: false,
@@ -75,11 +83,17 @@ export const Route = createFileRoute("/api/keyword-generator")({
             },
             apiKey,
           );
-          const items = itemsResultSchema.parse(raw ?? {}).items ?? [];
+          const data = keywordSuggestionsResultSchema.parse(raw ?? {});
           const result = {
             keyword: value,
             locationCode: parsed.data.locationCode,
-            keywords: items.map(readKeywordIdea),
+            seed:
+              data.seed_keyword_data == null
+                ? null
+                : readKeywordIdea(data.seed_keyword_data),
+            keywords: (data.items ?? [])
+              .map(readKeywordIdea)
+              .filter((item) => normalizeKeyword(item.keyword) !== value),
           };
           await writeCached(TOOL, key, { ok: true, data: result }, TTL);
           return cacheableJson(result, TTL);

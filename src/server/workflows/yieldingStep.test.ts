@@ -20,6 +20,7 @@ it("pauses before the first step that starts two minutes into a run, named after
     },
   } as unknown as WorkflowStep;
   const step = yieldingStep(engine);
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const minutes = (n: number) => async () => {
     vi.advanceTimersByTime(n * 60_000);
   };

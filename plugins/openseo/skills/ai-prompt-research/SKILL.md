@@ -1,13 +1,13 @@
 ---
 name: ai-prompt-research
-description: Find the questions people ask about a market, how ChatGPT answers them, and which sites get cited in the answers. Use when the user asks what people ask AI about their niche, wants prompt ideas, or wants to know where their brand is missing before choosing prompts to track. Research only; it never saves tracking or starts answer collection.
+description: Generate realistic questions about a market, how ChatGPT answers them, and which sites get cited in the answers. Use when the user asks what people ask AI about their niche, wants prompt ideas, or wants to know where their brand is missing before choosing prompts to track. Research only; it never saves tracking or starts recurring checks.
 ---
 
 # AI Prompt Research
 
 ## Goal
 
-Answer "What are people asking ChatGPT about my market, and who gets cited when they do?" with the questions in DataForSEO's dataset, ChatGPT's answers to them, and the sites the answers rely on. Keyword research finds what people type into Google; this finds what they ask an AI assistant.
+Generate realistic buyer questions about the market, then report which sites ChatGPT cites and which brands it mentions in answers to those questions.
 
 The deliverable is a short ranked list of prompt groups worth caring about, with where the brand already appears, where it is missing, and which domains own the citations. Tracking those prompts is a separate decision the user makes in Prompt Tracking.
 
@@ -23,23 +23,23 @@ The project-context tools are free and shared with the app and other agents.
 
 ## OpenSEO MCP tools
 
-- `research_ai_visibility_prompts`: questions about one keyword, matched in questions and answers and kept only when a model judges they use the keyword in the business's sense (from the project's business overview), with near-duplicates merged and the most common first. Niche keywords may return few prompts. Each prompt has cited `sources` (with `own` marked), `ownDomainCited`, `brandMentioned` and `tracked`. One prompt search and one relevance check per keyword, cached for 24 hours. US English only. Requires a paid plan in hosted mode.
+- `research_ai_visibility_prompts` generates questions using the project context and checks them in ChatGPT. Returns up to 20 prompts with cited `sources`, `ownDomainCited`, `brandMentioned` and `tracked`, most relevant first. Uses credits for generation and up to 20 live checks per topic. Research stops after one minute. Complete results are cached for 24 hours and partial results for 15 minutes. US English only. Requires a paid plan in hosted mode.
 - `explore_prompt`: optional. Asks ChatGPT one prompt through its API and returns today's answer, citations, a `brandMentioned` flag for `highlightBrand`, and `fanOutQueries`, the web searches the model ran before answering. Charged at actual usage per uncached answer; cached answers are free for seven days. Requires a paid plan in hosted mode.
 - `list_saved_keywords` and, when `get_project_context` says Search Console is connected, a bounded `get_search_console_performance` read: free sources of head terms the business already cares about.
 
-Research uses usage credits. The questions come mostly from Google "People also ask" data, not logged ChatGPT prompts, and nobody can see how often a question is asked in ChatGPT. Never present a question as a real user prompt or attach a demand number to it.
+Describe prompts as generated examples. Never claim observed demand or attach a search volume.
 
 ## Workflow
 
-### 1. Pick head terms
+### 1. Pick topics
 
-Build 5–15 candidate head terms of one to three words: the product category, the main problems it solves, and the use cases the business names. Take them from project context, saved keywords and Search Console queries before inventing new ones. Exact long phrases return few prompts; "crm" beats "best crm for small agencies".
+Build 5–15 candidate topics from project context, saved keywords and Search Console queries. Keep specific product, audience and workflow details when they matter.
 
 Pick the two to four terms that fit the business best. Name the ones you dropped and why in one line.
 
 ### 2. Research the prompts
 
-Call `research_ai_visibility_prompts` once per chosen term. Each call returns up to about 100 prompts with their sources, so keep to two or three terms unless the user asks for more, and summarize each result before the next call. Prompts about other meanings of the same words are filtered out, so an ambiguous or niche term can return only a few. If a term returns nothing, retry once with a shorter or broader form before dropping it.
+Call `research_ai_visibility_prompts` once per chosen topic. While `running` is true, wait 15 seconds and repeat the same call with `poll: true`. Label partial results. Summarize each result before the next topic. Keep niche terms intact.
 
 If the market is not US English, say so before spending: research results cover US English questions and ChatGPT answers only. They can still suggest themes, but do not present them as the user's market.
 
@@ -78,20 +78,20 @@ Pick 10–20 neutral prompts across the openings and the groups where the brand 
 
 Deliver through the `seo-report` skill, saving with `skill: "ai-prompt-research"` and a title like "AI prompt research: meeting notes software", naming the market or the keywords researched. If that skill is unavailable, return the same content in chat. Use its report shape: the verdict, "What to do", the moves, then the data. For prompt research:
 
-1. **Verdict**: the strongest opening in one sentence: what people ask, and who the answers cite instead of the brand.
+1. **Verdict**: lead with the strongest opening. Use the question and the source the answer cites instead of the brand to explain it.
 2. **The moves**: one per leading opening, two at most, then a last move to track the prompts.
    - **Facts**: how many prompts the group holds, how many mention or cite the brand, and the kind of source cited most.
    - **Do this**: where to show up, naming the domains and pages. These are proposals; say so once. For the tracking move: open Prompt Research in the app and add the listed prompts with **Track selected**.
    - **Why**: the observations. Representative prompts, the brand's presence, the cited domains with their source type.
 3. **Prompts worth tracking**: the 10–20 exact prompts, grouped, ready to add.
 4. **All prompt groups**: one table. Group | Example prompt | Prompts | Brand cited or mentioned | Most-cited domains. The openings are the `pick` rows.
-5. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/ai-prompt-research`, text "OpenSEO AI Prompt Research skill"), the keywords researched, the market (US English), the research date, any prompt checked with `explore_prompt`, and a note that the questions and answers come from DataForSEO's dataset, built mostly from Google "People also ask" questions, not logged ChatGPT prompts or OpenSEO's own collected answers.
+5. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/ai-prompt-research`, text "OpenSEO AI Prompt Research skill"), the keywords researched, the market (US English), the research date, any prompt checked with `explore_prompt`, and a note that OpenSEO generated the questions and checked ChatGPT answers for citations.
 
 In chat, lead with one shareable line built from the evidence, for example: "ChatGPT's answers about AI meeting notes cite G2 and two Reddit threads, not your site." Then the report link.
 
 ## Guardrails
 
-- These are prompts from DataForSEO's dataset with the citations it recorded. They are not answers OpenSEO collected, and they can differ from what ChatGPT says today. Prompt Tracking collects observed, dated answers, and `ai-visibility-audit` reads them. An `explore_prompt` spot check is one API answer, not a tracked observation.
+- Each result represents one cited ChatGPT answer to a generated question. Results may be cached for 24 hours. Prompt Tracking collects dated observations separately.
 - Never estimate how often a question is asked in AI assistants, or turn prompt counts into users, traffic or revenue.
 - A prompt without a brand mention is an observation about that recorded answer, not proof the brand is never recommended.
 - Keep observations and proposals apart: "answers cite these three domains" is an observation; "get listed on them" is a proposal.

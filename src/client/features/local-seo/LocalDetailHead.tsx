@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { PageFrame, PageHead } from "@/client/components/optic";
 import { PointGhostRows } from "./LocalPointResults";
 
-/** "Local SEO › business": the way back leads the title row. */
+/** "Google Maps › business": the way back leads the title row. */
 export function DetailHead({
   projectId,
   title,
@@ -23,7 +23,7 @@ export function DetailHead({
           to="/p/$projectId/local-seo"
           params={{ projectId }}
         >
-          Local SEO
+          Google Maps
         </Link>
       }
       title={title}

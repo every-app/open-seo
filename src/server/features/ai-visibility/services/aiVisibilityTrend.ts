@@ -8,9 +8,11 @@ import type {
 } from "@/shared/ai-visibility";
 import {
   aiEngineSchema,
+  type AiTrendBreakdownInput,
   type AiTrendInput,
 } from "@/types/schemas/ai-visibility";
 import {
+  getTrendBreakdown,
   getTrendObservations,
   listTrendRuns,
 } from "../repositories/aiVisibilityTrendRepository";
@@ -18,6 +20,24 @@ import {
 /** Below this share of planned answers collected in either period, hide the change. */
 const MIN_COVERAGE = 0.9;
 const DAY_MS = 86_400_000;
+
+/** Anchor the export to the period already on screen, even if the page has been open a while. */
+export async function loadAiTrendBreakdown({
+  projectId,
+  days,
+  end,
+}: AiTrendBreakdownInput) {
+  const start = new Date(Date.parse(end) - days * DAY_MS).toISOString();
+  const { brands, pages } = await getTrendBreakdown(projectId, start, end);
+  const total = brands.reduce((sum, brand) => sum + brand.mentions, 0);
+  return {
+    brands: brands.map((brand) => ({
+      ...brand,
+      share: total ? (100 * brand.mentions) / total : null,
+    })),
+    pages,
+  };
+}
 
 type TrendRow = Awaited<ReturnType<typeof getTrendObservations>>[number];
 interface Tally {
@@ -172,7 +192,8 @@ export async function loadAiTrend(input: AiTrendInput): Promise<AiTrend> {
   const end = Date.now();
   const split = new Date(end - input.days * DAY_MS).toISOString();
   const start = new Date(end - 2 * input.days * DAY_MS).toISOString();
-  const runs = await listTrendRuns(input.projectId, start);
+  const through = new Date(end).toISOString();
+  const runs = await listTrendRuns(input.projectId, start, through);
   const rowsByRun = groupByProp(
     await getTrendObservations(runs.map((run) => run.id)),
     "runId",
@@ -228,7 +249,7 @@ export async function loadAiTrend(input: AiTrendInput): Promise<AiTrend> {
     comparison: status,
     current: {
       start: split,
-      end: new Date(end).toISOString(),
+      end: through,
       coverage: current.coverage,
     },
     previous: { start, end: split, coverage: previous.coverage },

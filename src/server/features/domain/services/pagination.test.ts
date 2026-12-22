@@ -8,6 +8,9 @@ describe("computeHasMore", () => {
     [200, 50, 250, 100, false],
     // A full last page: fetched count reaches totalCount exactly.
     [0, 100, 100, 100, false],
+    // Short or empty page ends pagination even if totalCount overshoots.
+    [0, 96, 108, 100, false],
+    [100, 0, 108, 100, false],
     // Unknown total: fall back to "was the page full".
     [0, 100, null, 100, true],
     [0, 100, undefined, 100, true],

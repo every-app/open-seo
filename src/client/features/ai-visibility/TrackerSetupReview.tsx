@@ -2,7 +2,7 @@ import { Btn } from "@/client/components/optic";
 import { aiMarketLabel, type AiCostEstimate } from "@/shared/ai-visibility";
 import { EngineLabel } from "./EngineLabel";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
-import { AiQueryError, aiMoney } from "./shared";
+import { AiQueryError, ScheduledCheckCost } from "./shared";
 
 export type TrackerSetupReviewData = {
   patch: AiTrackerPatch;
@@ -42,7 +42,7 @@ export function TrackerSetupReview({
           ? "These settings apply to your enabled schedule."
           : creating
             ? "Tracking runs weekly. The first check is a week from now; use Run now for results sooner."
-            : "Track weekly to collect fresh answers once a week. A tracker that has never run on a schedule also runs its first check now."}
+            : "Keep tracking paused or collect fresh answers every week."}
       </p>
       <dl className="av-review-box grid grid-cols-2 gap-4">
         {review.patch.engines && (
@@ -92,17 +92,10 @@ export function TrackerSetupReview({
           ))}
         </div>
       )}
-      <div className="av-review-box space-y-1">
-        <p>
-          Each run collects <strong>{review.estimate.observations}</strong>{" "}
-          {review.estimate.observations === 1 ? "answer" : "answers"} for{" "}
-          <strong>{aiMoney(review.estimate.costUsd)}</strong>
-        </p>
-        <p>
-          <strong>{aiMoney(review.estimate.monthlyCostUsd)}</strong> estimated
-          per month if it runs {review.estimate.scheduleInterval}.
-        </p>
-      </div>
+      <ScheduledCheckCost
+        estimate={review.estimate}
+        startWeekly={paused && canSchedule}
+      />
       {!!error && <AiQueryError error={error} />}
       <div className="o-dialog-actions flex-wrap">
         <Btn variant="quiet" disabled={pending} onClick={onBack}>

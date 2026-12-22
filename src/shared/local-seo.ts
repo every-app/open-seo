@@ -84,22 +84,28 @@ export type LocalGridPoint = {
 };
 
 /**
- * Keep the same viewport at every point, wide enough for the grid spacing.
+ * Keep the same viewport at every point, wide enough to reach the grid's
+ * center from its edge.
  *
  * Without an explicit zoom DataForSEO infers one per coordinate, which yields
  * "No Search Results" for some points and makes ranks incomparable across the
  * grid. A fixed zoom fails the other way: a mobile viewport at zoom 14 spans
- * only ~±1.5 km east-west at mid latitudes, so a business one 2-3 km grid step
- * to the side falls outside the viewport and reads as "not ranked". A world
- * tile is 40075·cos(lat)/2^z km wide and a portrait viewport ~1.5 tiles, so
- * the largest zoom whose viewport still spans ~1.25× the spacing is
- * log2(24045·cos(lat)/spacing).
+ * only ~±1.5 km east-west at mid latitudes, so a business at the center falls
+ * outside the viewport of the outer columns and reads as "not ranked". The
+ * portrait viewport is narrower than it is tall, so its width is the limit. A
+ * world tile is 40075·cos(lat)/2^z km wide and a portrait viewport ~1.5
+ * tiles, so the largest zoom whose half-width still spans ~1.25× the distance
+ * from the center to the edge column is log2(24045·cos(lat)/distance).
  */
-export function localGridZoom(spacingKm: number, latitude: number) {
+export function localGridZoom(
+  grid: { gridSize: number; spacingKm: number },
+  latitude: number,
+) {
   const cosine = Math.max(Math.abs(Math.cos((latitude * Math.PI) / 180)), 0.01);
+  const edgeKm = ((grid.gridSize - 1) / 2) * grid.spacingKm;
   return Math.min(
     18,
-    Math.max(4, Math.floor(Math.log2((24045 * cosine) / spacingKm))),
+    Math.max(4, Math.floor(Math.log2((24045 * cosine) / edgeKm))),
   );
 }
 

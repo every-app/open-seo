@@ -1,11 +1,18 @@
 import { waitUntil } from "cloudflare:workers";
 import { getOAuthState } from "better-auth/api";
+import { parse } from "tldts";
 import { z } from "zod";
 import { OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { captureServerEvent } from "@/server/lib/posthog";
+import { allowsConversions, requiresOptIn } from "@/shared/privacy-choices";
+import { campaignSchema, signupSourceSchema } from "@/shared/signup-source";
 
-const emailSignUpBodySchema = z.object({ callbackURL: z.string() });
+const signupContextSchema = z.object({
+  callbackURL: z.string().optional(),
+  newUserURL: z.string().optional(),
+  signupSource: signupSourceSchema.optional().catch(undefined),
+});
 
 type SignUpContext =
   | {
@@ -31,7 +38,7 @@ export async function captureSignUpCompleted(
   // may not be visible yet to captureServerEvent's own opt-out read.
   if (user.analyticsOptedOut !== false) return;
   const method = signUpMethod(ctx);
-  const target = await signUpTarget(ctx);
+  const { target } = await signupContext(ctx);
   waitUntil(
     captureServerEvent({
       distinctId: user.id,
@@ -65,24 +72,41 @@ function agentFromRedirectUri(redirectUri: string | null) {
   return url.protocol.slice(0, -1).slice(0, 100);
 }
 
-// MCP sign-ups carry the authorize URL through the sign-in redirect.
-// UTM tags survive email verification and the OAuth round trip in the same URL.
+function referrerDomain(host?: string) {
+  if (!host) return null;
+  const { domain, hostname, isIcann } = parse(host);
+  return hostname === host && isIcann && domain !== "openseo.so"
+    ? domain
+    : null;
+}
+
 export async function saveSignUpSource(userId: string, ctx: SignUpContext) {
-  const target = await signUpTarget(ctx);
+  const { target, source } = await signupContext(ctx);
   const fromAgent = target?.pathname === OAUTH_AUTHORIZE_PATH;
-  // Untrusted URL input: cap what lands in the row.
-  const tag = (name: string) =>
-    target?.searchParams.get(name)?.slice(0, 200) || null;
+  const headers = ctx?.request?.headers;
+  const allowed = allowsConversions(
+    headers?.get("cookie"),
+    requiresOptIn(headers?.get("cf-ipcountry")),
+    headers?.get("sec-gpc") === "1",
+  );
+  const visit = allowed ? source : undefined;
+  const tags =
+    allowed && !visit && target
+      ? campaignSchema.parse(Object.fromEntries(target.searchParams))
+      : visit;
   await AuthRepository.saveSignupCampaign(userId, {
     entry: fromAgent ? "mcp" : "app",
+    landingPage: visit?.landing_page ?? null,
+    lastPage: visit?.last_page ?? null,
+    referrerDomain: referrerDomain(visit?.referrer_domain),
     wasGuest: false,
     agent: fromAgent
       ? agentFromRedirectUri(target.searchParams.get("redirect_uri"))
       : null,
-    utmMedium: tag("utm_medium"),
-    utmSource: tag("utm_source"),
-    utmCampaign: tag("utm_campaign"),
-    utmContent: tag("utm_content"),
+    utmMedium: tags?.utm_medium || null,
+    utmSource: tags?.utm_source || null,
+    utmCampaign: tags?.utm_campaign || null,
+    utmContent: tags?.utm_content || null,
   });
 }
 
@@ -92,15 +116,19 @@ function signUpMethod(ctx: SignUpContext) {
   return ctx?.path === "/oauth2/callback/:providerId" ? "chatgpt" : "google";
 }
 
-/** Where the new user goes after sign-up. */
-async function signUpTarget(ctx: SignUpContext) {
-  const callbackURL =
-    signUpMethod(ctx) === "email"
-      ? emailSignUpBodySchema.safeParse(ctx?.body).data?.callbackURL
-      : await getOAuthState().then(
-          (state) => state?.newUserURL ?? state?.callbackURL,
-          () => undefined,
-        );
+// Email submits the link fields with the form. Google and ChatGPT carry
+// them in the existing OAuth state, independent of the user's destination.
+async function signupContext(ctx: SignUpContext) {
+  const email = signUpMethod(ctx) === "email";
+  const input = email ? ctx?.body : await getOAuthState().catch(() => null);
+  const data = signupContextSchema.safeParse(input).data;
+  return {
+    source: data?.signupSource,
+    target: signUpTarget((!email && data?.newUserURL) || data?.callbackURL),
+  };
+}
+
+function signUpTarget(callbackURL?: string) {
   if (!callbackURL) return null;
   try {
     const url = new URL(callbackURL, "https://openseo.local");

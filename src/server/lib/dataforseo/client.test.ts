@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
 import { describe, expect, it, vi } from "vitest";
+import { settleSearchHold } from "@/server/billing/search";
 import {
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
@@ -119,9 +120,7 @@ vi.mock("@/server/lib/dataforseo/lighthouse", () => ({
   fetchLighthouseResult: vi.fn(),
 }));
 vi.mock("@/server/lib/dataforseo/ai", () => ({
-  fetchLlmMentionsSearch: vi.fn(),
   fetchLlmResponse: vi.fn(),
-  LLM_MENTIONS_LIMIT: 100,
   LLM_RESPONSE_WEB_SEARCH_DEFAULT: true,
 }));
 
@@ -137,8 +136,9 @@ import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
 import { fetchBacklinksSummary } from "@/server/lib/dataforseo/backlinks";
-import { postSerpTask } from "@/server/lib/dataforseo/serp";
+import { postRankCheckTasks, postSerpTask } from "@/server/lib/dataforseo/serp";
 import { postAiTrackingTasks } from "@/server/lib/dataforseo/ai-tracking";
+import { fetchLlmResponse } from "@/server/lib/dataforseo/ai";
 
 const billingCustomer = {
   organizationId: "org_123",
@@ -355,6 +355,29 @@ describe("meterDataforseoCall", () => {
   });
 });
 
+it("settles the reported cost when a scheduled model call fails without a receipt", async () => {
+  setupHostedMode();
+  mockMonthlyBalance(5000);
+  const failure = new AppError("UPSTREAM_UNAVAILABLE", "HTTP 500", {
+    chargedUsd: "0.002",
+  });
+  vi.mocked(fetchLlmResponse).mockRejectedValueOnce(failure);
+  await expect(
+    createDataforseoClient(billingCustomer).aiSearch.llmResponse({
+      modelSlug: "claude",
+      modelName: "claude-sonnet-5",
+      userPrompt: "Best rank tracker?",
+    }),
+  ).rejects.toBe(failure);
+  expect(finalizeMock).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      action: "confirm",
+      overrideValue: creditsForProviderUsd(0.002),
+    }),
+    {},
+  );
+});
+
 describe("AI visibility queued posts", () => {
   const input = {
     engine: "chatgpt" as const,
@@ -366,7 +389,7 @@ describe("AI visibility queued posts", () => {
     ],
   };
 
-  it("holds credits at post and charges the arrived answers as one rounded sum", async () => {
+  it("charges the provider's submission cost as one rounded sum", async () => {
     setupHostedMode();
     mockMonthlyBalance(5000);
     vi.mocked(postAiTrackingTasks).mockResolvedValue({
@@ -378,12 +401,10 @@ describe("AI visibility queued posts", () => {
     });
 
     const client = createDataforseoClient(billingCustomer);
-    const { hold } = await client.aiSearch.trackingTaskPost(input);
+    const { hold, postedCostUsd } =
+      await client.aiSearch.trackingTaskPost(input);
     expect(finalizeMock).not.toHaveBeenCalled();
-    await client.aiSearch.settleTrackingHold({
-      hold: hold!,
-      costs: [0.0011, 0.0011],
-    });
+    await settleSearchHold(billingCustomer, hold!, [postedCostUsd!]);
 
     // Rounding each answer up would charge 4 credits; the sum rounds to 3.
     expect(finalizeMock).toHaveBeenCalledExactlyOnceWith(
@@ -394,6 +415,21 @@ describe("AI visibility queued posts", () => {
       }),
       {},
     );
+  });
+
+  it("releases a fully rejected AI batch before a retry can reserve credits", async () => {
+    setupHostedMode();
+    mockMonthlyBalance(5000);
+    vi.mocked(postAiTrackingTasks).mockResolvedValueOnce({
+      data: [],
+      billing: { costUsd: 0, path: ["task_post"] },
+    });
+    const result =
+      await createDataforseoClient(billingCustomer).aiSearch.trackingTaskPost(
+        input,
+      );
+    expect(result).toEqual({ tasks: [], hold: null });
+    expect(finalizeMock.mock.calls[0][0]).toMatchObject({ action: "release" });
   });
 
   it("releases the hold when the post fails", async () => {
@@ -410,6 +446,27 @@ describe("AI visibility queued posts", () => {
 
     expect(finalizeMock.mock.calls[0][0]).toMatchObject({ action: "release" });
   });
+});
+
+it("releases the rank check hold when the whole request fails with a cost", async () => {
+  setupHostedMode();
+  mockMonthlyBalance(5000);
+  const failure = new AppError("UPSTREAM_UNAVAILABLE", "HTTP 500", {
+    chargedUsd: "0.002",
+  });
+  vi.mocked(postRankCheckTasks).mockRejectedValueOnce(failure);
+  await expect(
+    createDataforseoClient(billingCustomer).serp.rankCheckTaskPost({
+      locationCode: 2840,
+      languageCode: "en",
+      depth: 10,
+      tasks: [{ keyword: "running shoes", keywordId: "kw", device: "desktop" }],
+    }),
+  ).rejects.toBe(failure);
+  expect(finalizeMock).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ action: "release" }),
+    {},
+  );
 });
 
 describe("taskPostBatch", () => {
@@ -433,23 +490,32 @@ describe("taskPostBatch", () => {
     },
   };
 
-  it("bills the batch with one hold on the summed estimate and one confirm on the billed calls", async () => {
+  it("bills submitted SERP tasks and excludes the cost on an HTTP error", async () => {
     setupHostedMode();
     mockMonthlyBalance(5000);
     vi.mocked(postSerpTask)
       .mockResolvedValueOnce(billed)
       .mockRejectedValueOnce(
-        new AppError("UPSTREAM_UNAVAILABLE", "DataForSEO timed out"),
+        new AppError("UPSTREAM_UNAVAILABLE", "HTTP 500", {
+          chargedUsd: "0.002",
+        }),
       )
-      .mockResolvedValueOnce(billed);
+      .mockRejectedValueOnce(
+        new DataforseoChargedTaskError("Task failed", billed.billing),
+      );
 
     const client = createDataforseoClient(billingCustomer);
-    const settled = await client.serp.taskPostBatch([input, input, input]);
+    const onBilled = vi.fn();
+    const settled = await client.serp.taskPostBatch(
+      [input, input, input],
+      onBilled,
+    );
+    expect(onBilled.mock.calls).toEqual([[0.001], [0.001]]);
 
     expect(settled.map((outcome) => outcome.status)).toEqual([
       "fulfilled",
       "rejected",
-      "fulfilled",
+      "rejected",
     ]);
     expect(checkMock).toHaveBeenCalledTimes(1);
     expect(checkMock.mock.calls[0][0]).toMatchObject({

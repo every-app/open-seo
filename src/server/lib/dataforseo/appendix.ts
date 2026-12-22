@@ -11,9 +11,6 @@ const gotoConversionsSchema = z.array(
   z.object({ goto: z.string(), url: z.string().url().nullish() }),
 );
 
-/** DataForSEO's limit for one goto_url_converter request. */
-export const MAX_GOTO_URLS_PER_REQUEST = 100;
-
 /**
  * The real page behind each google.com/goto URL, keyed by that URL. A URL
  * DataForSEO couldn't resolve is left out. POST /v3/appendix/goto_url_converter

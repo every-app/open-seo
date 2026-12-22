@@ -58,6 +58,7 @@ async function handleSharedReportRequest(
   token: string,
   request: Request,
 ): Promise<Response> {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const notShared = () => textResponse(NOT_SHARED_BODY, 404);
 
   if (!(await sharesEnabled())) return notShared();

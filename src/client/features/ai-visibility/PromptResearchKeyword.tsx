@@ -1,3 +1,4 @@
+import { ResearchProgress } from "@/client/features/projects/WebsiteResearchProgress";
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChatCenteredTextIcon, PlusIcon } from "@phosphor-icons/react";
@@ -8,13 +9,16 @@ import {
   PageFrame,
   Panel,
   SelectionDock,
+  Spinner,
 } from "@/client/components/optic";
 import { exportRows } from "@/client/lib/exportRows";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
-import type {
-  AiResearchedPrompt,
-  AiTrackerState,
+import {
+  PromptResearchStage,
+  type AiPromptResearchResult,
+  type AiResearchedPrompt,
+  type AiTrackerState,
 } from "@/shared/ai-visibility";
 import { useWidth } from "./marks";
 import { ResearchRow, Th } from "./ResearchRow";
@@ -24,6 +28,12 @@ import { AiLoadFailed, aiVisibilityKey } from "./shared";
 
 /** Which optional columns fit; narrow panels keep the prompt and your brand. */
 export type ResearchColumns = { site: boolean; sources: boolean };
+
+const researchSteps = {
+  [PromptResearchStage.Researching]: "Researching prompts for your topic",
+  [PromptResearchStage.Collecting]: "Collecting AI answers",
+  [PromptResearchStage.Reviewing]: "Reviewing citations",
+};
 
 function tracksFor(columns: ResearchColumns) {
   return [
@@ -39,7 +49,7 @@ function tracksFor(columns: ResearchColumns) {
 }
 
 /**
- * The questions people ask AI about one keyword, most asked first, with
+ * Generated questions for a topic, most relevant first, with
  * whether ChatGPT's answer named or cited you. Select prompts to track them.
  */
 export function PromptResearchKeyword({
@@ -79,10 +89,25 @@ export function PromptResearchKeyword({
       keyword,
       state.prompts.filter((prompt) => !prompt.archived).map(({ id }) => id),
     ],
-    queryFn: () =>
-      researchAiVisibilityPrompts({ data: { projectId, keyword } }),
+    queryFn: ({ client, queryKey }) => {
+      const previous = client.getQueryData<AiPromptResearchResult>(queryKey);
+      return researchAiVisibilityPrompts({
+        data: {
+          projectId,
+          keyword,
+          poll:
+            previous?.running &&
+            client.getQueryState(queryKey)?.status !== "error",
+        },
+      });
+    },
+    refetchInterval: (query) =>
+      query.state.status === "success" && query.state.data?.running
+        ? Math.max(1, Math.min(5000, query.state.data.remainingMs ?? 5000))
+        : false,
     retry: false,
-    staleTime: 60 * 60 * 1000,
+    staleTime: (query) =>
+      query.state.data?.partial ? 15 * 60 * 1000 : 60 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
   const prompts = research.data?.prompts ?? [];
@@ -114,31 +139,20 @@ export function PromptResearchKeyword({
   const trackedCount = prompts.length - selectable.length;
 
   let body: ReactNode;
-  if (research.isPending)
+  if (
+    research.isPending ||
+    (research.data?.running && !prompts.length && !research.isError)
+  )
     body = (
-      <>
-        <p className="o-sr o-load-sr" role="status">
-          Finding the questions people ask about “{keyword}”
-        </p>
-        <div
-          className="o-tbl o-skeleton av-rtbl"
-          aria-hidden
-          style={cssVars({ "--cols": tracks })}
-        >
-          {[64, 52, 70, 46, 58, 66, 40, 60].map((ghost, index) => (
-            <div key={index} className="o-row">
-              <span className="o-cell o-cb">
-                <span className="o-ghost" style={{ width: 16, height: 16 }} />
-              </span>
-              <span className="o-cell">
-                <span className="o-ghost" style={{ width: `${ghost}%` }} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </>
+      <ResearchProgress
+        current={Object.keys(researchSteps).indexOf(
+          research.data?.stage ?? PromptResearchStage.Researching,
+        )}
+        note="This can take up to a minute."
+        steps={Object.values(researchSteps)}
+      />
     );
-  else if (research.isError)
+  else if (research.isError && !prompts.length)
     body = (
       <div className="av-divider">
         <AiLoadFailed
@@ -156,7 +170,7 @@ export function PromptResearchKeyword({
           <ChatCenteredTextIcon aria-hidden />
         </span>
         <h3>No prompts found for “{keyword}”</h3>
-        <p>Try a shorter, broader term.</p>
+        <p>Try describing the topic another way.</p>
       </div>
     );
   else
@@ -245,7 +259,7 @@ export function PromptResearchKeyword({
           <header className="o-res-head">
             <h2 className="o-panel-title" id="av-research-title">
               Questions about “{keyword}”
-              {research.data ? (
+              {prompts.length > 0 ? (
                 <span className="o-count">{prompts.length}</span>
               ) : null}
             </h2>
@@ -284,6 +298,31 @@ export function PromptResearchKeyword({
               </>
             ) : null}
           </header>
+          {research.isError && prompts.length > 0 && (
+            <AiLoadFailed
+              title="Couldn’t refresh the remaining answers"
+              error={research.error}
+              retry={() => void research.refetch()}
+              retrying={research.isFetching}
+            />
+          )}
+          {!research.isError &&
+            research.data?.running &&
+            prompts.length > 0 && (
+              <p
+                role="status"
+                className="flex items-center gap-2 px-5 py-3 text-sm text-muted-foreground"
+              >
+                <Spinner />
+                Collecting more prompts
+              </p>
+            )}
+          {research.data?.partial && (
+            <p className="px-5 py-3 text-sm text-muted-foreground">
+              Some prompts returned no cited answer. Showing the results
+              available.
+            </p>
+          )}
           <div ref={boxRef}>{body}</div>
         </Panel>
       </PageFrame>

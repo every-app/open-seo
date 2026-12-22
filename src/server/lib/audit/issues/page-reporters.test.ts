@@ -281,6 +281,7 @@ describe("findDuplicates", () => {
 });
 
 describe("findRedirectChainsAndLoops", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const redirect = (url: string, target: string) =>
     makeSlimPage({ url, statusCode: 301, redirectUrl: target });
 

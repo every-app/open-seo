@@ -1,3 +1,4 @@
+import { comparablePreviousPosition } from "@/shared/rank-tracking";
 import { Fragment, useMemo } from "react";
 import { CopyIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { reverse } from "remeda";
@@ -41,7 +42,10 @@ export function buildHistoryRows(
       device: point.device,
       checkedAt: point.checkedAt,
       position: point.position,
-      previousPosition: previous.get(point.device) ?? null,
+      previousPosition: comparablePreviousPosition(
+        point,
+        previous.get(point.device) ?? null,
+      ),
       first: !previous.has(point.device),
     });
     previous.set(point.device, point.position);
@@ -54,7 +58,7 @@ function exportRow(row: HistoryRow): CsvValue[] {
     formatExportTimestamp(row.checkedAt),
     deviceLabel(row.device),
     row.position ?? "",
-    csvChange(row.position, row.previousPosition),
+    csvChange(row),
   ];
 }
 
@@ -69,12 +73,10 @@ function slugify(value: string) {
 export function CheckList({
   rows: historyRows,
   devices,
-  depth,
   keyword,
 }: {
   rows: HistoryRow[];
   devices: Device[];
-  depth: number;
   keyword: string;
 }) {
   // One line per check, with each device side by side.
@@ -164,12 +166,7 @@ export function CheckList({
                         {!r ? (
                           <span className="o-nil">–</span>
                         ) : r.position === null ? (
-                          <span
-                            className="rt-pos-note"
-                            title="Not ranking, or incomplete results"
-                          >
-                            Not in top {depth}
-                          </span>
+                          <span className="rt-pos-note">Not found</span>
                         ) : (
                           r.position
                         )}

@@ -63,17 +63,12 @@ const customer = {
 };
 
 it("keeps shared-volume keywords independently filterable through research and cache", async () => {
-  const seed: KeywordResearchRow = {
+  const seed = {
+    ...nationalPlumber,
     keyword: "caregiving",
     searchVolume: 110000,
-    trend: [
-      { year: 2026, month: 6, searchVolume: 90500 },
-      { year: 2026, month: 7, searchVolume: 110000 },
-    ],
-    cpc: 8.25,
-    competition: 0.4,
     keywordDifficulty: 60,
-    intent: "informational",
+    intent: "informational" as const,
   };
   const opportunity: KeywordResearchRow = {
     ...seed,
@@ -95,12 +90,7 @@ it("keeps shared-volume keywords independently filterable through research and c
         : [opportunity, ...siblings],
   );
   const input = {
-    projectId: "project_1",
-    keywords: ["caregiving"],
-    locationCode: 2840,
-    languageCode: "en",
-    resultLimit: 150 as const,
-    mode: "auto" as const,
+    ...autoInput("caregiving"),
     clickstream: false,
     groupKeywords: true,
   };
@@ -288,18 +278,19 @@ it("rejects a location outside the country's registry before any paid call", asy
   expect(mocks.adsSearchVolume).not.toHaveBeenCalled();
 });
 
+function autoInput(seed: string) {
+  return {
+    ...localInput,
+    keywords: [seed],
+    mode: "auto" as const,
+    locationName: undefined,
+  };
+}
+
 it("researches a wildcard seed as one suggestions call filtered on word boundaries", async () => {
   mocks.fetchRows.mockResolvedValue([]);
 
-  await research(
-    {
-      ...localInput,
-      keywords: ["Best * for dogs"],
-      locationName: undefined,
-      mode: "auto",
-    },
-    customer,
-  );
+  await research(autoInput("Best * for dogs"), customer);
 
   expect(mocks.fetchRows).toHaveBeenCalledTimes(1);
   expect(mocks.fetchRows.mock.calls[0][0]).toMatchObject({
@@ -348,12 +339,7 @@ it("shows the first useful source while the other is pending and only caches the
   });
   mocks.fetchRows.mockReturnValueOnce(delayed).mockResolvedValueOnce(ideas);
   const preview = vi.fn<(rows: KeywordResearchRow[]) => void>();
-  const input = {
-    ...localInput,
-    keywords: ["early"],
-    mode: "auto" as const,
-    locationName: undefined,
-  };
+  const input = autoInput("early");
   const pending = research(input, customer, undefined, preview);
   await vi.waitFor(() =>
     expect(preview).toHaveBeenCalledWith(ideas.slice(0, 10)),
@@ -367,13 +353,30 @@ it("shows the first useful source while the other is pending and only caches the
   expect(mocks.fetchRows).toHaveBeenCalledTimes(2);
 });
 
-it("never substitutes a partial source for a failed paid search", async () => {
-  const input = {
-    ...localInput,
-    keywords: ["partial"],
-    mode: "auto" as const,
-    locationName: undefined,
-  };
+it.each(["ideas", "suggestions"])(
+  "returns and caches %s when the other source times out",
+  async (source) => {
+    const input = autoInput(`timeout ${source}`);
+    const timeout = new Error("Timed out");
+    timeout.name = "DataForSEOTimeoutError";
+    for (const candidate of ["suggestions", "ideas"]) {
+      if (candidate === source)
+        mocks.fetchRows.mockResolvedValueOnce([nationalPlumber]);
+      else mocks.fetchRows.mockRejectedValueOnce(timeout);
+    }
+    const result = await research(input, customer);
+    expect(result).toMatchObject({
+      rows: [nationalPlumber],
+      source,
+      partial: true,
+    });
+    expect(await research(input, customer)).toEqual(result);
+    expect(mocks.fetchRows).toHaveBeenCalledTimes(2);
+  },
+);
+
+it("propagates non-timeout failures even when one source succeeds", async () => {
+  const input = autoInput("partial");
   mocks.fetchRows
     .mockResolvedValueOnce([nationalPlumber])
     .mockRejectedValueOnce(new Error("source unavailable"));

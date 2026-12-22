@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  CLORO_USD_PER_CREDIT,
-  estimateCloroRankCheckCredits,
-} from "@/server/lib/cloro/serp";
+import { CLORO_USD_PER_CREDIT } from "./pricing";
+import { estimateCloroRankCheckCredits } from "@/server/lib/cloro/serp";
 import {
   fetchCloroLiveSerpsBatch,
   postCloroRankCheckTasksOnHold,
@@ -49,13 +47,56 @@ beforeEach(() => {
 });
 
 describe("cloro SERP metering", () => {
+  it("retries a busy live SERP on the same hold and bills only the result", async () => {
+    mocks.reserveUsageCredits.mockResolvedValueOnce({
+      holds: [{ lockId: "live", callIndexes: [0] }],
+      refusedCalls: [],
+    });
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } },
+          { status: 429, headers: { "Retry-After": "3" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { success: true, result: { organicResults: [] } },
+          { headers: { "X-Credits-Charged": "5" } },
+        ),
+      );
+    vi.stubGlobal("fetch", request);
+    vi.useFakeTimers();
+    try {
+      const results = fetchCloroLiveSerpsBatch(customer, [
+        { keyword: "seo", locationCode: 2840, languageCode: "en" },
+      ]);
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(request).toHaveBeenCalledOnce();
+      await vi.runAllTimersAsync();
+      expect(await results).toEqual([{ status: "fulfilled", value: [] }]);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(mocks.reserveUsageCredits).toHaveBeenCalledOnce();
+      expect(mocks.settleUsageCredits).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          costs: [
+            expect.objectContaining({ costUsd: 5 * CLORO_USD_PER_CREDIT }),
+          ],
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([true, false])(
     "allows five minutes for an interactive Google search (hosted: %s)",
     async (hosted) => {
       mocks.isHostedServerAuthMode.mockResolvedValue(hosted);
       if (hosted) {
         mocks.reserveUsageCredits.mockResolvedValueOnce({
-          holds: [{ lockId: "live" }],
+          holds: [{ lockId: "live", callIndexes: [0] }],
           refusedCalls: [],
         });
       }
@@ -124,11 +165,21 @@ describe("cloro SERP metering", () => {
       .mockReturnValueOnce(slowResponse);
     vi.stubGlobal("fetch", fetchMock);
 
-    const batchPromise = fetchCloroLiveSerpsBatch(customer, [
-      { keyword: "fast", locationCode: 2840, languageCode: "en", depth: 10 },
-      { keyword: "slow", locationCode: 2840, languageCode: "en", depth: 10 },
-      { keyword: "refused", locationCode: 2840, languageCode: "en", depth: 10 },
-    ]);
+    const onBilled = vi.fn();
+    const batchPromise = fetchCloroLiveSerpsBatch(
+      customer,
+      [
+        { keyword: "fast", locationCode: 2840, languageCode: "en", depth: 10 },
+        { keyword: "slow", locationCode: 2840, languageCode: "en", depth: 10 },
+        {
+          keyword: "refused",
+          locationCode: 2840,
+          languageCode: "en",
+          depth: 10,
+        },
+      ],
+      onBilled,
+    );
 
     // Fast call settles immediately even while the slow sibling is still in flight.
     await vi.waitFor(() => {
@@ -148,6 +199,7 @@ describe("cloro SERP metering", () => {
 
     resolveSlow(new Response("boom", { status: 500 }));
     const settled = await batchPromise;
+    expect(onBilled.mock.calls).toEqual([[5 * CLORO_USD_PER_CREDIT]]);
 
     expect(settled[0]).toEqual({
       status: "fulfilled",
@@ -166,6 +218,63 @@ describe("cloro SERP metering", () => {
       hold: { lockId: "lock_slow" },
       costs: [],
     });
+  });
+
+  it.each(["HTTP error", "interrupted body"])(
+    "releases a failed live SERP request even with a charge header (%s)",
+    async (failure) => {
+      mocks.reserveUsageCredits.mockResolvedValueOnce({
+        holds: [{ lockId: "live", callIndexes: [0] }],
+        refusedCalls: [],
+      });
+      const headers = { "x-credits-charged": "5" };
+      const request = vi.fn(async () => {
+        if (failure === "HTTP error")
+          return Response.json({}, { status: 500, headers });
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.error(new DOMException("Timed out", "TimeoutError"));
+          },
+        });
+        return new Response(stream, { headers });
+      });
+      vi.stubGlobal("fetch", request);
+      const [result] = await fetchCloroLiveSerpsBatch(customer, [
+        { keyword: "seo", locationCode: 2840, languageCode: "en" },
+      ]);
+      expect(request).toHaveBeenCalledOnce();
+      expect(result.status).toBe("rejected");
+      expect(mocks.settleUsageCredits).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ provider: "cloro", costs: [] }),
+      );
+    },
+  );
+
+  it("releases the rank check hold on an HTTP failure with a charge header", async () => {
+    mocks.reserveUsageCredits.mockResolvedValueOnce({
+      holds: [{ lockId: "rank", callIndexes: [0] }],
+      refusedCalls: [],
+    });
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        {},
+        {
+          status: 500,
+          headers: { "x-credits-charged": "5" },
+        },
+      ),
+    );
+    await expect(
+      postCloroRankCheckTasksOnHold(customer, {
+        tasks: [{ keyword: "alpha", keywordId: "kw-1", device: "desktop" }],
+        locationCode: 2840,
+        languageCode: "en",
+        depth: 20,
+      }),
+    ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
+    expect(mocks.settleUsageCredits).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ provider: "cloro", costs: [] }),
+    );
   });
 
   it("holds batch rank checks on submission, tags tasks with holdLockId, and settles on terminal costs", async () => {
@@ -238,10 +347,15 @@ describe("cloro SERP metering", () => {
     );
   });
 
-  it("estimates rank check credits matching per-batch rounding and MAX_READS_PER_CHECK", () => {
-    expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(4);
-    expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(
-      10,
+  it("covers a late first result that splits retries into 49 tasks and one", () => {
+    // 60 OpenSEO credits for 50 tasks, 59 and 2 for the retries, 2 for URLs.
+    expect(estimateCloroRankCheckCredits(50, "desktop", 10).costCredits).toBe(
+      123,
     );
+  });
+
+  it("allows two reads and one URL conversion after rounding each batch", () => {
+    expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(6);
+    expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(8);
   });
 });

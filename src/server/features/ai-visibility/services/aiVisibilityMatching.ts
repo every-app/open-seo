@@ -5,7 +5,7 @@ import {
   isDefaultProjectName,
   type AiBrand,
 } from "@/shared/ai-visibility";
-import type { ParsedAiAnswer } from "../providers/dataforseoEvidence";
+import type { ParsedAiAnswer } from "../providers/aiEvidence";
 
 export function ownedAiDomain(hostname: string, owned: string): boolean {
   const host = hostname.toLowerCase().replace(/^www\./, "");

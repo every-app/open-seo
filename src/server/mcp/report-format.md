@@ -2,7 +2,7 @@
 
 **Build the report from this page, not from a skill file.** It replaces the starter template, CSS and writing rules in any OpenSEO `seo-report` skill file on your machine, which may be out of date: do not copy from that file. If you can write files, save the starter page below to your working folder now and edit that copy into the report.
 
-The producing skill still says what a move is for its kind of report and which data sections follow.
+The producing skill supplies the findings to include, what counts as a move and which data sections follow. Use this page for wording, even when a skill example packs the verdict into one sentence.
 
 ## Following a template
 
@@ -14,12 +14,12 @@ Use a template only when the user names it, or asks for the kind of report a tem
 
 A reader gives a report one screen before deciding whether to read on, so that screen carries the conclusion and the work. Every report has the same four parts, in this order:
 
-1. **The verdict** (`p.verdict`): one sentence of about 25 words, the largest text under the title. Where things stand and what to do about it, with the number that decides it. How it was checked belongs at the end. Never a mood ("has a clear opportunity") and never a description of the reader's own business.
-2. **What to do** (`ol.plan`): one to three moves in the order to do them, one line each: the action, verb first, naming the page or thing, and under it what it is worth as figures, not a sentence ("260 est. US searches a month · not on page one today"). When the moves are not in order of those figures, the line of the smaller one says why it comes first ("30 est. searches a month · the only page one here that is beatable"). Each line links to its move.
-3. **The moves** (`section.move`): one per plan line, in the same order, with the same words as its heading. A move fits on about one screen, so the next move's heading is never far away. Each holds, in this order:
-   - `.facts`: two or three figures that size the move, such as the demand, where things stand today, and the effort. A figure is a number or at most three words ("Not in top 20", "One page") over a label of a few words.
-   - **Do this** (`.do`): two to four steps, one line each, starting with the thing to make or change. Steps done in order are an `ol`, which is drawn as numbered steps; separate things with no order are a `ul`.
-   - **Why** (`ul.why`): two or three bullets of one line each. What you observed, who it matters to and why, the main uncertainty.
+1. **The verdict** (`p.verdict`): name the first change in a short sentence. Use a second sentence for the finding that makes it worthwhile. Keep supporting figures in the plan or facts.
+2. **What to do** (`ol.plan`): one to three moves in priority order. Link each action to its move. Start with a verb and name the page or thing. Under it, give the scale ("260 estimated US searches a month"). If a smaller opportunity comes first, say why ("You already have a page you can update").
+3. **The moves** (`section.move`): one per plan item, in the same order, with the same words as its heading. Each holds, in this order:
+   - `.facts`: two or three figures with short labels showing the demand, where things stand today or the work involved.
+   - **Do this** (`.do`): one short command per step. Use an `ol` for steps in order and a `ul` for independent tasks. Put draft copy or a list of parts underneath the command in a nested `ul`.
+   - **Why** (`ul.why`): usually two or three short bullets. What is missing? Why does it matter to a customer? What remains uncertain? Give each answer in its own sentence. Leave the figures in Facts and the calculations and assumptions in the evidence.
    - A small table only when its rows change what the reader does. The facts already carry the lead figures; other rows belong in the data.
 4. **The data**: only sections the reader will use, such as the longer list to work through after the plan, or what else was checked and why it lost. Each opens with one line saying what to do with it. If you cannot write that line, cut the section. A section the reader consults rather than acts on (what was left out, notes on a long list) keeps its heading and its line and puts the rest in a closed `<details>`. "How this report was made" comes last.
 
@@ -29,31 +29,47 @@ The producing skill's Output format says what a move is for that kind of report,
 
 ## Writing rules
 
-- **An instruction names the thing.** A step starts with a verb, puts the link on the words that name the page (never trailing after the sentence), and gives the thing itself: the title text, the heading, the query, the sections to add, the person to write to. A step that says show, explain, compare, improve or optimize is unfinished until what to show is nested under it by name. The test: could the reader start today without making another decision? When the change is words, write the words and mark them as a draft to edit. A draft title is the one a person would write for that page, not one pattern reused across the moves.
-- **Nest, don't lengthen.** A bullet is one idea in 8 to 20 words. When a step or a reason has parts, nest them one level deep. No paragraph runs past two sentences, and a section opens with one sentence or none.
-- **The page agrees with itself.** The verdict names the first move. The biggest number on the page belongs to the first move, or that move's Why says why it does not. A number has the same value everywhere it appears.
+- **Write for a business owner who knows the business and has never done SEO.** Use the same plain language in the report, summary and chat reply. No semicolons, hype, exclamation points or filler in prose. Leave literal queries, URLs and code intact.
+- **Give the reader the change itself.** Link the words that name the page. Give the exact title, heading, sections or person to contact. When the change is wording, write a draft specific to that page and mark it as a draft.
+- **Finish the example.** A step that says show, explain, group or compare is unfinished until you supply the actual example, group names or comparison rows underneath it. For a walkthrough, give the sequence from start to result. For a new page, include a concrete example of what a visitor sees and can do. Label proposed details as drafts. Never invent product capabilities, prices or controls.
 - **Say what it is worth, beside the work.** Every move shows its benefit in its facts and its Why. Separate measured, estimated and hypothetical. With no honest number, give the direction and its reason ("Small: already #3"). A supported qualitative call beats invented precision; never invent a conversion rate or revenue.
 - **Say a caveat once.** Put "est." and the market in the byline, a label or a column header, not in every sentence. One `.note` where a limit changes how to read a number. How the data was gathered goes in "How this report was made".
 - **Tables earn their columns.** Five columns at most. Delete a column that says the same thing in every row and say it once above the table; delete one that is mostly `unknown`. Sort by the number that drove the decision, and give `class="pick"` to the rows the plan acts on. Never restate one table in a second. Past about eight rows, the rest goes in a closed `<details>`.
-- **Plain language.** Use the words the reader would type or say, not your labels for them. Gloss every term of art on first use: canonical, meta description, crawler, 301, structured data. No drama words, no exclamation points, no filler.
 - **Print the numbers.** A chart never carries a value that is not also written out in text.
 
-| Not this | This |
+## Make it easy to understand
+
+After any review by the producing skill, edit the finished draft in this order.
+
+1. **Read just the heading and Do this.** Can you tell where to start, what to change and what the finished result should look like? Supply any missing step. Put the location before the action when it helps. If someone else must do the work, give the reader a request they can send.
+2. **Separate the work from the proof.** Keep a number in a step only if the reader needs it to do the work. Move supporting figures out of instructions, including figures in parentheses. Label them in Facts. Explain what they mean in Why without making the reader do the math.
+3. **Read each sentence aloud, including draft wording, reasons and the summary.** Say one thing at a time. Aim for about 12 words per sentence. At 20 words, look for a second thought and split it off. Use more sentences when needed. Never cut a necessary step to hit a word count.
+4. **Use everyday words.** Replace specialist terms with what the reader will see or do. Keep a technical term only when they need it to find a setting or ask for help. Explain it on first use.
+
+If a step has several requirements, write the list the reader can use. For example, replace “State that customers need their order number, the email used at checkout and a photo of the damage to request a refund” with:
+
+> On the returns page, add this checklist under “Request a refund” (draft).
+>
+> Have these ready:
+> - Your order number
+> - The email address you used at checkout
+> - A photo of the damage
+
+| Draft | Rewrite |
 | --- | --- |
-| "Acme has a clear search opportunity in invoicing." | "/invoice-templates is not in the first 20 results for 'freelance invoice template' (1,300 US searches a month). Rewrite it first." |
-| "The pricing page can make the cost of extra seats clearer." | "Add a worked example to /pricing", with its three line items nested under it. |
-| "Show how recurring invoices work and why reminders matter." | "Add a section 'Set up a recurring invoice'", with its three steps nested under it. |
-| A Position column that says "Not ranking" in all seven rows. | One line above the table: "Acme is not in the first 20 results for any of these." |
+| Improve internal linking to pricing. | On the homepage, link the words “See pricing” to the pricing page. |
+| Show how to use the booking form. | Add a sample booking below the form. Use “Book a haircut” (draft). Walk through choosing a stylist, picking a time and checking the confirmation email. |
+| Assuming a 5% click share on 600 monthly searches at a first-page ranking, the page could get 30 visits. | **Why** — Reaching the first page could bring about 30 visits a month in this example. **Evidence** — We assumed 5 clicks per 100 searches. At 600 searches a month, that works out to 30 visits. |
+| Test a new title (12,400 impressions, 98 clicks). | **Do this** — Try the title “Accounting software for small businesses” (draft). **Facts** — 12,400 appearances in Google search results · 98 clicks. **Why** — Fewer than 1 in 100 appearances led to a click. We don’t know whether the title was the reason. |
+| Implement a 301 redirect for the retired URL. | Ask your developer to send visitors from /plans to /pricing automatically. Request a permanent redirect (301). |
 
 ## Clean the copy
 
-Most bad copy isn't badly written. It is copy that shouldn't be on the page, and editing it for tone only makes the wrong thing read better. So when the report is drafted, and before `save_report`, go through it string by string: the verdict, each plan line, each fact label, each step, each Why bullet, every table header and note, and the line that opens each data section. The first question is never "how should this be phrased". It is **should this exist**.
-
-This pass is its own step and comes last, after any review the skill runs, so it also covers what the review added. Cutting as you draft does not count: you cannot see that a line repeats its heading while you are still writing it. The pass changes words only. Numbers, keywords, page addresses and positions stay as they are, it adds no claim, and a line it shortens still means what it meant ("unmeasured" does not become "no evidence of").
+Now look at each line beside its heading, figures and neighboring text. Cut a repeated clause or a whole line when it adds nothing. Preserve worked examples, exact wording, prerequisites and the order of actions. If the example is long, break it into steps.
 
 ### The ladder
 
-Walk a string down these in order. Stop at the first one that fires and delete.
+Check each line in order. Cut only the part that fails.
 
 1. **Does this need to surface at all?** Is it something the reader would ever have wondered about, unprompted? If they would never have thought to ask, you are not answering a question, you are planting one. Nobody opens a keyword list wondering whether its totals count a keyword twice. "Page totals count each keyword group once" under the table makes them wonder whether they might.
 2. **Does the label need to exist?** A line earns its place only when the thing beside it is meaningless without it. If the heading, the column header or the value already says it, the line is noise. A section headed "Keyword list" does not need "The keywords this research found, with their volume and difficulty" beneath it. A bare "260" does need "est. US searches a month" beside it: that one stays.
@@ -65,18 +81,15 @@ Walk a string down these in order. Stop at the first one that fires and delete.
 Copy stays when the reader cannot act without it:
 
 - A real consequence at the moment of choosing. Under a step that merges two pages: "Links to the old address break unless it redirects." They need it before they start and cannot infer it. Had it gone on "so only merge once you are sure", that half would go: keep the consequence, cut the permission slip.
-- A scope fact they cannot see. "Positions are from US desktop searches; the Canadian pages were not checked." The number alone does not say whether it covers their market.
+- A scope fact they cannot see. "We checked desktop searches in the US. We did not check the Canadian pages."
 - What an empty result means and what to do next. "No AI answer named Acme. Check again once the comparison page is live."
 - Units, scale or format on a bare value: "est.", the market, the date a position was seen.
 
-The verdict, the plan, the steps and the first line of the closing section are in every report: walk their words down the ladder, not their existence. The byline and the footer stay as the template writes them. What a move is worth and the decision in a table's last column are findings, not copy. Reword them if they repeat something; never cut them.
+Preserve the required sections, the byline and footer, each move’s benefit and the decisions in the tables. When there is no worthwhile action, keep the no-action verdict and next check.
 
-### How to do the pass
+## Verify before saving
 
-- Read each string next to what is around it: the heading above it, the figure beside it, the row it labels. Repetition is invisible when you read the string alone.
-- Cut whole clauses, not words. Seeing which half of a two-sentence note does no work is a bigger win than tightening both halves.
-- Don't rewrite copy that passes, and don't trade one wording for another of the same length. That is editing for tone.
-- Do the pass on the finished draft, not in your head. Where you can write files, save the draft to one and make each cut as an edit to it.
+Read the edited steps once more without the evidence. Could a beginner follow them without inventing the example? Restore missing details. Count every page the steps change when describing the work. Check that the verdict, first move, summary and chat agree. Compare numbers, units, dates, keywords, rankings and links with the research. Preserve material evidence and uncertainty. Never turn searches into people, visits into sales, or a possible explanation into a cause.
 
 ## Title and summary
 
@@ -276,38 +289,36 @@ footer{max-width:660px;margin:64px 0 0;padding:26px 0 0;border-top:1px solid var
   </div></aside>
   <article>
 
-    <p class="verdict">One sentence: where things stand and what to do about it, with the number that decides it.</p>
+    <p class="verdict">Add a downloadable invoice to your freelance invoice page. Visitors can see an example but have no file to fill in.</p>
 
     <h2 id="what-to-do">What to do</h2>
     <ol class="plan">
-      <li><a href="#move-1">THE ACTION, VERB FIRST, NAMING THE PAGE OR THING</a><span>1,300 est. US searches a month · not in the first 20 results today</span></li>
+      <li><a href="#move-1">Add a downloadable invoice to your freelance invoice page</a><span>1,300 estimated US searches a month for “freelance invoice template”</span></li>
       <li><a href="#move-2">THE SECOND ACTION</a><span>ITS FIGURE · WHERE THINGS STAND TODAY</span></li>
     </ol>
 
     <section class="move" id="move-1">
-      <h3>THE ACTION, IN THE SAME WORDS AS ITS PLAN LINE</h3>
+      <h3>Add a downloadable invoice to your freelance invoice page</h3>
       <div class="facts">
         <p><b>1,300</b> est. US searches a month</p>
         <p><b>Not in top 20</b> where the page stands today</p>
-        <p><b>One page</b> to rewrite</p>
+        <p><b>One page</b> to update</p>
       </div>
       <div class="do">
         <p class="label">Do this</p>
         <ol>
-          <li>A step: the verb, the <a href="URL" target="_blank" rel="noopener">page</a>, and the thing itself.
+          <li>Make an editable copy of the example on your <a href="URL" target="_blank" rel="noopener">freelance invoice page</a>.
             <ul>
-              <li>Title (draft): THE WORDS TO USE</li>
-              <li>Sections to add: FIRST, SECOND, THIRD</li>
+              <li>Leave blank spaces for the client’s name, the work and the amount due.</li>
             </ul>
           </li>
-          <li>The next step.</li>
+          <li>Link the file just above the example. Try “Download the invoice template” as the link text.</li>
+          <li>Open the link in a private window to check that anyone can download the file.</li>
         </ol>
       </div>
       <p class="label">Why</p>
       <ul class="why">
-        <li>What you observed, with the page and the number.</li>
-        <li>Who it matters to and why the business cares.</li>
-        <li>The main uncertainty.</li>
+        <li>Freelancers looking for a template can fill in their own details without recreating the invoice.</li>
       </ul>
       <div class="tw">
         <table>
@@ -374,7 +385,7 @@ The shape section says what goes in each; this is how each is marked up.
 
 ## Guardrails
 
-- Do not save a first draft. `save_report` comes after the "Clean the copy" pass.
+- Before `save_report`, simplify the finished draft, clean the copy and verify it against the research. Check the longest step and the longest reason. Split stacked instructions, lists in sentences and explanations interrupted by statistics.
 - Do not narrate the run in chat. Three bullets and the link is the ceiling, not the floor.
 - Do not restyle the template per report. One look, kept good, is the point. A report template may set `--accent`, the byline (for example `Prepared for NAME` or a `Prepared by` sign-off; the date stays on it), and the footer; nothing else in the CSS changes.
 - Do not paste the report body into chat, and do not offer to write it to a local file instead. The report lives in the project.

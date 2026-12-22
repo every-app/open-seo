@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- the org billing seam: customer lookup, credit gates, and credit holds with their settlement */
+import { toolCreditBudget } from "./toolCreditBudget";
 import { env } from "cloudflare:workers";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import {
@@ -378,7 +379,7 @@ export async function holdCredits(args: {
 
 // A research task releases this hold after billing. Keep it small so the
 // task can still reserve credits for its own DataForSEO calls.
-const TASK_HOLD_CREDITS = 25;
+export const TASK_HOLD_CREDITS = 25;
 
 /**
  * Holds credits for one research task that
@@ -468,6 +469,15 @@ export async function reserveUsageCredits(args: {
     provider: args.provider ?? "dataforseo",
     estimatedCredits: creditsFor(allCalls),
   };
+  const budget = toolCreditBudget.getStore();
+  if (budget) {
+    if (properties.estimatedCredits > budget.remaining)
+      throw new AppError(
+        "SUBREQUEST_LIMIT",
+        "This lookup would exceed the research budget for this turn. Ask the user to narrow the request.",
+      );
+    budget.remaining -= properties.estimatedCredits;
+  }
   // Holds `featureId` for the calls, in order, that fit `remaining`; null
   // when none does. A refusal here means the balance moved since the read.
   const holdFitting = async (

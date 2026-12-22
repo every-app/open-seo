@@ -1,3 +1,4 @@
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import { paidSearchOptions } from "@/client/lib/paidSearchOptions";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { openRankingCache } from "../keywordResultCache";
@@ -17,9 +18,9 @@ const SERP_INITIAL_DEPTH = 10;
 /**
  * Depth we buy when a user pages past what's loaded. Google has no offset, so
  * this re-crawls the top of the SERP: the deeper snapshot replaces the shallow
- * one instead of extending it, and costs ~36 credits.
+ * one instead of extending it.
  */
-const SERP_DEEP_DEPTH = 100;
+const SERP_DEEP_DEPTH = MAX_ORGANIC_DEPTH;
 
 export function useKeywordSerpAnalysis({
   projectId,
@@ -46,7 +47,7 @@ export function useKeywordSerpAnalysis({
     scope: string | undefined;
     keyword: string;
     page: number;
-    depth: 10 | 100;
+    depth: 10 | typeof SERP_DEEP_DEPTH;
   } | null>(null);
   const current =
     initialKeyword &&
@@ -77,7 +78,7 @@ export function useKeywordSerpAnalysis({
       const startedAt = performance.now();
       const keyword = normalizeKeyword(serpKeyword);
       // Reuse only the first page for this authorized project and market.
-      // Clicking another row or requesting depth 100 always goes to the server.
+      // Clicking another row or requesting a deeper search always goes to the server.
       const cache =
         browserScope &&
         serpKeyword === initialKeyword &&
@@ -156,7 +157,7 @@ export function useKeywordSerpAnalysis({
 
   // Retrying a failed deep crawl re-buys the expensive call that just timed
   // out. Drop back to the shallow snapshot instead: it's still cached, so the
-  // user gets their results back for free and can ask for 100 again.
+  // user gets their results back for free and can retry the deeper search.
   const retrySerp = useCallback(() => {
     if (requestedDepth === SERP_DEEP_DEPTH) {
       setSelection(
@@ -195,7 +196,7 @@ export function useKeywordSerpAnalysis({
     const deeper =
       nextPage > visiblePage && nextPage >= loadedPages && canLoadMoreSerp;
     if (deeper) {
-      // Only an explicit request for 100 can retry a failed deep crawl.
+      // Only an explicit request for more results can retry a failed deep crawl.
       // Keep successful snapshots and the shallow fallback intact.
       queryClient.removeQueries({
         queryKey: [...snapshotKey, SERP_DEEP_DEPTH],

@@ -45,9 +45,9 @@ export const freeTools = {
   "keyword-generator": {
     slug: "keyword-generator",
     path: FREE_TOOL_PATHS["keyword-generator"],
-    name: "Keyword Generator",
+    name: "Keyword Research Tool",
     shortDescription:
-      "Turn a topic into keyword ideas with search volume and difficulty estimates.",
+      "Check search volume and difficulty for your keyword and up to 20 related ideas.",
     featureHref: "/features/keyword-research",
     related: [
       "competitor-keyword-finder",

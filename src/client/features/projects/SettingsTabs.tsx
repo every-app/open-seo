@@ -19,6 +19,13 @@ export function SettingsTabs({ projectId }: { projectId: string }) {
       >
         Integrations
       </Link>
+      <Link
+        to="/p/$projectId/settings/context"
+        params={{ projectId }}
+        activeProps={navLinkActive}
+      >
+        Context
+      </Link>
     </NavSeg>
   );
 }

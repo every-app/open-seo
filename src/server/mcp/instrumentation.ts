@@ -47,7 +47,7 @@ function captureMcpToolCall(
     invalidFields?: string[];
   },
 ) {
-  waitUntil(incrementSelfHostMcpToolCallCount());
+  if (!context.auth.source) waitUntil(incrementSelfHostMcpToolCallCount());
 
   const auth = context.auth;
   waitUntil(
@@ -60,7 +60,7 @@ function captureMcpToolCall(
         success: outcome.success,
         error_code: outcome.errorCode,
         client_id: auth.clientId,
-        source: "mcp_client",
+        source: auth.source ?? "mcp_client",
         duration_ms: outcome.durationMs,
         project_id: outcome.projectId,
         row_count: outcome.rowCount,

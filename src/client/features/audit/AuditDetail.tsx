@@ -77,9 +77,10 @@ export function AuditDetail({
   const finishedInHistory =
     statusQuery.isPending &&
     queryClient
-      .getQueryData<
-        Awaited<ReturnType<typeof getAuditHistory>>
-      >(["audit-history", projectId])
+      .getQueryData<Awaited<ReturnType<typeof getAuditHistory>>>([
+        "audit-history",
+        projectId,
+      ])
       ?.some(
         (audit) => audit.id === auditId && audit.status !== AuditStatus.Running,
       );

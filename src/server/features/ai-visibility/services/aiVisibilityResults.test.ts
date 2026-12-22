@@ -10,6 +10,7 @@ import {
 } from "./aiVisibilityResults";
 import { configuration } from "./aiVisibilityTestFixtures";
 import { exportAiData } from "./aiVisibilityExport";
+import { loadAiTrendBreakdown } from "./aiVisibilityTrend";
 import { getTrendObservations } from "../repositories/aiVisibilityTrendRepository";
 
 const { testDb } = await vi.hoisted(async () => {
@@ -27,6 +28,7 @@ const projectId = "project";
 const own = { name: "OpenSEO", domain: "openseo.so", own: true };
 const rival = { name: "Ahrefs", domain: "ahrefs.com", own: false };
 type Answer = {
+  branded?: boolean;
   markdown?: string | null;
   /** The stored error of a failed answer. */
   failed?: string;
@@ -40,6 +42,7 @@ async function seedRun(
   trigger: RunRow["trigger"],
   answers: Answer[],
   createdAt = "2026-09-05T12:00:00.000Z",
+  completedAt = createdAt,
 ) {
   const config =
     (await repo.getConfiguration(projectId)) ??
@@ -65,13 +68,14 @@ async function seedRun(
       locationCode: 2840,
       languageCode: "en",
       createdAt,
+      completedAt,
     },
-    prompts.map((prompt) => ({
+    prompts.map((prompt, index) => ({
       id: `${runId}:${prompt.id}`,
       runId,
       promptId: prompt.id,
       engine: "chatgpt",
-      branded: false,
+      branded: answers[index].branded ?? false,
     })),
   );
   for (const [index, answer] of answers.entries()) {
@@ -168,7 +172,7 @@ describe("AI visibility results", () => {
     expect(results.rows.map((row) => row.error)).toEqual([
       "UPSTREAM_UNAVAILABLE",
       "INTERNAL_ERROR",
-      "Our data provider hasn't returned this answer yet. You'll only be charged credits if we get it, and the answer will appear here.",
+      "Our data provider hasn't returned this answer yet. We'll show it here if it arrives.",
     ]);
   });
 
@@ -286,6 +290,47 @@ describe("AI visibility trend reads", () => {
 });
 
 describe("AI visibility export", () => {
+  it("ranks brands and distinct citing answers across the selected period", async () => {
+    const url = "https://example.org/guide";
+    const answer = {
+      markdown: "Ahrefs",
+      mentioned: ["Ahrefs"],
+      sources: [url],
+    };
+    await seedRun("baseline", [answer], "2026-09-01T12:00:00.000Z");
+    await seedRun("scheduled", [answer], "2026-09-03T12:00:00.000Z");
+    await seedRun("manual", [
+      { ...answer, mentioned: ["Ahrefs", "OpenSEO"], sources: [url, url] },
+      { ...answer, branded: true },
+      { ...answer, markdown: null },
+    ]);
+    // Started before the chart loaded, but finished after it.
+    await seedRun(
+      "manual",
+      [answer],
+      "2026-09-08T11:59:00.000Z",
+      "2026-09-08T12:01:00.000Z",
+    );
+
+    const input = {
+      projectId,
+      days: 7,
+      end: "2026-09-08T12:00:00.000Z",
+    } as const;
+    const report = await loadAiTrendBreakdown(input);
+    expect(report.brands).toMatchObject([
+      { domain: "ahrefs.com", mentions: 2, answers: 2, share: 200 / 3 },
+      { domain: "openseo.so", mentions: 1, answers: 2, share: 100 / 3 },
+    ]);
+    expect(report.pages).toEqual([{ url, answers: 3, prompts: 2 }]);
+    expect(
+      await loadAiTrendBreakdown({ ...input, projectId: "other" }),
+    ).toEqual({
+      brands: [],
+      pages: [],
+    });
+  });
+
   it("returns an absolute download link, so it opens outside the app", async () => {
     await seedRun("baseline", [
       { markdown: "OpenSEO", mentioned: ["OpenSEO"] },

@@ -1,11 +1,37 @@
+import type { TerminalSearchCost } from "@/server/billing/searchCharges";
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
+import { isSupportedLocationCode } from "@/shared/keyword-locations";
 import type {
   RankCheckResult,
   SerpLiveItem,
 } from "@/server/lib/dataforseo/serp";
 
-// Both providers page Google results in tens, up to ten pages.
-export function clampSerpDepth(depth: number): number {
-  return Math.min(100, Math.max(10, depth));
+/** A terminal receipt includes a cost only when the provider bills at completion. */
+type RankCheckCost = TerminalSearchCost | { costUsd?: never };
+
+export type RankCheckTaskOutcome =
+  | { status: "pending" }
+  | (RankCheckCost & {
+      status: "failed";
+      message: string;
+      upstreamFailure: boolean;
+    })
+  | (RankCheckCost & { status: "completed"; result: RankCheckResult });
+
+export const CLORO_MAX_DEPTH = 30;
+
+export function supportsCloroSerp(locationCode?: number, depth?: number) {
+  return (
+    (locationCode === undefined || isSupportedLocationCode(locationCode)) &&
+    (depth === undefined || depth <= CLORO_MAX_DEPTH)
+  );
+}
+
+export function clampSerpDepth(
+  depth: number,
+  maxDepth = MAX_ORGANIC_DEPTH,
+): number {
+  return Math.min(maxDepth, Math.max(10, depth));
 }
 
 export function buildRankCheckResult(

@@ -87,6 +87,7 @@ export function createUmamiClient(input: {
     });
   }
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function parse<T>(schema: z.ZodType<T>, value: unknown): T {
     const parsed = schema.safeParse(value);
     if (!parsed.success)

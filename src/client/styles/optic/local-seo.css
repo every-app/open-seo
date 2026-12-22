@@ -1393,24 +1393,3 @@
     justify-content: flex-start;
   }
 }
-
-/* Keep the description below the title when the empty list moves the Add
-   action into its start panel. The title row still fits both on a phone. */
-@media (max-width: 767px) {
-  .o-area-local-seo .o-page-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(var(--o-h-md), auto) auto;
-    align-items: center;
-    row-gap: 0;
-  }
-  .o-area-local-seo .o-page-head-text {
-    display: contents;
-  }
-  .o-area-local-seo .o-page-head-text p {
-    grid-column: 1/-1;
-  }
-  .o-area-local-seo .o-page-head-actions {
-    grid-area: 1/2;
-  }
-}

@@ -14,7 +14,7 @@ Commands are checked against Stripe CLI 1.55 (`stripe apps`, `stripe projects` 0
    stripe apps upload --live --non-interactive --accept-tos --wait
    ```
 
-   Stripe refuses a version it already has: raise `version` in `stripe-app.json` first, or pass `--app-version`. The CLI rewrites `stripe-app.json` in its own format on every upload, so the file is committed that way and left out of Prettier. `pnpm-lock.yaml` is here only because the CLI will not package a directory without a lockfile. The Marketplace listing must use the same image as `icon.png`.
+   Stripe refuses a version it already has: raise `version` in `stripe-app.json` first, or pass `--app-version`. The CLI rewrites `stripe-app.json` in its own format on every upload, so the file is committed that way and left out of formatting. `pnpm-lock.yaml` is here only because the CLI will not package a directory without a lockfile. The Marketplace listing must use the same image as `icon.png`.
 
 3. Store a value under the Secret Store key the manifest names. Stripe sends it to the token endpoint as the OAuth client secret. OpenSEO authenticates that call by Stripe's signature and the single-use code, and does not check the client id or secret, so any random value works:
 

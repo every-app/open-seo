@@ -84,6 +84,7 @@ beforeEach(async () => {
 // and a replace must overwrite it with what the new page is.
 describe("out-of-date skills flag", () => {
   it("records whether each save came from an old skill copy its user can update", async () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const save = (html: string, createdBy: string) =>
       ReportService.saveReport({
         projectId: "project_1",
@@ -96,6 +97,7 @@ describe("out-of-date skills flag", () => {
         createdByUserId: "user_1",
       });
     const oldPage = "<html><body><h2>Findings</h2></body></html>";
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const flag = async () =>
       (await ReportRepository.getReport("project_1", "report_1"))
         ?.skillsOutdated;

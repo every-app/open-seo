@@ -129,7 +129,7 @@ function keywords(count: number) {
 }
 
 function runWorkflow(
-  overrides: Partial<typeof payload> & { maxCostCredits?: number },
+  overrides: Partial<Parameters<RankCheckWorkflow["run"]>[0]["payload"]>,
 ) {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the mocked base class does not inspect Worker constructor context
   const workflow = new RankCheckWorkflow({} as ExecutionContext, {} as Env);
@@ -163,10 +163,21 @@ describe("rank check workflow credit ceiling", () => {
     });
   });
 
+  it("keeps the approved provider even when new runs would go elsewhere", async () => {
+    mocks.getKeywordsForConfig.mockResolvedValue(keywords(3));
+    // Three Cloro tasks need 10 credits including retries and redirects. DataForSEO needs 12.
+    await runWorkflow({ serpProvider: "cloro", maxCostCredits: 10 });
+    expect(mocks.runQueuedCheck).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ serpProvider: "cloro" }),
+      expect.any(Number),
+    );
+  });
+
   it("rejects a keyword-list race before balance or DataForSEO calls", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(4));
 
-    await expect(runWorkflow({ maxCostCredits: 10 })).rejects.toThrow();
+    await expect(runWorkflow({ maxCostCredits: 12 })).rejects.toThrow();
 
     expect(mocks.autumnCheck).not.toHaveBeenCalled();
     expect(mocks.createDataforseoClient).not.toHaveBeenCalled();
@@ -231,7 +242,7 @@ describe("rank check workflow credit ceiling", () => {
   // callers without a ceiling — every scheduled check — must not be treated
   // as approving zero credits.
   it.each([
-    ["at the approved ceiling", 10, 3],
+    ["at the approved ceiling", 12, 3],
     ["without a ceiling", undefined, 5],
   ])("checks the reloaded list %s", async (_label, maxCostCredits, count) => {
     mocks.getKeywordsForConfig.mockResolvedValue(keywords(count));
@@ -293,6 +304,61 @@ describe("rank check finalization", () => {
       balance: { remaining: 1_000 },
     });
   });
+
+  it.each(["cloro", "dataforseo"] as const)(
+    "separates %s misses from unchecked device pairs",
+    async (serpProvider) => {
+      const log = vi.spyOn(console, "log");
+      mocks.getSnapshotsForRun.mockResolvedValue([
+        { trackingKeywordId: "kw_0", device: "desktop", position: 1 },
+        { trackingKeywordId: "kw_0", device: "mobile", position: null },
+      ]);
+      await runWorkflow({ serpProvider, devices: "both" });
+      expect(log).toHaveBeenCalledWith(
+        expect.stringContaining(`provider=${serpProvider} keywords=1/3`),
+        { ranked: 1, notFound: 1, unchecked: 4 },
+      );
+    },
+  );
+
+  it.each(["full", "partial", "recovered"])(
+    "reports a %s provider failure based on final snapshots",
+    async (scenario) => {
+      mocks.runQueuedCheck.mockImplementationOnce(
+        async (_step: unknown, ctx: CheckContext) => {
+          for (const device of ["desktop", "mobile"] as const)
+            ctx.providerFailures.set(`kw_0:${device}`, {
+              keywordId: "kw_0",
+              device,
+            });
+          return { stragglers: [], timedOut: scenario === "full" };
+        },
+      );
+      const snapshots = ["mobile", "desktop"].map((device) => ({
+        trackingKeywordId: "kw_0",
+        device,
+        position: null,
+      }));
+      mocks.getSnapshotsForRun.mockResolvedValue(
+        snapshots.slice(
+          0,
+          scenario === "full" ? 0 : scenario === "partial" ? 1 : 2,
+        ),
+      );
+      await runWorkflow({ devices: "both" });
+      expect(mocks.updateRun).toHaveBeenCalledWith(
+        "run_1",
+        expect.objectContaining({
+          status: scenario === "full" ? "failed" : "completed",
+          errorMessage: expect.stringMatching(
+            scenario === "recovered"
+              ? /^Checked /
+              : /^Our search data provider/,
+          ) as unknown,
+        }),
+      );
+    },
+  );
 
   it("fails a run where no keyword produced a snapshot", async () => {
     await runWorkflow({});
@@ -385,6 +451,7 @@ describe("rank check finalization", () => {
 const gotoUrl = (id: number) => `https://google.com/goto?url=${id}`;
 
 describe("rank check goto URLs", () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const gotoSnapshot = (id: number) => ({
     id,
     trackingKeywordId: `kw_${id}`,

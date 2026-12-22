@@ -123,6 +123,7 @@ function BillingPage() {
     );
   }
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   async function openPortal() {
     window.location.assign(
       await createBillingPortalSession({ data: { returnTo: BILLING_ROUTE } }),
