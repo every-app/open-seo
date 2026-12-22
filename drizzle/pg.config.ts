@@ -1,8 +1,9 @@
 import { defineConfig } from "drizzle-kit";
 import { loadLocalEnv } from "../scripts/cli-utils";
 
-// Pull POSTGRES_DATABASE_URL from .env.local (no-op if already in the shell env),
-// so the migration runbooks' single .env.local works for `db:migrate:pg` too.
+// Pull POSTGRES_DATABASE_URL from .env.local (no-op if already in the shell env)
+// for the drizzle-kit commands that connect, such as studio. Migrations are
+// applied by scripts/migrate-pg.ts instead.
 loadLocalEnv();
 
 export default defineConfig({

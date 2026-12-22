@@ -148,6 +148,43 @@ To rotate an application secret, update it in the GitHub environment and run the
 workflow again. Rotating `BETTER_AUTH_SECRET` still needs a separate
 data-encryption migration plan, as does `CRAWLER_ACCESS_SECRET`.
 
+## Writing a Postgres migration
+
+Migrations run while people are using the app, against tables with tens of
+millions of rows. `pnpm db:check:pg-migrations` runs on every PR and fails on the
+known ways a new migration can block a live table or break the code that is still
+running.
+
+| Change                                    | Do this                                                                                                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Index on an existing table                | Add `.concurrently()` to the index in `src/db/pg/`, then generate. Nothing else may be in that migration.                                                                   |
+| Foreign key or check on an existing table | Add `NOT VALID` to it. Run `ALTER TABLE ... VALIDATE CONSTRAINT` in a second migration with nothing else in it.                                                             |
+| Make an existing column required          | Add a `CHECK (column IS NOT NULL) NOT VALID`, validate it in a second migration, then `SET NOT NULL` in a third with `-- squawk-ignore adding-not-nullable-field` above it. |
+| Change many rows                          | Change them in batches outside the migration.                                                                                                                               |
+| Change a few rows                         | Add `-- row-change-ok: <why>` above the statement.                                                                                                                          |
+| Drop or rename a column or table          | First deploy code that no longer uses it. Drop it in a later release, with `-- squawk-ignore <rule>` above it.                                                              |
+
+A new table needs none of this. When a finding is safe because the table is
+small, `-- squawk-ignore <rule>` above the statement accepts it. The largest
+tables are listed in `scripts/pg-migration-statements.ts`. Slow changes to those
+can't be skipped, and row changes to them always happen outside a migration. Add a table to the list once it passes about a
+million rows. Reviewers still judge the other skip comments, such as the one for
+`SET NOT NULL`, which is only quick after its check was validated.
+
+`scripts/migrate-pg.ts` applies them:
+
+- Each migration is its own transaction. If one fails, the ones before it stay
+  applied and the next deploy continues from there.
+- A migration waits at most 2 seconds for a busy table, then undoes its work and
+  tries again, for about 10 minutes. This never limits how long a migration runs.
+- `CONCURRENTLY` index builds run outside a transaction with no time limit. If
+  one fails or the job is stopped, the next deploy removes the unfinished index
+  and builds it again. If the job died just as the build finished, the next
+  deploy stops and prints the command to run. The whole deploy job has 30
+  minutes, so raise `timeout-minutes` before indexing one of the largest tables.
+- `POSTGRES_DATABASE_URL` must be a direct connection. A transaction pooler
+  (PgBouncer, port 6432) can lose the settings that keep an index build alive.
+
 ## If a deploy breaks production
 
 Pick the fastest option that fits. Migrations are never rolled back; keep them

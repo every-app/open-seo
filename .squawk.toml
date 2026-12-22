@@ -1,0 +1,24 @@
+# Checks new Postgres migrations for statements that would block the live app.
+# Run by scripts/check-pg-migrations.ts; how to fix a finding is in
+# docs/maintainers/production-deployment.md.
+pg_version = "18.0"
+assume_in_transaction = true
+excluded_rules = [
+  # scripts/migrate-pg.ts limits lock waits and resumes a failed run itself.
+  "require-lock-timeout",
+  "require-statement-timeout",
+  "prefer-robust-stmts",
+  # migrate-pg.ts builds these outside a transaction, and the check makes sure
+  # nothing else shares their file.
+  "ban-concurrent-index-creation-in-transaction",
+  # Dropping an index is instant once it has the lock, and that wait is limited.
+  "require-concurrent-index-deletion",
+  # Style, not downtime. Drizzle generates long constraint names.
+  "identifier-too-long",
+  "prefer-bigint-over-int",
+  "prefer-bigint-over-smallint",
+  "prefer-identity",
+  "prefer-text-field",
+  "prefer-timestamp-tz",
+  "ban-char-field",
+]

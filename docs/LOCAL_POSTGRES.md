@@ -44,8 +44,7 @@ postgres://openseo:openseo@localhost:5433/openseo
 
 The Postgres schema is hand-written (it is the one structural artifact
 `db:generate` does not regenerate) and migrations live in `drizzle/pg/`. Apply
-them with `POSTGRES_DATABASE_URL` set — `drizzle-kit` reads it from the shell
-environment:
+them with `POSTGRES_DATABASE_URL` set in the shell environment or `.env.local`:
 
 ```sh
 POSTGRES_DATABASE_URL=postgres://openseo:openseo@localhost:5433/openseo \
