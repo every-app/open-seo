@@ -55,7 +55,7 @@ OpenSEO also runs behind an Every App Gateway (`AUTH_MODE=everyapp`; how it work
 - `docs/` (except `docs/maintainers/`) and `web/content/docs/` are public, user-facing documentation. Write only material that helps users understand, use, or self-host the product.
 - Do not put internal working notes, content briefs, drafts, asset-sourcing notes, implementation logs, or agent handoffs in those directories.
 - Use `docs/maintainers/` for engineering decisions, development workflows, and maintenance notes that should be shared and versioned. This directory is tracked in Git but is not part of the user-facing documentation site. Create notes only when requested or useful for future maintenance; never include secrets.
-- Write PR descriptions in the `simple-issue-description` format, with no validation logs or per-file changelog. Continue using the dedicated papercut log for repository friction.
+- Open PRs and write their descriptions with the `pull-request` skill, with no validation logs or per-file changelog. Use `simple-issue-description` for issues. Continue using the dedicated papercut log for repository friction.
 
 ## Log papercuts
 

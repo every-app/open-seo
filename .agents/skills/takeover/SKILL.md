@@ -38,9 +38,9 @@ git merge origin/main   # or rebase if their history is a mess
 
 Then follow `merge-ready`: simplify, verify the real failure (not just green mocks), get `pnpm ci:check` and `pnpm test` passing, and open the private PR. In the description:
 
-- First line: `Takes over every-app/open-seo#<n> by @<login>.` (one line per PR if several).
+- Right below the bold opening sentence: `Takes over every-app/open-seo#<n> by @<login>.` (one line per PR if several).
 - Say what you kept, what you changed, and why.
-- Under Extra context, list the expected `Co-authored-by` lines so the maintainer can check them in the squash dialog before merging.
+- In Details, list the expected `Co-authored-by` lines so the maintainer can check them in the squash dialog before merging.
 
 Never merge, and never close or comment on the public PR, without the maintainer's go.
 

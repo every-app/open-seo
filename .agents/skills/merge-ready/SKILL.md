@@ -7,6 +7,8 @@ metadata:
 
 Get this branch ready for the maintainer's final review. If you were also asked to build something, build it first.
 
+Before reviewing the code, do step 1 of the `pull-request` skill: ask whether the change should exist.
+
 Fetch and merge `origin/main` if the branch is behind. Then review everything on the branch against it, including uncommitted and untracked files. Make sure you understand every product decision and change in functionality.
 
 Is it secure?
@@ -21,6 +23,6 @@ Beyond that, review it however you think best. Work out which parts could do the
 
 Fix what's real. Commit as you go. Get `pnpm ci:check` and `pnpm test` passing locally, then push. Those local runs stand in for CI, so don't wait for GitHub CI to finish.
 
-Open or update the PR against `main`. Write the description in the `simple-issue-description` format, and put anything you left for the maintainer's judgment under Extra context.
+Open or update the PR against `main`. Write the description with the `pull-request` skill, and put anything you left for the maintainer's judgment in its Merge line.
 
 Never merge. The maintainer reviews last.
