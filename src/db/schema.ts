@@ -59,6 +59,8 @@ export const {
   retiredChats,
   agentThreads,
   agentTurns,
+  websiteChanges,
+  websiteConnections,
   user,
   session,
   account,

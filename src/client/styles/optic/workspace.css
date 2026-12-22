@@ -84,6 +84,9 @@
   align-items: baseline;
   gap: 8px;
 }
+.o-area-workspace .o-ws-sec-title .o-badge {
+  align-self: center;
+}
 .o-area-workspace .o-ws-sec-title .o-count {
   color: var(--o-ink-3);
   font-size: var(--o-t-sm);
@@ -1019,7 +1022,8 @@ a.o-btn {
   box-shadow: inset 0 1px 0 var(--o-line);
 }
 #search-console,
-#analytics {
+#analytics,
+#website-management {
   scroll-margin-top: 24px;
 }
 .o-area-workspace .o-ws-embed {

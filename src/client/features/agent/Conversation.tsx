@@ -1,4 +1,4 @@
-import { Fragment, memo } from "react";
+import { Fragment, lazy, memo, Suspense } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -20,6 +20,10 @@ import {
 } from "@/types/schemas/agent";
 import { SkillCard } from "./Skills";
 import { Feedback } from "./Feedback";
+
+// Few replies have one, and it brings code from the settings page.
+const ConnectionCard = lazy(() => import("./ConnectionCard"));
+const WebsiteChangeCard = lazy(() => import("./WebsiteChangeCard"));
 
 // Older replies sometimes put a run UUID in parentheses. Leave URL paths
 // and query parameters intact so the linked records still open.
@@ -107,6 +111,31 @@ function Reports({ turn }: { turn: Turn }) {
   );
 }
 
+/** What the reply asks the user to decide: website changes and connections. */
+function Suggestions({ turn, projectId }: { turn: Turn; projectId: string }) {
+  const changes = turn.activity.flatMap((item) => item.websiteChangeId ?? []);
+  const connections = new Set(
+    turn.activity.flatMap((item) => item.suggestedConnection ?? []),
+  );
+  if (!changes.length && !connections.size) return null;
+  return (
+    <div className="agent-suggestions">
+      <Suspense fallback={<div className="agent-approval-loading" />}>
+        {changes.map((id) => (
+          <WebsiteChangeCard key={id} projectId={projectId} id={id} />
+        ))}
+        {Array.from(connections, (connection) => (
+          <ConnectionCard
+            key={connection}
+            projectId={projectId}
+            connection={connection}
+          />
+        ))}
+      </Suspense>
+    </div>
+  );
+}
+
 function failedText(turn: Turn) {
   if (turn.status === TurnStatus.Interrupted)
     return "The reply was interrupted. Check any work already started before continuing.";
@@ -151,11 +180,13 @@ function dayLabel(date: Date, daysAgo: number) {
 export type Retry = (request: ChatRequest | "continue") => void;
 
 export function Conversation({
+  projectId,
   turns,
   target,
   retry,
   reply,
 }: {
+  projectId: string;
   turns: Turn[];
   target?: string;
   retry?: Retry;
@@ -176,6 +207,7 @@ export function Conversation({
           </time>
         )}
         <Exchange
+          projectId={projectId}
           turn={turn}
           matched={turn.id === target}
           retry={!target && index === turns.length - 1 ? retry : undefined}
@@ -187,11 +219,13 @@ export function Conversation({
 }
 
 const Exchange = memo(function Exchange({
+  projectId,
   turn,
   matched,
   retry,
   reply,
 }: {
+  projectId: string;
   turn: Turn;
   matched: boolean;
   retry?: Retry;
@@ -233,6 +267,7 @@ const Exchange = memo(function Exchange({
       <Progress turn={turn} />
       {turn.answer ? <Answer text={chatText(turn.answer)} /> : null}
       <Reports turn={turn} />
+      <Suggestions turn={turn} projectId={projectId} />
       {issue ? (
         <p role="status" className="agent-issue">
           {issue}

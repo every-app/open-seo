@@ -72,6 +72,7 @@ function recentActions(activity: Activity[], running: boolean) {
       action.quote ||
       action.starter ||
       action.recommendedSkill ||
+      action.suggestedConnection ||
       action.failed ||
       (action.startedAt && !running)
     )

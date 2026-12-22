@@ -18,6 +18,8 @@ import {
   ga4Connections,
   gscConnections,
   analyticsKeyConnections,
+  projects,
+  websiteConnections,
 } from "@/db/schema";
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
@@ -213,6 +215,21 @@ async function removeMemberConnections(userId: string, organizationId: string) {
         and(
           eq(analyticsKeyConnections.organizationId, organizationId),
           eq(analyticsKeyConnections.connectedByUserId, userId),
+        ),
+      ),
+    // Their sign-ins to website builders, for the agent.
+    tx
+      .delete(websiteConnections)
+      .where(
+        and(
+          eq(websiteConnections.userId, userId),
+          inArray(
+            websiteConnections.projectId,
+            tx
+              .select({ id: projects.id })
+              .from(projects)
+              .where(eq(projects.organizationId, organizationId)),
+          ),
         ),
       ),
   ]);

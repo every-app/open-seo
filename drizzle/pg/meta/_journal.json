@@ -498,6 +498,13 @@
       "when": 1797920818546,
       "tag": "0070_colorful_martin_li",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797956694892,
+      "tag": "0071_overjoyed_firebrand",
+      "breakpoints": true
     }
   ]
 }

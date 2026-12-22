@@ -569,7 +569,13 @@
   white-space: pre-wrap;
   margin-bottom: 8px;
 }
-.agent-approval {
+.agent-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.agent-approval,
+.agent-connection {
   --pad: var(--o-pad);
   background: var(--o-slab);
   border-radius: var(--o-r-panel);
@@ -631,7 +637,7 @@
   color: var(--o-ink-2);
 }
 /* Cap each value, not the list, so a long page body can't push another change
-   out of sight. The cap cuts a line in half to show there is more. */
+   out of sight. */
 .agent-approval dd {
   max-height: 250px;
   overflow-y: auto;
@@ -640,11 +646,70 @@
   gap: 4px;
   white-space: pre-wrap;
 }
+.agent-approval dd[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
 .agent-approval del {
   color: var(--o-ink-3);
 }
 .agent-approval ins {
   text-decoration: none;
+}
+.agent-approval .agent-prose {
+  line-height: inherit;
+  white-space: pre-line;
+}
+.agent-approval .agent-prose :is(h1, h2) {
+  font-size: var(--o-t-md);
+  letter-spacing: normal;
+}
+.agent-approval del a {
+  color: inherit;
+}
+.agent-approval :is(th, td) {
+  padding: 4px 16px 4px 0;
+  text-align: left;
+}
+.agent-approval-image {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.agent-approval del .agent-approval-image {
+  color: inherit;
+  text-decoration: line-through;
+}
+.agent-approval-image svg {
+  display: inline;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+/* Ours, not the page's. Kept out of the text above, so it stays in view. */
+.agent-approval .agent-approval-notes {
+  grid-column: -2;
+  max-height: 120px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+.agent-approval-notes ol {
+  list-style: decimal;
+  overflow-wrap: anywhere;
+}
+.agent-approval sup {
+  margin-left: 2px;
+  color: var(--o-ink-2);
+  font-weight: 500;
 }
 .agent-approval footer {
   display: flex;
@@ -653,6 +718,53 @@
   min-height: 56px;
   padding: 12px var(--pad);
   outline: none;
+}
+.agent-approval-effect {
+  color: var(--o-ink-2);
+}
+.agent-approval [role="status"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  color: var(--o-ink-2);
+}
+.agent-approval-loading {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+}
+.agent-connection {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px var(--pad);
+  color: var(--o-ink-2);
+}
+.agent-connection > div {
+  flex: 1;
+  min-width: 0;
+}
+.agent-connection > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.agent-connection h3 {
+  color: var(--o-ink);
+  font-size: var(--o-t-md);
+  font-weight: 600;
+}
+.agent-connection-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.agent-connection-done svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-good);
 }
 .agent-approval [role="status"] span {
   display: flex;
@@ -672,7 +784,8 @@
   height: 16px;
 }
 @media (max-width: 640px) {
-  .agent-approval {
+  .agent-approval,
+  .agent-connection {
     --pad: 16px;
   }
   .agent-approval header {
@@ -681,6 +794,18 @@
   }
   .agent-approval dl > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-approval footer {
+    flex-wrap: wrap;
+  }
+  .agent-connection {
+    flex-wrap: wrap;
+  }
+  .agent-connection > div {
+    flex-basis: calc(100% - 40px);
+  }
+  .agent-connection > :last-child {
+    margin-left: 40px;
   }
 }
 .agent-changes {

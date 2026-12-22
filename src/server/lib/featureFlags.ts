@@ -25,6 +25,9 @@ export enum FeatureFlag {
   // Console queries behind them. Off, the pages are not found and nothing
   // is queried.
   SeoWrapped = "seo-wrapped",
+  // Shows Website management on Integrations and gives the project agent the
+  // connected site's tools. Can be on for chosen organizations only.
+  WebsiteManagement = "website-management",
 }
 
 /**
@@ -65,10 +68,13 @@ export async function hasFlagshipBinding(): Promise<boolean> {
  * (deploy/alchemy/alchemy.run.ts), so self-hosted instances and previews never
  * answer to our flags.
  */
-export async function isFeatureFlagOn(flag: FeatureFlag): Promise<boolean> {
+export async function isFeatureFlagOn(
+  flag: FeatureFlag,
+  context?: FlagshipEvaluationContext,
+): Promise<boolean> {
   const flags = await getFlagship();
   if (!flags) return false;
-  return flags.getBooleanValue(flag, false);
+  return flags.getBooleanValue(flag, false, context);
 }
 
 /**

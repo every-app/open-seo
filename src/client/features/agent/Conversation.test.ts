@@ -15,6 +15,7 @@ it("shows only saved report cards below the response when progress is collapsed"
   };
   const html = renderToStaticMarkup(
     createElement(Conversation, {
+      projectId: "p1",
       retry: vi.fn(),
       reply: vi.fn(),
       turns: [
@@ -77,7 +78,12 @@ it("offers to continue a partial answer only when sending is available", () => {
   };
   const render = (retry?: () => void) =>
     renderToStaticMarkup(
-      createElement(Conversation, { turns: [turn], reply: vi.fn(), retry }),
+      createElement(Conversation, {
+        projectId: "p1",
+        turns: [turn],
+        reply: vi.fn(),
+        retry,
+      }),
     );
   const blocked = render();
   expect(blocked).toContain(turn.answer);

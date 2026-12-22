@@ -33,6 +33,7 @@ export function Match({
     );
   return (
     <Messages
+      projectId={projectId}
       history={history}
       target={target.id}
       following={false}
@@ -42,6 +43,7 @@ export function Match({
 }
 
 export function Messages({
+  projectId,
   history,
   target,
   following,
@@ -49,6 +51,7 @@ export function Messages({
   retry,
   reply,
 }: {
+  projectId: string;
   history: ReturnType<typeof useHistory>;
   target?: string;
   following: boolean;
@@ -59,7 +62,8 @@ export function Messages({
   const viewport = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ id: string; top: number } | null>(null);
   // Keep the reply in view when a multiline draft or a mobile keyboard
-  // changes the available height. Leave the scroll position alone on readback.
+  // changes the available height, or a card under it finishes loading. Leave
+  // the scroll position alone on readback.
   useLayoutEffect(() => {
     const node = viewport.current;
     if (!node || !following) return;
@@ -67,8 +71,10 @@ export function Messages({
       node.scrollTop = node.scrollHeight;
     });
     resize.observe(node);
+    for (const cards of node.querySelectorAll(".agent-suggestions"))
+      resize.observe(cards);
     return () => resize.disconnect();
-  }, [following]);
+  }, [following, history.turns]);
   useLayoutEffect(() => {
     const node = viewport.current;
     if (!node) return;
@@ -119,6 +125,7 @@ export function Messages({
           </Btn>
         )}
         <Conversation
+          projectId={projectId}
           turns={history.turns}
           target={target}
           retry={retry}

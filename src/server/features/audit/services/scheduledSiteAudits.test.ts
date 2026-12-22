@@ -169,7 +169,11 @@ it("saves edits without changing the slot or launching, then disables without ch
 it("leaves paused slots untouched", async () => {
   m.paused.mockResolvedValue(true);
   await runScheduledSiteAudits();
-  expect(m.paused).toHaveBeenCalledWith("pause-scheduled-site-audits", false);
+  expect(m.paused).toHaveBeenCalledWith(
+    "pause-scheduled-site-audits",
+    false,
+    undefined,
+  );
   expect(m.paid).not.toHaveBeenCalled();
   expect((await read()).revision).toBe(1);
 });

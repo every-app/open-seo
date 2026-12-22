@@ -1,71 +1,128 @@
-import { useId, useRef, type ComponentType } from "react";
-import { CheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { useId, useRef } from "react";
+import { CheckIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { Btn } from "@/client/components/optic";
+import { WEBSITE_LOGOS } from "@/client/features/integrations/WebsiteLogos";
 import { safeHttpUrl } from "@/shared/safe-url";
+import {
+  NEXT_PUBLISH_TEXT,
+  WEBSITE_PROVIDER_NAMES,
+  WebsiteChangeEffect,
+  WebsiteChangeStatus,
+  type WebsiteChange,
+} from "@/shared/websites";
+import { renderHtmlChange } from "./htmlChange";
 
-export enum ApprovalStatus {
-  Pending = "pending",
-  Applying = "applying",
-  Applied = "applied",
-  Declined = "declined",
-  Failed = "failed",
-}
-
-export type Approval = {
-  /** The website provider whose MCP server makes the change. */
-  source: { name: string; Logo: ComponentType<{ "aria-hidden"?: boolean }> };
-  title: string;
-  /** The page that changes, or the site when the page is new. */
-  url: string;
-  /** `before` is empty for something new, `after` for something removed. */
-  changes: { label: string; before?: string; after?: string }[];
-  status: ApprovalStatus;
-};
-
-function Outcome({ status }: { status: ApprovalStatus }) {
+function Outcome({ status }: { status: WebsiteChangeStatus }) {
   switch (status) {
-    case ApprovalStatus.Pending:
-    case ApprovalStatus.Applying:
+    case WebsiteChangeStatus.Pending:
+    case WebsiteChangeStatus.Applying:
       return null;
-    case ApprovalStatus.Applied:
+    case WebsiteChangeStatus.Applied:
       return (
         <span data-tone="ok">
           <CheckIcon aria-hidden /> Applied
         </span>
       );
-    case ApprovalStatus.Declined:
-      return <span>Declined</span>;
-    case ApprovalStatus.Failed:
+    case WebsiteChangeStatus.Declined:
+      return (
+        <span>
+          <XIcon aria-hidden /> Declined
+        </span>
+      );
+    case WebsiteChangeStatus.Failed:
       return (
         <span data-tone="bad">
           <WarningCircleIcon aria-hidden /> Couldn’t apply
         </span>
       );
+    case WebsiteChangeStatus.Unconfirmed:
+      return (
+        <span data-tone="bad">
+          <WarningCircleIcon aria-hidden /> Not confirmed
+        </span>
+      );
   }
 }
 
-/** Safari can't reach a scroll area by keyboard on its own. */
-function focusWhenScrollable(value: HTMLElement | null) {
+/** Fades a value that has more below, and lets the keyboard scroll it. */
+function markScrollable(value: HTMLElement | null) {
   if (!value) return;
-  const resize = new ResizeObserver(() => {
-    value.tabIndex = value.scrollHeight > value.clientHeight ? 0 : -1;
-  });
+  const update = () => {
+    const hidden = value.scrollHeight - value.clientHeight;
+    // Safari can't reach a scroll area by keyboard on its own.
+    value.tabIndex = hidden > 0 ? 0 : -1;
+    value.toggleAttribute("data-more", hidden - value.scrollTop > 1);
+  };
+  const resize = new ResizeObserver(update);
   resize.observe(value);
-  return () => resize.disconnect();
+  value.addEventListener("scroll", update);
+  return () => {
+    resize.disconnect();
+    value.removeEventListener("scroll", update);
+  };
+}
+
+function Change({
+  row: { label, before, after, html },
+  url,
+}: {
+  row: WebsiteChange["changes"][number];
+  url: string;
+}) {
+  const page = html ? renderHtmlChange(before, after, url) : null;
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd ref={markScrollable}>
+        {before && (
+          <del>
+            <span className="sr-only">Before: </span>
+            {page ? <div className="agent-prose">{page.before}</div> : before}
+          </del>
+        )}
+        {after && (
+          <ins>
+            <span className="sr-only">After: </span>
+            {page ? <div className="agent-prose">{page.after}</div> : after}
+          </ins>
+        )}
+      </dd>
+      {page && page.notes.length > 0 && (
+        <dd ref={markScrollable} className="agent-approval-notes">
+          <ol
+            aria-label="Link addresses"
+            // Room for the longest number, which a scroll area would cut off.
+            style={{
+              paddingLeft: `${String(page.notes.length).length + 1.5}ch`,
+            }}
+          >
+            {page.notes.map((address) => (
+              <li key={address}>{address}</li>
+            ))}
+          </ol>
+        </dd>
+      )}
+    </div>
+  );
 }
 
 /** A change the agent wants to make, held until the user applies or declines it. */
 export function ApprovalCard({
-  approval: { source, title, url, changes, status },
+  change,
+  status,
   decide,
 }: {
-  approval: Approval;
+  change: WebsiteChange;
+  status: WebsiteChangeStatus;
   decide: (approve: boolean) => void;
 }) {
+  const { provider, title, url, changes, message } = change;
+  const Logo = WEBSITE_LOGOS[provider];
+  const waits = change.effect === WebsiteChangeEffect.NextPublish;
   const titleId = useId();
   const footer = useRef<HTMLElement>(null);
   const href = safeHttpUrl(url);
-  const applying = status === ApprovalStatus.Applying;
+  const applying = status === WebsiteChangeStatus.Applying;
   const address = url.replace(/^https?:\/\//, "");
   const choose = (approve: boolean) => {
     // The pressed button goes away, so keep keyboard focus on the card.
@@ -86,32 +143,16 @@ export function ApprovalCard({
           )}
         </div>
         <p>
-          <source.Logo aria-hidden /> {source.name} MCP
+          <Logo /> {WEBSITE_PROVIDER_NAMES[provider]} MCP
         </p>
       </header>
       <dl>
-        {changes.map(({ label, before, after }, i) => (
-          <div key={i}>
-            <dt>{label}</dt>
-            <dd ref={focusWhenScrollable}>
-              {before && (
-                <del>
-                  <span className="sr-only">Before: </span>
-                  {before}
-                </del>
-              )}
-              {after && (
-                <ins>
-                  <span className="sr-only">After: </span>
-                  {after}
-                </ins>
-              )}
-            </dd>
-          </div>
+        {changes.map((row, i) => (
+          <Change key={i} row={row} url={url} />
         ))}
       </dl>
       <footer ref={footer} tabIndex={-1}>
-        {(applying || status === ApprovalStatus.Pending) && (
+        {(applying || status === WebsiteChangeStatus.Pending) && (
           <Btn
             variant="primary"
             pending={applying}
@@ -120,12 +161,21 @@ export function ApprovalCard({
             {applying ? "Applying" : "Apply"}
           </Btn>
         )}
-        {status === ApprovalStatus.Pending && (
-          <Btn onClick={() => choose(false)}>Decline</Btn>
+        {status === WebsiteChangeStatus.Pending && (
+          <>
+            <Btn onClick={() => choose(false)}>Decline</Btn>
+            {!message && waits && (
+              <span className="agent-approval-effect">{NEXT_PUBLISH_TEXT}</span>
+            )}
+          </>
         )}
         {/* Always mounted, so a screen reader announces the outcome. */}
         <p role="status">
           <Outcome status={status} />
+          {message ??
+            (status === WebsiteChangeStatus.Applied &&
+              waits &&
+              NEXT_PUBLISH_TEXT)}
         </p>
       </footer>
     </section>

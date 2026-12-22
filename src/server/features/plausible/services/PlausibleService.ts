@@ -12,7 +12,7 @@ import {
 } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
 import { AppError } from "@/server/lib/errors";
 import type { AnalyticsKeyAuth } from "@/server/lib/analyticsKeyRequest";
-import { decryptApiKey, encryptApiKey } from "@/server/lib/apiKeyEncryption";
+import { decryptSecret, encryptApiKey } from "@/server/lib/apiKeyEncryption";
 import {
   createPlausibleClient,
   normalizePlausibleHost,
@@ -42,7 +42,7 @@ async function clientFor(connection: AnalyticsKeyConnection) {
   if (!connection.encryptedApiKey) {
     throw new Error(`Plausible connection ${connection.id} has no API key.`);
   }
-  const apiKey = await decryptApiKey(connection.encryptedApiKey);
+  const apiKey = await decryptSecret(connection.encryptedApiKey);
   return createPlausibleClient({ host: connection.host, auth: { apiKey } });
 }
 

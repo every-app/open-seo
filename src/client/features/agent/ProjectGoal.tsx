@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   ChartLineUpIcon,
   MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
   SparkleIcon,
   TargetIcon,
 } from "@phosphor-icons/react";
@@ -16,6 +18,7 @@ import {
   SkeletonRows,
 } from "@/client/components/optic";
 import { Textarea } from "@/client/components/ui/textarea";
+import { websiteConnectionsOptions } from "@/client/features/integrations/WebsiteSettings";
 import { keywordSuggestionsQueryOptions } from "@/client/features/keywords/page/KeywordSuggestions";
 import { KeywordSuggestionReason } from "@/shared/keyword-suggestions";
 import {
@@ -29,8 +32,6 @@ import {
   saveProjectGoal,
 } from "@/serverFunctions/projectContext";
 import { PROSE_MAX_CHARS } from "@/types/schemas/projectContext";
-
-type GoalProps = { projectId: string; site: string };
 
 function useGoalContext(projectId: string) {
   return useQuery({
@@ -48,37 +49,35 @@ function savedGoal(context?: ProjectContextData) {
   );
 }
 
-export function ProjectGoal({ projectId, site }: GoalProps) {
+const SETTINGS_TITLE = "Agent settings";
+
+export function AgentSettings({ projectId }: { projectId: string }) {
   const context = useGoalContext(projectId);
-  const goal = savedGoal(context.data);
+  // Null while Website management is off for this member.
+  const websites = useQuery(websiteConnectionsOptions(projectId));
   const [open, setOpen] = useState(false);
-  const title = !context.data
-    ? "SEO goal"
-    : goal
-      ? "Edit SEO goal"
-      : "Set your SEO goal";
   const close = () => setOpen(false);
   return (
     <>
       <Btn
-        icon={<TargetIcon />}
-        aria-label={title}
-        title={title}
+        variant="quiet"
+        icon={<SlidersHorizontalIcon />}
+        aria-label={SETTINGS_TITLE}
+        title={SETTINGS_TITLE}
         onClick={() => setOpen(true)}
       >
-        <span>{title}</span>
+        <span>{SETTINGS_TITLE}</span>
       </Btn>
       {open &&
         (context.data ? (
-          <GoalEditor
+          <AgentSettingsDialog
             projectId={projectId}
-            site={site}
-            goal={goal}
-            title={title}
+            goal={savedGoal(context.data)}
+            hasWebsites={Boolean(websites.data)}
             close={close}
           />
         ) : (
-          <GlassDialog title={title} onClose={close} closeButton>
+          <GlassDialog title={SETTINGS_TITLE} onClose={close} closeButton>
             {context.isError ? (
               <SectionMessage
                 title="Couldn’t load your SEO goal"
@@ -95,15 +94,15 @@ export function ProjectGoal({ projectId, site }: GoalProps) {
   );
 }
 
-function GoalEditor({
+function AgentSettingsDialog({
   projectId,
-  site,
-  title,
   goal,
+  hasWebsites,
   close,
-}: GoalProps & {
-  title: string;
+}: {
+  projectId: string;
   goal: string;
+  hasWebsites: boolean;
   close: () => void;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -113,13 +112,7 @@ function GoalEditor({
   return (
     <GlassDialog
       className="agent-goal"
-      title={title}
-      description={
-        <>
-          Give the agent a goal to guide its recommendations for{" "}
-          <strong>{site}</strong>.
-        </>
-      }
+      title={SETTINGS_TITLE}
       onClose={close}
       busy={update.isPending}
       actions={
@@ -143,31 +136,53 @@ function GoalEditor({
         </>
       }
     >
-      <Textarea
-        ref={field}
-        autoFocus
-        aria-label="SEO goal"
-        className="min-h-28 max-h-[40dvh] resize-y"
-        placeholder="Type your SEO goal or choose one below…"
-        value={value}
-        onChange={(e) => setDraft(e.target.value)}
-        maxLength={PROSE_MAX_CHARS}
-        disabled={update.isPending}
-      />
-      <div className="agent-goal-suggestions">
-        <GoalSuggestions
-          projectId={projectId}
-          onSelect={(suggestion) => {
-            setDraft(suggestion);
-            field.current?.focus();
-          }}
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold">SEO goal</h3>
+          <p className="text-sm text-(--o-ink-2)">
+            Give the agent a goal to guide its recommendations.
+          </p>
+        </div>
+        <Textarea
+          ref={field}
+          autoFocus
+          aria-label="SEO goal"
+          className="min-h-28 max-h-[40dvh] resize-y"
+          placeholder="Type your SEO goal or choose one below…"
+          value={value}
+          onChange={(e) => setDraft(e.target.value)}
+          maxLength={PROSE_MAX_CHARS}
+          disabled={update.isPending}
         />
-      </div>
-      {update.isError && (
-        <p role="alert" className="text-sm text-(--o-bad)">
-          {getStandardErrorMessage(update.error)}
+        <div className="agent-goal-suggestions">
+          <GoalSuggestions
+            projectId={projectId}
+            onSelect={(suggestion) => {
+              setDraft(suggestion);
+              field.current?.focus();
+            }}
+          />
+        </div>
+        {update.isError && (
+          <p role="alert" className="text-sm text-(--o-bad)">
+            {getStandardErrorMessage(update.error)}
+          </p>
+        )}
+      </section>
+      <section>
+        <h3 className="text-sm font-semibold">Integrations</h3>
+        <p className="text-sm text-(--o-ink-2)">
+          Connect your {hasWebsites && "website and "}analytics in{" "}
+          <Link
+            to="/p/$projectId/settings/integrations"
+            params={{ projectId }}
+            className="o-ws-link"
+          >
+            Integrations
+          </Link>
+          .
         </p>
-      )}
+      </section>
     </GlassDialog>
   );
 }
@@ -178,7 +193,9 @@ export function AgentWelcome({
   started,
   introduce,
   children,
-}: GoalProps & {
+}: {
+  projectId: string;
+  site: string;
   started: boolean;
   introduce: () => void;
   children: ReactNode;

@@ -46,10 +46,10 @@ beforeAll(async () => {
   await client.executeMultiple(`
     CREATE TABLE user (id text PRIMARY KEY);
     CREATE TABLE organization (id text PRIMARY KEY);
-    CREATE TABLE projects (id text PRIMARY KEY, archived integer DEFAULT 0);
+    CREATE TABLE projects (id text PRIMARY KEY, organization_id text, archived integer DEFAULT 0);
     INSERT INTO user VALUES ('u1'), ('u2');
     INSERT INTO organization VALUES ('org1'), ('org2');
-    INSERT INTO projects (id, archived) VALUES ('p1',0), ('p2',1), ('p3',0), ('p4',0);
+    INSERT INTO projects VALUES ('p1','org1',0), ('p2','org2',1), ('p3','org1',0), ('p4','org1',0);
   `);
   const authMigration = readFileSync(
     "drizzle/sqlite/0003_light_sage.sql",
@@ -68,6 +68,7 @@ beforeAll(async () => {
     "drizzle/sqlite/0019_true_absorbing_man.sql",
     "drizzle/sqlite/0039_ga4_connections.sql",
     "drizzle/sqlite/0082_analytics_providers.sql",
+    "drizzle/sqlite/0093_whole_hardball.sql",
   ]) {
     await client.executeMultiple(
       readFileSync(file, "utf8")
@@ -147,7 +148,8 @@ async function rows(
     | "account"
     | "gsc_connections"
     | "ga4_connections"
-    | "analytics_key_connections",
+    | "analytics_key_connections"
+    | "website_connections",
 ) {
   return (await client.execute(`SELECT * FROM ${table} ORDER BY id`)).rows;
 }
@@ -225,11 +227,16 @@ it("disconnects a removed member's mappings in that organization only", async ()
     SELECT id, project_id, organization_id, connected_by_user_id, 'posthog', 'https://us.posthog.com', '42', 'Example', 'UTC'
     FROM ga4_connections
   `);
+  await client.execute(`
+    INSERT INTO website_connections (id, project_id, user_id, provider)
+    SELECT id, project_id, connected_by_user_id, 'webflow' FROM ga4_connections
+  `);
   await service.disconnectMember("u1", "org1");
   for (const table of [
     "gsc_connections",
     "ga4_connections",
     "analytics_key_connections",
+    "website_connections",
   ] as const) {
     expect((await rows(table)).map((row) => row.project_id)).toEqual([
       "p2",

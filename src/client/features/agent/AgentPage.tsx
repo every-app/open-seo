@@ -30,7 +30,7 @@ import {
 } from "@/client/lib/error-messages";
 
 import { GOAL_INTRO, type ChatCursor } from "@/types/schemas/agent";
-import { ProjectGoal, AgentWelcome } from "./ProjectGoal";
+import { AgentWelcome, AgentSettings } from "./ProjectGoal";
 import { Match, Messages } from "./Messages";
 import { useConversation, useSuggestedQuestion } from "./useConversation";
 import { useChatDraft } from "./useChatDraft";
@@ -123,10 +123,6 @@ function Chat({ project }: { project: Project }) {
     useChatDraft(project.id);
   const [started, setStarted] = useState(Boolean(draft));
   const hintId = useId();
-  const goalProps = {
-    projectId: project.id,
-    site: project.domain || project.name,
-  };
   const [following, setFollowing] = useState(true);
   const [search, setSearch] = useState(false);
   const [target, setTarget] = useState<ChatCursor>();
@@ -302,7 +298,7 @@ function Chat({ project }: { project: Project }) {
         actions={
           lastTurn && (
             <>
-              <ProjectGoal {...goalProps} />
+              <AgentSettings projectId={project.id} />
               <Btn
                 icon={<MagnifyingGlassIcon />}
                 aria-label="Search chat"
@@ -349,7 +345,8 @@ function Chat({ project }: { project: Project }) {
         </div>
       ) : empty ? (
         <AgentWelcome
-          {...goalProps}
+          projectId={project.id}
+          site={project.domain || project.name}
           started={started}
           introduce={() => {
             setStarted(true);
@@ -374,6 +371,7 @@ function Chat({ project }: { project: Project }) {
             />
           ) : (
             <Messages
+              projectId={project.id}
               history={history}
               following={following}
               setFollowing={setFollowing}
