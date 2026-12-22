@@ -13,8 +13,9 @@ import {
 } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
 import { MAX_TASKS_PER_POST } from "@/shared/rank-tracking";
+import { enqueueCloro, resolveCloroReceipt } from "./scheduled";
+import { submitCloroBatch } from "./batch";
 
-const BACKGROUND_ASYNC_PRIORITY = 2;
 const syncMonitorResponseSchema = z.object({
   success: z.literal(true),
   result: z.unknown(),
@@ -51,33 +52,6 @@ export async function monitorCloro<T>(
       : new AppError("INTERNAL_ERROR", message);
   }
 }
-
-const batchTaskResultSchema = z.discriminatedUnion("success", [
-  z.object({
-    success: z.literal(true),
-    index: z.number().int().nonnegative(),
-    task: z.object({ id: z.string().min(1) }).passthrough(),
-    credits: z
-      .object({ creditsToCharge: z.number().nonnegative() })
-      .optional()
-      .catch(undefined),
-  }),
-  z.object({
-    success: z.literal(false),
-    index: z.number().int().nonnegative(),
-    error: z
-      .object({
-        code: z.string().optional(),
-        message: z.string().optional(),
-      })
-      .optional(),
-  }),
-]);
-
-const batchTaskResponseSchema = z.object({
-  success: z.literal(true),
-  results: z.array(batchTaskResultSchema),
-});
 
 const taskStatusResponseSchema = z.object({
   task: z
@@ -123,6 +97,7 @@ export async function postCloroTasks(
   monitor: CloroMonitor,
   payloads: object[],
   onRejected?: (index: number, upstream: boolean, code?: string) => void,
+  scheduled = false,
 ): Promise<DataforseoApiResponse<Receipt[]>> {
   if (payloads.length === 0 || payloads.length > MAX_TASKS_PER_POST) {
     throw new AppError(
@@ -130,27 +105,13 @@ export async function postCloroTasks(
       `Cloro batch accepts 1-${MAX_TASKS_PER_POST} tasks, got ${payloads.length}`,
     );
   }
-  const response = await cloroPost(
-    "/v1/async/task/batch",
-    payloads.map((payload) => ({
-      taskType: monitor.toUpperCase(),
-      priority: BACKGROUND_ASYNC_PRIORITY,
-      payload,
-    })),
-  );
-  const parsed = batchTaskResponseSchema.safeParse(response.json);
-  if (!parsed.success) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      "Cloro returned an invalid batch task response",
-      { kind: "invalid_response" },
-    );
-  }
+  const queued = scheduled ? await enqueueCloro(monitor, payloads) : null;
+  const results = queued ?? (await submitCloroBatch(monitor, payloads));
 
   const posted: Receipt[] = [];
   const seenIndexes = new Set<number>();
   const seenTaskIds = new Set<string>();
-  for (const entry of parsed.data.results) {
+  for (const entry of results) {
     const task = payloads[entry.index];
     if (!entry.success || !task) {
       if (!entry.success) {
@@ -191,7 +152,17 @@ export async function postCloroTasks(
 }
 
 export async function fetchCloroTaskResult(taskId: string) {
-  const response = await getCloroTask(taskId);
+  const receipt = await resolveCloroReceipt(taskId);
+  if (!receipt) return { status: "pending" } as const;
+  if (receipt.taskId === null)
+    return {
+      status: "failed",
+      message: "Cloro did not accept the scheduled task",
+      costUsd: 0,
+      upstreamFailure: isUpstreamError(receipt.code),
+      providerCode: receipt.code,
+    } as const;
+  const response = await getCloroTask(receipt.taskId);
   const parsed = taskStatusResponseSchema.safeParse(response.json);
   if (!parsed.success) {
     throw new AppError(

@@ -216,6 +216,14 @@ const MCP_OAUTH_PURGE_CRON = "17 3 * * *";
 
 export default {
   fetch,
+  async queue(batch: MessageBatch, env: Env) {
+    const { consumeScheduledCloro } =
+      await import("./server/lib/cloro/scheduled");
+    for (const message of batch.messages) {
+      await consumeScheduledCloro(message, env.KV);
+      message.ack();
+    }
+  },
   async scheduled(
     controller: ScheduledController,
     env: Env,

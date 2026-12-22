@@ -420,6 +420,7 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
 
       try {
         const checkContext = {
+          trigger,
           providerFailures,
           billingCustomer,
           serpProvider,

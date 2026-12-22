@@ -176,6 +176,7 @@ export interface PostedRankCheckTask extends RankCheckTaskInput {
 }
 
 export interface RankCheckPostInput {
+  scheduled?: boolean;
   onUpstreamFailure?: (task: RankCheckTaskInput) => void;
   tasks: RankCheckTaskInput[];
   locationCode: number;

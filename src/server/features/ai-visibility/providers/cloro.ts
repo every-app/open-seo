@@ -138,6 +138,7 @@ export function postCloroAnswers(
           tasks.map(({ prompt }) => payload(engine, prompt, market)),
           (index, upstream, code) =>
             onRejected?.(tasks[index].tag, upstream, code),
+          true,
         );
         return {
           data: data.map(({ index, taskId, quoteUsd }) => ({

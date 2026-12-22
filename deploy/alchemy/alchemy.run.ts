@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect";
 import { Redacted } from "effect";
 import { unstable_readConfig } from "wrangler";
 import { z } from "zod";
+import { CLORO_SCHEDULED_CONCURRENCY } from "../../src/server/lib/cloro/queueLimits.ts";
 import {
   emailAccessGate,
   HOSTED_PROD_STAGE,
@@ -610,6 +611,13 @@ export default Alchemy.Stack(
       yield* auditWorker.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
 
+    const queues: { SCHEDULED_CLORO?: Cloudflare.Queues.Queue } = prod
+      ? {
+          SCHEDULED_CLORO: yield* Cloudflare.Queues.Queue("scheduled-cloro", {
+            name: "open-seo-scheduled-cloro",
+          }).pipe(Alchemy.RemovalPolicy.retain(prod)),
+        }
+      : {};
     const app = yield* Cloudflare.Worker("open-seo", {
       name: workerName(stage),
       // Prod serves the real domains; the zone is inferred from the hostname.
@@ -649,6 +657,7 @@ export default Alchemy.Stack(
       crons: wrangler.triggers.crons,
       env: {
         ...resources,
+        ...queues,
         ...dataEnv,
         AUTH_MODE: authMode,
         DATABASE_PROVIDER: databaseProvider || "d1",
@@ -752,6 +761,20 @@ export default Alchemy.Stack(
 
     if (prod) {
       yield* app.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
+    }
+    if (queues.SCHEDULED_CLORO) {
+      // One message occupies a consumer until its Cloro task is terminal.
+      // Both scheduled workloads share this budget on the 100-slot plan.
+      yield* Cloudflare.Queues.Consumer("scheduled-cloro-consumer", {
+        queueId: queues.SCHEDULED_CLORO.queueId,
+        scriptName: app.workerName,
+        settings: {
+          batchSize: 1,
+          maxConcurrency: CLORO_SCHEDULED_CONCURRENCY,
+          maxRetries: 10,
+          retryDelay: 60,
+        },
+      });
     }
 
     return { url: app.url.as<string>() };

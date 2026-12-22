@@ -109,6 +109,7 @@ export async function postCloroRankCheckTasks(
     (index, upstream) => {
       if (upstream) input.onUpstreamFailure?.(input.tasks[index]);
     },
+    input.scheduled,
   );
   return {
     data: data.map(({ index, taskId }) => ({
