@@ -356,7 +356,7 @@
 .o-area-workspace .o-ws-muted {
   color: var(--o-ink-2);
 }
-.o-area-workspace .o-ws-faint {
+:is(.o-area-workspace, .o-dialog) .o-ws-faint {
   color: var(--o-ink-3);
 }
 /* The inline text link, anywhere under the Optic finish (a link or a button). */

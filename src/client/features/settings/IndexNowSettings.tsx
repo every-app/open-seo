@@ -139,7 +139,6 @@ export function IndexNowSettings({ projectId }: { projectId: string }) {
           description="Tell Bing about new and updated pages as soon as you publish them, instead of waiting for it to crawl your site. Bing also powers DuckDuckGo and Yahoo results. Google doesn't use IndexNow."
           size="lg"
           closeButton
-          className="o-area-workspace"
           onClose={() => setOpen(false)}
         >
           <IndexNowSteps
