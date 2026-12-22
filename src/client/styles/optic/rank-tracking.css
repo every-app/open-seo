@@ -1214,25 +1214,67 @@
   display: flex;
   width: 100%;
 }
-.o-area-rank-tracking .rt-city {
-  position: relative;
-  margin-top: 8px;
-}
-.o-area-rank-tracking .rt-city > div {
+.rt-location-summary {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--o-h-sm);
+  margin-bottom: 4px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
 }
-.o-area-rank-tracking .rt-city .rt-select-btn {
-  flex: 1;
+.rt-location-summary .o-btn {
+  font-size: inherit;
 }
-/* With a city picked, its clear button takes the chevron's place. */
-.o-area-rank-tracking .rt-city[data-set] .rt-select-btn > svg:last-child {
-  display: none;
+.rt-locations {
+  /* Leave part of the next row visible when there are more places to scroll to. */
+  max-height: 116px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.o-area-rank-tracking .rt-city .rt-field-clear {
+.rt-locations .o-x {
+  width: 24px;
+  height: 24px;
+}
+@media (pointer: coarse) {
+  .rt-locations {
+    max-height: 220px;
+  }
+  .rt-locations .o-chip,
+  .rt-locations .o-x {
+    height: 44px;
+  }
+  .rt-locations .o-x {
+    width: 44px;
+  }
+}
+.rt-location-options [data-slot="combobox-item"] {
+  padding-inline: 32px 8px;
+}
+.rt-location-options [data-slot="combobox-item"]::before {
+  content: "";
   position: absolute;
-  right: 10px;
-  top: 50%;
-  margin: -11px 0 0;
+  left: 8px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--o-r-xs);
+  box-shadow: inset 0 0 0 1.5px var(--o-box-edge);
+}
+.rt-location-options [data-slot="combobox-item"][aria-selected="true"]::before {
+  background: var(--o-accent-line);
+  box-shadow: none;
+}
+.rt-location-options [data-slot="combobox-item"] > .absolute {
+  left: 8px;
+}
+:root[data-finish="optic"]
+  .rt-location-options
+  [data-slot="combobox-item"][aria-selected="true"]
+  svg {
+  color: white;
+  width: 12px;
+  height: 12px;
 }
 .o-area-rank-tracking .rt-time {
   display: flex;

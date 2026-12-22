@@ -1,7 +1,6 @@
 import { sort as sortBy } from "remeda";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import {
   DataGrid,
@@ -12,13 +11,10 @@ import {
 } from "@/client/components/optic";
 import { DialogDescription, DialogTitle } from "@/client/components/ui/dialog";
 import { isLabsLocationCode } from "@/client/features/keywords/locations";
-import {
-  getErrorCode,
-  getStandardErrorMessage,
-} from "@/client/lib/error-messages";
-import { captureClientEvent } from "@/client/lib/posthog";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getDomainKeywordSuggestions } from "@/serverFunctions/domain";
-import { addTrackingKeywords } from "@/serverFunctions/rank-tracking";
+import type { useSaveSuggestedKeywords } from "../useSaveConfigMutations";
+import { marketLabel, plural } from "./positions";
 import { useMoreBelow } from "./useMoreBelow";
 
 type Suggestion = {
@@ -56,22 +52,21 @@ function sortSuggestions(rows: Suggestion[], sort: GridSort) {
  * traffic picked, so most people only need to press one button.
  */
 export function SuggestionStep({
-  configId,
+  locationCount,
+  addMutation,
+  retry,
   projectId,
   domain,
   locationCode,
-  onDone,
   onClose,
-}: {
-  configId: string;
+}: ReturnType<typeof useSaveSuggestedKeywords> & {
   projectId: string;
   domain: string;
   locationCode: number;
-  onDone: (configId: string) => void;
   onClose: () => void;
 }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [initialized, setInitialized] = useState(false);
+  const [snapshot, setSnapshot] = useState<Suggestion[]>();
   const [sort, setSort] = useState<GridSort>({ field: "traffic", dir: "desc" });
 
   // Ranked-keyword suggestions are Labs-backed; countries served from Google
@@ -85,47 +80,29 @@ export function SuggestionStep({
       getDomainKeywordSuggestions({
         data: { projectId, domain, locationCode },
       }),
-    enabled: labsSupported,
+    enabled: labsSupported && !snapshot,
   });
-  const data = useMemo(
-    () => suggestionsQuery.data ?? [],
-    [suggestionsQuery.data],
-  );
-  const rows = useMemo(() => sortSuggestions(data, sort), [data, sort]);
+  const data = snapshot ?? suggestionsQuery.data;
+  const rows = useMemo(() => sortSuggestions(data ?? [], sort), [data, sort]);
 
-  // Pick the top 20 by traffic once the list arrives.
+  // Keep the list and selection together if an in-flight refresh finishes later.
   useEffect(() => {
-    if (initialized || data.length === 0) return;
+    if (snapshot || !data?.length) return;
     const top = sortBy(data, (a, b) => (b.traffic ?? 0) - (a.traffic ?? 0))
       .slice(0, PRE_SELECT_COUNT)
       .map((row) => row.keyword);
     setSelected(new Set(top));
-    setInitialized(true);
-  }, [data, initialized]);
+    setSnapshot(data);
+  }, [data, snapshot]);
 
-  const addMutation = useMutation({
-    mutationFn: (keywords: string[]) =>
-      addTrackingKeywords({ data: { projectId, configId, keywords } }),
-    onError: (error) => {
-      captureClientEvent("rank_tracking:keyword_suggestions_save", {
-        outcome: "error",
-        error_code: getErrorCode(error) ?? "UNKNOWN",
-      });
-    },
-    onSuccess: (result) => {
-      captureClientEvent("rank_tracking:keyword_suggestions_save", {
-        outcome: "success",
-      });
-      toast.success(`Added ${result.added} keywords for tracking`);
-      onDone(configId);
-    },
-  });
   const { ref: scrollRef, more } = useMoreBelow<HTMLDivElement>(rows.length);
   const save = () => {
-    const keywords = rows
-      .filter((row) => selected.has(row.keyword))
-      .map((row) => row.keyword);
-    if (keywords.length > 0) addMutation.mutate(keywords);
+    const keywords = retry.length
+      ? addMutation.variables
+      : rows
+          .filter((row) => selected.has(row.keyword))
+          .map((row) => row.keyword);
+    if (keywords?.length) addMutation.mutate(keywords);
   };
 
   if (!labsSupported) {
@@ -162,7 +139,7 @@ export function SuggestionStep({
       </>
     );
   }
-  if (suggestionsQuery.isError) {
+  if (suggestionsQuery.isLoadingError) {
     return (
       <StepMessage
         title="Couldn't fetch keyword suggestions"
@@ -182,7 +159,7 @@ export function SuggestionStep({
       </StepMessage>
     );
   }
-  if (data.length === 0) {
+  if (!data?.length) {
     return (
       <StepMessage
         title="No rankings found"
@@ -259,12 +236,23 @@ export function SuggestionStep({
   return (
     <>
       <Head
-        title="Choose keywords to track"
-        description={`${domain} ranks for ${fmtInt(data.length)} ${data.length === 1 ? "keyword" : "keywords"}. The ${Math.min(PRE_SELECT_COUNT, data.length)} that bring the most traffic are picked.`}
+        title={
+          retry.length
+            ? `Keywords saved for ${locationCount - retry.length} of ${locationCount} locations`
+            : locationCount > 1
+              ? `Choose keywords for all ${locationCount} locations`
+              : "Choose keywords to track"
+        }
+        description={
+          retry.length
+            ? `Retry the same ${plural(selected.size, "keyword")} for ${new Intl.ListFormat("en").format(retry.map(marketLabel))}.`
+            : `${domain} ranks for ${fmtInt(data.length)} ${data.length === 1 ? "keyword" : "keywords"}. The ${Math.min(PRE_SELECT_COUNT, data.length)} that bring the most traffic are picked.`
+        }
       />
       <div
         ref={scrollRef}
         className="rt-suggest"
+        inert={addMutation.isPending || retry.length > 0}
         data-more={more ? "" : undefined}
       >
         <DataGrid
@@ -300,17 +288,19 @@ export function SuggestionStep({
           {getStandardErrorMessage(
             addMutation.error,
             "Couldn't save these keywords.",
-          )}{" "}
-          <button type="button" className="rt-link" onClick={save}>
-            Try again
-          </button>
+          )}
         </p>
       ) : null}
       <footer className="rt-form-foot rt-step-foot">
         <span className="rt-step-count">
           {fmtInt(selected.size)} of {fmtInt(data.length)} selected
         </span>
-        <button type="button" className="o-btn o-btn-quiet" onClick={onClose}>
+        <button
+          type="button"
+          className="o-btn o-btn-quiet"
+          disabled={addMutation.isPending}
+          onClick={onClose}
+        >
           Skip
         </button>
         <button
@@ -320,9 +310,9 @@ export function SuggestionStep({
           onClick={save}
         >
           {addMutation.isPending ? <Spinner size="xs" /> : null}
-          {selected.size === 1
-            ? "Track 1 keyword"
-            : `Track ${fmtInt(selected.size)} keywords`}
+          {retry.length || addMutation.isError
+            ? "Retry"
+            : `Track ${plural(selected.size, "keyword")}`}
         </button>
       </footer>
     </>

@@ -49,7 +49,9 @@ export function buildTrackerFormDefaults({
       : existingConfig?.locationName
         ? "local"
         : "national",
-    locationName: existingConfig?.locationName ?? undefined,
+    locationNames: existingConfig?.locationName
+      ? [existingConfig.locationName]
+      : [],
     devices: existingConfig?.devices ?? sourceConfig?.devices ?? "mobile",
     schedule:
       existingConfig?.scheduleInterval ??
@@ -140,10 +142,7 @@ export function CopyKeywordsRow({
       <Checkbox label={label} checked={checked} onChange={onChange} />
       <span>
         <b>{label}</b>
-        <small>
-          Keep the same keywords and pins, with local search volumes for this
-          location.
-        </small>
+        <small>Keep pins and get local search volumes for each location.</small>
       </span>
     </div>
   );
@@ -152,11 +151,13 @@ export function CopyKeywordsRow({
 export function CostEstimate({
   schedule,
   knownCount,
+  locationCount,
   ...input
 }: Pick<FormValues, "devices" | "serpDepth" | "schedule" | "locationCode"> & {
   projectId: string;
   configId?: string;
   knownCount: number;
+  locationCount: number;
 }) {
   const { data, isError, isPaused } = useQuery({
     queryKey: ["rankTrackingCostPreview", input, knownCount],
@@ -169,7 +170,7 @@ export function CostEstimate({
     if (!isError && !isPaused) {
       return usd == null
         ? "Estimating…"
-        : `up to ${formatRankCheckCost(usd * checks)}`;
+        : `up to ${formatRankCheckCost(usd * checks * locationCount)}`;
     }
     // A cached preview or a plain-keyword example is only an approximation.
     const approx =
@@ -179,10 +180,13 @@ export function CostEstimate({
         input.devices,
         input.serpDepth,
       ).costUsd;
-    return `~${formatRankCheckCost(approx * checks)}`;
+    return `~${formatRankCheckCost(approx * checks * locationCount)}`;
   }
   return (
     <dl className="rt-cost rt-cost-form">
+      {locationCount > 1 ? (
+        <p>Estimated total for {locationCount} locations</p>
+      ) : null}
       <div>
         <dt>{count ? plural(count, "keyword") : "Each keyword"}, each check</dt>
         <dd>{displayCost(data?.perCheck, count || 1)}</dd>

@@ -2,7 +2,7 @@ import { projectsQueryOptions } from "@/client/features/projects/projectQueries"
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
-import { Seg, Spinner } from "@/client/components/optic";
+import { Spinner } from "@/client/components/optic";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { LocationChipSelect } from "@/client/components/LocationSelect";
 import {
@@ -18,9 +18,11 @@ import { getFieldError } from "@/client/lib/forms";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { domainField, normalizeDomain } from "@/types/schemas/domain";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
+import { rankConfigsQueryOptions } from "../queries";
 import { withBrowserTimeZone } from "../scheduleTime";
 import {
   useSaveConfigMutations,
+  useSaveSuggestedKeywords,
   type SaveConfigInput,
 } from "../useSaveConfigMutations";
 import { SuggestionStep } from "./SuggestionStep";
@@ -31,11 +33,13 @@ import {
   LockedMarketRow,
 } from "./TrackerFormCost";
 import {
+  DevicesRow,
   DomainInputRow,
   FieldRow,
   SelectRow,
   DEPTH_ITEMS,
   LANGUAGE_ITEMS,
+  trackedLocations,
   validate,
   ScheduleRow,
   TargetingField,
@@ -124,7 +128,11 @@ function TrackerForm({
   const isAddLocation = !isEdit && !!addLocationFrom;
   const sourceConfig = addLocationFrom?.config ?? null;
   const sourceKeywordCount = addLocationFrom?.keywordCount ?? 0;
-  const [createdConfigId, setCreatedConfigId] = useState<string>();
+  const [created, setCreated] = useState<RankTrackingConfig[]>([]);
+  const { data: configs = [] } = useQuery({
+    ...rankConfigsQueryOptions(projectId),
+    enabled: !isEdit,
+  });
   const [copyKeywords, setCopyKeywords] = useState(
     isAddLocation && sourceKeywordCount > 0,
   );
@@ -137,15 +145,15 @@ function TrackerForm({
     projectId,
     existingConfig,
     isAddLocation,
-    onCreated: (configId, { copiedFromSource }) => {
+    onCreated: (saved, { copiedFromSource }) => {
       onConfigCreated?.();
       if (copiedFromSource) {
-        onSaved(configId);
+        onSaved(saved[0].id);
       } else {
-        setCreatedConfigId(configId);
+        setCreated(saved);
       }
     },
-    onUpdated: () => onSaved(),
+    onUpdated: onSaved,
   });
 
   // Built once: the schedule default is random, and new default values would
@@ -157,7 +165,9 @@ function TrackerForm({
   const form = useAppForm({
     defaultValues,
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: ({ value }) => validate(value) },
+    validators: {
+      onDynamic: ({ value }) => validate(value, isEdit ? [] : configs),
+    },
     onSubmit: async ({ value, formApi }) => {
       const domain = domainField.parse(value.domain);
       formApi.setFieldValue("domain", domain);
@@ -184,29 +194,28 @@ function TrackerForm({
   });
   const values = useStore(form.store, (state) => state.values);
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
-  const closeKeywordStep = () => onSaved(createdConfigId);
+  const suggestions = useSaveSuggestedKeywords(projectId, created, onSaved);
+  const { createdConfigId } = suggestions;
+  const locationCount = Math.max(1, values.locationNames.length);
+  const close = () => {
+    if (isSubmitting || suggestions.addMutation.isPending) return;
+    if (createdConfigId) onSaved(createdConfigId);
+    else onClose();
+  };
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (open || isSubmitting) return;
-        if (createdConfigId) closeKeywordStep();
-        else onClose();
-      }}
-    >
+    <Dialog open onOpenChange={(open) => (open ? null : close())}>
       <DialogContent
         showCloseButton={false}
         className={`o-area-rank-tracking rt-dialog rt-form-dialog gap-0 p-0 ${createdConfigId ? "sm:max-w-3xl" : "sm:max-w-[560px]"}`}
       >
         {createdConfigId ? (
           <SuggestionStep
-            configId={createdConfigId}
+            {...suggestions}
             projectId={projectId}
             domain={values.domain}
             locationCode={values.locationCode}
-            onDone={onSaved}
-            onClose={closeKeywordStep}
+            onClose={close}
           />
         ) : (
           <form.AppForm>
@@ -216,19 +225,21 @@ function TrackerForm({
                   {isEdit
                     ? "Tracker settings"
                     : isAddLocation
-                      ? "Add a location"
+                      ? "Add locations"
                       : "Add a domain to track"}
                 </DialogTitle>
                 <DialogDescription className="o-dialog-body">
                   {isEdit
                     ? `Changes apply from the next check of ${existingConfig.domain}.`
                     : isAddLocation && sourceConfig
-                      ? `Track ${sourceConfig.domain} in another city or country.`
-                      : "You choose the keywords next."}
+                      ? `Create a separate tracker for ${sourceConfig.domain} in each location.`
+                      : locationCount > 1
+                        ? "Each location gets a separate tracker. Choose keywords for all of them next."
+                        : "You choose the keywords next."}
                 </DialogDescription>
               </header>
 
-              <div className="rt-form-body">
+              <div className="rt-form-body" inert={isSubmitting}>
                 {!isAddLocation ? (
                   <form.Field
                     name="domain"
@@ -274,8 +285,8 @@ function TrackerForm({
                               "languageCode",
                               getLanguageCode(locationCode),
                             );
-                            // A picked city belongs to the previous country.
-                            form.setFieldValue("locationName", undefined);
+                            if (locationCode !== values.locationCode)
+                              form.setFieldValue("locationNames", []);
                           }}
                           trigger={
                             <button
@@ -286,30 +297,28 @@ function TrackerForm({
                           }
                         />
                       </FieldRow>
-                      <form.Field name="languageCode">
-                        {(field) => (
-                          <SelectRow
-                            label="Language"
-                            id={`${id}-language`}
-                            items={LANGUAGE_ITEMS}
-                            value={field.state.value}
-                            onChange={field.handleChange}
-                          />
-                        )}
-                      </form.Field>
+                      <SelectRow
+                        label="Language"
+                        id={`${id}-language`}
+                        items={LANGUAGE_ITEMS}
+                        value={values.languageCode}
+                        onChange={(value) =>
+                          form.setFieldValue("languageCode", value)
+                        }
+                      />
                     </div>
 
-                    <form.Field name="locationName">
+                    <form.Field name="locationNames">
                       {(field) => (
                         <TargetingField
                           mode={values.targetingMode}
                           onMode={(mode) => {
                             form.setFieldValue("targetingMode", mode);
-                            if (mode === "national")
-                              field.handleChange(undefined);
+                            if (mode === "national") field.handleChange([]);
                           }}
-                          locationName={field.state.value}
-                          onLocationName={field.handleChange}
+                          locationNames={field.state.value}
+                          tracked={trackedLocations(values, configs)}
+                          onLocationNames={field.handleChange}
                           countryCode={getIsoCountryCode(values.locationCode)}
                           error={
                             getFieldError(field.state.meta.errors) ?? undefined
@@ -322,26 +331,10 @@ function TrackerForm({
 
                 <form.Field name="devices">
                   {(field) => (
-                    <FieldRow
-                      label="Devices"
-                      hint={
-                        field.state.value === "both"
-                          ? "Checking both devices uses twice the credits per keyword."
-                          : undefined
-                      }
-                    >
-                      <Seg
-                        block
-                        label="Devices"
-                        value={field.state.value}
-                        onChange={(value) => field.handleChange(value)}
-                        options={[
-                          { value: "mobile", label: "Mobile" },
-                          { value: "desktop", label: "Desktop" },
-                          { value: "both", label: "Both" },
-                        ]}
-                      />
-                    </FieldRow>
+                    <DevicesRow
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
                   )}
                 </form.Field>
 
@@ -381,6 +374,7 @@ function TrackerForm({
                 ) : null}
 
                 <CostEstimate
+                  locationCount={locationCount}
                   projectId={projectId}
                   knownCount={
                     existingKeywordCount ??
@@ -401,7 +395,7 @@ function TrackerForm({
                 <button
                   type="button"
                   className="o-btn o-btn-quiet"
-                  onClick={onClose}
+                  onClick={close}
                   disabled={isSubmitting}
                 >
                   Cancel
@@ -414,9 +408,11 @@ function TrackerForm({
                   {isSubmitting ? <Spinner size="xs" /> : null}
                   {isEdit
                     ? "Save changes"
-                    : isAddLocation
-                      ? "Add location"
-                      : "Add domain"}
+                    : locationCount > 1
+                      ? `Add ${locationCount} locations`
+                      : isAddLocation
+                        ? "Add location"
+                        : "Add domain"}
                 </button>
               </footer>
             </form.Form>

@@ -1,10 +1,13 @@
-import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
+import {
+  formatLocationLabel,
+  SERP_LANGUAGE_OPTIONS,
+} from "@/shared/keyword-locations";
 import { MAX_ORGANIC_DEPTH, pagesToDepth } from "@/shared/rank-tracking";
 import { domainField } from "@/types/schemas/domain";
 import { useId, type ReactNode } from "react";
-import { GlobeIcon, XIcon } from "@phosphor-icons/react";
+import { GlobeIcon } from "@phosphor-icons/react";
 import { Seg } from "@/client/components/optic";
-import { SerpLocationChip } from "@/client/components/SerpLocationCombobox";
+import { TrackerLocationSelect } from "./TrackerLocationSelect";
 import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
 import {
   Select,
@@ -35,17 +38,38 @@ export const DEPTH_ITEMS = Array.from(
   label: `Top ${pages * 10} results · ${pages} ${pages === 1 ? "page" : "pages"}`,
 }));
 
-export function validate(values: FormValues) {
+export function trackedLocations(
+  values: FormValues,
+  configs: RankTrackingConfig[],
+) {
+  const domain = domainField.safeParse(values.domain).data;
+  return new Set(
+    configs.flatMap((config) =>
+      config.domain === domain &&
+      config.locationCode === values.locationCode &&
+      config.languageCode === values.languageCode &&
+      config.locationName
+        ? [config.locationName]
+        : [],
+    ),
+  );
+}
+
+export function validate(values: FormValues, configs: RankTrackingConfig[]) {
   const fields: Partial<Record<keyof FormValues, string>> = {};
   if (!values.domain.trim()) {
     fields.domain = "Enter a domain";
   } else if (!domainField.safeParse(values.domain).success) {
     fields.domain = "Enter a valid domain, like example.com";
   }
-  if (values.targetingMode === "local" && !values.locationName) {
-    fields.locationName =
+  if (values.targetingMode === "local" && !values.locationNames.length) {
+    fields.locationNames =
       "Pick a city or region, or search from the whole country";
   }
+  const tracked = trackedLocations(values, configs);
+  const duplicate = values.locationNames.find((name) => tracked.has(name));
+  if (duplicate)
+    fields.locationNames = `${formatLocationLabel(duplicate)} is already tracked in this language. Remove it to continue.`;
   return Object.keys(fields).length > 0 ? { fields } : undefined;
 }
 
@@ -104,15 +128,17 @@ export function FieldRow({
 export function TargetingField({
   mode,
   onMode,
-  locationName,
-  onLocationName,
+  locationNames,
+  onLocationNames,
+  tracked,
   countryCode,
   error,
 }: {
   mode: "national" | "local";
   onMode: (mode: "national" | "local") => void;
-  locationName: string | undefined;
-  onLocationName: (locationName: string | undefined) => void;
+  locationNames: string[];
+  onLocationNames: (names: string[]) => void;
+  tracked: Set<string>;
   countryCode: string;
   error?: string;
 }) {
@@ -135,37 +161,51 @@ export function TargetingField({
           onChange={onMode}
           options={[
             { value: "national", label: "Whole country" },
-            { value: "local", label: "A city or region" },
+            { value: "local", label: "Cities or regions" },
           ]}
         />
         {mode === "local" ? (
-          <div className="rt-city" data-set={locationName ? "" : undefined}>
-            <SerpLocationChip
-              value={locationName}
-              onChange={onLocationName}
-              countryCode={countryCode}
-              label="City or region"
-              trigger={
-                <button
-                  type="button"
-                  className="rt-select-btn"
-                  aria-invalid={error ? true : undefined}
-                />
-              }
-              renderClear={({ onClick, label }) => (
-                <button
-                  type="button"
-                  className="rt-field-clear"
-                  aria-label={label}
-                  onClick={onClick}
-                >
-                  <XIcon aria-hidden />
-                </button>
-              )}
-            />
-          </div>
+          <TrackerLocationSelect
+            key={countryCode}
+            value={locationNames}
+            onChange={onLocationNames}
+            countryCode={countryCode}
+            tracked={tracked}
+            error={error}
+          />
         ) : null}
       </div>
+    </FieldRow>
+  );
+}
+
+export function DevicesRow({
+  value,
+  onChange,
+}: {
+  value: FormValues["devices"];
+  onChange: (devices: FormValues["devices"]) => void;
+}) {
+  return (
+    <FieldRow
+      label="Devices"
+      hint={
+        value === "both"
+          ? "Checking both devices uses twice the credits per keyword."
+          : undefined
+      }
+    >
+      <Seg
+        block
+        label="Devices"
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: "mobile", label: "Mobile" },
+          { value: "desktop", label: "Desktop" },
+          { value: "both", label: "Both" },
+        ]}
+      />
     </FieldRow>
   );
 }
