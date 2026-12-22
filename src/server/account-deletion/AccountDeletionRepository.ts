@@ -14,6 +14,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { sortBy } from "remeda";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -81,6 +82,27 @@ async function listOrganizations(userId: string) {
     .where(eq(member.userId, userId))
     .groupBy(organization.id, organization.name, member.role)
     .orderBy(asc(organization.id));
+}
+
+/** Every project in these workspaces, archived ones last. */
+async function listProjects(organizationIds: string[]) {
+  const rows = await db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      domain: projects.domain,
+      archivedAt: projects.archivedAt,
+    })
+    .from(projects)
+    .where(inArray(projects.organizationId, organizationIds))
+    .orderBy(asc(projects.createdAt));
+  return sortBy(
+    rows.map(({ archivedAt, ...project }) => ({
+      ...project,
+      archived: archivedAt !== null,
+    })),
+    (project) => project.archived,
+  );
 }
 
 /**
@@ -425,6 +447,7 @@ export const AccountDeletionRepository = {
   getRequest,
   getUser,
   listOrganizations,
+  listProjects,
   createRequest,
   listDueUserIds,
   postponeRequest,

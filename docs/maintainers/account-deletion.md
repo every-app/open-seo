@@ -8,6 +8,10 @@ accounts.
 
 ## Requesting
 
+The button first opens an alert that lists every project that goes with the
+account, archived ones included. Each loss has to be acknowledged before the
+flow goes on to the sign-in check and the typed email.
+
 The request is refused unless:
 
 - the user signed in within the last 15 minutes and types their email;

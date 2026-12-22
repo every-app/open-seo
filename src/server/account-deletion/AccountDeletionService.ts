@@ -148,6 +148,10 @@ async function getStatus(input: { userId: string; headers: Headers }) {
   const signedInAt = await getSignedInAt(input.headers);
   return {
     blockers: findBlockers(organizations),
+    // Named in the alert, so nobody takes this for deleting one project.
+    projects: await AccountDeletionRepository.listProjects(
+      organizations.filter(isSolo).map((organization) => organization.id),
+    ),
     billingToStop: (await findBillingToStop(organizations)).map(
       ({ organization, renewingPlanId, autoReload }) => ({
         organizationName: organization.name,
