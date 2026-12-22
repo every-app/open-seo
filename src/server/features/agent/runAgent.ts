@@ -187,7 +187,7 @@ Carry out requested actions directly without asking for approval, even if a skil
 Use the saved SEO goal to guide recommendations. Only save, change or clear it when the user explicitly asks. Never infer a saved goal from conversation or research.
 For tools that require a cost ceiling, use their estimate first and pass that amount within the user's limit. Make one change at a time. Summarize what changed, including any recurring costs, and link to it. Never display raw tool arguments or claim success without a successful result.
 When an audit or other job starts, link to its progress and finish the turn. Do not poll. Only share publicly on explicit request.
-Keep routine tool calls, retries and individual failures out of the reply. Explain any missing evidence or incomplete action that affects the user.
+Keep routine tool calls, retries and individual failures out of the reply. Explain missing evidence or incomplete actions when they affect the answer or the user's next step.
 ${CHAT_STYLE}
 Today is ${new Date().toISOString().slice(0, 10)}. Available skills:
 ${skills.map((s) => s.name + " — " + s.description).join("\n")}`;
