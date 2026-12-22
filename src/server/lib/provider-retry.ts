@@ -43,7 +43,7 @@ async function wait(ms: number, signal: AbortSignal) {
 export async function withProviderBackoff<T>(
   signal: AbortSignal,
   run: () => Promise<T>,
-  takeRetry?: () => boolean,
+  budget: { untilDeadline: true } | { takeRetry?: () => boolean },
 ): Promise<T> {
   let last: ProviderLimitError | undefined;
   for (let attempt = 1; ; attempt++) {
@@ -55,14 +55,15 @@ export async function withProviderBackoff<T>(
     } catch (error) {
       if (!(error instanceof ProviderLimitError)) throw error;
       const base = error.limit === ProviderLimit.PerMinute ? 5000 : 1000;
+      // Keep checking for a free slot after the initial 1s, 2s, 4s ramp.
+      const backoff = base * 2 ** Math.min(attempt - 1, 2);
       const delayMs =
-        Math.max(error.retryAfterMs, base * 2 ** (attempt - 1)) +
-        Math.floor(Math.random() * 500);
+        Math.max(error.retryAfterMs, backoff) + Math.floor(Math.random() * 500);
       const details = { ...error.details, attempt, limit: error.limit };
       if (
-        attempt >= MAX_ATTEMPTS ||
         signal.aborted ||
-        (takeRetry && !takeRetry())
+        (!("untilDeadline" in budget) &&
+          (attempt >= MAX_ATTEMPTS || budget.takeRetry?.() === false))
       ) {
         console.warn("provider.limit-exhausted", details);
         throw error;

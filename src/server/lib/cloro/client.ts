@@ -45,12 +45,11 @@ export type CloroResponse = {
 type CloroRequestOptions = {
   signal?: AbortSignal;
   timeoutMs?: number;
-  retryConcurrency?: () => boolean;
 };
 
 function parseCreditsHeader(response: Response): number | null {
   const raw = response.headers.get("x-credits-charged");
-  if (raw === null) return null;
+  if (!raw?.trim()) return null;
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
@@ -173,6 +172,7 @@ async function requestCloro(
   for (let attempt = 0; ; attempt++) {
     let response: Response;
     try {
+      signal.throwIfAborted();
       response = await cloroFetch(url, {
         method,
         headers: {
@@ -224,7 +224,7 @@ async function requestCloro(
       // Only an uncharged concurrency refusal can reuse the same timeout and hold.
       if (
         response.status === 429 &&
-        !chargedUsd &&
+        (creditsCharged === 0 || !response.headers.has("x-credits-charged")) &&
         cloroErrorSchema.safeParse(json).data?.error?.code ===
           "CONCURRENCY_LIMIT_EXCEEDED" &&
         operation.startsWith("/v1/monitor/")
@@ -267,7 +267,7 @@ export function cloroPost(
     withProviderBackoff(
       signal,
       () => requestCloro("POST", CLORO_API_BASE + path, path, body, { signal }),
-      options.retryConcurrency,
+      { untilDeadline: true },
     ),
   );
 }

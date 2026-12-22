@@ -62,7 +62,6 @@ export function cloroLiveAnswers(
   customer: BillingCustomerContext,
   market: Market,
   tasks: { engine: AiEngine; prompt: string }[],
-  retryConcurrency?: (index: number) => boolean,
   research?: PromptResearchCheck,
 ) {
   return meterProviderCalls(
@@ -71,7 +70,7 @@ export function cloroLiveAnswers(
       provider: "cloro",
       creditFeature: "ai_prompt_responses",
     },
-    tasks.map(({ engine, prompt }, index) => {
+    tasks.map(({ engine, prompt }) => {
       const { monitor, estimatedUsd } = cloroRequest(engine, "live");
       return {
         estimatedUsd,
@@ -98,10 +97,7 @@ export function cloroLiveAnswers(
                   );
                 return { status: "completed", answer } as const;
               },
-              {
-                timeoutMs,
-                retryConcurrency: () => retryConcurrency?.(index) ?? false,
-              },
+              { timeoutMs },
             );
           }),
       };
@@ -138,7 +134,6 @@ export function postCloroAnswers(
           tasks.map(({ prompt }) => payload(engine, prompt, market)),
           (index, upstream, code) =>
             onRejected?.(tasks[index].tag, upstream, code),
-          true,
         );
         return {
           data: data.map(({ index, taskId, quoteUsd }) => ({

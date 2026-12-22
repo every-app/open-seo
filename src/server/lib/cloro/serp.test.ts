@@ -9,6 +9,8 @@ import {
   postCloroRankCheckTasks,
 } from "@/server/lib/cloro/serp";
 
+vi.mock("cloudflare:workers", () => ({ env: {} }));
+
 const mocks = vi.hoisted(() => ({
   getOptionalEnvValue: vi.fn<(name: string) => Promise<string | undefined>>(),
 }));

@@ -17,6 +17,34 @@ beforeEach(() => {
 });
 
 describe("cloro HTTP client", () => {
+  it("stops during backoff at the live deadline without another POST", async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const post = vi.fn<typeof fetch>().mockImplementation(async () =>
+      Response.json(
+        { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } },
+        {
+          status: 429,
+          headers: { "Retry-After": "3", "X-Credits-Charged": "0" },
+        },
+      ),
+    );
+    vi.stubGlobal("fetch", post);
+    try {
+      const result = expect(
+        cloroPost("/v1/monitor/google", {}, { signal: controller.signal }),
+      ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+      await vi.advanceTimersByTimeAsync(16_000);
+      controller.abort();
+      await result;
+      await vi.runAllTimersAsync();
+      expect(post).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("retries GET on transient 5xx but never retries POST on 5xx", async () => {
     const getMock = vi
       .fn<typeof fetch>()

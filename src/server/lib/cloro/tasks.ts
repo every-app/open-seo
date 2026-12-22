@@ -25,7 +25,7 @@ export async function monitorCloro<T>(
   monitor: CloroMonitor,
   payload: object,
   parse: (result: unknown) => T,
-  options: { timeoutMs?: number; retryConcurrency?: () => boolean },
+  options: { timeoutMs?: number },
 ): Promise<DataforseoApiResponse<T>> {
   const response = await cloroPost(`/v1/monitor/${monitor}`, payload, options);
   const path = ["cloro", "v1", "monitor", monitor];
@@ -97,7 +97,6 @@ export async function postCloroTasks(
   monitor: CloroMonitor,
   payloads: object[],
   onRejected?: (index: number, upstream: boolean, code?: string) => void,
-  scheduled = false,
 ): Promise<DataforseoApiResponse<Receipt[]>> {
   if (payloads.length === 0 || payloads.length > MAX_TASKS_PER_POST) {
     throw new AppError(
@@ -105,7 +104,7 @@ export async function postCloroTasks(
       `Cloro batch accepts 1-${MAX_TASKS_PER_POST} tasks, got ${payloads.length}`,
     );
   }
-  const queued = scheduled ? await enqueueCloro(monitor, payloads) : null;
+  const queued = await enqueueCloro(monitor, payloads);
   const results = queued ?? (await submitCloroBatch(monitor, payloads));
 
   const posted: Receipt[] = [];

@@ -764,7 +764,7 @@ export default Alchemy.Stack(
     }
     if (queues.SCHEDULED_CLORO) {
       // One message occupies a consumer until its Cloro task is terminal.
-      // Both scheduled workloads share this budget on the 100-slot plan.
+      // Manual and scheduled rank checks share this pool with scheduled AI.
       yield* Cloudflare.Queues.Consumer("scheduled-cloro-consumer", {
         queueId: queues.SCHEDULED_CLORO.queueId,
         scriptName: app.workerName,

@@ -12,7 +12,7 @@ declare namespace Cloudflare {
     // blocked, and the only renderer on Docker.
     CONTEXT_API_KEY?: string;
     OAUTH_KV: KVNamespace;
-    // Hosted scheduled rank checks and AI visibility share a consumer pool.
+    // Hosted rank checks and scheduled AI visibility share a consumer pool.
     // oxlint-disable-next-line typescript-eslint/consistent-type-imports
     SCHEDULED_CLORO?: Queue<import("./server/lib/cloro/scheduled").CloroJob>;
 

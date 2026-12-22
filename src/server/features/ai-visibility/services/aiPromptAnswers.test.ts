@@ -77,7 +77,7 @@ function citedCloroAnswer() {
   );
 }
 
-it("retries only the uncharged Cloro concurrency refusal and settles confirmed spend once", async () => {
+it("waits through repeated free Cloro refusals on the original research deadline and settles once", async () => {
   const busy = { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } };
   const request = vi
     .fn<typeof fetch>()
@@ -95,6 +95,9 @@ it("retries only the uncharged Cloro concurrency refusal and settles confirmed s
         { status: 503, headers: { "X-Credits-Charged": "2" } },
       ),
     )
+    .mockResolvedValueOnce(Response.json(busy, { status: 429 }))
+    .mockResolvedValueOnce(Response.json(busy, { status: 429 }))
+    .mockResolvedValueOnce(Response.json(busy, { status: 429 }))
     .mockResolvedValueOnce(citedCloroAnswer());
   vi.useFakeTimers();
   vi.stubGlobal("fetch", request);
@@ -108,8 +111,12 @@ it("retries only the uncharged Cloro concurrency refusal and settles confirmed s
     );
     await vi.runAllTimersAsync();
     const result = await run;
-    expect(request).toHaveBeenCalledTimes(5);
-    expect(request.mock.calls[4][1]?.body).toBe(request.mock.calls[1][1]?.body);
+    expect(request).toHaveBeenCalledTimes(8);
+    const refused = request.mock.calls[1][1];
+    for (const [, retry] of request.mock.calls.slice(4)) {
+      expect(retry?.body).toBe(refused?.body);
+      expect(retry?.signal).toBe(refused?.signal);
+    }
     expect(request.mock.calls[0][1]?.body).toContain(
       '"disableWebSearch":false',
     );

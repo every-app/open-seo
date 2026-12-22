@@ -40,6 +40,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("fetch", request);
   request.mockRejectedValue(new Error("Unexpected Cloro request"));
+  sendBatch.mockResolvedValue(undefined);
   get.mockResolvedValue(null);
 });
 afterEach(() => {
@@ -47,16 +48,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("leaves a manual rank check on the direct provider path", async () => {
-  request.mockResolvedValueOnce(
-    Response.json({
-      success: true,
-      results: [{ index: 0, success: true, task: { id: "direct" } }],
-    }),
-  );
+it("queues a manual rank check and returns the receipt without a provider POST", async () => {
   const { data } = await postCloroRankCheckTasks(input);
-  expect(data[0].taskId).toBe("direct");
-  expect(sendBatch).not.toHaveBeenCalled();
+  expect(data[0].taskId).toBe(sendBatch.mock.calls[0][0][0].body.key);
+  expect(request).not.toHaveBeenCalled();
 });
 
 it("keeps one AI hold and the same IDs after an uncertain queue send", async () => {
@@ -96,7 +91,7 @@ function completedTask() {
 }
 
 it("holds the consumer through completion after recovering a lost receipt", async () => {
-  const { data } = await postCloroRankCheckTasks({ ...input, scheduled: true });
+  const { data } = await postCloroRankCheckTasks(input);
   const rank = { ...data[0], targetDomain: "openseo.so" };
   const job = sendBatch.mock.calls[0][0][0].body;
   expect(await fetchCloroRankCheckTaskResult(rank)).toEqual({
@@ -158,7 +153,7 @@ it("holds the consumer through completion after recovering a lost receipt", asyn
 });
 
 it("retries a saved receipt if Cloro still reports queued at the polling deadline", async () => {
-  await postCloroRankCheckTasks({ ...input, scheduled: true });
+  await postCloroRankCheckTasks(input);
   const { body } = sendBatch.mock.calls[0][0][0];
   get.mockResolvedValue({ taskId: "original" });
   request.mockImplementation(async () =>

@@ -32,7 +32,7 @@ function normalize(result: AiTrackingAnswer, engine: AiEngine): Answer {
 }
 
 export const dataforseo: AiSearchProvider = {
-  async live(customer, market, tasks, retryConcurrency, research) {
+  async live(customer, market, tasks, research, retryConcurrency) {
     const results = await createDataforseoClient(
       customer,
     ).aiSearch.trackingLiveBatch(

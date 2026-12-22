@@ -329,11 +329,9 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
       return parsed;
     }
     if (!options.retryLimits) return send();
-    return withProviderBackoff(
-      signal,
-      send,
-      options.retryLimits === true ? undefined : options.retryLimits,
-    );
+    return withProviderBackoff(signal, send, {
+      takeRetry: options.retryLimits === true ? undefined : options.retryLimits,
+    });
   });
 }
 

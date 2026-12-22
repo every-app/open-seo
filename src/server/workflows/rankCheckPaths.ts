@@ -54,7 +54,6 @@ function failedPair({ keywordId, device }: RankCheckTaskInput) {
 }
 
 export interface CheckContext {
-  trigger?: "manual" | "scheduled";
   providerFailures: Map<string, FailedPair>;
   billingCustomer: BillingCustomerContext;
   /** Defaults to "dataforseo" so in-flight runs replayed across a deploy stay on DataForSEO. */
@@ -283,7 +282,6 @@ export async function runQueuedTasks(
     try {
       const failures: FailedPair[] = [];
       const postInput: RankCheckPostInput = {
-        scheduled: ctx.trigger === "scheduled",
         onUpstreamFailure: (task) => failures.push(failedPair(task)),
         tasks: chunk,
         locationCode: ctx.locationCode,

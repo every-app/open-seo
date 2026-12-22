@@ -79,8 +79,8 @@ export interface AiSearchProvider {
     customer: BillingCustomerContext,
     market: AiRunMarket,
     tasks: AiLiveTask[],
+    research: PromptResearchCheck | undefined,
     retryConcurrency: (index: number) => boolean,
-    research?: PromptResearchCheck,
   ) => Promise<PromiseSettledResult<Answer>[]>;
   submit: (
     customer: BillingCustomerContext,
@@ -232,19 +232,20 @@ export async function searchLive(
   };
   const retry: AiLiveTask[] = [];
   const tasks = Array.isArray(batch) ? batch : batch.tasks;
-  // Free refusals and workflow retries share one budget per prompt.
+  // DataForSEO counts free refusals and workflow retries against one budget.
   const used = tasks.map((task) => (task.attempts ?? 0) + 1);
   const retryConcurrency = (index: number) => {
-    // Cloro retries uncharged refusals within the original research deadline.
-    if (research && provider !== "cloro") return false;
-    if (used[index] >= AI_SEARCH_ATTEMPTS) return false;
+    if (research || used[index] >= AI_SEARCH_ATTEMPTS) return false;
     used[index]++;
     return true;
   };
   async function finish(task: AiLiveTask, result: Answer, attempts: number) {
+    // The Cloro client handles explicit free refusals. Other live failures
+    // can hide a paid search, so don't start another workflow attempt.
+    const canRetry = !research && provider !== "cloro";
     if (
       result.status === "failed" &&
-      retryFailure({ ...context, attempt: attempts }, task, result, !research)
+      retryFailure({ ...context, attempt: attempts }, task, result, canRetry)
     )
       retry.push({ ...task, attempts });
     else await save(task, result);
@@ -256,8 +257,8 @@ export async function searchLive(
         customer,
         market,
         batch,
-        retryConcurrency,
         research,
+        retryConcurrency,
       );
     } catch (error) {
       results = batch.map(() => ({ status: "rejected", reason: error }));
