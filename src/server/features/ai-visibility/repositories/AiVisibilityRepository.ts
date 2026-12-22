@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { chunk, sortBy } from "remeda";
 import { db } from "@/db";
+import { rowsPerInsert } from "@/db/bulkInsert";
 import { runBatch } from "@/db/runBatch";
 import {
   getObservations,
@@ -85,10 +86,8 @@ async function createRun(
 ) {
   await runBatch((tx) => [
     tx.insert(aiRuns).values(run),
-    // A full tracker is 1,800 answers, too many for one statement each. D1
-    // allows 100 bound parameters per statement: 6 per answer, with the
-    // status default.
-    ...chunk(observations, 16).map((rows) =>
+    // A full tracker is 1,800 answers, too many for one statement each.
+    ...chunk(observations, rowsPerInsert(aiObservations)).map((rows) =>
       tx.insert(aiObservations).values(rows),
     ),
   ]);

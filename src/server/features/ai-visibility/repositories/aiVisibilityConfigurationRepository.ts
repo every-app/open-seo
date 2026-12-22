@@ -1,5 +1,7 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull } from "drizzle-orm";
+import { chunk, pick } from "remeda";
 import { db } from "@/db";
+import { excludedValues, rowsPerInsert } from "@/db/bulkInsert";
 import { runBatch, type BatchExecutor as Tx } from "@/db/runBatch";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import { aiTrackers, aiPrompts, projects } from "@/db/schema";
@@ -63,17 +65,15 @@ export function writeConfiguration(tx: Tx, rows: ConfigurationRows) {
           languageCode: tracker.languageCode,
         },
       }),
-    ...rows.prompts.map((prompt) =>
+    ...chunk(rows.prompts, rowsPerInsert(aiPrompts)).map((prompts) =>
       tx
         .insert(aiPrompts)
-        .values(prompt)
+        .values(prompts)
         .onConflictDoUpdate({
           target: aiPrompts.id,
-          set: {
-            topic: prompt.topic,
-            paused: prompt.paused,
-            archived: prompt.archived,
-          },
+          set: excludedValues(
+            pick(getTableColumns(aiPrompts), ["topic", "paused", "archived"]),
+          ),
         }),
     ),
   ];

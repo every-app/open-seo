@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import { chunk as chunkRows } from "remeda";
-import { getDatabaseProvider } from "@/db/provider";
+import { rowsPerInsert } from "@/db/bulkInsert";
 import { executeInBatches, runBatch } from "@/db/runBatch";
 import {
   keywordMetrics,
@@ -73,9 +73,7 @@ async function upsertKeywordMetrics(
   const { projectId, locationCode, languageCode } = market;
   const fetchedAt = new Date().toISOString();
   const unique = new Map(metrics.map((metric) => [metric.keyword, metric]));
-  // 11 parameters per row. Send D1's small statements in one batch and
-  // keep Postgres to one insert per 500 keywords on its single connection.
-  const size = getDatabaseProvider() === "postgres" ? 500 : 9;
+  const size = rowsPerInsert(keywordMetrics);
   await executeInBatches(chunkRows([...unique.values()], size), (tx, rows) =>
     tx
       .insert(keywordMetrics)
@@ -124,18 +122,16 @@ async function saveKeywordsToProject(params: {
 }): Promise<SavedKeywordRecord[]> {
   if (params.keywords.length === 0) return [];
 
+  const rows = params.keywords.map((keyword) => ({
+    id: crypto.randomUUID(),
+    projectId: params.projectId,
+    keyword,
+    locationCode: params.locationCode,
+    languageCode: params.languageCode,
+  }));
   await runBatch((tx) =>
-    params.keywords.map((keyword) =>
-      tx
-        .insert(savedKeywords)
-        .values({
-          id: crypto.randomUUID(),
-          projectId: params.projectId,
-          keyword,
-          locationCode: params.locationCode,
-          languageCode: params.languageCode,
-        })
-        .onConflictDoNothing(),
+    chunkRows(rows, rowsPerInsert(savedKeywords)).map((batch) =>
+      tx.insert(savedKeywords).values(batch).onConflictDoNothing(),
     ),
   );
 
