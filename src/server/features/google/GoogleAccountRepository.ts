@@ -132,6 +132,7 @@ async function listUnusedGrants(updatedBefore: Date, limit: number) {
       userId: account.userId,
       providerId: account.providerId,
       accountId: account.accountId,
+      refreshToken: account.refreshToken,
     })
     .from(account)
     .where(
@@ -144,11 +145,25 @@ async function listUnusedGrants(updatedBefore: Date, limit: number) {
     .limit(limit);
 }
 
-/** Deletes the grant unless a project started using it since it was listed. */
-async function deleteUnusedGrant(id: string) {
+/**
+ * Deletes the grant unless, since it was listed, a project started using it or
+ * its owner reconnected, which stores a new refresh token.
+ */
+async function deleteUnusedGrant(grant: {
+  id: string;
+  refreshToken: string | null;
+}) {
   const deleted = await db
     .delete(account)
-    .where(and(eq(account.id, id), not(grantInUse())))
+    .where(
+      and(
+        eq(account.id, grant.id),
+        grant.refreshToken === null
+          ? isNull(account.refreshToken)
+          : eq(account.refreshToken, grant.refreshToken),
+        not(grantInUse()),
+      ),
+    )
     .returning({ id: account.id });
   return deleted.length > 0;
 }

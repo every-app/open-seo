@@ -339,3 +339,14 @@ it("purges and revokes grants no project uses that were last updated before the 
   ]);
   expect(oauth.revokeGoogleToken.mock.calls).toEqual([["token-unused"]]);
 });
+
+it("keeps a grant whose owner reconnects Google while the purge is running", async () => {
+  await grant("google-search-console", "unused");
+  oauth.getGoogleAccessToken.mockImplementationOnce(async () => {
+    await client.execute("UPDATE account SET refresh_token = 'reconnected'");
+    return "new-token";
+  });
+  expect(await service.purgeUnusedGrants(new Date(1_000))).toBe(0);
+  expect(await rows("account")).toHaveLength(1);
+  expect(oauth.revokeGoogleToken).not.toHaveBeenCalled();
+});

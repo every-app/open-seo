@@ -114,6 +114,10 @@ export const audits = pgTable(
       ),
     index("audits_project_id_idx").on(table.projectId),
     index("audits_started_by_user_id_idx").on(table.startedByUserId),
+    index("audits_status_started_idx")
+      .on(table.status, table.startedAt)
+      .concurrently(),
+    index("audits_completed_idx").on(table.completedAt).concurrently(),
   ],
 );
 

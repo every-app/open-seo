@@ -75,7 +75,7 @@ async function purgeUnusedGrants(updatedBefore: Date, deadline = Infinity) {
   for (const grant of grants) {
     if (Date.now() >= deadline) break;
     const token = await tokenForRevocation(grant);
-    if (!(await GoogleAccountRepository.deleteUnusedGrant(grant.id))) continue;
+    if (!(await GoogleAccountRepository.deleteUnusedGrant(grant))) continue;
     purged += 1;
     await revokeIfLastGrant(grant.accountId, token);
   }

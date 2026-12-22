@@ -39,5 +39,8 @@ export const gscConnections = pgTable(
     // One selected property per project in v1; switching replaces the row.
     uniqueIndex("gsc_connections_project_idx").on(table.projectId),
     index("gsc_connections_organization_idx").on(table.organizationId),
+    index("gsc_connections_connector_idx")
+      .on(table.connectedByUserId, table.gscAccountId)
+      .concurrently(),
   ],
 );
