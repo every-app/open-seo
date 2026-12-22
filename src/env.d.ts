@@ -134,6 +134,9 @@ declare namespace Cloudflare {
 
     // DataForSEO API Basic auth value (base64 of login:password)
     DATAFORSEO_API_KEY: string;
+    // Optional base URL for DataForSEO requests (a proxy or gateway you run).
+    // Applies only when this deployment uses its own DATAFORSEO_API_KEY.
+    DATAFORSEO_BASE_URL?: string;
     // Alternative to DATAFORSEO_API_KEY: buy DataForSEO calls through treg.to.
     TREG_API_TOKEN?: string;
     // Hosted production uses Flagship. Other deployments opt in separately.

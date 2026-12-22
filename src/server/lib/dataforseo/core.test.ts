@@ -8,6 +8,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
 }));
 
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -94,6 +95,38 @@ describe("DataForSEO transport", () => {
       "Basic encoded-credentials",
     );
     expect(new Headers(init?.headers).get("Accept-Encoding")).toBe("gzip");
+  });
+
+  it("routes through DATAFORSEO_BASE_URL when the deployment holds its own key", async () => {
+    const env = vi.mocked(getOptionalEnvValue);
+    env.mockImplementation(async (name: string) => {
+      if (name === "DATAFORSEO_API_KEY") return "encoded-credentials";
+      if (name === "DATAFORSEO_BASE_URL") return "https://proxy.example.com/";
+      return undefined;
+    });
+    try {
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () =>
+          Response.json({ status_code: 20000, tasks: [] }),
+        );
+      vi.stubGlobal("fetch", fetchMock);
+
+      await dataforseoGet("/v3/backlinks/summary/live");
+      expect(fetchMock.mock.calls[0]?.[0]).toBe(
+        "https://proxy.example.com/v3/backlinks/summary/live",
+      );
+
+      // An explicit per-call baseUrl (the sandbox host) still wins.
+      await dataforseoGet("/v3/backlinks/summary/live", {
+        baseUrl: "https://sandbox.dataforseo.com",
+      });
+      expect(fetchMock.mock.calls[1]?.[0]).toBe(
+        "https://sandbox.dataforseo.com/v3/backlinks/summary/live",
+      );
+    } finally {
+      env.mockResolvedValue(undefined);
+    }
   });
 
   // The Docker edition's runtime hands the body over still gzipped because we

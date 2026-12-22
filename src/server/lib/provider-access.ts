@@ -117,6 +117,19 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
   return withHeader("Authorization", `Basic ${apiKey}`);
 }
 
+/**
+ * Base URL for DataForSEO requests paid with this deployment's own key.
+ * DATAFORSEO_BASE_URL lets a self-hoster put DataForSEO behind a proxy or
+ * gateway they run. treg and the Every App gateway route by the provider's
+ * host, so they keep the default.
+ */
+export async function getDataforseoBaseUrl(): Promise<string | undefined> {
+  if (await isBehindEveryAppGateway()) return undefined;
+  if (!(await getOptionalEnvValue("DATAFORSEO_API_KEY"))) return undefined;
+  const baseUrl = await getOptionalEnvValue("DATAFORSEO_BASE_URL");
+  return baseUrl ? baseUrl.replace(/\/+$/, "") : undefined;
+}
+
 /** A fetch that reaches Context.dev authenticated, or null without a key. */
 export async function getContextFetch(): Promise<typeof fetch | null> {
   if (await isBehindEveryAppGateway()) return gatewayFetch("context");

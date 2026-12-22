@@ -4,7 +4,10 @@ import { gatewayRefusal } from "@every-app/sdk/server";
 import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
-import { getDataforseoFetch } from "@/server/lib/provider-access";
+import {
+  getDataforseoFetch,
+  getDataforseoBaseUrl,
+} from "@/server/lib/provider-access";
 import {
   ProviderLimit,
   ProviderLimitError,
@@ -299,7 +302,7 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   const operation = dataforseoOperation(path);
   return timeSearch("provider", operation, async () => {
     const doFetch = createAuthenticatedFetch(options);
-    const url = `${options.baseUrl ?? API_BASE}${path}`;
+    const url = `${options.baseUrl ?? (await getDataforseoBaseUrl()) ?? API_BASE}${path}`;
     const signal =
       options.signal ?? AbortSignal.timeout(DATAFORSEO_REQUEST_TIMEOUT_MS);
     const init = {
@@ -361,15 +364,16 @@ export function dataforseoPost<
  * gates its multi-MB body reads behind a parse lock in the audit worker, and
  * passes its own `signal` so the timeout can be cleared once headers arrive.
  */
-export function dataforseoPostResponse(
+export async function dataforseoPostResponse(
   path: string,
   tasks: unknown[],
   options: DataforseoRequestOptions & { signal?: AbortSignal } = {},
 ): Promise<Response> {
   const doFetch = createAuthenticatedFetch(options);
+  const baseUrl = options.baseUrl ?? (await getDataforseoBaseUrl()) ?? API_BASE;
   // Lighthouse returns an unread body to the memory-limited parser.
   return timeSearch("provider", "lighthouse.headers", () =>
-    doFetch(`${API_BASE}${path}`, {
+    doFetch(`${baseUrl}${path}`, {
       method: "POST",
       headers: {
         Accept: "application/json",
