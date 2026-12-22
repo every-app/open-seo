@@ -64,43 +64,52 @@ beforeEach(() => {
   });
 });
 
-it("keeps Cloro citations, skips concurrency retries and settles confirmed spend once", async () => {
+function citedCloroAnswer() {
+  return Response.json(
+    {
+      success: true,
+      result: {
+        markdown: "Try OpenSEO",
+        sources: [{ url: "https://openseo.so/" }],
+      },
+    },
+    { headers: { "X-Credits-Charged": "7" } },
+  );
+}
+
+it("retries only the uncharged Cloro concurrency refusal and settles confirmed spend once", async () => {
+  const busy = { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } };
   const request = vi
     .fn<typeof fetch>()
+    .mockResolvedValueOnce(citedCloroAnswer())
+    .mockResolvedValueOnce(Response.json(busy, { status: 429 }))
     .mockResolvedValueOnce(
-      Response.json(
-        {
-          success: true,
-          result: {
-            markdown: "Try OpenSEO",
-            sources: [{ url: "https://openseo.so/" }],
-          },
-        },
-        { headers: { "X-Credits-Charged": "7" } },
-      ),
-    )
-    .mockResolvedValueOnce(
-      Response.json(
-        { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } },
-        { status: 429 },
-      ),
+      Response.json(busy, {
+        status: 429,
+        headers: { "X-Credits-Charged": "2" },
+      }),
     )
     .mockResolvedValueOnce(
       Response.json(
         { error: { code: "UPSTREAM_ERROR" } },
         { status: 503, headers: { "X-Credits-Charged": "2" } },
       ),
-    );
+    )
+    .mockResolvedValueOnce(citedCloroAnswer());
+  vi.useFakeTimers();
   vi.stubGlobal("fetch", request);
   try {
-    const result = await collectAnswers(
-      questions.slice(0, 3),
+    const run = collectAnswers(
+      questions.slice(0, 4),
       customer,
       "cloro-run",
       Date.now() + 60_000,
       "cloro",
     );
-    expect(request).toHaveBeenCalledTimes(3);
+    await vi.runAllTimersAsync();
+    const result = await run;
+    expect(request).toHaveBeenCalledTimes(5);
+    expect(request.mock.calls[4][1]?.body).toBe(request.mock.calls[1][1]?.body);
     expect(request.mock.calls[0][1]?.body).toContain(
       '"disableWebSearch":false',
     );
@@ -109,14 +118,16 @@ it("keeps Cloro citations, skips concurrency retries and settles confirmed spend
       partial: true,
       answers: [
         { question: questions[0], sources: [{ domain: "openseo.so" }] },
+        { question: questions[1], sources: [{ domain: "openseo.so" }] },
       ],
     });
     expect(billResearchSpend).toHaveBeenCalledTimes(1);
     const [charge] = billResearchSpend.mock.calls[0][1];
     expect(charge.provider).toBe("cloro");
-    expect(charge.costUsd).toBeCloseTo(9 * CLORO_USD_PER_CREDIT, 8);
+    expect(charge.costUsd).toBeCloseTo(18 * CLORO_USD_PER_CREDIT, 8);
   } finally {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   }
 });
 

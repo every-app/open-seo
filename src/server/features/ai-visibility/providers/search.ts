@@ -235,7 +235,9 @@ export async function searchLive(
   // Free refusals and workflow retries share one budget per prompt.
   const used = tasks.map((task) => (task.attempts ?? 0) + 1);
   const retryConcurrency = (index: number) => {
-    if (research || used[index] >= AI_SEARCH_ATTEMPTS) return false;
+    // Cloro retries uncharged refusals within the original research deadline.
+    if (research && provider !== "cloro") return false;
+    if (used[index] >= AI_SEARCH_ATTEMPTS) return false;
     used[index]++;
     return true;
   };
