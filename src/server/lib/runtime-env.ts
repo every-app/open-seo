@@ -4,7 +4,7 @@ import {
   usesBetterAuth,
 } from "@/lib/auth-mode";
 
-let workersEnvPromise: Promise<Record<string, unknown> | null> | null = null;
+let workersEnv: Record<string, unknown> | null | undefined;
 
 export async function getOptionalEnvValue(
   name: string,
@@ -41,10 +41,10 @@ export async function usesBetterAuthServer(): Promise<boolean> {
 }
 
 export async function getWorkersEnv(): Promise<Record<string, unknown> | null> {
-  if (!workersEnvPromise) {
-    workersEnvPromise = loadWorkersEnv();
-  }
-  return workersEnvPromise;
+  // Share the loaded value, never the promise: on Workers a promise can't
+  // settle once the request that created it ends.
+  if (workersEnv === undefined) workersEnv = await loadWorkersEnv();
+  return workersEnv;
 }
 
 async function loadWorkersEnv(): Promise<Record<string, unknown> | null> {

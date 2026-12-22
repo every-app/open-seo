@@ -1,43 +1,43 @@
 import type { Autumn } from "autumn-js";
 import { getRequiredEnvValue } from "@/server/lib/runtime-env";
 
-let autumnPromise: Promise<Autumn> | undefined;
+let autumnClient: Autumn | undefined;
 
 // Lazy: keeps the ~450 kB autumn-js SDK out of the eager isolate startup
-// graph (self-hosted deployments never load it at all); resolves instantly
-// after the first call.
-function loadAutumn(): Promise<Autumn> {
-  return (autumnPromise ??= import("autumn-js").then(
-    ({ Autumn }) =>
-      new Autumn({
-        secretKey: () => getRequiredEnvValue("AUTUMN_SECRET_KEY"),
-        // Without a timeout set the SDK aborts check/track after 5s. A
-        // timed-out call fails open: track then never charges the usage,
-        // and check returns no balance.
-        timeoutMs: 10_000,
-        // Retries 429/500/502/503/504 (per-operation retryCodes) plus
-        // connection errors. Cloudflare 52x statuses are not in the SDK's
-        // retry list, so those still surface immediately.
-        //
-        // These reads/gates (customers.getOrCreate, check) sit on the request
-        // hot path, so keep the total retry window short: when Autumn is
-        // rate-limiting or slow, an 8s backoff window held the isolate open
-        // for seconds on every request and cascaded into region-wide
-        // congestion (incident 2026-07-06). Fail fast instead. A call that
-        // gets no answer at all (an outage) is retried longer by the billing
-        // calls that use untilAutumnAnswers.
-        retryConfig: {
-          strategy: "backoff",
-          backoff: {
-            initialInterval: 250,
-            maxInterval: 1000,
-            exponent: 1.5,
-            maxElapsedTime: 2500,
-          },
-          retryConnectionErrors: true,
-        },
-      }),
-  ));
+// graph (self-hosted deployments never load it at all). Share the loaded
+// client, never the import's promise: on Workers a promise can't settle once
+// the request that created it ends, so every later request would fail on it.
+async function loadAutumn(): Promise<Autumn> {
+  if (autumnClient) return autumnClient;
+  const { Autumn } = await import("autumn-js");
+  return (autumnClient ??= new Autumn({
+    secretKey: () => getRequiredEnvValue("AUTUMN_SECRET_KEY"),
+    // Without a timeout set the SDK aborts check/track after 5s. A
+    // timed-out call fails open: track then never charges the usage,
+    // and check returns no balance.
+    timeoutMs: 10_000,
+    // Retries 429/500/502/503/504 (per-operation retryCodes) plus
+    // connection errors. Cloudflare 52x statuses are not in the SDK's
+    // retry list, so those still surface immediately.
+    //
+    // These reads/gates (customers.getOrCreate, check) sit on the request
+    // hot path, so keep the total retry window short: when Autumn is
+    // rate-limiting or slow, an 8s backoff window held the isolate open
+    // for seconds on every request and cascaded into region-wide
+    // congestion (incident 2026-07-06). Fail fast instead. A call that
+    // gets no answer at all (an outage) is retried longer by the billing
+    // calls that use untilAutumnAnswers.
+    retryConfig: {
+      strategy: "backoff",
+      backoff: {
+        initialInterval: 250,
+        maxInterval: 1000,
+        exponent: 1.5,
+        maxElapsedTime: 2500,
+      },
+      retryConnectionErrors: true,
+    },
+  }));
 }
 
 /** Shape-preserving lazy facade over the SDK client: call sites keep the
