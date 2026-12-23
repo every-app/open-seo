@@ -118,41 +118,35 @@ export async function getTrendBreakdown(
 
 /** One row per answer with the own brand's identity and results. */
 export async function getTrendObservations(runIds: string[]) {
-  const rows = [];
-  for (let offset = 0; offset < runIds.length; offset += 20) {
-    rows.push(
-      ...(await db
-        .select({
-          runId: aiObservations.runId,
-          promptId: aiObservations.promptId,
-          engine: aiObservations.engine,
-          branded: aiObservations.branded,
-          status: aiObservations.status,
-          // Not the answer itself: trend reads hundreds of runs.
-          hasAnswer:
-            sql<number>`CASE WHEN ${aiObservations.answerMarkdown} IS NULL THEN 0 ELSE 1 END`.mapWith(
-              Number,
-            ),
-          brandName: aiMatches.name,
-          brandDomain: aiMatches.domain,
-          mentioned: aiMatches.mentioned,
-          cited: aiMatches.cited,
-        })
-        .from(aiObservations)
-        .leftJoin(
-          aiMatches,
-          and(
-            eq(aiMatches.observationId, aiObservations.id),
-            eq(aiMatches.own, true),
-          ),
-        )
-        .where(
-          and(
-            eq(aiObservations.excludeFromMetrics, false),
-            inArray(aiObservations.runId, runIds.slice(offset, offset + 20)),
-          ),
-        )),
+  return db
+    .select({
+      runId: aiObservations.runId,
+      promptId: aiObservations.promptId,
+      engine: aiObservations.engine,
+      branded: aiObservations.branded,
+      status: aiObservations.status,
+      // Not the answer itself: trend reads hundreds of runs.
+      hasAnswer:
+        sql<number>`CASE WHEN ${aiObservations.answerMarkdown} IS NULL THEN 0 ELSE 1 END`.mapWith(
+          Number,
+        ),
+      brandName: aiMatches.name,
+      brandDomain: aiMatches.domain,
+      mentioned: aiMatches.mentioned,
+      cited: aiMatches.cited,
+    })
+    .from(aiObservations)
+    .leftJoin(
+      aiMatches,
+      and(
+        eq(aiMatches.observationId, aiObservations.id),
+        eq(aiMatches.own, true),
+      ),
+    )
+    .where(
+      and(
+        eq(aiObservations.excludeFromMetrics, false),
+        inArray(aiObservations.runId, runIds),
+      ),
     );
-  }
-  return rows;
 }

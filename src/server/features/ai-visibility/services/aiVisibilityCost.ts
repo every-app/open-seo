@@ -8,6 +8,7 @@ import {
 } from "@/server/lib/runtime-env";
 import {
   aiEngineUsesModelApi,
+  aiRunIsQueued,
   AI_ENGINE_LABELS,
   AI_LIVE_RECORD_COST_USD,
   AI_RECORD_COST_USD,
@@ -74,14 +75,16 @@ export async function aiProvider(
   engines: AiEngine[],
   market: Market,
   mode: Mode,
+  { scheduledRun = false } = {},
 ): Promise<SearchProvider> {
   const percent = await cloroPercent(engines, market, mode);
   if (percent === 0) return "dataforseo";
   if (percent === 100) return "cloro";
-  if (mode === "queued")
+  // Nobody approves a price before a scheduled run.
+  if (scheduledRun)
     return Math.random() * 100 < percent ? "cloro" : "dataforseo";
-  // The preview and start share the same draw until a live run starts.
-  const previous = await repo.latestLiveRunId(market.projectId);
+  // The preview and start share the same draw until such a run starts.
+  const previous = await repo.latestQuotedRunId(market.projectId);
   const hash = await sha256Hex(
     `ai-visibility:live:${previous ?? market.projectId}`,
   );
@@ -89,7 +92,11 @@ export async function aiProvider(
   return draw * 100 < percent ? "cloro" : "dataforseo";
 }
 
-function aiAnswerUsd(engine: AiEngine, mode: Mode, provider: SearchProvider) {
+export function aiAnswerUsd(
+  engine: AiEngine,
+  mode: Mode,
+  provider: SearchProvider,
+) {
   if (aiEngineUsesModelApi(engine)) return llmResponseUsd(engine, true);
   if (provider === "cloro") return cloroAiUsd(engine, mode);
   return mode === "live" ? AI_LIVE_RECORD_COST_USD : AI_RECORD_COST_USD;
@@ -172,13 +179,18 @@ export async function estimateCost(
     "live",
     live,
   );
-  const baselineCostUsd =
+  const observations = scope.prompts.length * scope.engines.length;
+  let baselineCostUsd: number | null = null;
+  if (
     current &&
     !input.promptIds &&
     scope.prompts.length &&
     !(await repo.getLatestScheduledRun(input.projectId))
-      ? runNow.costUsd
-      : null;
+  )
+    baselineCostUsd = aiRunIsQueued("baseline", observations)
+      ? scheduledCost(await aiProvider(scope.engines, config.tracker, "queued"))
+          .costUsd
+      : runNow.costUsd;
   const liveEngines = scope.engines.filter(aiEngineUsesModelApi);
   const scheduleInterval =
     input.scheduleInterval ?? current?.tracker.scheduleInterval ?? "weekly";
@@ -186,7 +198,7 @@ export async function estimateCost(
   return {
     promptCount: scope.prompts.length,
     engineCount: scope.engines.length,
-    observations: scope.prompts.length * scope.engines.length,
+    observations,
     ...cost,
     baselineCostUsd,
     runNowCostUsd: runNow.costUsd,

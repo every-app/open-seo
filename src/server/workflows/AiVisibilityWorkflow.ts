@@ -30,14 +30,18 @@ import type {
   LiveBatchInput,
   AiPendingTask,
   AiTaskBatch,
+  AiTaskRef,
 } from "@/server/features/ai-visibility/providers/search";
-import { AI_SEARCH_ATTEMPTS } from "@/shared/ai-visibility";
+import {
+  AI_SEARCH_ATTEMPTS,
+  aiQueuedExtraMinutes,
+} from "@/shared/ai-visibility";
 import { describeError } from "@/server/lib/errors";
 
 // One binding serves answer collection runs and the one-time research setup,
 // so setup needs no new workflow infrastructure.
 type AiVisibilityPayload = (
-  | { runId: string; provider?: "cloro" }
+  | { runId: string; provider?: "cloro"; balances?: number[] }
   | { promptBatch: Parameters<typeof runPromptBatch>[0] }
   | { promptResearch: Parameters<typeof runPromptResearch>[0] }
   | { setupProjectId: string; runSeededTracking?: boolean }
@@ -83,6 +87,11 @@ const POLL_INTERVALS = [
   "4 minutes",
   "4 minutes",
 ] as const;
+// A large run keeps polling past those while answers still arrive, for up to
+// aiQueuedExtraMinutes.
+const EXTRA_POLL_MINUTES = 4;
+// Answers one read step covers: well inside its timeout and 1 MiB of output.
+const ANSWERS_PER_READ = 500;
 // After the run finishes, answers the provider has not returned yet are read
 // every 30 minutes, so a provider delay fills the run in late without holding
 // up the tracker. Reads stop an hour before the credit hold expires, which
@@ -139,7 +148,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       Object.assign(taskCosts, round.taskCosts ?? round.cloroCosts);
     };
     let plan: Awaited<ReturnType<typeof prepareAiRun>>;
-    const live = (name: string, batch: LiveBatchInput) =>
+    const live = (name: string, batch: LiveBatchInput<AiTaskRef>) =>
       collectAiLiveBatch(
         (attempt, run) =>
           pgStep(
@@ -155,10 +164,10 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       );
     // Each paid retry has its own durable step. Checkpoint accepted receipts
     // and their holds before submitting just the rejected prompts again.
-    const post = async (name: string, batch: AiTaskBatch) => {
-      let next: AiTaskBatch | undefined = batch;
+    const post = async (name: string, batch: AiTaskBatch<AiTaskRef>) => {
+      let next: AiTaskBatch<AiTaskRef> | undefined = batch;
       for (let index = 0; next; index++) {
-        const current: AiTaskBatch = next;
+        const current: AiTaskBatch<AiTaskRef> = next;
         const reservation = current.holdLockId
           ? holds.find((item) => item.hold.lockId === current.holdLockId)
           : undefined;
@@ -225,28 +234,44 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       );
       return markFailed(error);
     };
+    // A plan an older deploy saved has no answer count. Its reads took every
+    // answer in one step, and replaying them must find the same steps.
+    const readParts = (name: string) => {
+      const size = plan.answers === undefined ? Infinity : ANSWERS_PER_READ;
+      const parts: { name: string; tasks: AiPendingTask[] }[] = [];
+      for (let i = 0; i < pending.length; i += size)
+        parts.push({
+          name: i ? `${name}-part-${i / size}` : name,
+          tasks: pending.slice(i, i + size),
+        });
+      return parts;
+    };
     // Reads the pending answers once, then posts each retryable answer
     // again in its own step, since a post is billed. The read
     // steps are `read-*`, not the older `collect-*`: a run in flight across a
     // deploy must not replay a `collect-*` output, which had another shape.
     const collect = async (name: string, canRetry: boolean) => {
-      const remaining = pending;
-      let round: Awaited<ReturnType<typeof collectAiRound>>;
-      try {
-        round = await pgStep(step, `read-${name}`, COLLECT_STEP, () =>
-          collectAiRound(runId, remaining, canRetry),
-        );
-      } catch (error) {
-        // Posted tasks keep their credit hold; poll them again next round.
-        console.warn(
-          `[ai-visibility] ${runId} read-${name}: ${describeError(error)}`,
-        );
-        return;
+      const remaining: AiPendingTask[] = [];
+      const retry: AiTaskBatch<AiTaskRef>[] = [];
+      for (const part of readParts(`read-${name}`)) {
+        try {
+          const round = await pgStep(step, part.name, COLLECT_STEP, () =>
+            collectAiRound(runId, part.tasks, canRetry),
+          );
+          remaining.push(...round.pending);
+          retry.push(...round.retry);
+          recordCosts(round);
+        } catch (error) {
+          // Posted tasks keep their credit hold; poll them again next round.
+          remaining.push(...part.tasks);
+          console.warn(
+            `[ai-visibility] ${runId} ${part.name}: ${describeError(error)}`,
+          );
+        }
       }
-      pending = round.pending;
-      recordCosts(round);
+      pending = remaining;
       const before = pending.length;
-      for (const [index, batch] of round.retry.entries()) {
+      for (const [index, batch] of retry.entries()) {
         try {
           await post(`repost-${name}-${index}`, batch);
         } catch (error) {
@@ -260,7 +285,7 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
     };
     try {
       plan = await pgStep(step, "prepare", FREE_STEP, () =>
-        prepareAiRun(runId, payload.provider),
+        prepareAiRun(runId, payload.provider, payload.balances),
       );
     } catch (error) {
       return failRun(error);
@@ -303,12 +328,19 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       if (pending.length) await collect(`model-${index}`, true);
     }
     // A replacement posted at the end of the normal window needs its own
-    // read. Extend only when a new receipt arrives, at most once per retry.
+    // read. Extend only when a new receipt arrives, at most once per retry, or
+    // while a large run's answers are still arriving.
     let rounds: number = POLL_INTERVALS.length;
-    const maxRounds = rounds + AI_SEARCH_ATTEMPTS - 1;
+    const windowRounds =
+      rounds +
+      Math.ceil(aiQueuedExtraMinutes(plan.answers ?? 0) / EXTRA_POLL_MINUTES);
+    const maxRounds = windowRounds + AI_SEARCH_ATTEMPTS - 1;
     for (let round = 0; round < rounds && pending.length > 0; round++) {
       try {
-        await step.sleep(`wait-${round}`, POLL_INTERVALS[round] ?? "4 minutes");
+        await step.sleep(
+          `wait-${round}`,
+          POLL_INTERVALS[round] ?? `${EXTRA_POLL_MINUTES} minutes`,
+        );
       } catch (error) {
         // The engine cancels an invocation idling in a long sleep, which
         // rejects it here, then resumes the instance on wake. That interrupt
@@ -316,8 +348,11 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
         // log it as one.
         return markFailed(error);
       }
+      const before = pending.length;
       const replaced = await collect(`${round}`, round + 1 < maxRounds);
-      if (replaced && round + 1 === rounds && rounds < maxRounds) rounds++;
+      const arriving = pending.length < before && rounds < windowRounds;
+      if ((replaced || arriving) && round + 1 === rounds && rounds < maxRounds)
+        rounds++;
     }
     // When every cost is final at submission, late reads need no open hold.
     if (
@@ -344,22 +379,27 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       // resumes the instance on wake, so the rejection is no failure, and
       // settling here would charge before late answers arrive.
       await step.sleepUntil(`late-wait-${round}`, wakeAt);
-      try {
-        const late = await pgStep(step, `late-${round}`, COLLECT_STEP, () =>
-          collectLateAiAnswers(runId, pending),
-        );
-        // Earlier workflow checkpoints contain just the remaining tasks.
-        if (Array.isArray(late)) pending = late;
-        else {
-          pending = late.pending;
-          recordCosts(late);
+      const missing: AiPendingTask[] = [];
+      for (const part of readParts(`late-${round}`)) {
+        try {
+          const late = await pgStep(step, part.name, COLLECT_STEP, () =>
+            collectLateAiAnswers(runId, part.tasks),
+          );
+          // Earlier workflow checkpoints contain just the remaining tasks.
+          if (Array.isArray(late)) missing.push(...late);
+          else {
+            missing.push(...late.pending);
+            recordCosts(late);
+          }
+        } catch (error) {
+          // Read again next round.
+          missing.push(...part.tasks);
+          console.warn(
+            `[ai-visibility] ${runId} ${part.name}: ${describeError(error)}`,
+          );
         }
-      } catch (error) {
-        // Read again next round.
-        console.warn(
-          `[ai-visibility] ${runId} late-${round}: ${describeError(error)}`,
-        );
       }
+      pending = missing;
     }
     await settle();
   }

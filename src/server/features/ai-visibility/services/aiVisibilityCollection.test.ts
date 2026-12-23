@@ -1,5 +1,6 @@
+/* eslint-disable max-lines -- every way a run collects answers, on one set of provider fakes */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aiObservations, projectCompetitors } from "@/db/schema";
+import { aiObservations, aiRuns, projectCompetitors } from "@/db/schema";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
 import { AppError } from "@/server/lib/errors";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
@@ -67,7 +68,6 @@ const pendingTask = {
   taskId: "task",
   costUsd: 0.002,
   engine: "chatgpt",
-  prompt: "Which SEO tools?",
   attempts: 1,
 } as const;
 const liveAnswer = {
@@ -191,6 +191,44 @@ describe("AI answer collection", () => {
     });
   });
 
+  it("queues a first check over 100 answers, and reads its prompts when it posts them", async () => {
+    const [{ promptId }] = await repo.getObservations([runId]);
+    const config = await repo.getConfiguration("project");
+    if (!config) throw new Error("Expected saved configuration");
+    const prompts = Array.from({ length: 99 }, (_, i) => ({
+      ...config.prompts[0],
+      id: `prompt-${i}`,
+      text: `Question ${i}?`,
+    }));
+    await repo.saveConfiguration({ ...config, prompts });
+    await testDb.db.update(aiRuns).set({ trigger: "baseline" });
+    const add = (id: string, prompt: string) =>
+      testDb.db.insert(aiObservations).values({
+        id,
+        runId,
+        promptId: prompt,
+        engine: "gemini",
+        branded: false,
+      });
+    for (const prompt of prompts.slice(1))
+      await add(`more-${prompt.id}`, prompt.id);
+    expect(await prepareAiRun(runId)).toMatchObject({ live: true });
+    await add("one-more", promptId);
+
+    const plan = await prepareAiRun(runId);
+    if (plan.live) throw new Error("Expected a queued run");
+    // A step can return 1 MiB, which 4,000 prompts would pass.
+    expect(JSON.stringify(plan)).not.toContain("Question");
+    dataforseo.trackingTaskPost.mockResolvedValue({ tasks: [], hold: null });
+    for (const batch of plan.batches)
+      await postAiBatch(runId, customer, market, batch);
+
+    expect(JSON.stringify(dataforseo.trackingTaskPost.mock.calls)).toContain(
+      "Question 98?",
+    );
+    expect(await repo.listPendingObservationIds(runId)).toEqual([]);
+  });
+
   it("counts the attempt of an answer posted again, so its retries stop after three attempts", async () => {
     dataforseo.trackingTaskPost.mockResolvedValue({
       tasks: [{ tag: "answer-0", taskId: "task", costUsd: 0.002 }],
@@ -218,7 +256,6 @@ describe("AI answer collection", () => {
         {
           ...pendingTask,
           tag: "answer-1",
-          prompt: "Best rank tracker?",
           costUsd: 0,
         },
       ],
@@ -228,7 +265,7 @@ describe("AI answer collection", () => {
     expect(round.retry).toEqual([
       {
         engine: "chatgpt",
-        tasks: [{ tag: "answer-1", prompt: "Best rank tracker?", attempts: 1 }],
+        tasks: [{ tag: "answer-1", attempts: 1 }],
       },
     ]);
     expect(await repo.getObservation("answer-0")).toMatchObject({
@@ -436,5 +473,43 @@ describe("AI answer collection", () => {
       status: "completed",
     });
     expect((await repo.getTracker("project"))?.lastSkipReason).toBeNull();
+  });
+});
+
+describe("AI answer collection across credit balances", () => {
+  it("splits a queued batch where the monthly credits run out", async () => {
+    const [{ promptId }] = await repo.getObservations([runId]);
+    await testDb.db.update(aiRuns).set({ trigger: "scheduled" });
+    const config = await repo.getConfiguration("project");
+    if (!config) throw new Error("Expected saved configuration");
+    const prompts = Array.from({ length: 98 }, (_, i) => ({
+      ...config.prompts[0],
+      id: `prompt-${i}`,
+      text: `Question ${i}?`,
+    }));
+    await repo.saveConfiguration({ ...config, prompts });
+    for (const { id } of prompts)
+      await testDb.db.insert(aiObservations).values({
+        id: `more-${id}`,
+        runId,
+        promptId: id,
+        engine: "chatgpt",
+        branded: false,
+      });
+    await testDb.db.insert(aiObservations).values({
+      id: "gemini",
+      runId,
+      promptId,
+      engine: "gemini",
+      branded: false,
+    });
+    const sizes = async (balances: number[]) => {
+      const plan = await prepareAiRun(runId, "cloro", balances);
+      return plan.live ? [] : plan.batches.map((batch) => batch.tasks.length);
+    };
+
+    // 100 ChatGPT answers cost 199 credits.
+    expect(await sizes([500, 0])).toEqual([100, 1]);
+    expect(await sizes([180, 180])).toEqual([90, 10, 1]);
   });
 });

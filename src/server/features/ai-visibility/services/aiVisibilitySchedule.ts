@@ -65,7 +65,7 @@ export async function setSchedule(
     await saveSchedule();
   } else {
     try {
-      // Check the live price before enabling recurring charges. A credit
+      // Check the first check's price before enabling recurring charges. A credit
       // shortfall after approval still leaves the schedule in place.
       run = await startRun(config, "baseline", billing, {
         maxCostUsd: input.maxBaselineCostUsd ?? 0,

@@ -8,7 +8,11 @@ export class AiVisibilityError extends AppError {
     message: string,
     public readonly runId?: string,
   ) {
-    super("AI_VISIBILITY_ERROR", message);
+    super(
+      // The app shows its own copy for a code, and this one says what to do.
+      reason === "PROMPT_LIMIT" ? "AI_PROMPT_LIMIT" : "AI_VISIBILITY_ERROR",
+      message,
+    );
   }
 }
 

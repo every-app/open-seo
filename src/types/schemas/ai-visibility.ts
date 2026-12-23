@@ -100,7 +100,7 @@ export const setAiScheduleSchema = aiProjectSchema.extend({
     .nonnegative()
     .optional()
     .describe(
-      "Required if enabling or changing the schedule starts a live check. Pass the approved baselineCostUsd from estimate_ai_visibility_cost. Defaults to 0.",
+      "Required if enabling or changing the schedule starts a first check. Pass the approved baselineCostUsd from estimate_ai_visibility_cost. Defaults to 0.",
     ),
   scheduleInterval: scheduleIntervalSchema
     .optional()

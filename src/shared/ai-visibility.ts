@@ -47,7 +47,15 @@ export type AiObservationStatus = "pending" | "completed" | "failed";
 /** Prompts without a chosen topic are grouped here. */
 export const AI_DEFAULT_TOPIC = "General";
 /** Unarchived prompts one project can track. */
-export const AI_PROMPT_LIMIT = 300;
+export const AI_PROMPT_LIMIT = 1000;
+/** The limit with Claude or Perplexity on, whose answers cost far more. */
+export const AI_MODEL_API_PROMPT_LIMIT = 300;
+
+export function aiPromptLimit(engines: readonly AiEngine[]) {
+  return engines.some(aiEngineUsesModelApi)
+    ? AI_MODEL_API_PROMPT_LIMIT
+    : AI_PROMPT_LIMIT;
+}
 /**
  * Live answers per workflow step. A Worker holds 6 connections open at once,
  * so a larger step only queues calls behind the first 6.
@@ -64,6 +72,47 @@ export function aiLiveRunDuration(answers: number) {
   if (minutes <= 5) return "a few minutes";
   if (minutes < 90) return `about ${Math.ceil(minutes / 10) * 10} minutes`;
   return `about ${Math.round(minutes / 60)} hours`;
+}
+
+/**
+ * A first check with more answers than this collects like a scheduled one,
+ * through the cheaper standard queue. In December 2026, live checks of 101-200
+ * answers took 37 minutes at the median and 68 at the 90th percentile; queued
+ * ones took 13 and 32. The gap widens with size.
+ */
+const AI_LIVE_BASELINE_ANSWERS = 100;
+
+/** Whether a run collects through the standard queue instead of live. */
+export function aiRunIsQueued(trigger: AiRun["trigger"], answers: number) {
+  return (
+    trigger === "scheduled" ||
+    (trigger === "baseline" && answers > AI_LIVE_BASELINE_ANSWERS)
+  );
+}
+
+/** Answers the normal 30-minute collection window has time for. */
+const AI_QUEUED_WINDOW_ANSWERS = 600;
+/** The slowest pace a larger queued run is given time for. */
+const AI_QUEUED_ANSWERS_PER_MINUTE = 20;
+
+/** Extra collection time for a large queued run. */
+export function aiQueuedExtraMinutes(answers: number) {
+  return Math.ceil(
+    Math.max(0, answers - AI_QUEUED_WINDOW_ANSWERS) /
+      AI_QUEUED_ANSWERS_PER_MINUTE,
+  );
+}
+
+/**
+ * How long a first check takes, in words. Nine in ten finished within this in
+ * December 2026, live or queued. No run then had over 1,200 answers, so above
+ * that it is the time a run is allowed.
+ */
+export function aiFirstCheckDuration(answers: number) {
+  if (answers <= 60) return "a few minutes";
+  if (answers <= AI_QUEUED_WINDOW_ANSWERS) return "up to 40 minutes";
+  if (answers <= 1200) return "about an hour";
+  return `up to ${Math.ceil(1 + aiQueuedExtraMinutes(answers) / 60)} hours`;
 }
 export interface AiPrompt {
   id: string;
@@ -197,7 +246,10 @@ export interface AiCostEstimate {
   /** A one-off Run now check collects live answers, at the live price. */
   runNowCostUsd: number;
   runNowCostCredits: number;
-  /** Live check triggered immediately by enabling this tracker's first schedule. */
+  /**
+   * First check triggered immediately by enabling this tracker's first
+   * schedule, at the live or scheduled price (aiRunIsQueued).
+   */
   baselineCostUsd: number | null;
   scheduleInterval: AiScheduleInterval;
   checksPerMonth: number;

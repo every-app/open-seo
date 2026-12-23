@@ -41,18 +41,6 @@ export const aiTrackerOutput = z.looseObject({
     })
     .nullable(),
   topics: z.array(text),
-  prompts: z.array(
-    z.looseObject({
-      id: text,
-      text,
-      topic: text,
-      paused: flag,
-      excludeFromMetrics: flag,
-      archived: flag,
-      branded: flag,
-      hasResults: flag,
-    }),
-  ),
   brands: z.array(z.looseObject({ name: text, domain: text, own: flag })),
   engines: z.array(engine),
   capabilities: z.array(
@@ -67,6 +55,19 @@ export const aiTrackerOutput = z.looseObject({
   ),
   previousMetricsRunId: text.optional(),
   recentRuns: z.array(aiRunOutput),
+  // Last: with many prompts, the text copy of this output is cut off here.
+  prompts: z.array(
+    z.looseObject({
+      id: text,
+      text,
+      topic: text,
+      paused: flag,
+      excludeFromMetrics: flag,
+      archived: flag,
+      branded: flag,
+      hasResults: flag,
+    }),
+  ),
 });
 export const aiCostOutput = z.looseObject({
   promptCount: count,

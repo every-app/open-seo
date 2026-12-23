@@ -19,6 +19,7 @@ import {
   setAiVisibilitySchedule,
 } from "@/serverFunctions/ai-visibility";
 import {
+  aiFirstCheckDuration,
   aiMoney,
   aiLiveRunDuration,
   type AiRun,
@@ -239,8 +240,11 @@ export function TrackingCostReview({
               </FieldDescription>
               {mode === "schedule" && cost.baselineCostUsd != null && (
                 <FieldDescription>
-                  A one-time live check runs now for{" "}
-                  <strong>{aiMoney(cost.baselineCostUsd)}</strong>.
+                  A one-time first check runs now for{" "}
+                  <strong>{aiMoney(cost.baselineCostUsd)}</strong>
+                  {isHostedClientAuthMode() &&
+                    `, usually ready in ${aiFirstCheckDuration(cost.observations)}`}
+                  .
                 </FieldDescription>
               )}
               {/* Pausing keeps the next check, so only a tracker never scheduled has none. */}

@@ -2,10 +2,12 @@ import { groupBy } from "remeda";
 import { NonRetryableError } from "cloudflare:workflows";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { MAX_TASKS_PER_POST } from "@/server/lib/dataforseo";
+import { creditsForProviderUsd } from "@/shared/billing";
 import {
   AI_LIVE_ANSWERS_PER_STEP,
   AI_SEARCH_ATTEMPTS,
   aiEngineUsesModelApi,
+  aiRunIsQueued,
 } from "@/shared/ai-visibility";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
 import {
@@ -14,29 +16,39 @@ import {
   type AiTaskBatch,
   type AiPendingTask,
   type AiLiveTask,
+  type AiTaskRef,
   type AiRunMarket,
   requiresSerialChecks,
   searchLive,
   submitSearch,
 } from "../providers/search";
 import { runBrands, readAiTasks, saveAiOutcome } from "./aiVisibilityAnswers";
+import { aiAnswerUsd } from "./aiVisibilityCost";
 import { AI_ANSWER_FAILURES } from "./aiVisibilityErrors";
 import { recordAiRunOutcome } from "./aiVisibilityRunOutcome";
 
 /**
- * Marks the run running and groups its answers into batches. Manual and
- * baseline runs collect live answers so the user sees results sooner.
- * Scheduled runs use the cheaper standard queue. Claude and Perplexity have no
+ * Marks the run running and groups its answers into batches. Manual runs and
+ * small first checks collect live answers so the user sees results sooner.
+ * Scheduled runs and large first checks use the cheaper standard queue, which
+ * finishes them faster (see aiRunIsQueued). Claude and Perplexity have no
  * LLM Scraper, so every run asks their model API (`modelBatches`). startRun
  * checked credits before the run was created.
  */
 export async function prepareAiRun(
   runId: string,
   provider?: AiRunMarket["provider"],
+  /** Monthly and top-up credits when the run started. Hosted runs only. */
+  balances?: number[],
 ): Promise<
-  { market: AiRunMarket; modelBatches: AiTaskBatch[] } & (
-    | { live: false; batches: AiTaskBatch[] }
-    | { live: true; batches: AiLiveTask[][] }
+  {
+    market: AiRunMarket;
+    /** Answers outside the model API. Absent on plans older deploys saved. */
+    answers?: number;
+    modelBatches: AiTaskBatch<AiTaskRef>[];
+  } & (
+    | { live: false; batches: AiTaskBatch<AiTaskRef>[] }
+    | { live: true; batches: AiLiveTask<AiTaskRef>[][] }
   )
 > {
   const run = await repo.getRunInternal(runId);
@@ -44,10 +56,10 @@ export async function prepareAiRun(
   // guarded write also catches a cleanup that lands after this read.
   if (!run || !(await repo.updateActiveRun(runId, { status: "running" })))
     throw new NonRetryableError(`Run ${runId} is no longer active.`);
-  const pending = (await repo.getObservations([runId])).filter(
-    (row) => row.status === "pending",
-  );
-  const live = run.trigger !== "scheduled";
+  const observations = await repo.getObservations([runId]);
+  const pending = observations.filter((row) => row.status === "pending");
+  // Count every answer, like the quote did, so a retried step decides the same.
+  const live = !aiRunIsQueued(run.trigger, observations.length);
   const market = {
     provider,
     locationCode: run.locationCode,
@@ -55,7 +67,6 @@ export async function prepareAiRun(
   };
   const tasks = pending.map((row) => ({
     tag: row.id,
-    prompt: row.prompt,
     engine: row.engine,
   }));
   const modelBatches = engineBatches(
@@ -72,28 +83,65 @@ export async function prepareAiRun(
       engines: [...new Set(answers.map((task) => task.engine))],
     });
   if (live) {
-    const batches: AiLiveTask[][] = [];
+    const batches: AiLiveTask<AiTaskRef>[][] = [];
     const size = (await requiresSerialChecks(provider))
       ? 1
       : AI_LIVE_ANSWERS_PER_STEP;
     for (let i = 0; i < answers.length; i += size)
       batches.push(answers.slice(i, i + size));
-    return { market, modelBatches, live, batches };
+    return {
+      market,
+      answers: answers.length,
+      modelBatches,
+      live,
+      batches,
+    };
   }
+  const batches = engineBatches(answers, MAX_TASKS_PER_POST);
   return {
     market,
+    answers: answers.length,
     modelBatches,
     live,
-    batches: engineBatches(answers, MAX_TASKS_PER_POST),
+    batches: balances ? fitBalances(batches, balances, provider) : batches,
   };
+}
+
+/**
+ * One balance must hold a whole batch, so split the batch where the monthly
+ * credits run out. Top-up credits come last: a spending budget can refuse them.
+ * A split can round the price up by one credit.
+ */
+function fitBalances(
+  batches: AiTaskBatch<AiTaskRef>[],
+  balances: number[],
+  provider: AiRunMarket["provider"] = "dataforseo",
+) {
+  const left = [...balances];
+  return batches.flatMap((batch) => {
+    const usd = aiAnswerUsd(batch.engine, "queued", provider);
+    const credits = (count: number) => creditsForProviderUsd(usd * count);
+    let { tasks } = batch;
+    const parts: AiTaskBatch<AiTaskRef>[] = [];
+    for (const [index, balance] of left.entries()) {
+      let count = tasks.length;
+      while (count > 0 && credits(count) > balance) count--;
+      if (!count) continue;
+      left[index] -= credits(count);
+      parts.push({ ...batch, tasks: tasks.slice(0, count) });
+      tasks = tasks.slice(count);
+    }
+    // What neither balance covers is refused when posted, without a charge.
+    return tasks.length ? [...parts, { ...batch, tasks }] : parts;
+  });
 }
 
 /** A reservation covers one engine batch. Keep retries from different holds separate. */
 function engineBatches(
-  answers: (AiLiveTask & { holdLockId?: string })[],
+  answers: (AiLiveTask<AiTaskRef> & { holdLockId?: string })[],
   size: number,
-): AiTaskBatch[] {
-  const batches: AiTaskBatch[] = [];
+): AiTaskBatch<AiTaskRef>[] {
+  const batches: AiTaskBatch<AiTaskRef>[] = [];
   const groups = groupBy(answers, (task) => task.holdLockId ?? task.engine);
   for (const group of Object.values(groups)) {
     const { engine, holdLockId } = group[0];
@@ -108,18 +156,32 @@ function engineBatches(
   return batches;
 }
 
+/** Adds each task's prompt text, just before a provider is asked. */
+async function withPrompts<Task extends AiTaskRef>(
+  tasks: Task[],
+): Promise<(Task & { prompt: string })[]> {
+  const ids = tasks.flatMap((t) => (t.prompt === undefined ? [t.tag] : []));
+  const read = () => repo.getObservationPrompts(ids);
+  // A paid step runs once, so a dropped read must not lose its whole batch.
+  const prompts = ids.length ? await read().catch(read) : undefined;
+  return tasks.flatMap((task) => {
+    const prompt = task.prompt ?? prompts?.get(task.tag);
+    return prompt === undefined ? [] : [{ ...task, prompt }];
+  });
+}
+
 export async function postAiBatch(
   runId: string,
   customer: BillingCustomerContext,
   market: AiRunMarket,
-  batch: AiTaskBatch,
+  batch: AiTaskBatch<AiTaskRef>,
   reservation?: AiReservation,
 ) {
   const { rejected, ...posted } = await submitSearch(
     runId,
     customer,
     market,
-    batch,
+    { ...batch, tasks: await withPrompts(batch.tasks) },
     reservation,
   );
   for (const [code, tags] of rejected) {
@@ -144,7 +206,7 @@ export async function collectAiLiveBatch(
   runId: string,
   customer: BillingCustomerContext,
   market: AiRunMarket,
-  batch: LiveBatchInput,
+  batch: LiveBatchInput<AiTaskRef>,
 ) {
   for (let attempt = 1; attempt <= AI_SEARCH_ATTEMPTS; attempt++) {
     const remaining = await checkpoint(attempt, async () => {
@@ -152,7 +214,9 @@ export async function collectAiLiveBatch(
       if (!brands) return;
       return searchLive(
         { runId, customer, market, attempt },
-        batch,
+        Array.isArray(batch)
+          ? await withPrompts(batch)
+          : { ...batch, tasks: await withPrompts(batch.tasks) },
         async (task, result) => {
           // A failed write must not discard other answers already paid for.
           try {
@@ -182,7 +246,7 @@ export async function collectAiRound(
   canRetry: boolean,
 ): Promise<{
   pending: AiPendingTask[];
-  retry: AiTaskBatch[];
+  retry: AiTaskBatch<AiTaskRef>[];
   taskCosts?: Record<string, number>;
 }> {
   const brands = await runBrands(runId);

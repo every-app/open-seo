@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { sum } from "remeda";
 import {
   AiVisibilityRepository as repo,
   type ConfigurationRows,
@@ -14,7 +15,12 @@ import {
 } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
-import { aiMoney, ownBrandName, type AiRun } from "@/shared/ai-visibility";
+import {
+  aiMoney,
+  aiRunIsQueued,
+  ownBrandName,
+  type AiRun,
+} from "@/shared/ai-visibility";
 import type { RunAiCheckInput } from "@/types/schemas/ai-visibility";
 import { requireConfiguration } from "./aiVisibilityMutation";
 import { aiPromptIsBranded } from "./aiVisibilityMatching";
@@ -108,8 +114,15 @@ export async function startRun(
       "NO_ACTIVE_PROMPTS",
       "Add or unpause prompts before starting a check.",
     );
-  const mode = trigger === "scheduled" ? "queued" : "live";
-  const provider = await aiProvider(scope.engines, config.tracker, mode);
+  const mode = aiRunIsQueued(
+    trigger,
+    scope.prompts.length * scope.engines.length,
+  )
+    ? "queued"
+    : "live";
+  const provider = await aiProvider(scope.engines, config.tracker, mode, {
+    scheduledRun: trigger === "scheduled",
+  });
   const hosted = await isHostedServerAuthMode();
   const { costUsd, costCredits: required } = aiCostForAnswers(
     scope.engines,
@@ -127,16 +140,17 @@ export async function startRun(
       `This check now costs ${aiMoney(costUsd)}, more than the approved maximum. Review the new estimate before running it.`,
     );
   await onApproved?.();
+  let balances: number[] | undefined;
   if (hosted) {
     // getOrCreate: an org's first check can come before its Autumn customer.
     const { id } = await getOrCreateOrganizationCustomer(billing);
     const credits = await getUsageCreditsRemaining(id);
     // Clamp at 0: research setup can overdraw monthly credits, and top-up
     // credits still pay for the check.
-    const available =
-      Math.max(credits.monthlyRemaining, 0) +
-      Math.max(credits.topupRemaining, 0);
-    if (available < required) {
+    balances = [credits.monthlyRemaining, credits.topupRemaining].map((left) =>
+      Math.max(left, 0),
+    );
+    if (sum(balances) < required) {
       await repo.updateTracker(config.tracker.id, {
         lastSkipReason: "INSUFFICIENT_CREDITS",
       });
@@ -196,6 +210,7 @@ export async function startRun(
           params: {
             runId: id,
             ...(provider === "cloro" ? { provider } : {}),
+            balances,
             customer: {
               organizationId: billing.organizationId,
               userId: billing.userId,
@@ -237,5 +252,5 @@ export async function getRun(input: {
       "This run is not available in the selected project.",
     );
   const run = await reconcileAiRun(found);
-  return aiRunView(run, await repo.getObservationStatuses([run.id]));
+  return aiRunView(run, await repo.countOutcomes([run.id]));
 }

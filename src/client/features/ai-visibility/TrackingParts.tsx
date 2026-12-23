@@ -6,6 +6,7 @@ import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsE
 import { JobMeter, Notice, PageFrame } from "@/client/components/optic";
 import {
   AI_ENGINE_LABELS,
+  aiFirstCheckDuration,
   aiLiveRunDuration,
   type AiRun,
   type AiTrackerState,
@@ -75,9 +76,11 @@ export function StatusLine({
     return (
       <span className="av-status" role="status">
         <span>Collecting answers</span>
-        {run.trigger === "manual" && isHostedClientAuthMode() ? (
+        {run.trigger !== "scheduled" && isHostedClientAuthMode() ? (
           <span className="av-status-dim av-then">
-            ready in {aiLiveRunDuration(left)}
+            {run.trigger === "manual"
+              ? `ready in ${aiLiveRunDuration(left)}`
+              : `usually takes ${aiFirstCheckDuration(run.expected)}`}
           </span>
         ) : null}
       </span>

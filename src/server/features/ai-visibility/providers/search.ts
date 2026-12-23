@@ -37,16 +37,24 @@ export interface AiRunMarket {
   locationCode: number;
   languageCode: string;
 }
-type AiTask = { tag: string; prompt: string; attempts?: number };
-export interface AiTaskBatch {
+/**
+ * A task as a workflow step returns it. The prompt text stays in the database:
+ * with it, a large run would pass the 1 MiB one step can return. Tasks saved by
+ * older workflows still carry it.
+ */
+export type AiTaskRef = { tag: string; prompt?: string; attempts?: number };
+type AiTask = AiTaskRef & { prompt: string };
+export interface AiTaskBatch<Task extends AiTaskRef = AiTask> {
   engine: AiEngine;
-  tasks: AiTask[];
+  tasks: Task[];
   /** A retry can spend only from its original batch in this workflow. */
   holdLockId?: string;
 }
-export type AiLiveTask = AiTask & { engine: AiEngine };
+export type AiLiveTask<Task extends AiTaskRef = AiTask> = Task & {
+  engine: AiEngine;
+};
 export type AiPendingTask = PostedAiTrackingTask &
-  AiLiveTask & {
+  AiLiveTask<AiTaskRef> & {
     attempts: number;
     provider?: SearchProvider;
     holdLockId?: string;
@@ -199,7 +207,9 @@ function retryFailure(
   return retry;
 }
 
-export type LiveBatchInput = AiLiveTask[] | AiTaskBatch;
+export type LiveBatchInput<Task extends AiTaskRef = AiTask> =
+  | AiLiveTask<Task>[]
+  | AiTaskBatch<Task>;
 
 export type PromptResearchCheck = ResearchMeter & { deadline: number };
 
@@ -355,7 +365,7 @@ export async function submitSearch(
     const task = { tag, prompt, attempts: attempts + 1 };
     if (receipt) {
       pending.push({
-        ...task,
+        attempts: task.attempts,
         ...receipt,
         engine,
         provider: market.provider,

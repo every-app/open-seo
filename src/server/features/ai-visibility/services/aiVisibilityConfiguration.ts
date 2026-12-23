@@ -3,6 +3,7 @@ import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 import {
   AI_DEFAULT_TOPIC,
   AI_PROMPT_LIMIT,
+  aiPromptLimit,
   ownBrandName,
   type AiBrand,
   type AiEngine,
@@ -139,10 +140,13 @@ export function projectAiConfiguration(input: {
   applyMarket(rows, patch, !previous, trackerEngines(rows.tracker));
   const counts = applyPrompts(rows, patch, now);
   const unarchived = rows.prompts.filter((p) => !p.archived);
-  if (unarchived.length > AI_PROMPT_LIMIT)
+  const limit = aiPromptLimit(trackerEngines(rows.tracker));
+  if (unarchived.length > limit)
     throw new AiVisibilityError(
       "PROMPT_LIMIT",
-      `Tracking supports up to ${AI_PROMPT_LIMIT} unarchived prompts per project. Archive unused prompts first.`,
+      limit < AI_PROMPT_LIMIT
+        ? `This project would have ${unarchived.length} unarchived prompts. With Claude or Perplexity on, tracking supports up to ${limit}. Turn both off to track up to ${AI_PROMPT_LIMIT}, or archive unused prompts first.`
+        : `This project would have ${unarchived.length} unarchived prompts. Tracking supports up to ${limit}. Archive unused prompts first.`,
     );
   if (new Set(unarchived.map((p) => p.topic)).size > TOPIC_LIMIT)
     throw new AiVisibilityError(

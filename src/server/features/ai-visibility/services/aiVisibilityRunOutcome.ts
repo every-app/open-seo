@@ -17,14 +17,12 @@ export async function finalizeAiRun(runId: string) {
 export async function recordAiRunOutcome(runId: string) {
   const run = await repo.getRunInternal(runId);
   if (!run) return;
-  const rows = await repo.getObservationStatuses([runId]);
-  const completed = rows.filter((row) => row.status === "completed").length;
-  const status =
-    completed === rows.length
-      ? "completed"
-      : completed > 0
-        ? "partial"
-        : "failed";
+  const outcomes = await repo.countOutcomes([runId]);
+  const status = outcomes.every((row) => row.status === "completed")
+    ? "completed"
+    : outcomes.some((row) => row.status === "completed")
+      ? "partial"
+      : "failed";
   await repo.updateRun(runId, {
     status,
     completedAt: run.completedAt ?? new Date().toISOString(),

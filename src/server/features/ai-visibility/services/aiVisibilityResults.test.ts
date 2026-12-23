@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- every way to read a run's answers, on one set of seeded runs */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
 import type { RunRow } from "../repositories/AiVisibilityRepository";
@@ -19,8 +20,21 @@ const { testDb } = await vi.hoisted(async () => {
   return { testDb: await createAiVisibilityTestDb() };
 });
 const r2Put = vi.hoisted(() => vi.fn<(key: string, body: string) => void>());
+const r2Parts = vi.hoisted((): Blob[] => []);
 vi.mock("cloudflare:workers", () => ({
-  env: { DATABASE_PROVIDER: "d1", R2: { put: r2Put } },
+  env: {
+    DATABASE_PROVIDER: "d1",
+    R2: {
+      put: r2Put,
+      createMultipartUpload: async () => ({
+        uploadPart: async (partNumber: number, part: Blob) => {
+          r2Parts.push(part);
+          return { partNumber };
+        },
+        complete: async () => {},
+      }),
+    },
+  },
 }));
 vi.mock("@/db", () => ({ db: testDb.db }));
 vi.mock("@/db/runBatch", () => ({ runBatch: testDb.runBatch }));
@@ -423,5 +437,28 @@ describe("AI visibility export", () => {
         '"Question 1?","chatgpt","completed","","Ahrefs","https://ahrefs.com/blog","Ahrefs","true"',
       ),
     ]);
+  });
+
+  it("uploads a large JSON export in equal parts that join into every answer", async () => {
+    await seedRun(
+      "baseline",
+      Array.from({ length: 90 }, () => ({ markdown: "é".repeat(30_000) })),
+    );
+    await exportAiData(
+      { ...query, includeHistory: false, competitorGap: false, format: "json" },
+      "https://app.openseo.so",
+    );
+    expect(r2Put).not.toHaveBeenCalled();
+    expect(r2Parts.map((part) => part.size)).toEqual([
+      8 * 1024 * 1024,
+      expect.any(Number),
+    ]);
+    const body: unknown = JSON.parse(await new Blob(r2Parts).text());
+    expect(body).toMatchObject({
+      coverage: { completed: 90 },
+      answers: Array.from({ length: 90 }, () => ({
+        observation: { status: "completed" },
+      })),
+    });
   });
 });

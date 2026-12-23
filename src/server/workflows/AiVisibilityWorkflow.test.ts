@@ -250,6 +250,38 @@ describe("AI visibility workflow", () => {
     );
   });
 
+  it("reads a large run in parts, and keeps polling only while answers arrive", async () => {
+    mocks.prepare.mockResolvedValue({
+      market: { locationCode: 2840, languageCode: "en" },
+      answers: 1000,
+      modelBatches: [],
+      live: false,
+      batches: Array.from({ length: 10 }, () => ({
+        engine: "chatgpt",
+        tasks: [],
+      })),
+    });
+    mocks.post.mockResolvedValue({
+      pending: Array.from({ length: 100 }, () => task),
+      hold: null,
+    });
+    // One answer of each part arrives per read, up to the 12th round.
+    mocks.collect.mockImplementation(async (_run, tasks: unknown[]) => ({
+      pending: tasks.slice(mocks.sleep.mock.calls.length < 12 ? 1 : 0),
+      retry: [],
+    }));
+
+    await execute();
+
+    expect(mocks.collect.mock.calls[0][1]).toHaveLength(500);
+    expect(mocks.steps).toHaveBeenCalledWith(
+      "read-0-part-1",
+      expect.anything(),
+    );
+    expect(mocks.sleep).toHaveBeenCalledTimes(12);
+    expect(mocks.finalize).toHaveBeenCalledOnce();
+  });
+
   it("keeps final Cloro charges from both normal and late checkpoints", async () => {
     mocks.collect
       .mockResolvedValueOnce({

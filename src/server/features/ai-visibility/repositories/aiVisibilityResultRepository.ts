@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { aiObservations, aiPrompts, aiSources, aiMatches } from "@/db/schema";
 import type { ObservationRow } from "./aiVisibilityConfigurationRepository";
@@ -33,21 +33,45 @@ export type ObservationWithPrompt = ObservationRow & {
   topic: string;
 };
 
-/** Answers with their prompt's exact text and current topic. */
-export async function getObservations(
-  runIds: string[],
-  promptId?: string,
-): Promise<ObservationWithPrompt[]> {
-  if (!runIds.length) return [];
-  return db
+const observationsWhere = (condition: SQL | undefined) =>
+  db
     .select({
       ...observationColumns,
       answerMarkdown: aiObservations.answerMarkdown,
     })
     .from(aiObservations)
     .innerJoin(aiPrompts, eq(aiPrompts.id, aiObservations.promptId))
-    .where(inRuns(runIds, promptId))
+    .where(condition)
     .orderBy(...answerOrder);
+
+/** Answers with their prompt's exact text and current topic. */
+export async function getObservations(
+  runIds: string[],
+): Promise<ObservationWithPrompt[]> {
+  return runIds.length ? observationsWhere(inRuns(runIds)) : [];
+}
+
+/** At most 100 answers at once, D1's bind limit. */
+export async function getObservationsById(
+  ids: string[],
+): Promise<ObservationWithPrompt[]> {
+  return ids.length ? observationsWhere(inArray(aiObservations.id, ids)) : [];
+}
+
+/** Every page the runs' answers cite, without the answers. */
+export async function getRunSources(runIds: string[], promptId?: string) {
+  if (!runIds.length) return [];
+  return db
+    .select({
+      observationId: aiSources.observationId,
+      url: aiSources.url,
+      domain: aiSources.domain,
+      title: aiSources.title,
+    })
+    .from(aiSources)
+    .innerJoin(aiObservations, eq(aiObservations.id, aiSources.observationId))
+    .where(inRuns(runIds, promptId))
+    .orderBy(asc(aiSources.observationId), asc(aiSources.position));
 }
 
 export async function getObservation(id: string) {
@@ -69,7 +93,7 @@ export async function getObservation(id: string) {
 /** The tracking table needs the answer's presence and citation count.
  * Keep full answers and source URLs in the database until opened. Select
  * matches by the same project-checked runs (at most 50), so even a run with
- * 1,800 answers needs only two reads and fits D1's parameter limit. */
+ * 4,000 answers needs only two reads and fits D1's parameter limit. */
 export async function getObservationSummaries(
   runIds: string[],
   promptId?: string,

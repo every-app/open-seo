@@ -117,16 +117,16 @@ describe("AI configuration projection", () => {
     ).toThrow(/duplicates/);
   });
 
-  it("allows 300 unarchived prompts in 30 topics and reuses archived capacity", () => {
+  it("allows 1,000 unarchived prompts in 30 topics and reuses archived capacity", () => {
     const full = project({
-      prompts: Array.from({ length: 300 }, (_, i) => ({
+      prompts: Array.from({ length: 1000 }, (_, i) => ({
         text: `Question ${i}`,
         topic: `Topic ${i % 30}`,
         paused: true,
       })),
     }).rows;
     expect(() => project({ prompts: [{ text: "Overflow" }] }, full)).toThrow(
-      /300 unarchived/,
+      /1001 unarchived prompts\. Tracking supports up to 1000\./,
     );
     expect(() =>
       project(
@@ -145,8 +145,40 @@ describe("AI configuration projection", () => {
         },
         full,
       ).rows.prompts.filter((p) => !p.archived),
-    ).toHaveLength(300);
+    ).toHaveLength(1000);
   });
+
+  it.each(["claude", "perplexity"] as const)(
+    "keeps the limit at 300 prompts with %s on, and refuses turning it on above that",
+    (engine) => {
+      const prompts = Array.from({ length: 301 }, (_, i) => ({
+        text: `Question ${i}`,
+      }));
+      const us = { locationCode: 2840, languageCode: "en" };
+      const full = project({ ...us, engines: ["chatgpt"], prompts }).rows;
+      const refusal =
+        /With Claude or Perplexity on, tracking supports up to 300\. Turn both off/;
+      expect(() => project({ engines: ["chatgpt", engine] }, full)).toThrow(
+        refusal,
+      );
+      expect(() => project({ ...us, engines: [engine], prompts })).toThrow(
+        refusal,
+      );
+      // The app shows its own copy for this code, not the message above.
+      expect(() => project({ ...us, engines: [engine], prompts })).toThrow(
+        expect.objectContaining({ code: "AI_PROMPT_LIMIT" }),
+      );
+      expect(
+        project(
+          {
+            engines: ["chatgpt", engine],
+            archivePromptIds: [full.prompts[0].id],
+          },
+          full,
+        ).rows.tracker[engine],
+      ).toBe(true);
+    },
+  );
 });
 
 describe("AI check scope", () => {

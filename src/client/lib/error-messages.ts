@@ -1,5 +1,9 @@
 import { FREE_MAX_AUDIT_PAGES } from "@/shared/audit-limits";
 import { GATEWAY_RENDERING_NOT_SET_UP_MESSAGE } from "@/shared/audit-rendering";
+import {
+  AI_MODEL_API_PROMPT_LIMIT,
+  AI_PROMPT_LIMIT,
+} from "@/shared/ai-visibility";
 import { isErrorCode, type ErrorCode } from "@/shared/error-codes";
 import {
   isEveryAppClientAuthMode,
@@ -47,6 +51,7 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The connected DataForSEO account has a billing or balance issue.",
   AI_VISIBILITY_ERROR:
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
+  AI_PROMPT_LIMIT: `A project can track up to ${AI_PROMPT_LIMIT.toLocaleString("en-US")} prompts, or ${AI_MODEL_API_PROMPT_LIMIT} with Claude or Perplexity on. Archive prompts you don't need, or turn those two off.`,
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()
     ? "DataForSEO isn't set up on your Every App gateway yet, or rejected the key it holds. An owner or admin sets it with pnpm everyapp secret set DATAFORSEO_API_KEY, or TREG_API_TOKEN to use treg instead."
     : "DataForSEO rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password, and that the DataForSEO account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",

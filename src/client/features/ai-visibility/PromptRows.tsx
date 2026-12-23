@@ -163,7 +163,6 @@ export function PromptRow({
   onOpen,
   prompt,
   rows,
-  allRows,
   loading,
   columns,
   actions,
@@ -174,14 +173,12 @@ export function PromptRow({
   prompt: AiPrompt;
   /** This prompt's answers in the run. */
   rows: AiObservationRow[];
-  /** The whole run, to tell whether this prompt has any answer yet. */
-  allRows: AiObservationRow[] | undefined;
   loading: boolean;
   columns: PromptColumns;
   actions?: RowActions;
   onEdit: () => void;
 }) {
-  const ready = promptHasResults(prompt, allRows);
+  const ready = promptHasResults(prompt, rows);
   const running = !ready && rows.some((row) => row.status === "pending");
   const canOpen = ready && onOpen && projectId;
   return (

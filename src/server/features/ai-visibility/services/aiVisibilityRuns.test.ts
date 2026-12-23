@@ -46,6 +46,10 @@ vi.mock("@/server/email/onboarding-drip", () => ({
 const projectId = "project";
 const workflowStatus = (status: string) =>
   workflow.get.mockResolvedValue({ status: async () => ({ status }) });
+const scheduledCloroPercent = (value: number) =>
+  getNumberValue.mockImplementation(async (key: string) =>
+    key === "cloro-ai-scheduled-traffic-percent" ? value : 0,
+  );
 
 beforeEach(async () => {
   await testDb.seedProject();
@@ -61,7 +65,7 @@ beforeEach(async () => {
   credits.mockResolvedValue({ monthlyRemaining: 0, topupRemaining: 0 });
 });
 
-describe("AI visibility checks", () => {
+describe("AI visibility checks of excluded prompts", () => {
   it("collects excluded prompts and preserves the setting used at the start of the run", async () => {
     const { id, text } = (await getTracker({ projectId })).prompts[0];
     await saveTracker({
@@ -74,9 +78,10 @@ describe("AI visibility checks", () => {
       projectId,
       prompts: [{ id, text, excludeFromMetrics: false }],
     });
-    expect(await repo.getObservations([run.id], id)).toMatchObject([
-      { excludeFromMetrics: true },
-    ]);
+    const collected = await repo.getObservations([run.id]);
+    expect(collected.find((o) => o.promptId === id)).toMatchObject({
+      excludeFromMetrics: true,
+    });
   });
 
   it("keeps the last measured run when checking an excluded prompt on its own", async () => {
@@ -96,7 +101,9 @@ describe("AI visibility checks", () => {
     expect(state.recentRuns[0].id).toBe(latest.id);
     expect(state.previousMetricsRunId).toBe(first.id);
   });
+});
 
+describe("AI visibility checks", () => {
   it("runs one check at a time and points a second start at the running one", async () => {
     const run = await runCheck({ projectId, maxCostUsd: 1 }, customer);
     expect(run).toMatchObject({ status: "queued", expected: 2, pending: 2 });
@@ -180,6 +187,41 @@ describe("AI visibility checks", () => {
       params: { provider: "cloro" },
     });
     expect((await estimateCost({ projectId })).baselineCostUsd).toBeNull();
+  });
+
+  it("starts a large first check at its scheduled quote and provider during a partial rollout", async () => {
+    hosted.mockResolvedValue(true);
+    credits.mockResolvedValue({ monthlyRemaining: 1000, topupRemaining: 0 });
+    // This project's first draw is 68%: Cloro at 75%, DataForSEO at 50%.
+    scheduledCloroPercent(50);
+    await saveTracker({
+      projectId,
+      prompts: Array.from({ length: 99 }, (_, i) => ({ text: `Prompt ${i}` })),
+    });
+    // 101 answers: $0.0012 each and 28% markup, against $0.004 live.
+    const dataforseo = await estimateCost({ projectId });
+    expect(dataforseo.baselineCostUsd).toBeLessThan(
+      dataforseo.runNowCostUsd / 3,
+    );
+    scheduledCloroPercent(75);
+    const cloro = await estimateCost({ projectId });
+    expect(cloro.baselineCostUsd).toBeGreaterThan(
+      dataforseo.baselineCostUsd ?? 0,
+    );
+
+    const { run } = await setSchedule(
+      {
+        projectId,
+        enabled: true,
+        maxBaselineCostUsd: cloro.baselineCostUsd ?? 0,
+      },
+      customer,
+    );
+
+    expect(run).toMatchObject({ trigger: "baseline", pollAfterSeconds: 20 });
+    expect(workflow.create.mock.calls[0][0]).toMatchObject({
+      params: { provider: "cloro", balances: [1000, 0] },
+    });
   });
 
   it("requires a live quote when editing an enabled schedule before its first check", async () => {

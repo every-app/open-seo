@@ -1,6 +1,9 @@
 import { generateText, Output } from "ai";
-import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
-import { aiTopics } from "./aiVisibilityConfiguration";
+import {
+  AiVisibilityRepository as repo,
+  type ConfigurationRows,
+} from "../repositories/AiVisibilityRepository";
+import { aiTopics, trackerEngines } from "./aiVisibilityConfiguration";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { type BillingCustomerContext } from "@/server/billing/subscription";
@@ -17,11 +20,14 @@ import {
   normalizeAiSuggestion,
   toTopicName,
 } from "@/shared/ai-prompt-suggestions";
-import { AI_PROMPT_LIMIT, ownBrandName } from "@/shared/ai-visibility";
+import { aiPromptLimit, ownBrandName } from "@/shared/ai-visibility";
 import {
   generatedAiTopicSchema,
   type GenerateAiPromptsInput,
 } from "@/types/schemas/aiPromptSuggestions";
+
+const promptLimit = (config: ConfigurationRows | null) =>
+  aiPromptLimit(config ? trackerEngines(config.tracker) : []);
 
 export async function generateAiPrompts(
   input: GenerateAiPromptsInput,
@@ -56,10 +62,11 @@ export async function generateAiPrompts(
       "VALIDATION_ERROR",
       "Archive the prompts of an unused topic before generating a new one.",
     );
-  if (unarchived.length >= AI_PROMPT_LIMIT)
+  const limit = promptLimit(config);
+  if (unarchived.length >= limit)
     throw new AppError(
-      "VALIDATION_ERROR",
-      "Archive unused prompts before generating more.",
+      "AI_PROMPT_LIMIT",
+      `This project already tracks its limit of ${limit} prompts. Archive unused prompts before generating more.`,
     );
   const result = await withResearchAdmission(
     customer,
@@ -128,7 +135,7 @@ export async function generateAiPrompts(
       0,
       Math.max(
         0,
-        AI_PROMPT_LIMIT -
+        promptLimit(latest) -
           (latest?.prompts.filter((prompt) => !prompt.archived).length ?? 0),
       ),
     );

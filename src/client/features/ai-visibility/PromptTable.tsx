@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ArrowDownIcon,
   MagnifyingGlassIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { sort as sortList } from "remeda";
+import { groupByProp, sort as sortList } from "remeda";
 import {
   AI_ENGINE_LABELS,
   type AiEngine,
@@ -152,8 +152,13 @@ export function PromptTable({
   const [renaming, setRenaming] = useState<string | null>(null);
 
   const matches = (prompt: AiPrompt) => promptMatches(prompt, search, branded);
+  // One lookup per prompt: a full run is 4,000 rows for 1,000 prompts.
+  const rowsByPrompt = useMemo(
+    () => groupByProp(rows ?? [], "promptId"),
+    [rows],
+  );
   const rowsFor = (ids: string[]) =>
-    rows?.filter((row) => ids.includes(row.promptId)) ?? [];
+    ids.flatMap((id) => rowsByPrompt[id] ?? []);
   // null: no answers to rate, which sorts last either way.
   const sortValue = (prompt: AiPrompt) => {
     if (!sort) return 0;
@@ -365,7 +370,6 @@ export function PromptTable({
                       onOpen={edit?.onOpen}
                       prompt={prompt}
                       rows={rowsFor([prompt.id])}
-                      allRows={rows}
                       loading={loading}
                       columns={columns}
                       actions={actions}
