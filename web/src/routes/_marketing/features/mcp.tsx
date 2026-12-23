@@ -87,6 +87,8 @@ const workflows = [
 ];
 
 export const Route = createFileRoute("/_marketing/features/mcp")({
+  // Hydrate the MCP page and its marketing layout without a second JS request.
+  codeSplitGroupings: [],
   head: () =>
     buildPageSeo({
       title: "SEO MCP Server: Keyword, SERP & Backlink Tools",
