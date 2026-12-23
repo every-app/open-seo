@@ -3,6 +3,7 @@ import { apiKeyClient } from "@better-auth/api-key/client";
 import {
   genericOAuthClient,
   inferAdditionalFields,
+  lastLoginMethodClient,
   organizationClient,
 } from "better-auth/client/plugins";
 import { clearKeywordResultCache } from "@/client/features/keywords/keywordResultCache";
@@ -23,6 +24,7 @@ export const authClient = createAuthClient({
     inferAdditionalFields({ user: userAdditionalFields }),
     // signIn.oauth2, for Sign in with ChatGPT (hosted only).
     genericOAuthClient(),
+    lastLoginMethodClient(),
   ],
 });
 

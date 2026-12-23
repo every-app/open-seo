@@ -259,6 +259,16 @@
   height: 20px;
   color: currentColor;
 }
+.o-auth-last-used {
+  position: absolute;
+  top: -5px;
+  right: 4px;
+  height: 16px;
+  padding-inline: 6px;
+  background: var(--o-accent);
+  color: white;
+  box-shadow: 0 0 0 1px var(--o-slab);
+}
 
 /* What an MCP consent request asks for: rows on the card between hairlines,
    not a box inside it (one surface per level). */

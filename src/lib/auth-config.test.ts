@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { expect, it } from "vitest";
-import { createBaseAuthConfig } from "./auth-config";
+import { createBaseAuthConfig, lastLoginMethodPlugin } from "./auth-config";
 
 const auth = betterAuth({
   ...createBaseAuthConfig(),
@@ -20,6 +20,41 @@ const auth = betterAuth({
 
 const get = (path: string) =>
   auth.handler(new Request(`http://localhost/api/auth${path}`));
+
+it("replaces the last social sign-in when email verification signs the user in", async () => {
+  let token = "";
+  const hosted = betterAuth({
+    baseURL: "http://localhost",
+    secret: "x".repeat(32),
+    database: memoryAdapter({
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+    }),
+    plugins: [lastLoginMethodPlugin],
+    emailAndPassword: { enabled: true, requireEmailVerification: true },
+    emailVerification: {
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async (message) => {
+        token = message.token;
+      },
+    },
+  });
+  await hosted.api.signUpEmail({
+    body: { name: "Ada", email: "ada@example.com", password: "test-password" },
+  });
+  const { headers } = await hosted.api.verifyEmail({
+    query: { token },
+    headers: new Headers({
+      cookie: "better-auth.last_used_login_method=google",
+    }),
+    returnHeaders: true,
+  });
+  expect(headers.getSetCookie()).toContainEqual(
+    expect.stringContaining("better-auth.last_used_login_method=email;"),
+  );
+});
 
 it("hides the routes that list invitations and their ids", async () => {
   for (const path of [

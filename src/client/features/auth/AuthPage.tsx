@@ -3,11 +3,13 @@ import { z } from "zod";
 import { Btn, Panel } from "@/client/components/optic";
 import { Wordmark } from "@/client/components/Wordmark";
 import { OpticFinish } from "@/client/features/optic/OpticFinish";
+import { authClient } from "@/lib/auth-client";
 import {
   getCurrentAuthRedirect,
   getOAuthSignedQuery,
 } from "@/lib/auth-redirect";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
+import { CHATGPT_PROVIDER_ID } from "@/shared/chatgpt-sign-in";
 import { PRIVACY_URL, TERMS_URL } from "@/shared/terms";
 import { signUpStatusQueryOptions } from "./signUpStatus";
 import type { useSocialAuth } from "./useSocialAuth";
@@ -102,6 +104,8 @@ export function AuthMethodChooser({
   onContinueWithEmail: () => void;
 }) {
   const anyBusy = google.isStarting || chatGpt?.isStarting;
+  const lastMethod = authClient.getLastUsedLoginMethod();
+  const lastUsed = <span className="o-badge o-auth-last-used">Last used</span>;
   // Google's button is white and ChatGPT's black in both themes, so the two
   // read as different providers at a glance. Both are formats their owners
   // approve.
@@ -118,6 +122,7 @@ export function AuthMethodChooser({
         icon={<GoogleLogo />}
       >
         {google.isStarting ? "Opening Google..." : googleLabel}
+        {lastMethod === "google" ? lastUsed : null}
       </Btn>
 
       {chatGpt ? (
@@ -136,6 +141,7 @@ export function AuthMethodChooser({
           icon={<ChatGptLogo />}
         >
           {chatGpt.isStarting ? "Opening ChatGPT..." : "Continue with ChatGPT"}
+          {lastMethod === CHATGPT_PROVIDER_ID ? lastUsed : null}
         </Btn>
       ) : null}
 

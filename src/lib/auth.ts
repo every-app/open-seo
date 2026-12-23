@@ -20,7 +20,7 @@ import { CURRENT_TERMS_VERSION } from "@/shared/terms";
 import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
 import { getActiveOrganizationId } from "@/lib/auth-session";
-import { createBaseAuthConfig } from "@/lib/auth-config";
+import { createBaseAuthConfig, lastLoginMethodPlugin } from "@/lib/auth-config";
 import {
   getHostedTurnstileSecretKey,
   hasHostedTurnstileConfig,
@@ -306,8 +306,13 @@ function createAuth() {
     plugins: [
       ...baseAuthConfig.plugins,
       ...(usesBetterAuth(env.AUTH_MODE) ? [createApiKeyPlugin()] : []),
-      ...(isHostedAuthMode(env.AUTH_MODE) ? chatGptSignInPlugins(env) : []),
-      ...(isHostedAuthMode(env.AUTH_MODE) ? [stripeProjectsLoginPlugin()] : []),
+      ...(isHostedAuthMode(env.AUTH_MODE)
+        ? [
+            ...chatGptSignInPlugins(env),
+            stripeProjectsLoginPlugin(),
+            lastLoginMethodPlugin,
+          ]
+        : []),
       ...(turnstileSecretKey
         ? [
             captcha({

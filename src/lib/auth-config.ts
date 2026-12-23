@@ -1,11 +1,19 @@
 import { APIError } from "better-auth/api";
-import { organization } from "better-auth/plugins";
+import { lastLoginMethod, organization } from "better-auth/plugins";
 import { baseAuthOptions } from "@/lib/auth-options";
 import { orgAccessControl, orgRoles } from "@/lib/org-permissions";
 
 type OrganizationOptions = NonNullable<Parameters<typeof organization>[0]>;
 
 const INVITATION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7;
+
+export const lastLoginMethodPlugin = lastLoginMethod({
+  maxAge: 90 * 24 * 60 * 60,
+  // Hosted email signup starts a session only once the link is opened.
+  // Replace any earlier social sign-in hint at that point.
+  customResolveMethod: ({ path }) =>
+    path === "/verify-email" ? "email" : null,
+});
 
 export function createBaseAuthConfig(options?: {
   organization?: Pick<OrganizationOptions, "organizationHooks">;
