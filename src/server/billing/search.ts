@@ -1,3 +1,8 @@
+import {
+  ChargedProviderError,
+  type ProviderCallCost,
+  type ProviderResponse,
+} from "./providerResponse";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { creditsForProviderUsd } from "@/shared/billing";
 import { AppError } from "@/server/lib/errors";
@@ -6,8 +11,6 @@ import { timeSearch } from "@/server/lib/searchTiming";
 import {
   DataforseoChargedTaskError,
   invalidFieldName,
-  type DataforseoApiCallCost,
-  type DataforseoApiResponse,
 } from "@/server/lib/dataforseo/envelope";
 import { settleAfterCalls } from "@/server/lib/dataforseo/request-slots";
 import {
@@ -25,13 +28,13 @@ import {
 
 interface Billing {
   customer: BillingCustomerContext;
-  provider: SearchProvider;
+  provider: SearchProvider | "moz";
   creditFeature: CreditFeature;
 }
 
 interface Call<T> {
   estimatedUsd: number;
-  execute: () => Promise<DataforseoApiResponse<T>>;
+  execute: () => Promise<ProviderResponse<T>>;
 }
 
 // Reserve estimates only. Paid calls return their actual USD cost or throw
@@ -49,7 +52,7 @@ async function reserve(billing: Billing, estimates: number[], ttlMs?: number) {
 }
 
 export function reportedErrorChargeUsd(error: unknown): number {
-  if (error instanceof DataforseoChargedTaskError && error.billing.costUsd > 0)
+  if (error instanceof ChargedProviderError && error.billing.costUsd > 0)
     return error.billing.costUsd;
   if (!(error instanceof AppError)) return 0;
   const cost = Number(error.details?.chargedUsd);
@@ -57,7 +60,7 @@ export function reportedErrorChargeUsd(error: unknown): number {
 }
 
 function failedCallCost(error: unknown, feature: CreditFeature) {
-  if (error instanceof DataforseoChargedTaskError && error.billing.costUsd > 0)
+  if (error instanceof ChargedProviderError && error.billing.costUsd > 0)
     return error.billing;
   // Only AI answers pass through a charge on a failed request without a task.
   if (feature !== "ai_prompt_responses") return null;
@@ -92,7 +95,7 @@ export async function meterProviderCalls<T>(
         billing,
         calls.map((c) => c.estimatedUsd),
       );
-  const billed: Array<DataforseoApiCallCost | null> = calls.map(() => null);
+  const billed: Array<ProviderCallCost | null> = calls.map(() => null);
   const report = research ? billing.recordResearchCost : onBilled;
   const results = Promise.allSettled(
     calls.map(async ({ execute }, index) => {
@@ -135,7 +138,7 @@ export async function meterProviderCalls<T>(
           costs: hold.callIndexes
             .map((index) => billed[index])
             .filter(
-              (cost): cost is DataforseoApiCallCost =>
+              (cost): cost is ProviderCallCost =>
                 cost !== null && cost.costUsd > 0,
             ),
         }),
@@ -165,6 +168,7 @@ export async function postSearchBatch<T>({
   reservation,
 }: Billing &
   Call<T[]> & {
+    provider: SearchProvider;
     creditFeature: SearchHold["creditFeature"];
     reservation?: SearchHold;
   }): Promise<{ tasks: T[]; hold: SearchHold | null; postedCostUsd?: number }> {

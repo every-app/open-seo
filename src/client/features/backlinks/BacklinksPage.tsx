@@ -8,19 +8,12 @@ import type {
   BacklinksSearchState,
   BacklinksTabRows,
 } from "./backlinksPageTypes";
-import {
-  navigateToBacklinksSearch,
-  useBacklinksPageData,
-} from "./useBacklinksPageData";
+import { useBacklinksPageData } from "./useBacklinksPageData";
 import { useBacklinksDomainExpansion } from "./useBacklinksDomainExpansion";
 import { useBacklinksFilters } from "./useBacklinksFilters";
-import { useBacklinksSearchHistory } from "@/client/hooks/useBacklinksSearchHistory";
-import {
-  defaultScopeForInput,
-  type ResearchScope,
-} from "@/shared/researchScope";
-import type { SearchTabInput } from "@/client/features/search-tabs/types";
-import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
+import { useBacklinksLookups } from "./useBacklinksLookups";
+import { OverviewPanel } from "./optic/OverviewPanel";
+import { defaultScopeForInput } from "@/shared/researchScope";
 import {
   BACKLINKS_DEFAULT_SORT,
   DEFAULT_BACKLINKS_PAGE_SIZE,
@@ -39,6 +32,7 @@ export function BacklinksPage({
   projectId,
   searchState,
   navigate,
+  settings,
 }: BacklinksPageProps) {
   const filters = useBacklinksFilters();
   const { tab } = searchState;
@@ -68,47 +62,11 @@ export function BacklinksPage({
     rows: data.activeTabErrorMessage ? [] : (data.rowsQuery.data?.rows ?? []),
   });
 
-  const {
-    history,
-    isLoaded: historyLoaded,
-    addSearch,
-    removeHistoryItem,
-  } = useBacklinksSearchHistory(projectId);
-  const urlTabInput = useMemo<SearchTabInput | null>(() => {
-    if (searchState.target.trim() === "") return null;
-    return {
-      type: "backlinks",
-      target: searchState.target,
-      scope: searchState.scope,
-    };
-  }, [searchState.scope, searchState.target]);
-  const navigateToTab = useCallback(
-    (input: SearchTabInput | null) => {
-      if (input?.type !== "backlinks") {
-        navigate({ search: () => ({}), replace: true });
-        return;
-      }
-      navigateToBacklinksSearch(navigate, {
-        target: input.target,
-        scope: input.scope,
-      });
-    },
-    [navigate],
-  );
-  const searchTabs = useSearchTabNavigation({
-    storageKey: `backlinks:${projectId}`,
-    urlInput: urlTabInput,
-    getLabel: useCallback(
-      (input) => (input.type === "backlinks" ? input.target : ""),
-      [],
-    ),
-    navigateToInput: navigateToTab,
+  const { searchTabs, runSearch, showRecent, start } = useBacklinksLookups({
+    projectId,
+    lookup: searchState,
+    navigate,
   });
-  const runSearch = (values: { target: string; scope: ResearchScope }) => {
-    searchTabs.openTab({ type: "backlinks", ...values });
-    navigateToBacklinksSearch(navigate, values);
-    addSearch(values);
-  };
 
   const tabRows = useMemo<BacklinksTabRows>(
     () => ({
@@ -136,11 +94,9 @@ export function BacklinksPage({
       searchValues={data.searchCardInitialValues}
       onSearch={runSearch}
       tabs={searchTabs}
-      onShowRecent={() => {
-        searchTabs.setActiveTab(null);
-        navigateToTab(null);
-      }}
-      start={{ history, historyLoaded, onRemove: removeHistoryItem }}
+      onShowRecent={showRecent}
+      headActions={settings}
+      start={start}
       preview={
         data.overviewQuery.isPending &&
         hasRows &&
@@ -157,18 +113,24 @@ export function BacklinksPage({
         // isPending (not isLoading) also covers a fetch paused while offline,
         // which would otherwise fall through to the error with no error.
         pending: data.overviewQuery.isPending,
-        data: overviewData,
+        panel: overviewData ? (
+          <OverviewPanel
+            data={overviewData}
+            onLookUpSite={(site, scope) => runSearch({ target: site, scope })}
+            onShowBroken={() =>
+              updateSearch({
+                tab: "pages",
+                sort: "brokenBacklinks",
+                order: "desc",
+                page: undefined,
+              })
+            }
+          />
+        ) : null,
         error: data.overviewQuery.error,
         errorMessage: data.overviewErrorMessage,
         onRetry: () => void data.overviewQuery.refetch(),
         retrying: data.overviewQuery.isFetching,
-        onShowBroken: () =>
-          updateSearch({
-            tab: "pages",
-            sort: "brokenBacklinks",
-            order: "desc",
-            page: undefined,
-          }),
       }}
       results={
         <ResultsPanel

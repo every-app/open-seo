@@ -10,6 +10,8 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-23T10:47:03-08:00` — `codex` — On a fresh worktree the Playwright Vite command set `AUTH_MODE=local_noauth` for the client while the Worker returned `AUTH_CONFIG_MISSING`. Document setting the same mode in `.dev.vars` for local screen checks.
+
 - [ ] `2026-12-23T10:40:49-08:00` — `codex` — `web-research-tools.test.ts` is at the 400-line lint limit. Put shared search cases in `web-insights-tools.test.ts` or split out the scrape tests before adding more provider cases.
 
 - [ ] `2026-12-22T13:24:20-08:00` — `codex` — Running `pnpm ci:check` alongside `pnpm test` can fail agent imports with ENOENT because skill sync removes the whole plugin skills directory before copying it back. Run the two commands sequentially.

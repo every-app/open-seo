@@ -1,3 +1,8 @@
+import {
+  ChargedProviderError,
+  type ProviderCallCost,
+  type ProviderResponse,
+} from "@/server/billing/providerResponse";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
 import { withReportedCharge } from "@/server/billing/searchCharges";
@@ -10,15 +15,8 @@ import type { ErrorCode } from "@/shared/error-codes";
 // DataforseoApiResponse<T>; nothing else constructs a billing object.
 // ---------------------------------------------------------------------------
 
-export type DataforseoApiCallCost = {
-  path: string[];
-  costUsd: number;
-};
-
-export type DataforseoApiResponse<T> = {
-  data: T;
-  billing: DataforseoApiCallCost;
-};
+export type DataforseoApiCallCost = ProviderCallCost;
+export type DataforseoApiResponse<T> = ProviderResponse<T>;
 
 /**
  * Thrown when a DataForSEO task fails *after* it was billed (cost + path are
@@ -27,10 +25,10 @@ export type DataforseoApiResponse<T> = {
  * balance failures; classify those first even when DataForSEO includes billing
  * metadata on the failed task.
  */
-export class DataforseoChargedTaskError extends AppError {
+export class DataforseoChargedTaskError extends ChargedProviderError {
   constructor(
     message: string,
-    public readonly billing: DataforseoApiCallCost,
+    billing: DataforseoApiCallCost,
     /**
      * True when the task failed because OUR request was malformed (DataForSEO
      * "Invalid Field: ..."). The customer got no value, so — when the task
@@ -47,7 +45,7 @@ export class DataforseoChargedTaskError extends AppError {
     code: ErrorCode = "INTERNAL_ERROR",
     details?: Record<string, string>,
   ) {
-    super(code, message, details);
+    super(code, message, billing, details);
     this.name = "DataforseoChargedTaskError";
   }
 }

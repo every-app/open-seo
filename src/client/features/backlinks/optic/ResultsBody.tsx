@@ -37,6 +37,7 @@ export function ResultsBody({
   status,
   filtered,
   spamHidden,
+  spamText = `Links with a spam score of ${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or more are hidden.`,
   onShowSpam,
   noun,
   isEmpty,
@@ -48,6 +49,8 @@ export function ResultsBody({
   filtered: boolean;
   /** Links only: likely spam is hidden, so an empty list may not be the whole story. */
   spamHidden: boolean;
+  /** What counts as likely spam, for the message when it hides every row. */
+  spamText?: string;
   onShowSpam: () => void;
   noun: { one: string; many: string };
   isEmpty: boolean;
@@ -134,7 +137,7 @@ export function ResultsBody({
       <Message
         icon={MagnifyingGlassMinusIcon}
         title={`No ${noun.many} without likely spam`}
-        text={`Links with a spam score of ${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or more are hidden.`}
+        text={spamText}
         actions={
           <button
             type="button"

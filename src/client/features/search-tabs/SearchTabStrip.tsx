@@ -1,3 +1,5 @@
+import { toMozScope, type BacklinksProvider } from "@/shared/dataProviders";
+import { getMozBacklinksOverview } from "@/serverFunctions/mozBacklinks";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
@@ -27,15 +29,17 @@ type SearchTabQueryConfig = {
 export function SearchTabStatus({
   tab,
   projectId,
+  backlinksProvider,
   active,
   onViewed,
 }: {
   tab: SearchTab;
   projectId: string;
+  backlinksProvider?: BacklinksProvider;
   active: boolean;
   onViewed: (tabId: string, when?: number) => void;
 }) {
-  const config = getSearchTabQueryConfig(projectId, tab);
+  const config = getSearchTabQueryConfig(projectId, tab, backlinksProvider);
   const query = useQuery({
     queryKey: config.queryKey,
     queryFn: config.queryFn,
@@ -94,17 +98,25 @@ function SearchTabStatusIndicator({
 function getSearchTabQueryConfig(
   projectId: string,
   tab: SearchTab,
+  provider?: BacklinksProvider,
 ): SearchTabQueryConfig {
   if (tab.input.type === "backlinks") {
     const input = tab.input;
+    const moz = provider === "moz" && input.scope !== "subfolder";
+    const scope = moz ? toMozScope(input.scope, input.target) : input.scope;
     return {
-      queryKey: ["backlinksOverview", projectId, input.scope, input.target],
+      queryKey: [
+        moz ? "mozBacklinksOverview" : "backlinksOverview",
+        projectId,
+        scope,
+        input.target,
+      ],
       queryFn: () =>
-        getBacklinksOverview({
+        (moz ? getMozBacklinksOverview : getBacklinksOverview)({
           data: {
             projectId,
             target: input.target,
-            scope: input.scope,
+            scope,
           },
         }),
     };

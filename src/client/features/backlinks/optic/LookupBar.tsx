@@ -1,3 +1,4 @@
+import { toMozScope, MOZ_RESEARCH_SCOPES } from "@/shared/dataProviders";
 import { useEffect, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import {
@@ -56,9 +57,11 @@ function validate(
  */
 export function LookupBar({
   initialValues,
+  moz,
   onSubmit,
   inputRef,
 }: {
+  moz?: boolean;
   initialValues: Draft;
   onSubmit: (values: Draft) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
@@ -80,6 +83,7 @@ export function LookupBar({
     setScopePicked(false);
   }, [form, initialValues]);
 
+  const draftTarget = useStore(form.store, (state) => state.values.target);
   const error = useStore(form.store, (state) =>
     getFieldError(state.fieldMeta.target?.errors ?? []),
   );
@@ -111,10 +115,20 @@ export function LookupBar({
                 spellCheck={false}
                 onChange={(event) => {
                   field.handleChange(event.target.value);
-                  if (!scopePicked) {
+                  if (
+                    !scopePicked ||
+                    (moz &&
+                      form.state.values.scope === "subdomains" &&
+                      toMozScope("subdomains", event.target.value) === "domain")
+                  ) {
                     form.setFieldValue(
                       "scope",
-                      defaultScopeForInput(event.target.value),
+                      moz
+                        ? toMozScope(
+                            defaultScopeForInput(event.target.value),
+                            event.target.value,
+                          )
+                        : defaultScopeForInput(event.target.value),
                     );
                   }
                 }}
@@ -127,6 +141,8 @@ export function LookupBar({
           <form.Field name="scope">
             {(field) => (
               <ScopeMenu
+                target={draftTarget}
+                moz={moz}
                 value={field.state.value}
                 onChange={(scope) => {
                   setScopePicked(true);
@@ -152,9 +168,13 @@ export function LookupBar({
 
 /** Which part of the site counts: the scope picker in the lookup bar. */
 function ScopeMenu({
+  target,
+  moz,
   value,
   onChange,
 }: {
+  moz?: boolean;
+  target: string;
   value: ResearchScope;
   onChange: (scope: ResearchScope) => void;
 }) {
@@ -185,7 +205,13 @@ function ScopeMenu({
           <span>Applies to your next search</span>
         </div>
         <div className="o-radio-list" role="radiogroup" aria-label="Scope">
-          {RESEARCH_SCOPES.map((scope) => {
+          {(moz ? MOZ_RESEARCH_SCOPES : RESEARCH_SCOPES).map((scope) => {
+            if (
+              moz &&
+              scope === "subdomains" &&
+              toMozScope(scope, target) !== scope
+            )
+              return null;
             const ItemIcon = SCOPE_ICONS[scope];
             return (
               <button

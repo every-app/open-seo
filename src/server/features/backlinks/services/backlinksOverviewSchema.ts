@@ -38,14 +38,14 @@ const topPageRowSchema = z.object({
   brokenBacklinks: z.number().nullable(),
 });
 
-const backlinksTrendRowSchema = z.object({
+export const backlinksTrendRowSchema = z.object({
   date: z.string(),
   backlinks: z.number().nullable(),
   referringDomains: z.number().nullable(),
   rank: z.number().nullable(),
 });
 
-const backlinksNewLostTrendRowSchema = z.object({
+export const backlinksNewLostTrendRowSchema = z.object({
   date: z.string(),
   newBacklinks: z.number().nullable(),
   lostBacklinks: z.number().nullable(),

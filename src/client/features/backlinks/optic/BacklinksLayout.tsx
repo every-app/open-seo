@@ -9,9 +9,7 @@ import { SearchTabs } from "@/client/components/optic/SearchTabs";
 import type { SearchTab } from "@/client/features/search-tabs/types";
 import type { BacklinksSearchHistoryItem } from "@/client/hooks/useBacklinksSearchHistory";
 import type { ResearchScope } from "@/shared/researchScope";
-import type { BacklinksOverviewData } from "../backlinksPageTypes";
 import { LookupBar } from "./LookupBar";
-import { OverviewPanel } from "./OverviewPanel";
 import { StartPanels } from "./StartPanels";
 import { LoadingOverview, LookupError } from "./States";
 
@@ -29,9 +27,11 @@ export function BacklinksLayout({
   onSearch,
   tabs,
   onShowRecent,
+  headActions,
   start,
   overview,
   preview,
+  moz,
   results,
 }: {
   projectId: string;
@@ -46,6 +46,8 @@ export function BacklinksLayout({
     markTabViewed: (tabId: string, when?: number) => void;
   };
   onShowRecent: () => void;
+  /** Shown in the page head, before and after a lookup. */
+  headActions?: ReactNode;
   start: {
     history: BacklinksSearchHistoryItem[];
     historyLoaded: boolean;
@@ -53,14 +55,15 @@ export function BacklinksLayout({
   };
   overview: {
     pending: boolean;
-    data: BacklinksOverviewData | undefined;
+    /** The site at a glance, once the overview is in; null until then. */
+    panel: ReactNode;
     error: unknown;
     errorMessage: string | null;
     onRetry: () => void;
     retrying: boolean;
-    onShowBroken: () => void;
   };
-  preview: ReactNode;
+  preview?: ReactNode;
+  moz?: boolean;
   results: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -86,6 +89,7 @@ export function BacklinksLayout({
               title="Backlinks"
               tabs={
                 <SearchTabs
+                  backlinksProvider={moz ? "moz" : "dataforseo"}
                   projectId={projectId}
                   tabs={tabs.tabs}
                   activeTabId={tabs.activeTabId}
@@ -95,25 +99,30 @@ export function BacklinksLayout({
                 />
               }
               actions={
-                <button
-                  type="button"
-                  className="o-btn o-btn-quiet o-sm"
-                  onClick={onShowRecent}
-                >
-                  <ClockCounterClockwiseIcon aria-hidden />
-                  Recent lookups
-                </button>
+                <>
+                  {headActions}
+                  <button
+                    type="button"
+                    className="o-btn o-btn-quiet o-sm"
+                    onClick={onShowRecent}
+                  >
+                    <ClockCounterClockwiseIcon aria-hidden />
+                    Recent lookups
+                  </button>
+                </>
               }
             />
           ) : (
             <PageHead
               title="Backlinks"
               description="See who links to a site, the links it won and lost, and which of its pages earn them."
+              actions={headActions}
             />
           )
         }
         band={
           <LookupBar
+            moz={moz}
             initialValues={searchValues}
             onSubmit={onSearch}
             inputRef={inputRef}
@@ -139,7 +148,7 @@ export function BacklinksLayout({
           </>
         ) : (
           <>
-            {overview.errorMessage || !overview.data ? (
+            {overview.errorMessage || !overview.panel ? (
               <LookupError
                 error={overview.error}
                 message={
@@ -149,15 +158,7 @@ export function BacklinksLayout({
                 retrying={overview.retrying}
               />
             ) : null}
-            {overview.data ? (
-              <OverviewPanel
-                data={overview.data}
-                onLookUpSite={(site, scope) =>
-                  onSearch({ target: site, scope })
-                }
-                onShowBroken={overview.onShowBroken}
-              />
-            ) : null}
+            {overview.panel}
             {results}
           </>
         )}

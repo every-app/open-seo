@@ -28,6 +28,8 @@ export enum FeatureFlag {
   // Shows Website management on Integrations and gives the project agent the
   // connected site's tools. Can be on for chosen organizations only.
   WebsiteManagement = "website-management",
+  // Offer Moz in Backlinks to selected organizations with a configured token.
+  MozBacklinks = "moz-backlinks",
 }
 
 /**

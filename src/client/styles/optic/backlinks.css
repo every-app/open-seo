@@ -619,3 +619,21 @@
 .o-area-backlinks .bl-scope-note:not(:has(.o-btn, .bl-note-action)) {
   padding: 8px 12px;
 }
+
+/* Moz: the spam switch in the results head, and the note on lost links */
+.o-area-backlinks .bl-moz-spam {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--o-ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.o-area-backlinks .bl-moz-note {
+  margin: -4px var(--o-pad) 12px;
+}
+.o-area-backlinks .bl-moz-lag {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
