@@ -8,6 +8,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getRequiredEnvValue: vi.fn(),
 }));
 
+import { fetchBacklinksSummary } from "@/server/lib/dataforseo/backlinks";
 import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
 
 afterEach(() => {
@@ -35,6 +36,25 @@ describe("DataForSEO through treg", () => {
     expect(fetchMock.mock.calls[1][0]).toBe(
       "https://treg.to/call/dataforseo/serp/google/organic/task_get/advanced/abc",
     );
+  });
+
+  it("returns backlinks and the USD charge when only treg's header gives the cost", async () => {
+    const path = ["v3", "backlinks", "summary", "live"];
+    const summary = { backlinks: 37 };
+    const task = { status_code: 20000, path, result: [summary] };
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        { status_code: 20000, tasks: [task] },
+        { headers: { "X-Treg-Cost-Micro": "12120" } },
+      ),
+    );
+
+    await expect(
+      fetchBacklinksSummary({ target: "example.com" }),
+    ).resolves.toEqual({
+      data: summary,
+      billing: { path, costUsd: 0.01212 },
+    });
   });
 
   it("blames the treg balance only for a 402 treg made itself", async () => {

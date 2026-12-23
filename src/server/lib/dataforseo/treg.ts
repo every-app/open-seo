@@ -1,13 +1,30 @@
 import { AppError } from "@/server/lib/errors";
+import { isRecord } from "@/server/lib/dataforseo/envelope";
 
 // treg (https://treg.to) resells DataForSEO per call from a prepaid balance,
 // so a self-hoster can run OpenSEO without a DataForSEO account. It serves
-// the DataForSEO endpoints in its catalog under its own base URL and relays
-// request and response bodies unchanged, so only the base URL and the auth
-// header change.
+// the DataForSEO endpoints in its catalog and can report the cost only in
+// X-Treg-Cost-Micro.
 
 const DATAFORSEO_BASE = "https://api.dataforseo.com/v3/";
 const TREG_DATAFORSEO_BASE = "https://treg.to/call/dataforseo/";
+
+// Only trust the header on responses routed through treg. The body is read
+// later, after decompression or (for Lighthouse) inside the parse lock.
+const liveResponses = new WeakSet<Response>();
+
+export function applyTregLiveCost(response: Response, body: unknown) {
+  if (!liveResponses.has(response) || !isRecord(body)) return;
+  // One charge covers the entire call. Never assign it to individual batch tasks.
+  if (!Array.isArray(body.tasks) || body.tasks.length !== 1) return;
+  const task: unknown = body.tasks[0];
+  if (!isRecord(task) || task.cost !== undefined) return;
+
+  const header = response.headers.get("X-Treg-Cost-Micro");
+  if (!header || !/^\d+$/.test(header)) return;
+  const micro = Number(header);
+  if (Number.isSafeInteger(micro)) task.cost = micro / 1_000_000;
+}
 
 /** The treg URL for a DataForSEO URL. */
 function tregUrlFor(dataforseoUrl: string): string {
@@ -84,6 +101,8 @@ export function createTregDataforseoFetch(
           ? input.href
           : input.url;
     const response = await tregFetch(tregUrlFor(rawUrl), init);
+    if (response.ok && new URL(rawUrl).pathname.split("/").includes("live"))
+      liveResponses.add(response);
     // treg marks its own refusals; without the header the status and body
     // are DataForSEO's (a 402 there is treg's DataForSEO account, not yours).
     // Decide from the status, not the body: a body read here can't be read
