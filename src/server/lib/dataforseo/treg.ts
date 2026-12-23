@@ -1,10 +1,11 @@
 import { AppError } from "@/server/lib/errors";
+import { isRecord } from "@/server/lib/dataforseo/envelope";
 
 // treg (https://treg.to) resells DataForSEO per call from a prepaid balance,
 // so a self-hoster can run OpenSEO without a DataForSEO account. It serves
-// the DataForSEO endpoints in its catalog under its own base URL and relays
-// request and response bodies unchanged, so only the base URL and the auth
-// header change.
+// the DataForSEO endpoints in its catalog under its own base URL, so only the
+// base URL and the auth header change. It reports its charge in a header,
+// and a body can arrive without DataForSEO's `cost`: see applyTregCost.
 
 const DATAFORSEO_BASE = "https://api.dataforseo.com/v3/";
 const TREG_DATAFORSEO_BASE = "https://treg.to/call/dataforseo/";
@@ -64,6 +65,30 @@ async function tregRefusalError(response: Response, path: string) {
     `treg doesn't serve DataForSEO's ${path} yet. Set DATAFORSEO_API_KEY to use this feature.`,
     details,
   );
+}
+
+/**
+ * treg reports what it charged in `X-Treg-Cost-Micro` (integer micro-USD)
+ * and may leave DataForSEO's own `cost` out of the body, which billing reads.
+ * Fills the parsed body's missing costs from that header, splitting it evenly
+ * over the tasks that lack one. A body that has its envelope `cost` is left
+ * alone, and so is any response without the header (a direct DataForSEO call).
+ */
+export function applyTregCost(body: unknown, headers: Headers): void {
+  const micro = Number(headers.get("X-Treg-Cost-Micro") || NaN);
+  if (!Number.isInteger(micro) || micro < 0) return;
+  if (!isRecord(body) || typeof body.cost === "number") return;
+  const usd = micro / 1_000_000;
+  body.cost = usd;
+  const unpriced = Array.isArray(body.tasks)
+    ? body.tasks.filter(
+        (task): task is Record<string, unknown> =>
+          isRecord(task) && typeof task.cost !== "number",
+      )
+    : [];
+  // shortcut: treg sends one total per call, so a multi-task batch gets an
+  // even split; revisit if treg documents per-task charges.
+  for (const task of unpriced) task.cost = usd / unpriced.length;
 }
 
 /**

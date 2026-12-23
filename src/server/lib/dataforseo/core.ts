@@ -5,6 +5,7 @@ import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import { getDataforseoFetch } from "@/server/lib/provider-access";
+import { applyTregCost } from "@/server/lib/dataforseo/treg";
 import {
   ProviderLimit,
   ProviderLimitError,
@@ -324,6 +325,7 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
       if (text === "") return null;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
       const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
+      applyTregCost(parsed, response.headers);
       if (options.retryLimits) checkLimit(parsed, path, response.headers);
       warnIfUpstreamResponseFailed(parsed, operation);
       return parsed;

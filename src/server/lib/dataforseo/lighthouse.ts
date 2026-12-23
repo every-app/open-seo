@@ -16,6 +16,7 @@ import {
   requestCategories,
   type LighthouseStrategy,
 } from "@/server/lib/dataforseoLighthousePayload";
+import { applyTregCost } from "@/server/lib/dataforseo/treg";
 import type { StoredLighthousePayload } from "@/server/lib/lighthouseStoredPayload";
 
 const LIGHTHOUSE_PATH = "/v3/on_page/lighthouse/live/json";
@@ -69,6 +70,7 @@ export async function fetchLighthouseResult(input: {
     const body = JSON.parse(
       await readDataforseoText(response),
     ) as DataforseoResponseLike<DataforseoTaskLike>;
+    applyTregCost(body, response.headers);
     warnIfUpstreamResponseFailed(body, LIGHTHOUSE_PATH);
     // Build the metering envelope before parsing. The provider has already
     // charged a successful task, so a malformed payload must carry its

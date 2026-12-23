@@ -54,6 +54,28 @@ describe("fetchLighthouseResult", () => {
     });
   });
 
+  it("bills treg's cost header when the body has no cost", async () => {
+    const path = ["v3", "on_page", "lighthouse", "live", "json"];
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json(
+            { status_code: 20000, tasks: [{ status_code: 20000, path }] },
+            { headers: { "X-Treg-Cost-Micro": "4250" } },
+          ),
+        ),
+    );
+
+    await expect(
+      fetchLighthouseResult({
+        url: "https://example.com/",
+        strategy: "mobile",
+      }),
+    ).rejects.toMatchObject({ billing: { path, costUsd: 0.00425 } });
+  });
+
   it("does not retry an HTTP 5xx (the provider may have charged the task)", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

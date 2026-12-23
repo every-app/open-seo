@@ -83,3 +83,39 @@ describe("DataForSEO through treg", () => {
     ).rejects.toThrow("treg refused TREG_API_TOKEN");
   });
 });
+
+describe("treg's cost header", () => {
+  it("fills the costs treg left out of the body", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json(
+            { status_code: 20000, tasks: [{ path: ["v3"] }, { path: ["v3"] }] },
+            { headers: { "X-Treg-Cost-Micro": "12120" } },
+          ),
+        ),
+    );
+
+    const body = await dataforseoPost("/v3/backlinks/summary/live", []);
+
+    expect(body?.cost).toBe(0.01212);
+    expect(body?.tasks?.map((task) => task.cost)).toEqual([0.00606, 0.00606]);
+  });
+
+  it("leaves a body without the header as DataForSEO sent it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({ status_code: 20000, tasks: [{ path: ["v3"] }] }),
+        ),
+    );
+
+    const body = await dataforseoPost("/v3/backlinks/summary/live", []);
+
+    expect(body).toEqual({ status_code: 20000, tasks: [{ path: ["v3"] }] });
+  });
+});
