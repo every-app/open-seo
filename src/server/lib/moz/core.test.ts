@@ -135,6 +135,7 @@ it("sends the token header and a JSON-RPC envelope and returns the parsed result
   );
   expect(result.data).toEqual({ ok: true });
   const init = fetchMock.mock.calls[0]?.[1];
+  expect(init?.redirect).toBe("manual");
   expect(new Headers(init?.headers).get("x-moz-token")).toBe("token");
   const body = init?.body;
   expect(JSON.parse(typeof body === "string" ? body : "{}")).toMatchObject({

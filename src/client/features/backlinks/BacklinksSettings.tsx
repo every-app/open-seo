@@ -85,12 +85,10 @@ export function BacklinksSettings({
               }))}
             />
             <p className="text-sm text-muted-foreground">
-              Moz counts distinct linking pages. DataForSEO counts individual
-              links and supports subfolders.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              This browser remembers your choice for this project. Switching
-              during a lookup resets filters and can cost credits.
+              Moz reports a larger link index. If one article links to three
+              different pages on your site, Moz counts one linking page and
+              DataForSEO counts three backlinks. Only DataForSEO supports
+              subfolder searches.
             </p>
           </>
         )}

@@ -86,7 +86,8 @@ export async function mozCall<T>(
   try {
     response = await fetch(MOZ_ENDPOINT, {
       method: "POST",
-      redirect: "error",
+      // Workers rejects "error". Never forward the Moz token to a redirect.
+      redirect: "manual",
       headers: {
         "content-type": "application/json",
         accept: "application/json",
