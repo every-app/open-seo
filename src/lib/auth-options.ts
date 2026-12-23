@@ -1,5 +1,20 @@
+import { z } from "zod";
+
 export const HOSTED_PASSWORD_MIN_LENGTH = 8;
 export const HOSTED_PASSWORD_MAX_LENGTH = 128;
+
+/** The longest organization name or person's name the settings forms take. */
+export const NAME_MAX_LENGTH = 120;
+
+/** A name someone gives themselves, checked in the form and on the server. */
+export const userNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter your name.")
+  .max(
+    NAME_MAX_LENGTH,
+    `Use ${NAME_MAX_LENGTH} characters or fewer for your name.`,
+  );
 
 export const userAdditionalFields = {
   analyticsOptedOut: {

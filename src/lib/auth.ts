@@ -406,6 +406,7 @@ function createAuth() {
     },
     databaseHooks: {
       user: {
+        ...baseAuthConfig.databaseHooks.user,
         create: {
           // Hosted only: keep cheap mass-signups off the free plan by rejecting
           // throwaway-inbox domains before the user row is created. Self-hosted

@@ -1,6 +1,6 @@
 import { APIError } from "better-auth/api";
 import { lastLoginMethod, organization } from "better-auth/plugins";
-import { baseAuthOptions } from "@/lib/auth-options";
+import { baseAuthOptions, userNameSchema } from "@/lib/auth-options";
 import { orgAccessControl, orgRoles } from "@/lib/org-permissions";
 
 type OrganizationOptions = NonNullable<Parameters<typeof organization>[0]>;
@@ -20,6 +20,23 @@ export function createBaseAuthConfig(options?: {
 }) {
   return {
     ...baseAuthOptions,
+    databaseHooks: {
+      user: {
+        update: {
+          // Better Auth's /update-user takes any value as the name.
+          before: async ({ name }: { name?: unknown }) => {
+            if (name === undefined) return;
+            const parsed = userNameSchema.safeParse(name);
+            if (!parsed.success) {
+              throw new APIError("BAD_REQUEST", {
+                message: parsed.error.issues[0]?.message,
+              });
+            }
+            return { data: { name: parsed.data } };
+          },
+        },
+      },
+    },
     // These list invitations, with the ids that accept them, to any member or
     // to anyone signed in with an invited address. Where sign-up doesn't
     // verify the email (password mode), a member could sign up as an invitee

@@ -132,3 +132,18 @@ it("keeps cancellation limited to invitation managers", async () => {
   expect((await cancel(member.headers)).status).toBe(403);
   expect((await cancel(owner.headers)).status).toBe(200);
 });
+
+it("trims a new user name and refuses one that isn't usable", async () => {
+  const { headers } = await signIn("rename");
+  const rename = (name: string) =>
+    auth.api.updateUser({ headers, body: { name }, asResponse: true });
+  expect((await rename("  New Name ")).status).toBe(200);
+  for (const name of ["   ", "x".repeat(121)]) {
+    expect((await rename(name)).status, name).toBe(400);
+  }
+  const session = await auth.api.getSession({
+    headers,
+    query: { disableCookieCache: true },
+  });
+  expect(session?.user.name).toBe("New Name");
+});

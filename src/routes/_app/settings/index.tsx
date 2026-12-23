@@ -9,6 +9,7 @@ import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAp
 import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountSettings";
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
+import { ProfileSettings } from "@/client/features/settings/ProfileSettings";
 import { Row, Section } from "@/client/features/settings/optic/layout";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
 import {
@@ -24,11 +25,13 @@ export const Route = createFileRoute("/_app/settings/")({
 
 function PersonalSettings() {
   const isHosted = isHostedClientAuthMode();
-  // API keys need Better Auth accounts (hosted or the standalone Docker
-  // edition); the analytics choices only exist on hosted.
+  // A name and API keys need Better Auth accounts (hosted or the standalone
+  // Docker edition); the analytics choices only exist on hosted.
   const hasAccounts = usesBetterAuthClient();
   return (
     <>
+      {hasAccounts ? <ProfileSettings /> : null}
+
       <Section title="Appearance">
         <Row label="Theme">
           <ThemeSeg />
