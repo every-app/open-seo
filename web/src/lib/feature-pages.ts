@@ -1108,7 +1108,7 @@ export const featurePages = {
       {
         title: "Track answers over time",
         description:
-          "Save up to 100 questions under topics, choose engines and a market, check the cost estimate, then run a check or schedule daily, weekly, or monthly collection.",
+          "Save up to 1,000 questions (300 with Claude or Perplexity on) under topics, choose engines and a market, check the cost estimate, then run a check or schedule daily, weekly, or monthly collection.",
       },
       {
         title: "Review competitors and citations",
@@ -1142,11 +1142,11 @@ export const featurePages = {
     contextSections: [
       {
         title: "What tracking costs",
-        body: "Each check pays for one answer per question per engine. A scheduled answer from ChatGPT, Gemini, AI Overviews or AI Mode costs $0.002, so 50 questions on ChatGPT and Gemini, checked weekly, comes to $0.80 a month. Run now collects live answers from those four engines at $0.006 each. Perplexity costs $0.052 an answer and Claude $0.231, scheduled or not. The app shows the estimate before you start a check or a schedule, and reviewing or exporting saved results is free.",
+        body: "Each check pays for one answer per question per engine. A scheduled answer from ChatGPT, Gemini, AI Overviews or AI Mode costs $0.002, so 50 questions on ChatGPT and Gemini, checked weekly, comes to $0.80 a month. Run now checks with up to 100 answers cost up to $0.006 an answer on those four engines. Larger ones cost the same as scheduled checks. Perplexity costs $0.052 an answer and Claude $0.231, scheduled or not. The app shows the estimate before you start a check or a schedule, and reviewing or exporting saved results is free.",
       },
       {
         title: "Six AI engines, one tracker",
-        body: "A tracker checks ChatGPT and Gemini by default. Add Google AI Overviews, Google AI Mode, Claude or Perplexity when you need them. ChatGPT and Gemini answers are collected from their consumer sites, the way a customer sees them. Claude and Perplexity have no consumer-site collection, so every check asks their model API at live API pricing. Each tracker holds up to 100 questions in up to 30 topics, and editing a question's wording starts a new question, so earlier answers keep the wording they were collected for.",
+        body: "A tracker checks ChatGPT and Gemini by default. Add Google AI Overviews, Google AI Mode, Claude or Perplexity when you need them. ChatGPT and Gemini answers are collected from their consumer sites, the way a customer sees them. Claude and Perplexity have no consumer-site collection, so every check asks their model API at live API pricing. Each project can track up to 1,000 questions, or 300 while Claude or Perplexity is on, in up to 30 topics, and editing a question's wording starts a new question, so earlier answers keep the wording they were collected for.",
       },
       {
         title: "When your brand counts as mentioned or cited",

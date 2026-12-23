@@ -15,7 +15,7 @@ Under **Research**, open **AI Visibility**. It opens **Prompt Tracking** on your
 
 - **Prompt Research:** generate questions for your topic and check which sites ChatGPT cites in its answers. Results cover US English and include only answers with sources. Generated questions do not measure demand. The Relevant keywords list is yours to change: select **Edit** to add, reword, or remove keywords. Topics you track stay on the list.
 - **Prompt Explorer:** try one prompt in ChatGPT, or add Claude, Gemini, and Perplexity to compare answers and available citations. These are API model answers and can differ from consumer-site answers collected by tracking.
-- **Prompt Tracking:** save exact questions under topics, select engines and a market, then run a check or enable daily, weekly, or monthly tracking. Editing a question's wording starts a new question, so earlier answers keep the wording they were collected for. ChatGPT and Gemini are selected by default; Google AI Overviews, Google AI Mode, Claude, and Perplexity are also supported. Enabling tracking starts an initial check.
+- **Prompt Tracking:** save exact questions under topics, select engines and a market, then run a check or enable daily, weekly, or monthly tracking. Editing a question's wording starts a new question, so earlier answers keep the wording they were collected for. ChatGPT and Gemini are selected by default; Google AI Overviews, Google AI Mode, Claude, and Perplexity are also supported. Enabling tracking starts an initial check. A project can track up to 1,000 questions, or 300 while Claude or Perplexity is on, in up to 30 topics. Archived questions don't count.
 - **Competitors and Citations:** open these tabs in Prompt Tracking to review saved brand mentions, competitor appearances, and cited pages. Competitors come from shared Project context. Your brand counts as mentioned when its name or domain appears in an answer, and as cited when the answer links to your site. A Google AI Mode answer is saved with its product cards, so the product name and store on a card count too, and a site it links to in its text counts as cited. The name comes from **Brand name** in project context, or from the project name when that's blank, so you can name a project anything. A project still named "Default" goes by its domain, so `acme.com` and "Acme" both count. A new brand name applies from the next check. A failed check is not evidence that your brand was absent.
 
 ## Exclude prompts from metrics
@@ -38,7 +38,9 @@ For the full answers from the latest run, use **Export** on the **Prompts** tab 
 
 Prompt research costs about $0.25 in credits per keyword. Explorer charges actual usage for uncached answers. Tracking shows a cost estimate before you run or schedule a check. A check uses credits when the provider charges for a search, even if the answer never arrives. Checking for a late answer uses no additional credits.
 
-Run now collects live answers, which usually arrive within a minute and cost more per answer than scheduled checks. Checks stop when your credits run out.
+One question on one engine is one answer, so 25 questions on four engines make 100. **Run now** checks with up to 100 answers cost more per answer than scheduled checks. Larger ones cost the same as scheduled checks. The same goes for the first check that starts when you enable tracking. Claude and Perplexity answers cost the same in every check.
+
+On hosted OpenSEO, a check with up to 60 answers usually finishes in a few minutes, and one with up to 600 in up to 40 minutes. The largest can take up to 4 hours. Checks stop when your credits run out.
 
 Tracking collects ChatGPT and Gemini answers from their consumer sites. Claude and Perplexity have no consumer-site collection, so every check, scheduled or Run now, asks their model API at live API pricing, which costs more per answer.
 
