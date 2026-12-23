@@ -18,20 +18,15 @@ export type RankCheckTaskOutcome =
     })
   | (RankCheckCost & { status: "completed"; result: RankCheckResult });
 
-export const CLORO_MAX_DEPTH = 30;
-
 export function supportsCloroSerp(locationCode?: number, depth?: number) {
   return (
     (locationCode === undefined || isSupportedLocationCode(locationCode)) &&
-    (depth === undefined || depth <= CLORO_MAX_DEPTH)
+    (depth === undefined || depth <= MAX_ORGANIC_DEPTH)
   );
 }
 
-export function clampSerpDepth(
-  depth: number,
-  maxDepth = MAX_ORGANIC_DEPTH,
-): number {
-  return Math.min(maxDepth, Math.max(10, depth));
+export function clampSerpDepth(depth: number): number {
+  return Math.min(MAX_ORGANIC_DEPTH, Math.max(10, depth));
 }
 
 export function buildRankCheckResult(

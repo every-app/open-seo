@@ -17,7 +17,7 @@ Not sure which keywords to track, or how many? The [rank tracking strategies](/l
    - **Search Targeting:** **National** for the whole country, or **Local** to search for a city, county or region in that country.
    - **Devices:** **Mobile only** (the default), **Desktop only** or **Desktop + Mobile**. Tracking both devices costs twice as much.
    - **Schedule:** see below.
-   - **Search Depth:** choose 10 to 100 results in steps of 10. The default is 30. Checks beyond the top 30 use DataForSEO and cost more.
+   - **Search Depth:** choose 10 to 100 results in steps of 10. The default is 30. Deeper checks cost more, and Google may return fewer results than you request.
 4. Click **Add Domain**.
 5. OpenSEO suggests keywords the domain already ranks for, with the top 20 by traffic selected. Click **Save Keywords**, or **Skip** to add your own.
 
@@ -44,7 +44,7 @@ For 100 keywords without search operators, these are the maximum estimates per c
 | Top 10 | $0.311 | $0.623 |
 | Top 20 | $0.427 | $0.854 |
 | Top 30 (default) | $0.559 | $1.119 |
-| Top 100 | $1.347 | $2.695 |
+| Top 100 | $1.671 | $3.342 |
 
 For example, 100 keywords on mobile at the default depth cost up to $0.559 per check, or $2.236 for four weekly checks. Search operators such as `site:` can cost more.
 

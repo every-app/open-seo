@@ -108,6 +108,7 @@ describe("chooseSerpProvider", () => {
     [5, 30, 25, 27],
     [100, 10, 13, 13],
     [100, 30, 27, 27],
+    [100, 100, 71, 71],
   ])(
     "prices the selected provider and eligible maximum at %i%% Cloro and depth %i",
     async (percent, serpDepth, next, scheduled) => {
@@ -129,32 +130,6 @@ describe("chooseSerpProvider", () => {
       );
     },
   );
-
-  it("routes and prices deep checks on DataForSEO even at 100% Cloro", async () => {
-    mocks.envValues.CLORO_API_KEY = "cloro-key";
-    mocks.flags = { getNumberValue: vi.fn(async () => 100) };
-    const config = {
-      id: "config_1",
-      lastCheckedAt: null,
-      locationCode: 2840,
-      devices: "mobile" as const,
-      serpDepth: 100,
-    };
-    await expect(
-      resolveRankCheckSerpPlan(config, ["seo"]),
-    ).resolves.toMatchObject({
-      serpProvider: "dataforseo",
-      pricing: "dataforseo",
-      costCredits: 16,
-    });
-    await expect(getSerpPricing(config)).resolves.toBe("dataforseo");
-    await expect(
-      chooseSerpProvider({ locationCode: 2840, depth: 30 }),
-    ).resolves.toBe("cloro");
-    await expect(
-      chooseSerpProvider({ locationCode: 2840, depth: 40 }),
-    ).resolves.toBe("dataforseo");
-  });
 
   it("uses the same draw until the tracker runs, and honors an approved ceiling", async () => {
     mocks.envValues.CLORO_API_KEY = "cloro-key";

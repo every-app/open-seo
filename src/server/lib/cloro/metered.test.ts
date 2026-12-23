@@ -357,6 +357,8 @@ describe("cloro SERP metering", () => {
 
   it("allows two reads and one URL conversion after rounding each batch", () => {
     expect(estimateCloroRankCheckCredits(1, "desktop", 10).costCredits).toBe(6);
-    expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(8);
+    expect(estimateCloroRankCheckCredits(1, "desktop", 50).costCredits).toBe(
+      12,
+    );
   });
 });

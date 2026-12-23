@@ -343,12 +343,18 @@ describe("get_serp_results", () => {
     );
   });
 
-  it("keeps deep keyword searches on DataForSEO when Cloro is selected", async () => {
+  it("returns deep keyword results from Cloro when selected", async () => {
     mocks.chooseSerpProvider.mockResolvedValue("cloro");
-    const { post } = mockSearch(completed(organic(80, "deep.com")));
-    await getSerpResultsTool.handler({ ...args, depth: 100 }, toolContext);
-    expect(post).toHaveBeenCalledWith(expect.objectContaining({ depth: 100 }));
-    expect(mocks.fetchCloroLiveSerpsBatch).not.toHaveBeenCalled();
+    mocks.fetchCloroLiveSerpsBatch.mockResolvedValueOnce([
+      { status: "fulfilled", value: [organic(80, "deep.com")] },
+    ]);
+    const result = await getSerpResultsTool.handler(
+      { ...args, depth: 100 },
+      toolContext,
+    );
+    expect(itemsOf(result)).toMatchObject([
+      { position: 80, domain: "deep.com" },
+    ]);
   });
 
   it("collects a pending DataForSEO receipt even if traffic flips to Cloro", async () => {
