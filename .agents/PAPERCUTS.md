@@ -10,6 +10,8 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-23T10:40:49-08:00` — `codex` — `web-research-tools.test.ts` is at the 400-line lint limit. Put shared search cases in `web-insights-tools.test.ts` or split out the scrape tests before adding more provider cases.
+
 - [ ] `2026-12-22T13:24:20-08:00` — `codex` — Running `pnpm ci:check` alongside `pnpm test` can fail agent imports with ENOENT because skill sync removes the whole plugin skills directory before copying it back. Run the two commands sequentially.
 
 - [ ] `2026-12-15T15:49:51-08:00` — `codex` — Drizzle's SQLite ADD COLUMN drops ON DELETE SET NULL from an inline reference even when the snapshot includes it. Check the applied foreign key with PRAGMA foreign_key_list when adding nullable references.

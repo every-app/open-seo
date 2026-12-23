@@ -11,6 +11,6 @@ export function toolErrorMessage(error: unknown): string {
   if (error.code === "UNKNOWN_LOCATION")
     return `${message} Call search_serp_locations and pass the returned locationName exactly.`;
   if (error.code === "UPSTREAM_UNAVAILABLE")
-    return `${message} The data provider is temporarily unavailable; this is not a problem with the request.`;
+    return `${message} The data provider had a temporary problem.`;
   return message;
 }

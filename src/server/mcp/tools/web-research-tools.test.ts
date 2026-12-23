@@ -136,7 +136,7 @@ describe("scrape_page", () => {
 
 describe("web research provider errors", () => {
   it.each([
-    [402, "Web tools are temporarily unavailable"],
+    [402, "This tool couldn't load results. Try again later."],
     [429, "busy right now. Retry in a few seconds"],
     [408, "timed out"],
     [504, "timed out"],

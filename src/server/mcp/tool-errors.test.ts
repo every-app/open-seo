@@ -1,5 +1,7 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
+import * as providerAccess from "@/server/lib/provider-access";
+import * as runtimeEnv from "@/server/lib/runtime-env";
 import { createWorkersOAuthMcpProps } from "./context";
 import { createOpenSeoMcpServer } from "./server";
 
@@ -14,6 +16,12 @@ vi.mock("cloudflare:workers", () => ({
 }));
 
 vi.mock("@/server/lib/posthog", () => ({ captureServerEvent }));
+
+vi.mock("@/server/features/projects/services/ProjectService", () => ({
+  ProjectService: {
+    getAccessibleProject: async () => ({ id: "project_test" }),
+  },
+}));
 
 vi.mock("@/server/lib/self-host-telemetry", () => ({
   incrementSelfHostMcpToolCallCount: vi.fn(),
@@ -31,13 +39,36 @@ async function connectClient() {
       scopes: ["mcp"],
     }),
   );
-  const client = new Client({ name: "input-rejection", version: "1" });
+  const client = new Client({ name: "tool-errors", version: "1" });
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
   await client.connect(clientTransport);
   return client;
 }
+
+it.each(["search_people", "search_news"])(
+  "scopes a provider outage to the failed %s call",
+  async (name) => {
+    vi.spyOn(runtimeEnv, "isHostedServerAuthMode").mockResolvedValue(false);
+    vi.spyOn(providerAccess, "getContextFetch").mockResolvedValue(async () =>
+      Response.json({ error_code: "INTERNAL_ERROR" }, { status: 500 }),
+    );
+    const client = await connectClient();
+    const result = await client.callTool({
+      name,
+      arguments: { projectId: "project_test", query: "SEO editors" },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      {
+        type: "text",
+        text: "This tool couldn't load results. Try again later. The data provider had a temporary problem.",
+      },
+    ]);
+  },
+);
 
 describe("MCP tool input the SDK rejects", () => {
   it.each([

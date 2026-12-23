@@ -76,7 +76,7 @@ const rateLimitSchema = z.object({
 });
 
 export const WEB_RESEARCH_ERROR = {
-  unavailable: "Web tools are temporarily unavailable. Try again later.",
+  unavailable: "This tool couldn't load results. Try again later.",
   busy: "Web research is busy right now. Retry in a few seconds.",
   timeout:
     "The request timed out before the results loaded. Retry, or narrow the request.",
