@@ -122,6 +122,8 @@ function PromptTrackingContent({
       : state.recentRuns[0]) ?? null;
   const progress = useAiRunProgress(projectId, currentRun);
   const results = useQuery(aiRunResultsQueryOptions(projectId, currentRun?.id));
+  const metricsRunId = state.previousMetricsRunId ?? currentRun?.id;
+  const metrics = useQuery(aiRunResultsQueryOptions(projectId, metricsRunId));
   const tracker = state.tracker;
   const ownBrand = state.brands.find((brand) => brand.own);
   const activePrompts = state.prompts.filter(
@@ -182,9 +184,9 @@ function PromptTrackingContent({
     />
   );
 
-  const share = results.isLoading
+  const share = metrics.isLoading
     ? undefined
-    : shareOfVoice(results.data, state);
+    : shareOfVoice(metrics.data, state);
   const views = (
     <ViewSwitch
       projectId={projectId}
@@ -295,6 +297,7 @@ function PromptTrackingContent({
                 state={state}
                 currentRun={currentRun}
                 results={results}
+                metrics={metrics}
                 collecting={busy}
                 views={views}
                 onSetup={() => setEditorMode(TrackerEditorMode.Prompts)}
@@ -308,21 +311,21 @@ function PromptTrackingContent({
               <CompetitorsView
                 projectId={projectId}
                 state={state}
-                runId={currentRun?.id}
-                rows={results.data}
-                loading={results.isLoading}
-                error={results.error}
-                retry={() => void results.refetch()}
+                runId={metricsRunId}
+                rows={metrics.data}
+                loading={metrics.isLoading}
+                error={metrics.error}
+                retry={() => void metrics.refetch()}
                 collecting={busy}
                 views={views}
               />
             )}
             {tab === "citations" && (
               <CitationsView
-                key={currentRun?.id ?? "new"}
+                key={metricsRunId ?? "new"}
                 projectId={projectId}
                 state={state}
-                runId={currentRun?.id}
+                runId={metricsRunId}
                 collecting={busy}
                 views={views}
               />

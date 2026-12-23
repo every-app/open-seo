@@ -9,6 +9,7 @@ import {
 } from "@/serverFunctions/ai-visibility";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 import type { AiPrompt, AiTrackerState } from "@/shared/ai-visibility";
+import { ExcludeFromMetrics } from "./TrackerPromptFields";
 import { TopicField } from "./TopicField";
 import {
   AiLoading,
@@ -126,6 +127,9 @@ export function PromptEditor({
 }) {
   const [text, setText] = useState(prompt.text);
   const [topic, setTopic] = useState(prompt.topic);
+  const [excludeFromMetrics, setExcludeFromMetrics] = useState(
+    prompt.excludeFromMetrics,
+  );
   const textId = useId();
   // The server compares trimmed wording, so whitespace alone is no rewording.
   const reworded = text.trim() !== prompt.text;
@@ -143,7 +147,16 @@ export function PromptEditor({
         />
       </Field>
       <TopicField topics={state.topics} value={topic} onChange={setTopic} />
+      <ExcludeFromMetrics
+        checked={excludeFromMetrics}
+        onChange={setExcludeFromMetrics}
+      />
       <div className="o-dialog-actions">
+        {excludeFromMetrics !== prompt.excludeFromMetrics && (
+          <span className="mr-auto self-center text-xs text-(--o-ink-2)">
+            Applies from the next check.
+          </span>
+        )}
         <Btn variant="quiet" onClick={onClose}>
           Cancel
         </Btn>
@@ -152,11 +165,15 @@ export function PromptEditor({
           disabled={
             !text.trim() ||
             !topic.trim() ||
-            (!reworded && topic === prompt.topic)
+            (!reworded &&
+              topic === prompt.topic &&
+              excludeFromMetrics === prompt.excludeFromMetrics)
           }
           pending={pending}
           onClick={() => {
-            const patch = { prompts: [{ id: prompt.id, text, topic }] };
+            const patch = {
+              prompts: [{ id: prompt.id, text, topic, excludeFromMetrics }],
+            };
             if (reworded) onReview(patch);
             else onMove(patch);
           }}

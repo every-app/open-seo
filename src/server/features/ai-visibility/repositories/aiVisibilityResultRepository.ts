@@ -8,6 +8,7 @@ const observationColumns = {
   runId: aiObservations.runId,
   promptId: aiObservations.promptId,
   engine: aiObservations.engine,
+  excludeFromMetrics: aiObservations.excludeFromMetrics,
   branded: aiObservations.branded,
   status: aiObservations.status,
   collectedAt: aiObservations.collectedAt,

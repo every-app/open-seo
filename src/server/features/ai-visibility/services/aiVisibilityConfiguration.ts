@@ -185,8 +185,10 @@ function applyPrompts(
     const text = prompt.text.trim();
     const topic = prompt.topic?.trim() || existing?.topic || AI_DEFAULT_TOPIC;
     const paused = prompt.paused ?? existing?.paused ?? false;
+    const excludeFromMetrics =
+      prompt.excludeFromMetrics ?? existing?.excludeFromMetrics ?? false;
     if (existing && existing.text === text) {
-      Object.assign(existing, { topic, paused });
+      Object.assign(existing, { topic, paused, excludeFromMetrics });
       updated++;
       continue;
     }
@@ -205,7 +207,12 @@ function applyPrompts(
     }
     const archived = rows.prompts.find((p) => p.archived && p.text === text);
     if (archived) {
-      Object.assign(archived, { archived: false, topic, paused });
+      Object.assign(archived, {
+        archived: false,
+        topic,
+        paused,
+        excludeFromMetrics,
+      });
       touched.add(archived.id);
     } else {
       const id = crypto.randomUUID();
@@ -216,6 +223,7 @@ function applyPrompts(
         topic,
         text,
         paused,
+        excludeFromMetrics,
         archived: false,
         createdAt: now,
       });

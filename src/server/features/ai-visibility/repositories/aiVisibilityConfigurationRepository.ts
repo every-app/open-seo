@@ -72,7 +72,12 @@ export function writeConfiguration(tx: Tx, rows: ConfigurationRows) {
         .onConflictDoUpdate({
           target: aiPrompts.id,
           set: excludedValues(
-            pick(getTableColumns(aiPrompts), ["topic", "paused", "archived"]),
+            pick(getTableColumns(aiPrompts), [
+              "topic",
+              "paused",
+              "archived",
+              "excludeFromMetrics",
+            ]),
           ),
         }),
     ),

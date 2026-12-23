@@ -47,6 +47,7 @@ export const aiTrackerOutput = z.looseObject({
       text,
       topic: text,
       paused: flag,
+      excludeFromMetrics: flag,
       archived: flag,
       branded: flag,
       hasResults: flag,
@@ -64,6 +65,7 @@ export const aiTrackerOutput = z.looseObject({
       modelApi: flag,
     }),
   ),
+  previousMetricsRunId: text.optional(),
   recentRuns: z.array(aiRunOutput),
 });
 export const aiCostOutput = z.looseObject({
@@ -89,6 +91,7 @@ const observation = z.looseObject({
   prompt: text,
   topic: text,
   branded: flag,
+  excludeFromMetrics: flag,
   engine,
   status: z.enum(["pending", "completed", "failed"]),
   brands: z.array(

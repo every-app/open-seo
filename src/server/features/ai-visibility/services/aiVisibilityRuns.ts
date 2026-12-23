@@ -168,6 +168,7 @@ export async function startRun(
             runId: id,
             promptId: prompt.id,
             engine,
+            excludeFromMetrics: prompt.excludeFromMetrics,
             branded: aiPromptIsBranded(prompt.text, own),
           })),
         ),

@@ -105,7 +105,7 @@ export function CompetitorsView({
         <p>
           {collecting
             ? "Brands appear here as answers arrive."
-            : "Choose more AI models to compare brands."}
+            : "Choose more AI models or check that you have non-branded prompts included in metrics."}
         </p>
       </div>
     );
@@ -190,7 +190,7 @@ export function CompetitorsView({
             onChange={setSelected}
           />
           <span className="av-toolbar-note">
-            Non-branded prompts in the latest run
+            Non-branded prompts in the latest measured run
           </span>
         </div>
       ) : null}

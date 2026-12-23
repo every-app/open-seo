@@ -50,6 +50,7 @@ export async function exportAiData(input: AiExportInput, baseUrl: string) {
             "brand_mentions",
             "citation_urls",
             "answer",
+            "exclude_from_metrics",
           ]
             .map(csvCell)
             .join(","),
@@ -67,6 +68,7 @@ export async function exportAiData(input: AiExportInput, baseUrl: string) {
                 .join("; "),
               a.sources.map((s) => s.url).join("; "),
               a.answerText,
+              a.observation.excludeFromMetrics,
             ]
               .map(csvCell)
               .join(","),

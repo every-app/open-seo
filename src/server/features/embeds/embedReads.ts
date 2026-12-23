@@ -56,27 +56,35 @@ async function promptResults({ projectId }: { projectId: string }) {
   const run = state.recentRuns[0];
   const prompts = state.prompts.filter((prompt) => !prompt.archived);
   const ids = new Set(prompts.map((prompt) => prompt.id));
-  const results = run
-    ? await loadAiPageResults({
-        projectId,
-        runId: run.id,
-        branded: "all",
-        competitorGap: false,
-        includeHistory: false,
-      })
-    : null;
+  const loadRun = (runId: string) =>
+    loadAiPageResults({
+      projectId,
+      runId,
+      branded: "all",
+      competitorGap: false,
+      includeHistory: false,
+    });
+  const results = run ? await loadRun(run.id) : null;
+  const metrics = state.previousMetricsRunId
+    ? await loadRun(state.previousMetricsRunId)
+    : results;
+  const visibleRows = (result: typeof results) =>
+    result?.rows
+      .filter((row) => ids.has(row.promptId))
+      .map((row) => ({ ...row, error: null })) ?? [];
   return {
-    share: shareOfVoice(results?.rows, state),
+    share: shareOfVoice(metrics?.rows, state),
     brand: brand ? aiBrandLabel(brand) : null,
     topics: state.topics,
     engines: state.engines,
     prompts,
     lastRun: run?.createdAt ?? null,
     collecting: run?.status === "running" || run?.status === "queued",
-    rows:
-      results?.rows
-        .filter((row) => ids.has(row.promptId))
-        .map((row) => ({ ...row, error: null })) ?? [],
+    rows: visibleRows(results),
+    previousMetricRows:
+      metrics === results
+        ? undefined
+        : visibleRows(metrics).filter((row) => !row.excludeFromMetrics),
   };
 }
 

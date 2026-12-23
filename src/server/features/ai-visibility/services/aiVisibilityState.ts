@@ -7,6 +7,7 @@ import {
   type AiTrackerState,
 } from "@/shared/ai-visibility";
 import { aiEngineSchema } from "@/types/schemas/ai-visibility";
+import { latestMetricsRunId } from "../repositories/aiVisibilityTrendRepository";
 import { aiPromptIsBranded } from "./aiVisibilityMatching";
 import {
   aiBrands,
@@ -104,6 +105,7 @@ export async function getTracker(
       id: p.id,
       text: p.text,
       topic: p.topic,
+      excludeFromMetrics: p.excludeFromMetrics,
       paused: p.paused,
       archived: p.archived,
       branded: !!own && aiPromptIsBranded(p.text, own),
@@ -112,6 +114,11 @@ export async function getTracker(
     brands,
     engines: trackerEngines(tracker),
     capabilities,
+    previousMetricsRunId:
+      runs.length &&
+      !observations.some((o) => o.runId === runs[0].id && !o.excludeFromMetrics)
+        ? await latestMetricsRunId(input.projectId)
+        : undefined,
     recentRuns: runs.map((r) =>
       aiRunView(
         r,

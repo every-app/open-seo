@@ -585,6 +585,7 @@
 }
 .o-area-ai-visibility .av-ptags {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 /* The cell is only as tall as its mark, so clipping would cut the cited ring. */

@@ -64,7 +64,8 @@ export function aiAnswerCoverage(
  */
 export function brandShares(rows: AiObservationRow[], engines: AiEngine[]) {
   const scoped = rows.filter(
-    (row) => !row.branded && engines.includes(row.engine),
+    (row) =>
+      !row.excludeFromMetrics && !row.branded && engines.includes(row.engine),
   );
   const summaries = sort(
     summarizeAiBrands(scoped),

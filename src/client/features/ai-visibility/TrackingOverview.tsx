@@ -124,7 +124,7 @@ export function TrackingOverview<K extends readonly unknown[]>({
               />
               <div
                 className="o-metric"
-                title="Your share of every tracked brand's mentions in the latest run, non-branded prompts only."
+                title="Your share of every tracked brand's mentions in the latest run with prompts included in metrics. Only non-branded prompts count."
               >
                 <dt>Share of voice</dt>
                 <dd>
@@ -134,7 +134,7 @@ export function TrackingOverview<K extends readonly unknown[]>({
                     <>
                       <span className="o-v">{share.share}%</span>
                       <span className="o-u">
-                        #{share.rank} of {share.brands} · latest run
+                        #{share.rank} of {share.brands}
                       </span>
                     </>
                   ) : (
@@ -214,7 +214,7 @@ export function TrackingOverview<K extends readonly unknown[]>({
             <div className="o-chart-empty av-chart-empty">
               {collecting
                 ? "The first points appear when this run finishes."
-                : `No finished runs in the last ${days} days.`}
+                : `No non-branded prompts counted toward metrics in the last ${days} days.`}
             </div>
           )}
         </div>

@@ -33,6 +33,7 @@ export enum BrandedFilter {
   All = "all",
   NonBranded = "neutral",
   Branded = "branded",
+  Excluded = "excluded",
 }
 
 type SortField = "mentioned" | "cited" | "competitors";
@@ -43,8 +44,10 @@ export function promptMatches(
   branded: BrandedFilter,
 ) {
   return (
-    (branded === BrandedFilter.All ||
-      prompt.branded === (branded === BrandedFilter.Branded)) &&
+    (branded === BrandedFilter.Excluded
+      ? prompt.excludeFromMetrics
+      : branded === BrandedFilter.All ||
+        prompt.branded === (branded === BrandedFilter.Branded)) &&
     (!search ||
       prompt.text.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
   );
@@ -85,13 +88,14 @@ export function PromptFilters({
         ) : null}
       </label>
       <Seg
-        label="Branded prompts"
+        label="Filter prompts"
         value={branded}
         onChange={onBranded}
         options={[
           { value: BrandedFilter.All, label: "All" },
           { value: BrandedFilter.NonBranded, label: "Non-branded" },
           { value: BrandedFilter.Branded, label: "Branded" },
+          { value: BrandedFilter.Excluded, label: "Excluded" },
         ]}
       />
     </>
@@ -111,7 +115,9 @@ export function PromptTable({
   branded,
   engines,
   rows,
+  metricRows,
   loading,
+  metricsLoading,
   onClearFilters,
 }: {
   edit?: {
@@ -130,6 +136,8 @@ export function PromptTable({
   branded: BrandedFilter;
   engines: AiEngine[];
   rows: AiObservationRow[] | undefined;
+  metricRows: AiObservationRow[] | undefined;
+  metricsLoading: boolean;
   /** The run's answers are still loading; prompts show before their rates. */
   loading: boolean;
   onClearFilters: () => void;
@@ -166,6 +174,10 @@ export function PromptTable({
   const actions: RowActions | undefined = edit && {
     scheduled: edit.scheduled,
     pending: edit.pending,
+    onToggleMetrics: ({ id, text, excludeFromMetrics }) =>
+      edit.onReduce({
+        prompts: [{ id, text, excludeFromMetrics: !excludeFromMetrics }],
+      }),
     // Resuming adds answers, so it goes through a cost review; pausing doesn't.
     onTogglePause: (targets, paused) => {
       const patch = {
@@ -325,8 +337,14 @@ export function PromptTable({
                 topic={topic}
                 prompts={topicPrompts}
                 shownCount={shown.length}
-                rows={rowsFor(shown.map((prompt) => prompt.id))}
-                loading={loading}
+                rows={
+                  metricRows?.filter(
+                    (row) =>
+                      !row.excludeFromMetrics &&
+                      shown.some((prompt) => prompt.id === row.promptId),
+                  ) ?? []
+                }
+                loading={metricsLoading}
                 open={open}
                 onToggle={() =>
                   setCollapsed((names) =>

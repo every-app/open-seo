@@ -79,6 +79,7 @@ function rowsFor(
     prompt: o.prompt,
     topic: o.topic,
     branded: o.branded,
+    excludeFromMetrics: o.excludeFromMetrics,
     engine: o.engine,
     status: o.status,
     answerStatus:
@@ -105,7 +106,8 @@ function rowsFor(
 
 async function loadAiResultSet(
   rawInput: Omit<AiResultsInput, "cursor" | "limit">,
-  mode: "table" | "details" = "table",
+  mode: "table" | "details",
+  includeExcluded: boolean,
 ) {
   const input = {
     ...rawInput,
@@ -126,7 +128,9 @@ async function loadAiResultSet(
     ? await repo.getRun(input.projectId, input.runId)
     : input.includeHistory
       ? (runs[0] ?? null)
-      : await repo.getLatestScheduledRun(input.projectId);
+      : await repo.getLatestScheduledRun(input.projectId, {
+          measuredOnly: !includeExcluded,
+        });
   if (input.runId && !run)
     throw new AiVisibilityError(
       "RUN_NOT_FOUND",
@@ -145,6 +149,7 @@ async function loadAiResultSet(
   const { observations } = data;
   const scoped = observations.filter(
     (o) =>
+      (includeExcluded || !o.excludeFromMetrics) &&
       (!input.topic || o.topic === input.topic) &&
       (!input.engines || input.engines.includes(o.engine)) &&
       (input.branded === "all" ||
@@ -177,7 +182,9 @@ async function loadAiResultSet(
       : null,
     rows: filtered,
     totalCount: filtered.length,
-    summaries: summarizeAiBrands(filtered),
+    summaries: summarizeAiBrands(
+      filtered.filter((row) => !row.excludeFromMetrics),
+    ),
     coverage: aiAnswerCoverage(rows),
     appliedFilters: {
       topic: input.topic,
@@ -212,7 +219,7 @@ function resultPage(
 }
 
 export async function loadAiResults(input: AiResultsInput): Promise<AiResults> {
-  const { result } = await loadAiResultSet(input);
+  const { result } = await loadAiResultSet(input, "table", !!input.promptId);
   return resultPage(result, input);
 }
 
@@ -221,7 +228,7 @@ export async function loadAiResults(input: AiResultsInput): Promise<AiResults> {
  * metadata. The MCP results contract remains paged.
  */
 export async function loadAiPageResults(input: AiPageResultsInput) {
-  const { result, runs } = await loadAiResultSet(input);
+  const { result, runs } = await loadAiResultSet(input, "table", true);
   return {
     ...result,
     rows: result.rows.slice(0, input.limit),
@@ -259,6 +266,7 @@ export async function loadAiFullAnswers(input: AiResultsInput) {
   const { result, run, observations, evidence } = await loadAiResultSet(
     input,
     "details",
+    true,
   );
   const sources = groupByProp(evidence.sources, "observationId");
   const matches = groupByProp(evidence.matches, "observationId");
@@ -331,7 +339,11 @@ function answerView(
 
 export async function loadAiSources(input: AiSourcesInput): Promise<AiSources> {
   // Pagination belongs to the source aggregation, never the underlying answers.
-  const { result: first, evidence } = await loadAiResultSet(input, "details");
+  const { result: first, evidence } = await loadAiResultSet(
+    input,
+    "details",
+    false,
+  );
   const groups = new Map<
     string,
     {

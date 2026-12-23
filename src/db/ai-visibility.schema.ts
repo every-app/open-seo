@@ -58,6 +58,9 @@ export const aiPrompts = sqliteTable(
       .references(() => aiTrackers.id, { onDelete: "cascade" }),
     topic: text("topic").notNull(),
     text: text("text").notNull(),
+    excludeFromMetrics: integer("exclude_from_metrics", { mode: "boolean" })
+      .notNull()
+      .default(false),
     paused: integer("paused", { mode: "boolean" }).notNull().default(false),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
@@ -120,7 +123,10 @@ export const aiObservations = sqliteTable(
         "perplexity",
       ],
     }).notNull(),
-    // Whether the prompt names the project's own brand when the run started.
+    // Snapshot both settings when the run starts so previous scores stay stable.
+    excludeFromMetrics: integer("exclude_from_metrics", { mode: "boolean" })
+      .notNull()
+      .default(false),
     branded: integer("branded", { mode: "boolean" }).notNull(),
     status: text("status", { enum: ["pending", "completed", "failed"] })
       .notNull()

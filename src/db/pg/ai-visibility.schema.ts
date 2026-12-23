@@ -53,6 +53,9 @@ export const aiPrompts = pgTable(
       .references(() => aiTrackers.id, { onDelete: "cascade" }),
     topic: text("topic").notNull(),
     text: text("text").notNull(),
+    excludeFromMetrics: boolean("exclude_from_metrics")
+      .notNull()
+      .default(false),
     paused: boolean("paused").notNull().default(false),
     archived: boolean("archived").notNull().default(false),
     createdAt: text("created_at").notNull(),
@@ -115,7 +118,10 @@ export const aiObservations = pgTable(
         "perplexity",
       ],
     }).notNull(),
-    // Whether the prompt names the project's own brand when the run started.
+    // Snapshot both settings when the run starts so previous scores stay stable.
+    excludeFromMetrics: boolean("exclude_from_metrics")
+      .notNull()
+      .default(false),
     branded: boolean("branded").notNull(),
     status: text("status", { enum: ["pending", "completed", "failed"] })
       .notNull()

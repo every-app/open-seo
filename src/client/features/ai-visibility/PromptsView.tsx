@@ -23,12 +23,21 @@ import {
 } from "./PromptTable";
 import { AiQueryError, aiDate } from "./shared";
 
+type ResultsQuery = {
+  data: AiObservationRow[] | undefined;
+  isLoading: boolean;
+  isFetching: boolean;
+  error: unknown;
+  refetch: () => void;
+};
+
 /** The Prompts view of the tracking page's main panel. */
 export function PromptsView({
   projectId,
   state,
   currentRun,
   results,
+  metrics,
   collecting,
   views,
   onSetup,
@@ -40,13 +49,8 @@ export function PromptsView({
   projectId: string;
   state: AiTrackerState;
   currentRun: AiRun | null;
-  results: {
-    data: AiObservationRow[] | undefined;
-    isLoading: boolean;
-    isFetching: boolean;
-    error: unknown;
-    refetch: () => void;
-  };
+  metrics: ResultsQuery;
+  results: ResultsQuery;
   collecting: boolean;
   /** The view switch, in the title's place. */
   views: ReactNode;
@@ -57,6 +61,7 @@ export function PromptsView({
   reducePending: boolean;
 }) {
   const navigate = useNavigate();
+  const failed = results.error ? results : metrics;
   const [search, setSearch] = useState("");
   const [branded, setBranded] = useState<BrandedFilter>(BrandedFilter.All);
   // Archiving keeps a prompt's history for when it is added back; archived
@@ -94,12 +99,12 @@ export function PromptsView({
           onBranded={setBranded}
         />
       </div>
-      {results.error ? (
+      {failed.error ? (
         <div className="av-strip">
           <AiQueryError
-            error={results.error}
-            retry={() => results.refetch()}
-            retrying={results.isFetching}
+            error={failed.error}
+            retry={() => failed.refetch()}
+            retrying={failed.isFetching}
           />
         </div>
       ) : null}
@@ -123,6 +128,8 @@ export function PromptsView({
         branded={branded}
         engines={state.engines}
         rows={results.data}
+        metricRows={metrics.data}
+        metricsLoading={metrics.isLoading}
         loading={results.isLoading}
         onClearFilters={() => {
           setSearch("");

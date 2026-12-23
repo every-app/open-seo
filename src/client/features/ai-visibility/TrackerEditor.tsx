@@ -85,6 +85,7 @@ export function TrackerEditor({
           languageCode: state.tracker.languageCode,
         }
       : newMarket),
+    excludeFromMetrics: false,
     topic: { name: topic, prompts: ["", "", ""] },
   };
   const prepare = useMutation({
@@ -118,7 +119,11 @@ export function TrackerEditor({
           ? draft.topic.prompts
               .map((text) => text.trim())
               .filter(Boolean)
-              .map((text) => ({ text, topic: draft.topic.name }))
+              .map((text) => ({
+                text,
+                topic: draft.topic.name,
+                excludeFromMetrics: draft.excludeFromMetrics,
+              }))
           : undefined,
       });
       if (!parsed.success) {

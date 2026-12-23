@@ -5,7 +5,7 @@ import { PlusIcon, SparkleIcon } from "@phosphor-icons/react";
 import { generateAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { AiQueryError } from "./shared";
 import { toast } from "sonner";
-import { Btn } from "@/client/components/optic";
+import { Btn, Switch } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import type { AiTrackerState } from "@/shared/ai-visibility";
@@ -14,6 +14,32 @@ import {
   type TrackerDraft,
 } from "./TrackerTrackingFields";
 import { TopicField } from "./TopicField";
+
+export function ExcludeFromMetrics({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <FieldLabel htmlFor={id}>Exclude from metrics</FieldLabel>
+        <p className="mt-1 text-xs text-(--o-ink-2)" id={id + "-hint"}>
+          When enabled, answers won’t affect visibility scores or rankings.
+        </p>
+      </div>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-describedby={id + "-hint"}
+      />
+    </div>
+  );
+}
 
 export function TrackerPromptFields({
   projectId,
@@ -87,8 +113,10 @@ export function TrackerPromptFields({
           </p>
         )}
       <Field aria-label="Prompts to track">
-        <div className="flex items-center justify-between gap-3">
-          <FieldLabel htmlFor={`${promptsId}-0`}>Prompts to track</FieldLabel>
+        <div className="flex items-center justify-between gap-3 pb-2">
+          <FieldLabel className="mb-0!" htmlFor={`${promptsId}-0`}>
+            Prompts to track
+          </FieldLabel>
           <Btn
             variant="secondary"
             size="sm"
@@ -148,6 +176,12 @@ export function TrackerPromptFields({
           Add prompt
         </Btn>
       </Field>
+      <ExcludeFromMetrics
+        checked={value.excludeFromMetrics}
+        onChange={(excludeFromMetrics) =>
+          onChange({ ...value, excludeFromMetrics })
+        }
+      />
       {generate.isError && <AiQueryError error={generate.error} />}
     </section>
   );

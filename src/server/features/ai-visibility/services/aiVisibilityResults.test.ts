@@ -10,7 +10,8 @@ import {
 } from "./aiVisibilityResults";
 import { configuration } from "./aiVisibilityTestFixtures";
 import { exportAiData } from "./aiVisibilityExport";
-import { loadAiTrendBreakdown } from "./aiVisibilityTrend";
+import { shareOfVoice } from "@/shared/ai-visibility-results";
+import { loadAiTrend, loadAiTrendBreakdown } from "./aiVisibilityTrend";
 import { getTrendObservations } from "../repositories/aiVisibilityTrendRepository";
 
 const { testDb } = await vi.hoisted(async () => {
@@ -29,6 +30,7 @@ const own = { name: "OpenSEO", domain: "openseo.so", own: true };
 const rival = { name: "Ahrefs", domain: "ahrefs.com", own: false };
 type Answer = {
   branded?: boolean;
+  excludeFromMetrics?: boolean;
   markdown?: string | null;
   /** The stored error of a failed answer. */
   failed?: string;
@@ -53,6 +55,7 @@ async function seedRun(
     topic: "General",
     text: `Question ${index}?`,
     paused: false,
+    excludeFromMetrics: false,
     archived: false,
     createdAt,
   }));
@@ -76,6 +79,7 @@ async function seedRun(
       promptId: prompt.id,
       engine: "chatgpt",
       branded: answers[index].branded ?? false,
+      excludeFromMetrics: answers[index].excludeFromMetrics,
     })),
   );
   for (const [index, answer] of answers.entries()) {
@@ -118,6 +122,44 @@ const query = { projectId, branded: "all" as const, limit: 25 };
 beforeEach(() => testDb.seedProject());
 
 describe("AI visibility results", () => {
+  it("keeps excluded answers readable without changing rankings, coverage or cited pages", async () => {
+    const input = { ...query, includeHistory: false, competitorGap: false };
+    const excluded = {
+      markdown: "Ahrefs",
+      mentioned: ["Ahrefs"],
+      sources: ["https://ahrefs.com/blog"],
+      excludeFromMetrics: true,
+    };
+    const now = new Date().toISOString();
+    const answer = { markdown: "OpenSEO", mentioned: ["OpenSEO"] };
+    const earlier = new Date(Date.now() - 60000).toISOString();
+    const runId = await seedRun("baseline", [answer, excluded], earlier);
+    const page = await loadAiPageResults(input);
+    expect(shareOfVoice(page.rows, { engines: ["chatgpt"] })).toMatchObject({
+      share: 100,
+    });
+    expect((await loadAiResults(input)).coverage.expected).toBe(1);
+    const history = await loadAiResults({
+      ...input,
+      promptId: "prompt-1",
+      includeHistory: true,
+    });
+    expect(history.rows).toMatchObject([
+      { excludeFromMetrics: true, citationCount: 1 },
+    ]);
+    expect(history.summaries).toEqual([]);
+    expect(
+      (await loadAiSources({ ...input, groupBy: "url", ownership: "all" }))
+        .rows,
+    ).toEqual([]);
+    await seedRun("scheduled", [excluded], now);
+    expect((await loadAiResults(input)).runId).toBe(runId);
+    const trend = await loadAiTrend({ projectId, days: 7 });
+    expect(trend.runs).toMatchObject([
+      { runId, mentionRate: 100, coverage: { expected: 1 } },
+    ]);
+  });
+
   it("rates brands over answered collections only; empty and failed ones are coverage", async () => {
     await seedRun("baseline", [
       { markdown: "OpenSEO and Ahrefs", mentioned: ["OpenSEO", "Ahrefs"] },
@@ -306,6 +348,7 @@ describe("AI visibility export", () => {
     await seedRun("manual", [
       { ...answer, mentioned: ["Ahrefs", "OpenSEO"], sources: [url, url] },
       { ...answer, branded: true },
+      { ...answer, excludeFromMetrics: true },
       { ...answer, markdown: null },
     ]);
     // Started before the chart loaded, but finished after it.
@@ -364,6 +407,7 @@ describe("AI visibility export", () => {
         markdown: "Ahrefs",
         mentioned: ["Ahrefs"],
         sources: ["https://ahrefs.com/blog"],
+        excludeFromMetrics: true,
       },
     ]);
     await exportAiData(
@@ -376,7 +420,7 @@ describe("AI visibility export", () => {
         '"Question 0?","chatgpt","completed","","OpenSEO","https://openseo.so/pricing","OpenSEO"',
       ),
       expect.stringContaining(
-        '"Question 1?","chatgpt","completed","","Ahrefs","https://ahrefs.com/blog","Ahrefs"',
+        '"Question 1?","chatgpt","completed","","Ahrefs","https://ahrefs.com/blog","Ahrefs","true"',
       ),
     ]);
   });

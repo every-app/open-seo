@@ -60,8 +60,10 @@ export function PromptReport({ token }: { token: string }) {
             topics={data.topics}
             engines={data.engines}
             rows={data.rows}
+            metricRows={data.previousMetricRows ?? data.rows}
             search={search}
             branded={branded}
+            metricsLoading={false}
             loading={false}
             onClearFilters={() => {
               setBranded(BrandedFilter.All);

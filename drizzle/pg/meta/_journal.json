@@ -505,6 +505,13 @@
       "when": 1797956694892,
       "tag": "0071_overjoyed_firebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798054197097,
+      "tag": "0072_nosy_pet_avengers",
+      "breakpoints": true
     }
   ]
 }

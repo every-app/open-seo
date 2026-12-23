@@ -4,6 +4,7 @@ import {
   countDistinct,
   desc,
   eq,
+  exists,
   gt,
   inArray,
   isNull,
@@ -28,6 +29,31 @@ function finishedInPeriod(projectId: string, since: string, end: string) {
   );
 }
 
+export function hasMeasuredPrompts() {
+  return exists(
+    db
+      .select({ id: aiObservations.id })
+      .from(aiObservations)
+      .where(
+        and(
+          eq(aiObservations.runId, aiRuns.id),
+          eq(aiObservations.excludeFromMetrics, false),
+        ),
+      ),
+  );
+}
+
+/** A check of only excluded prompts must not displace the last ranking. */
+export async function latestMetricsRunId(projectId: string) {
+  const [run] = await db
+    .select({ id: aiRuns.id })
+    .from(aiRuns)
+    .where(and(eq(aiRuns.projectId, projectId), hasMeasuredPrompts()))
+    .orderBy(desc(aiRuns.createdAt), desc(aiRuns.id))
+    .limit(1);
+  return run?.id;
+}
+
 /** Finished runs from every trigger, oldest first. */
 export async function listTrendRuns(
   projectId: string,
@@ -37,7 +63,7 @@ export async function listTrendRuns(
   const runs = await db
     .select()
     .from(aiRuns)
-    .where(finishedInPeriod(projectId, since, end))
+    .where(and(finishedInPeriod(projectId, since, end), hasMeasuredPrompts()))
     .orderBy(desc(aiRuns.createdAt), desc(aiRuns.id))
     .limit(400);
   return reverse(runs);
@@ -51,6 +77,7 @@ export async function getTrendBreakdown(
 ) {
   const answered = and(
     finishedInPeriod(projectId, start, end),
+    eq(aiObservations.excludeFromMetrics, false),
     eq(aiObservations.status, "completed"),
     ne(aiObservations.answerMarkdown, ""),
   );
@@ -120,7 +147,10 @@ export async function getTrendObservations(runIds: string[]) {
           ),
         )
         .where(
-          inArray(aiObservations.runId, runIds.slice(offset, offset + 20)),
+          and(
+            eq(aiObservations.excludeFromMetrics, false),
+            inArray(aiObservations.runId, runIds.slice(offset, offset + 20)),
+          ),
         )),
     );
   }

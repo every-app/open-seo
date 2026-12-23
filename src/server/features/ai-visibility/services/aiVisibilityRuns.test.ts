@@ -62,6 +62,41 @@ beforeEach(async () => {
 });
 
 describe("AI visibility checks", () => {
+  it("collects excluded prompts and preserves the setting used at the start of the run", async () => {
+    const { id, text } = (await getTracker({ projectId })).prompts[0];
+    await saveTracker({
+      projectId,
+      prompts: [{ id, text, excludeFromMetrics: true }],
+    });
+    const run = await runCheck({ projectId, maxCostUsd: 1 }, customer);
+    expect(run.expected).toBe(2);
+    await saveTracker({
+      projectId,
+      prompts: [{ id, text, excludeFromMetrics: false }],
+    });
+    expect(await repo.getObservations([run.id], id)).toMatchObject([
+      { excludeFromMetrics: true },
+    ]);
+  });
+
+  it("keeps the last measured run when checking an excluded prompt on its own", async () => {
+    const input = { projectId, maxCostUsd: 1 };
+    const first = await runCheck(input, customer);
+    await repo.updateRun(first.id, {
+      status: "completed",
+      createdAt: "2026-09-01T12:00:00.000Z",
+    });
+    const { id, text } = (await getTracker({ projectId })).prompts[0];
+    await saveTracker({
+      projectId,
+      prompts: [{ id, text, excludeFromMetrics: true }],
+    });
+    const latest = await runCheck({ ...input, promptIds: [id] }, customer);
+    const state = await getTracker({ projectId });
+    expect(state.recentRuns[0].id).toBe(latest.id);
+    expect(state.previousMetricsRunId).toBe(first.id);
+  });
+
   it("runs one check at a time and points a second start at the running one", async () => {
     const run = await runCheck({ projectId, maxCostUsd: 1 }, customer);
     expect(run).toMatchObject({ status: "queued", expected: 2, pending: 2 });

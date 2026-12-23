@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { chunk, sortBy } from "remeda";
 import { db } from "@/db";
+import { hasMeasuredPrompts } from "./aiVisibilityTrendRepository";
 import { rowsPerInsert } from "@/db/bulkInsert";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -298,13 +299,20 @@ export const AiVisibilityRepository = {
       .limit(1);
     return last?.id;
   },
-  getLatestScheduledRun: async (projectId: string) =>
+  getLatestScheduledRun: async (
+    projectId: string,
+    { measuredOnly = false } = {},
+  ) =>
     (
       await db
         .select()
         .from(aiRuns)
         .where(
-          and(eq(aiRuns.projectId, projectId), ne(aiRuns.trigger, "manual")),
+          and(
+            eq(aiRuns.projectId, projectId),
+            ne(aiRuns.trigger, "manual"),
+            measuredOnly ? hasMeasuredPrompts() : undefined,
+          ),
         )
         .orderBy(desc(aiRuns.createdAt), desc(aiRuns.id))
         .limit(1)
@@ -334,6 +342,7 @@ export const AiVisibilityRepository = {
       ? db
           .select({
             runId: aiObservations.runId,
+            excludeFromMetrics: aiObservations.excludeFromMetrics,
             status: aiObservations.status,
             error: aiObservations.error,
           })

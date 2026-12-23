@@ -69,6 +69,7 @@ export interface AiPrompt {
   id: string;
   text: string;
   topic: string;
+  excludeFromMetrics: boolean;
   paused: boolean;
   archived: boolean;
   branded: boolean;
@@ -144,6 +145,8 @@ export interface AiTrackerState {
   brands: AiBrand[];
   engines: AiEngine[];
   capabilities: AiCapability[];
+  /** Only set when the newest check contains exclusively excluded prompts. */
+  previousMetricsRunId?: string;
   recentRuns: AiRun[];
   providerConfigured: boolean;
 }
@@ -218,6 +221,7 @@ export interface AiObservationRow {
   prompt: string;
   topic: string;
   branded: boolean;
+  excludeFromMetrics: boolean;
   engine: AiEngine;
   status: AiObservationStatus;
   answerStatus: "answered" | "no_answer" | null;
