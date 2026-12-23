@@ -151,7 +151,13 @@ export async function estimateCost(
     config.tracker,
     "queued",
   );
-  const live = await aiProvider(scope.engines, config.tracker, "live");
+  const observations = scope.prompts.length * scope.engines.length;
+  const runNowMode = aiRunIsQueued("manual", observations) ? "queued" : "live";
+  const runNowProvider = await aiProvider(
+    scope.engines,
+    config.tracker,
+    runNowMode,
+  );
   const scheduledCost = (provider: SearchProvider) =>
     aiCostForAnswers(
       scope.engines,
@@ -176,21 +182,14 @@ export async function estimateCost(
     scope.engines,
     scope.prompts.length,
     hosted,
-    "live",
-    live,
+    runNowMode,
+    runNowProvider,
   );
-  const observations = scope.prompts.length * scope.engines.length;
-  let baselineCostUsd: number | null = null;
-  if (
+  const startsFirstCheck =
     current &&
     !input.promptIds &&
     scope.prompts.length &&
-    !(await repo.getLatestScheduledRun(input.projectId))
-  )
-    baselineCostUsd = aiRunIsQueued("baseline", observations)
-      ? scheduledCost(await aiProvider(scope.engines, config.tracker, "queued"))
-          .costUsd
-      : runNow.costUsd;
+    !(await repo.getLatestScheduledRun(input.projectId));
   const liveEngines = scope.engines.filter(aiEngineUsesModelApi);
   const scheduleInterval =
     input.scheduleInterval ?? current?.tracker.scheduleInterval ?? "weekly";
@@ -200,7 +199,7 @@ export async function estimateCost(
     engineCount: scope.engines.length,
     observations,
     ...cost,
-    baselineCostUsd,
+    baselineCostUsd: startsFirstCheck ? runNow.costUsd : null,
     runNowCostUsd: runNow.costUsd,
     runNowCostCredits: runNow.costCredits,
     scheduleInterval,
@@ -210,7 +209,7 @@ export async function estimateCost(
     warnings: [
       hosted
         ? "Credits include the service markup. Provider charges apply even if an answer never arrives."
-        : scheduledPercent > 0 || live === "cloro"
+        : scheduledPercent > 0 || runNowProvider === "cloro"
           ? "Cloro estimates use Enterprise rates. Your plan may differ."
           : "Self-hosted: cost estimates your own DataForSEO account charges. OpenSEO credits are not used.",
       `One fresh answer per prompt and engine. The ${scheduleInterval} estimate assumes ${checksPerMonth} ${checksPerMonth === 1 ? "check" : "checks"} per month.`,

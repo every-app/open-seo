@@ -18,7 +18,7 @@ import {
 } from "@/shared/ai-visibility";
 
 // AI visibility tracking endpoints. Scheduled runs use the standard queue:
-// task_post, then a free task_get/advanced by task ID. Manual runs use
+// task_post, then a free task_get/advanced by task ID. Live runs use
 // live/advanced, one prompt per call.
 // https://docs.dataforseo.com/v3/ai_optimization/chat_gpt/llm_scraper/overview/
 // https://docs.dataforseo.com/v3/serp/google/organic/overview/

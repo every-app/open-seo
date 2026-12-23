@@ -6,8 +6,7 @@ import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsE
 import { JobMeter, Notice, PageFrame } from "@/client/components/optic";
 import {
   AI_ENGINE_LABELS,
-  aiFirstCheckDuration,
-  aiLiveRunDuration,
+  aiCheckDuration,
   type AiRun,
   type AiTrackerState,
 } from "@/shared/ai-visibility";
@@ -72,15 +71,12 @@ export function StatusLine({
   // While a run collects, the head's meter shows its progress; this line
   // only says when the answers should be in.
   if (run && isRunPending(run)) {
-    const left = Math.max(run.expected - run.completed - run.failed, 1);
     return (
       <span className="av-status" role="status">
         <span>Collecting answers</span>
         {run.trigger !== "scheduled" && isHostedClientAuthMode() ? (
           <span className="av-status-dim av-then">
-            {run.trigger === "manual"
-              ? `ready in ${aiLiveRunDuration(left)}`
-              : `usually takes ${aiFirstCheckDuration(run.expected)}`}
+            usually takes {aiCheckDuration(run.expected)}
           </span>
         ) : null}
       </span>

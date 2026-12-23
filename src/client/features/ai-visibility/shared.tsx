@@ -20,7 +20,7 @@ import {
 } from "@/serverFunctions/ai-visibility";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import {
-  aiFirstCheckDuration,
+  aiCheckDuration,
   aiMoney,
   type AiCostEstimate,
   type AiRun,
@@ -305,7 +305,7 @@ export function ScheduledCheckCost({
           Starting weekly tracking also runs a first check now for{" "}
           <strong>{aiMoney(estimate.baselineCostUsd)}</strong>
           {isHostedClientAuthMode() &&
-            `, usually ready in ${aiFirstCheckDuration(estimate.observations)}`}
+            `, usually ready in ${aiCheckDuration(estimate.observations)}`}
           .
         </p>
       )}

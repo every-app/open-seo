@@ -28,10 +28,10 @@ import { AI_ANSWER_FAILURES } from "./aiVisibilityErrors";
 import { recordAiRunOutcome } from "./aiVisibilityRunOutcome";
 
 /**
- * Marks the run running and groups its answers into batches. Manual runs and
- * small first checks collect live answers so the user sees results sooner.
- * Scheduled runs and large first checks use the cheaper standard queue, which
- * finishes them faster (see aiRunIsQueued). Claude and Perplexity have no
+ * Marks the run running and groups its answers into batches. Small manual runs
+ * and first checks collect live answers so the user sees results sooner.
+ * Scheduled and large runs use the cheaper standard queue, which finishes them
+ * faster (see aiRunIsQueued). Claude and Perplexity have no
  * LLM Scraper, so every run asks their model API (`modelBatches`). startRun
  * checked credits before the run was created.
  */

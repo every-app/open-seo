@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aiFirstCheckDuration, aiMoney } from "@/shared/ai-visibility";
+import { aiCheckDuration, aiMoney } from "@/shared/ai-visibility";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { AiVisibilityService } from "@/server/features/ai-visibility/services/AiVisibilityService";
 import { AiVisibilityError } from "@/server/features/ai-visibility/services/aiVisibilityErrors";
@@ -270,10 +270,10 @@ export const estimateAiVisibilityCostTool = defineAiTool({
   output: aiCostOutput,
   readOnly: true,
   description:
-    "Estimate AI visibility costs without spending credits. Pass patch for proposed settings or promptIds for a subset. costUsd and monthlyCostUsd use the highest eligible scheduled price per check and per month. If enabling or changing a schedule starts a first check immediately, baselineCostUsd prices that extra check: at the live price up to 100 answers, and at the scheduled price above that. For a one-off check, pass runNowCostUsd to run_ai_visibility_check as maxCostUsd.",
+    "Estimate AI visibility costs without spending credits. Pass patch for proposed settings or promptIds for a subset. costUsd and monthlyCostUsd use the highest eligible scheduled price per check and per month. runNowCostUsd prices a one-off check: at the live price up to 100 answers, and at the scheduled price above that (Claude and Perplexity cost the same either way). Pass it to run_ai_visibility_check as maxCostUsd. If enabling or changing a schedule starts a first check immediately, baselineCostUsd prices that extra check the same way.",
   execute: (s, a) => s.estimateCost(a),
   summarize: (d) =>
-    `${d.observations} answers. Up to ${aiMoney(d.costUsd)} (${d.costCredits} OpenSEO credits) per scheduled check. Estimated monthly cost is ${aiMoney(d.monthlyCostUsd)} for ${d.checksPerMonth} ${d.scheduleInterval} ${d.checksPerMonth === 1 ? "check" : "checks"}. ${aiMoney(d.runNowCostUsd)} (${d.runNowCostCredits} OpenSEO credits) to run now.${d.baselineCostUsd != null ? ` Enabling or changing the schedule also runs a first check now for ${aiMoney(d.baselineCostUsd)}, usually ready in ${aiFirstCheckDuration(d.observations)}.` : ""}${d.warnings.length ? ` ${d.warnings.join(" ")}` : ""}`,
+    `${d.observations} answers. Up to ${aiMoney(d.costUsd)} (${d.costCredits} OpenSEO credits) per scheduled check. Estimated monthly cost is ${aiMoney(d.monthlyCostUsd)} for ${d.checksPerMonth} ${d.scheduleInterval} ${d.checksPerMonth === 1 ? "check" : "checks"}. ${aiMoney(d.runNowCostUsd)} (${d.runNowCostCredits} OpenSEO credits) to run now, usually ready in ${aiCheckDuration(d.observations)} on hosted OpenSEO.${d.baselineCostUsd != null ? ` Enabling or changing the schedule also runs a first check now for ${aiMoney(d.baselineCostUsd)}.` : ""}${d.warnings.length ? ` ${d.warnings.join(" ")}` : ""}`,
 });
 export const setAiVisibilityScheduleTool = defineAiTool({
   name: "set_ai_visibility_schedule",
@@ -299,7 +299,7 @@ export const runAiVisibilityCheckTool = defineAiTool({
   readOnly: false,
   openWorld: true,
   description:
-    "Start a one-off paid AI visibility check now, leaving the schedule unchanged. Hosted checks collect about 15 live answers a minute. A few prompts finish within minutes, and 1,800 answers take about 2 hours. A check still running after 12 hours is stopped and keeps the answers it has, so check a large tracker in parts with promptIds. maxCostUsd is a spending ceiling: pass runNowCostUsd from estimate_ai_visibility_cost, and the check is refused if it now costs more. Only one check runs per project at a time. Returns a run immediately: follow it with get_ai_visibility_run, and never call this tool again to poll.",
+    "Start a one-off paid AI visibility check now, leaving the schedule unchanged. Checks up to 100 answers are collected live. Larger ones use the scheduled queue at the scheduled price, except Claude and Perplexity answers, which are always live. On hosted OpenSEO, 100 answers usually take up to 40 minutes and 4,000 up to 4 hours. maxCostUsd is a spending ceiling: pass runNowCostUsd from estimate_ai_visibility_cost, and the check is refused if it now costs more. Only one check runs per project at a time. Returns a run immediately: follow it with get_ai_visibility_run, and never call this tool again to poll.",
   execute: (s, a, b) => s.runCheck(a, b),
   summarize: (d) =>
     `Run ${d.id}: ${d.status}, ${d.completed}/${d.expected} completed. ${runNextAction(d)}`,

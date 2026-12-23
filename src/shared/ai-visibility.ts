@@ -37,7 +37,7 @@ export function aiEngineUsesModelApi(
  */
 export const AI_RECORD_COST_USD = 0.0012;
 /**
- * Raw DataForSEO USD for one live answer, used by manual runs. AI Overviews is
+ * Raw DataForSEO USD for one live answer, used by small runs. AI Overviews is
  * one live organic SERP page ($0.002) plus the async overview load ($0.002).
  * AI Mode is one live AI Mode SERP task.
  */
@@ -62,32 +62,19 @@ export function aiPromptLimit(engines: readonly AiEngine[]) {
  */
 export const AI_LIVE_ANSWERS_PER_STEP = 6;
 export const AI_SEARCH_ATTEMPTS = 3;
-/** A hosted live step usually takes 20-30 seconds (Nov 2026). */
-const AI_LIVE_STEP_SECONDS = 25;
-
-/** How long a Run now check takes, in words. Its steps run one at a time. */
-export function aiLiveRunDuration(answers: number) {
-  const minutes =
-    (Math.ceil(answers / AI_LIVE_ANSWERS_PER_STEP) * AI_LIVE_STEP_SECONDS) / 60;
-  if (minutes <= 5) return "a few minutes";
-  if (minutes < 90) return `about ${Math.ceil(minutes / 10) * 10} minutes`;
-  return `about ${Math.round(minutes / 60)} hours`;
-}
 
 /**
- * A first check with more answers than this collects like a scheduled one,
- * through the cheaper standard queue. In December 2026, live checks of 101-200
+ * A run with more answers than this collects through the cheaper standard
+ * queue, like every scheduled one. In December 2026, live runs of 101-200
  * answers took 37 minutes at the median and 68 at the 90th percentile; queued
- * ones took 13 and 32. The gap widens with size.
+ * ones took 13 and 32. The gap widens with size, and a live run of thousands
+ * of answers can reach the 12-hour cutoff.
  */
-const AI_LIVE_BASELINE_ANSWERS = 100;
+const AI_LIVE_RUN_ANSWERS = 100;
 
 /** Whether a run collects through the standard queue instead of live. */
 export function aiRunIsQueued(trigger: AiRun["trigger"], answers: number) {
-  return (
-    trigger === "scheduled" ||
-    (trigger === "baseline" && answers > AI_LIVE_BASELINE_ANSWERS)
-  );
+  return trigger === "scheduled" || answers > AI_LIVE_RUN_ANSWERS;
 }
 
 /** Answers the normal 30-minute collection window has time for. */
@@ -104,11 +91,11 @@ export function aiQueuedExtraMinutes(answers: number) {
 }
 
 /**
- * How long a first check takes, in words. Nine in ten finished within this in
+ * How long a Run now or first check takes, in words. Nine in ten finished within this in
  * December 2026, live or queued. No run then had over 1,200 answers, so above
  * that it is the time a run is allowed.
  */
-export function aiFirstCheckDuration(answers: number) {
+export function aiCheckDuration(answers: number) {
   if (answers <= 60) return "a few minutes";
   if (answers <= AI_QUEUED_WINDOW_ANSWERS) return "up to 40 minutes";
   if (answers <= 1200) return "about an hour";
@@ -243,12 +230,12 @@ export interface AiCostEstimate {
   providerCostUsd: number;
   costUsd: number;
   costCredits: number;
-  /** A one-off Run now check collects live answers, at the live price. */
+  /** A one-off Run now check, at the live or scheduled price (aiRunIsQueued). */
   runNowCostUsd: number;
   runNowCostCredits: number;
   /**
    * First check triggered immediately by enabling this tracker's first
-   * schedule, at the live or scheduled price (aiRunIsQueued).
+   * schedule, at the Run now price. Null when enabling it starts no check.
    */
   baselineCostUsd: number | null;
   scheduleInterval: AiScheduleInterval;

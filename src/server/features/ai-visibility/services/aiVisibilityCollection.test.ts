@@ -191,7 +191,7 @@ describe("AI answer collection", () => {
     });
   });
 
-  it("queues a first check over 100 answers, and reads its prompts when it posts them", async () => {
+  it("queues a run over 100 answers, and reads its prompts when it posts them", async () => {
     const [{ promptId }] = await repo.getObservations([runId]);
     const config = await repo.getConfiguration("project");
     if (!config) throw new Error("Expected saved configuration");
@@ -201,7 +201,6 @@ describe("AI answer collection", () => {
       text: `Question ${i}?`,
     }));
     await repo.saveConfiguration({ ...config, prompts });
-    await testDb.db.update(aiRuns).set({ trigger: "baseline" });
     const add = (id: string, prompt: string) =>
       testDb.db.insert(aiObservations).values({
         id,
