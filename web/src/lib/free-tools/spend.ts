@@ -78,6 +78,7 @@ export const dataforseoCallsPerDay = {
   "website-traffic-checker": 3000,
   "competitor-analysis": 2500,
   "spam-score-checker": 600,
+  "da-pa-checker": 300,
   "domain-age-checker": null,
   "serp-simulator": null,
   "seo-report": SEO_REPORTS_PER_DAY,
@@ -100,6 +101,8 @@ export const reservedMicroDollarsPerCall = {
   "website-traffic-checker": 15_000,
   "competitor-analysis": 15_000,
   "spam-score-checker": 25_000,
+  // Bulk Ranks: one task ($0.024) with two rows ($0.000036 each).
+  "da-pa-checker": 25_000,
   // One whole report: $1 of model, which a run can't pass (it stops before a
   // call that could, SEO_REPORT_MODEL_USD), and $0.24 of search data at the
   // call counts and sizes in seo-report/tools.ts. The rest is room for a

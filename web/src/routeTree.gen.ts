@@ -25,6 +25,7 @@ import { Route as MarketingAhrefsPricingRouteImport } from './routes/_marketing/
 import { Route as MarketingBacklinkCheckerRouteImport } from './routes/_marketing/backlink-checker'
 import { Route as MarketingCompetitorAnalysisRouteImport } from './routes/_marketing/competitor-analysis'
 import { Route as MarketingCompetitorKeywordFinderRouteImport } from './routes/_marketing/competitor-keyword-finder'
+import { Route as MarketingDaPaCheckerRouteImport } from './routes/_marketing/da-pa-checker'
 import { Route as MarketingDomainAgeCheckerRouteImport } from './routes/_marketing/domain-age-checker'
 import { Route as MarketingGoogleSearchConsoleMcpRouteImport } from './routes/_marketing/google-search-console-mcp'
 import { Route as MarketingKeywordGeneratorRouteImport } from './routes/_marketing/keyword-generator'
@@ -48,6 +49,7 @@ import { Route as MarketingWhyOpenseoRouteImport } from './routes/_marketing/why
 import { Route as ApiBacklinkCheckRouteImport } from './routes/api/backlink-check'
 import { Route as ApiCompetitorAnalysisRouteImport } from './routes/api/competitor-analysis'
 import { Route as ApiCompetitorKeywordFinderRouteImport } from './routes/api/competitor-keyword-finder'
+import { Route as ApiDaPaCheckerRouteImport } from './routes/api/da-pa-checker'
 import { Route as ApiDomainAgeCheckerRouteImport } from './routes/api/domain-age-checker'
 import { Route as ApiEventRouteImport } from './routes/api/event'
 import { Route as ApiKeywordGeneratorRouteImport } from './routes/api/keyword-generator'
@@ -204,6 +206,11 @@ const MarketingCompetitorKeywordFinderRoute =
     path: '/competitor-keyword-finder',
     getParentRoute: () => MarketingRoute,
   } as any)
+const MarketingDaPaCheckerRoute = MarketingDaPaCheckerRouteImport.update({
+  id: '/da-pa-checker',
+  path: '/da-pa-checker',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const MarketingDomainAgeCheckerRoute =
   MarketingDomainAgeCheckerRouteImport.update({
     id: '/domain-age-checker',
@@ -329,6 +336,11 @@ const ApiCompetitorKeywordFinderRoute =
     path: '/api/competitor-keyword-finder',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiDaPaCheckerRoute = ApiDaPaCheckerRouteImport.update({
+  id: '/api/da-pa-checker',
+  path: '/api/da-pa-checker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDomainAgeCheckerRoute = ApiDomainAgeCheckerRouteImport.update({
   id: '/api/domain-age-checker',
   path: '/api/domain-age-checker',
@@ -745,6 +757,7 @@ export interface FileRoutesByFullPath {
   '/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
   '/competitor-keyword-finder': typeof MarketingCompetitorKeywordFinderRoute
+  '/da-pa-checker': typeof MarketingDaPaCheckerRoute
   '/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
@@ -768,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
   '/api/competitor-analysis': typeof ApiCompetitorAnalysisRoute
   '/api/competitor-keyword-finder': typeof ApiCompetitorKeywordFinderRoute
+  '/api/da-pa-checker': typeof ApiDaPaCheckerRoute
   '/api/domain-age-checker': typeof ApiDomainAgeCheckerRoute
   '/api/event': typeof ApiEventRoute
   '/api/keyword-generator': typeof ApiKeywordGeneratorRoute
@@ -853,6 +867,7 @@ export interface FileRoutesByTo {
   '/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
   '/competitor-keyword-finder': typeof MarketingCompetitorKeywordFinderRoute
+  '/da-pa-checker': typeof MarketingDaPaCheckerRoute
   '/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
@@ -876,6 +891,7 @@ export interface FileRoutesByTo {
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
   '/api/competitor-analysis': typeof ApiCompetitorAnalysisRoute
   '/api/competitor-keyword-finder': typeof ApiCompetitorKeywordFinderRoute
+  '/api/da-pa-checker': typeof ApiDaPaCheckerRoute
   '/api/domain-age-checker': typeof ApiDomainAgeCheckerRoute
   '/api/event': typeof ApiEventRoute
   '/api/keyword-generator': typeof ApiKeywordGeneratorRoute
@@ -964,6 +980,7 @@ export interface FileRoutesById {
   '/_marketing/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/_marketing/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
   '/_marketing/competitor-keyword-finder': typeof MarketingCompetitorKeywordFinderRoute
+  '/_marketing/da-pa-checker': typeof MarketingDaPaCheckerRoute
   '/_marketing/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/_marketing/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/_marketing/keyword-generator': typeof MarketingKeywordGeneratorRoute
@@ -987,6 +1004,7 @@ export interface FileRoutesById {
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
   '/api/competitor-analysis': typeof ApiCompetitorAnalysisRoute
   '/api/competitor-keyword-finder': typeof ApiCompetitorKeywordFinderRoute
+  '/api/da-pa-checker': typeof ApiDaPaCheckerRoute
   '/api/domain-age-checker': typeof ApiDomainAgeCheckerRoute
   '/api/event': typeof ApiEventRoute
   '/api/keyword-generator': typeof ApiKeywordGeneratorRoute
@@ -1076,6 +1094,7 @@ export interface FileRouteTypes {
     | '/backlink-checker'
     | '/competitor-analysis'
     | '/competitor-keyword-finder'
+    | '/da-pa-checker'
     | '/domain-age-checker'
     | '/google-search-console-mcp'
     | '/keyword-generator'
@@ -1099,6 +1118,7 @@ export interface FileRouteTypes {
     | '/api/backlink-check'
     | '/api/competitor-analysis'
     | '/api/competitor-keyword-finder'
+    | '/api/da-pa-checker'
     | '/api/domain-age-checker'
     | '/api/event'
     | '/api/keyword-generator'
@@ -1184,6 +1204,7 @@ export interface FileRouteTypes {
     | '/backlink-checker'
     | '/competitor-analysis'
     | '/competitor-keyword-finder'
+    | '/da-pa-checker'
     | '/domain-age-checker'
     | '/google-search-console-mcp'
     | '/keyword-generator'
@@ -1207,6 +1228,7 @@ export interface FileRouteTypes {
     | '/api/backlink-check'
     | '/api/competitor-analysis'
     | '/api/competitor-keyword-finder'
+    | '/api/da-pa-checker'
     | '/api/domain-age-checker'
     | '/api/event'
     | '/api/keyword-generator'
@@ -1294,6 +1316,7 @@ export interface FileRouteTypes {
     | '/_marketing/backlink-checker'
     | '/_marketing/competitor-analysis'
     | '/_marketing/competitor-keyword-finder'
+    | '/_marketing/da-pa-checker'
     | '/_marketing/domain-age-checker'
     | '/_marketing/google-search-console-mcp'
     | '/_marketing/keyword-generator'
@@ -1317,6 +1340,7 @@ export interface FileRouteTypes {
     | '/api/backlink-check'
     | '/api/competitor-analysis'
     | '/api/competitor-keyword-finder'
+    | '/api/da-pa-checker'
     | '/api/domain-age-checker'
     | '/api/event'
     | '/api/keyword-generator'
@@ -1400,6 +1424,7 @@ export interface RootRouteChildren {
   ApiBacklinkCheckRoute: typeof ApiBacklinkCheckRoute
   ApiCompetitorAnalysisRoute: typeof ApiCompetitorAnalysisRoute
   ApiCompetitorKeywordFinderRoute: typeof ApiCompetitorKeywordFinderRoute
+  ApiDaPaCheckerRoute: typeof ApiDaPaCheckerRoute
   ApiDomainAgeCheckerRoute: typeof ApiDomainAgeCheckerRoute
   ApiEventRoute: typeof ApiEventRoute
   ApiKeywordGeneratorRoute: typeof ApiKeywordGeneratorRoute
@@ -1532,6 +1557,13 @@ declare module '@tanstack/react-router' {
       path: '/competitor-keyword-finder'
       fullPath: '/competitor-keyword-finder'
       preLoaderRoute: typeof MarketingCompetitorKeywordFinderRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/da-pa-checker': {
+      id: '/_marketing/da-pa-checker'
+      path: '/da-pa-checker'
+      fullPath: '/da-pa-checker'
+      preLoaderRoute: typeof MarketingDaPaCheckerRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/domain-age-checker': {
@@ -1693,6 +1725,13 @@ declare module '@tanstack/react-router' {
       path: '/api/competitor-keyword-finder'
       fullPath: '/api/competitor-keyword-finder'
       preLoaderRoute: typeof ApiCompetitorKeywordFinderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/da-pa-checker': {
+      id: '/api/da-pa-checker'
+      path: '/api/da-pa-checker'
+      fullPath: '/api/da-pa-checker'
+      preLoaderRoute: typeof ApiDaPaCheckerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/domain-age-checker': {
@@ -2212,6 +2251,7 @@ interface MarketingRouteChildren {
   MarketingBacklinkCheckerRoute: typeof MarketingBacklinkCheckerRoute
   MarketingCompetitorAnalysisRoute: typeof MarketingCompetitorAnalysisRoute
   MarketingCompetitorKeywordFinderRoute: typeof MarketingCompetitorKeywordFinderRoute
+  MarketingDaPaCheckerRoute: typeof MarketingDaPaCheckerRoute
   MarketingDomainAgeCheckerRoute: typeof MarketingDomainAgeCheckerRoute
   MarketingGoogleSearchConsoleMcpRoute: typeof MarketingGoogleSearchConsoleMcpRoute
   MarketingKeywordGeneratorRoute: typeof MarketingKeywordGeneratorRoute
@@ -2292,6 +2332,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingBacklinkCheckerRoute: MarketingBacklinkCheckerRoute,
   MarketingCompetitorAnalysisRoute: MarketingCompetitorAnalysisRoute,
   MarketingCompetitorKeywordFinderRoute: MarketingCompetitorKeywordFinderRoute,
+  MarketingDaPaCheckerRoute: MarketingDaPaCheckerRoute,
   MarketingDomainAgeCheckerRoute: MarketingDomainAgeCheckerRoute,
   MarketingGoogleSearchConsoleMcpRoute: MarketingGoogleSearchConsoleMcpRoute,
   MarketingKeywordGeneratorRoute: MarketingKeywordGeneratorRoute,
@@ -2426,6 +2467,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBacklinkCheckRoute: ApiBacklinkCheckRoute,
   ApiCompetitorAnalysisRoute: ApiCompetitorAnalysisRoute,
   ApiCompetitorKeywordFinderRoute: ApiCompetitorKeywordFinderRoute,
+  ApiDaPaCheckerRoute: ApiDaPaCheckerRoute,
   ApiDomainAgeCheckerRoute: ApiDomainAgeCheckerRoute,
   ApiEventRoute: ApiEventRoute,
   ApiKeywordGeneratorRoute: ApiKeywordGeneratorRoute,

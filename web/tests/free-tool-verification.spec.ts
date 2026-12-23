@@ -87,6 +87,7 @@ test("keyword-generator keeps the keyword and country entered before hydration",
 const tools = [
   ["backlink-checker", "backlink-target", "backlink-check"],
   ["spam-score-checker", "spam-target", "spam-score-checker"],
+  ["da-pa-checker", "rank-target", "da-pa-checker"],
   ["website-traffic-checker", "traffic-target", "website-traffic-checker"],
   ["competitor-analysis", "competitor-domain", "competitor-analysis"],
   ["domain-age-checker", "age-domains", "domain-age-checker"],

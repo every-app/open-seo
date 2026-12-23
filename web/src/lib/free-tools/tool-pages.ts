@@ -91,6 +91,19 @@ export const freeTools = {
     featureHref: "/features/backlink-checker",
     related: ["backlink-checker", "domain-age-checker"],
   },
+  "da-pa-checker": {
+    slug: "da-pa-checker",
+    path: FREE_TOOL_PATHS["da-pa-checker"],
+    name: "DA PA Checker",
+    shortDescription:
+      "Check the backlink strength of a domain and a single page side by side.",
+    featureHref: "/features/backlink-checker",
+    related: [
+      "backlink-checker",
+      "spam-score-checker",
+      "website-traffic-checker",
+    ],
+  },
   "domain-age-checker": {
     slug: "domain-age-checker",
     path: FREE_TOOL_PATHS["domain-age-checker"],

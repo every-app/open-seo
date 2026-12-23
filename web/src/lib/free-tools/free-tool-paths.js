@@ -7,6 +7,7 @@ export const FREE_TOOL_PATHS = {
   "website-traffic-checker": "/website-traffic-checker",
   "competitor-analysis": "/competitor-analysis",
   "spam-score-checker": "/spam-score-checker",
+  "da-pa-checker": "/da-pa-checker",
   "domain-age-checker": "/domain-age-checker",
   "serp-simulator": "/serp-simulator",
   "seo-report": "/seo-report",
