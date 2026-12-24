@@ -25,6 +25,7 @@ export type FilterGroup<T> =
       scale: "score" | "count";
       presets: Preset[];
     }
+  | { kind: "follow"; linkType: keyof T & string }
   | {
       kind: "links";
       linkType: keyof T & string;
@@ -224,6 +225,7 @@ export function filterChips<T extends Record<string, string>>(
             type === "dofollow" ? "Follow links only" : "Nofollow links only",
           keys: [group.linkType],
         });
+      if (group.kind === "follow") continue;
       if (values[group.hideLost] === "true")
         chips.push({
           id: group.hideLost,

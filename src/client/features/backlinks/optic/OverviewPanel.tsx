@@ -10,20 +10,12 @@ import type { BacklinksOverviewData } from "../backlinksPageTypes";
 import { formatRelativeTimestamp } from "../backlinksPageUtils";
 import { hostOf } from "./cells";
 import {
-  GrowthChart,
-  monthRange,
+  GrowthPanel,
   monthYearOf,
   NewLostChart,
   type ChangeGrain,
-  type GrowthMetric,
 } from "./Charts";
 import { AUTHORITY_HELP } from "./shared";
-
-const GROWTH_LABEL: Record<GrowthMetric, string> = {
-  referringDomains: "Referring domains",
-  backlinks: "Backlinks",
-  rank: "Authority",
-};
 
 /**
  * The looked-up site at a glance: how many sites and links point to it, how
@@ -40,21 +32,111 @@ export function OverviewPanel({
   /** Opens the top pages with the most broken links first. */
   onShowBroken: () => void;
 }) {
-  const [metric, setMetric] = useState<GrowthMetric>("referringDomains");
-  const [grain, setGrain] = useState<ChangeGrain>("links");
   const { summary, scope } = data;
-  // History only exists for a whole host, and only once it has been crawled.
   const wholeSite = scope === "domain" || scope === "subdomains";
-  const charts =
-    wholeSite && (data.trends.length > 0 || data.newLostTrends.length > 0);
   const host = hostOf(`https://${data.target.replace(/^https?:\/\//, "")}`);
-  const range = monthRange(data.trends.map((entry) => entry.date));
+  return (
+    <BacklinksOverview
+      data={data}
+      linkUnit="links"
+      referringDomains={summary.referringDomains}
+      linkCount={summary.backlinks}
+      authority={summary.rank}
+      authorityHelp={
+        summary.rank == null && scope === "subfolder"
+          ? "Not available for a subfolder. Look up the whole site for it."
+          : AUTHORITY_HELP
+      }
+      spamLabel="Link spam score"
+      spamHelp="How spammy the links pointing here look, 0–100. Lower is better."
+      spam={<Score value={summary.backlinksSpamScore} />}
+      historyNote={
+        <>
+          <span>
+            {wholeSite
+              ? "No history for this site yet. Growth and links won and lost show once the crawler has tracked it for a month."
+              : `${scope === "exact_url" ? "Counts are for this one page." : "Counts are for links into this subfolder."} Growth and links won and lost are tracked for whole sites.`}
+          </span>
+          {wholeSite ? null : (
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              onClick={() => onLookUpSite(host, "subdomains")}
+            >
+              Look up {host}
+            </button>
+          )}
+        </>
+      }
+    >
+      <Fact label="Linking pages">{fmtInt(summary.referringPages)}</Fact>
+      <Fact label="Broken links">
+        {summary.brokenBacklinks ? (
+          <button
+            type="button"
+            className="bl-fact-link"
+            title="Show the pages with broken links first"
+            onClick={onShowBroken}
+          >
+            {fmtInt(summary.brokenBacklinks)}
+          </button>
+        ) : (
+          fmtInt(summary.brokenBacklinks)
+        )}
+      </Fact>
+      <Fact label="Broken pages">{fmtInt(summary.brokenPages)}</Fact>
+      <Fact label="Site spam score">
+        {summary.targetSpamScore == null ? (
+          "–"
+        ) : (
+          <>
+            {Math.round(summary.targetSpamScore)}
+            <span className="bl-of"> of 100</span>
+          </>
+        )}
+      </Fact>
+    </BacklinksOverview>
+  );
+}
+
+/** Both sources use the same metric order, chart controls and empty state. */
+export function BacklinksOverview({
+  data,
+  linkUnit,
+  referringDomains,
+  linkCount,
+  authority,
+  authorityHelp,
+  spamLabel,
+  spamHelp,
+  spam,
+  attribution,
+  historyNote,
+  children,
+}: {
+  data: Omit<BacklinksOverviewData, "summary">;
+  linkUnit: "links" | "pages";
+  referringDomains: number | null;
+  linkCount: number | null;
+  authority: number | null;
+  authorityHelp: string;
+  spamLabel: string;
+  spamHelp: string;
+  spam: ReactNode;
+  attribution?: ReactNode;
+  historyNote: ReactNode;
+  children: ReactNode;
+}) {
+  const [grain, setGrain] = useState<ChangeGrain>("links");
+  const { scope } = data;
+  const host = hostOf(`https://${data.target.replace(/^https?:\/\//, "")}`);
+  const pages = linkUnit === "pages";
   const latest = data.newLostTrends.at(-1);
 
   return (
     <section
       className="o-panel o-overview bl-overview o-thick o-cast"
-      data-single={charts ? undefined : ""}
+      data-single={latest ? undefined : ""}
       aria-labelledby="bl-ov-title"
     >
       <div className="o-ov-main">
@@ -68,152 +150,98 @@ export function OverviewPanel({
               {RESEARCH_SCOPE_LABELS[scope]}
             </span>
             <span className="o-grow" />
+            {attribution}
             <span className="o-hint bl-updated">
               Updated {formatRelativeTimestamp(data.fetchedAt)}
             </span>
           </div>
           <dl className="o-metrics">
             <Metric label="Referring domains">
-              <span className="o-v">{fmtInt(summary.referringDomains)}</span>
+              <span className="o-v">{fmtInt(referringDomains)}</span>
             </Metric>
-            <Metric label="Backlinks">
-              <span className="o-v">{fmtInt(summary.backlinks)}</span>
+            <Metric
+              label={pages ? "External linking pages" : "Backlinks"}
+              help={
+                pages
+                  ? "Each external page counts once, even if it links here several times."
+                  : undefined
+              }
+            >
+              <span className="o-v">{fmtInt(linkCount)}</span>
             </Metric>
             <Metric
               label={
                 scope === "exact_url" ? "Page authority" : "Domain authority"
               }
-              help={
-                summary.rank == null && scope === "subfolder"
-                  ? "Not available for a subfolder. Look up the whole site for it."
-                  : AUTHORITY_HELP
-              }
+              help={authorityHelp}
             >
-              <Score value={summary.rank} />
+              <Score value={authority} />
             </Metric>
-            <Metric
-              label="Link spam score"
-              help="How spammy the links pointing here look, 0–100. Lower is better."
-            >
-              <Score value={summary.backlinksSpamScore} />
+            <Metric label={spamLabel} help={spamHelp}>
+              {spam}
             </Metric>
           </dl>
-          <dl className="bl-facts">
-            <Fact label="Linking pages">{fmtInt(summary.referringPages)}</Fact>
-            <Fact label="Broken links">
-              {summary.brokenBacklinks ? (
-                <button
-                  type="button"
-                  className="bl-fact-link"
-                  title="Show the pages with broken links first"
-                  onClick={onShowBroken}
-                >
-                  {fmtInt(summary.brokenBacklinks)}
-                </button>
-              ) : (
-                fmtInt(summary.brokenBacklinks)
-              )}
-            </Fact>
-            <Fact label="Broken pages">{fmtInt(summary.brokenPages)}</Fact>
-            <Fact label="Site spam score">
-              {summary.targetSpamScore == null ? (
-                "–"
-              ) : (
-                <>
-                  {Math.round(summary.targetSpamScore)}
-                  <span className="bl-of"> of 100</span>
-                </>
-              )}
-            </Fact>
-          </dl>
-          {charts ? null : (
+          <dl className="bl-facts">{children}</dl>
+          {data.trends.length || latest ? null : (
             <p className="bl-scope-note" role="note">
               <InfoIcon aria-hidden />
-              <span>
-                {wholeSite
-                  ? "No history for this site yet. Growth and links won and lost show once the crawler has tracked it for a month."
-                  : `${scope === "exact_url" ? "Counts are for this one page." : "Counts are for links into this subfolder."} Growth and links won and lost are tracked for whole sites.`}
-              </span>
-              {wholeSite ? null : (
-                <button
-                  type="button"
-                  className="o-btn o-btn-secondary o-sm"
-                  onClick={() => onLookUpSite(host, "subdomains")}
-                >
-                  Look up {host}
-                </button>
-              )}
+              {historyNote}
             </p>
           )}
         </div>
-        {charts ? (
-          <div className="o-trend-wrap">
-            <div className="o-sub-head">
-              <h3 className="o-sub-title">
-                Growth
-                {range ? <span className="o-hint">{range}</span> : null}
-              </h3>
-              {data.trends.length > 0 ? (
-                <Seg
-                  size="sm"
-                  label="Growth of"
-                  value={metric}
-                  onChange={setMetric}
-                  options={(
-                    ["referringDomains", "backlinks", "rank"] as const
-                  ).map((value) => ({ value, label: GROWTH_LABEL[value] }))}
-                />
-              ) : null}
-            </div>
-            <GrowthChart
-              trends={data.trends}
-              metric={metric}
-              label={`${GROWTH_LABEL[metric]} at the end of each month`}
-            />
-          </div>
+        {data.trends.length ? (
+          <GrowthPanel
+            trends={data.trends}
+            linkLabel={pages ? "Linking pages" : "Backlinks"}
+          />
         ) : null}
       </div>
-      {charts ? (
+      {latest ? (
         <div className="o-serp bl-changes">
           <div className="o-sub-head">
-            <h3 className="o-sub-title">Won and lost</h3>
-            {data.newLostTrends.length > 0 ? (
-              <Seg
-                size="sm"
-                label="Count"
-                value={grain}
-                onChange={setGrain}
-                options={[
-                  { value: "links", label: "Links" },
-                  { value: "domains", label: "Domains" },
-                ]}
-              />
-            ) : null}
+            <h3
+              className="o-sub-title"
+              title="A crawl may detect a lost link weeks or months after its removal."
+            >
+              Won and lost
+            </h3>
+            <Seg
+              size="sm"
+              label="Count"
+              value={grain}
+              onChange={setGrain}
+              options={[
+                { value: "links", label: pages ? "Pages" : "Links" },
+                { value: "domains", label: "Domains" },
+              ]}
+            />
           </div>
-          {latest ? (
-            <p className="bl-latest">
-              <span className="o-hint">{monthYearOf(latest.date)}</span>
-              <span className="bl-won-text">
-                <i className="bl-key bl-won" aria-hidden />+
-                {fmtInt(
-                  (grain === "links"
-                    ? latest.newBacklinks
-                    : latest.newReferringDomains) ?? 0,
-                )}{" "}
-                won
-              </span>
-              <span className="bl-lost-text">
-                <i className="bl-key bl-lost" aria-hidden />−
-                {fmtInt(
-                  (grain === "links"
-                    ? latest.lostBacklinks
-                    : latest.lostReferringDomains) ?? 0,
-                )}{" "}
-                lost
-              </span>
-            </p>
-          ) : null}
-          <NewLostChart rows={data.newLostTrends} grain={grain} />
+          <p className="bl-latest">
+            <span className="o-hint">{monthYearOf(latest.date)}</span>
+            <span className="bl-won-text">
+              <i className="bl-key bl-won" aria-hidden />+
+              {fmtInt(
+                (grain === "links"
+                  ? latest.newBacklinks
+                  : latest.newReferringDomains) ?? 0,
+              )}{" "}
+              won
+            </span>
+            <span className="bl-lost-text">
+              <i className="bl-key bl-lost" aria-hidden />−
+              {fmtInt(
+                (grain === "links"
+                  ? latest.lostBacklinks
+                  : latest.lostReferringDomains) ?? 0,
+              )}{" "}
+              lost
+            </span>
+          </p>
+          <NewLostChart
+            rows={data.newLostTrends}
+            grain={grain}
+            linkUnit={linkUnit}
+          />
         </div>
       ) : null}
     </section>
@@ -248,7 +276,13 @@ function Score({ value }: { value: number | null }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div>
       <dt>{label}</dt>

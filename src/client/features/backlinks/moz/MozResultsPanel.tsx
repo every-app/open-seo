@@ -1,13 +1,15 @@
+import { useState } from "react";
+import { FilterControls } from "../optic/FilterControls";
+import { countActiveFilters } from "../backlinksFilterTypes";
 import {
-  fmtInt,
-  Seg,
-  Spinner,
-  Switch,
-  type GridSort,
-} from "@/client/components/optic";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { creditsForProviderUsd } from "@/shared/billing";
-import { MOZ_PAGE_ROWS, mozRowsUsd } from "@/shared/dataProviders";
+  EMPTY_MOZ_FILTERS,
+  MOZ_GROUPS,
+  filterMozLinks,
+  filterMozPages,
+  filterMozDomains,
+} from "./mozFilters";
+import { fmtInt, Seg, Spinner, type GridSort } from "@/client/components/optic";
+import { MOZ_PAGE_ROWS } from "@/shared/dataProviders";
 import type { ResearchScope } from "@/shared/researchScope";
 import type { BacklinksTab } from "@/types/schemas/backlinks";
 import type { MozLinkStatus } from "@/types/schemas/mozBacklinks";
@@ -21,27 +23,11 @@ import {
 } from "./MozTables";
 import { onePerSite } from "./mozLinkRows";
 import type { useMozBacklinksPageData } from "./useMozBacklinksPageData";
-
-const VIEW_LABEL: Record<BacklinksTab, string> = {
-  backlinks: "Links",
-  domains: "Linking domains",
-  pages: "Top pages",
-};
-
-const LOAD_MORE_COST = isHostedClientAuthMode()
-  ? `about ${fmtInt(creditsForProviderUsd(mozRowsUsd(MOZ_PAGE_ROWS)))} credits`
-  : `${MOZ_PAGE_ROWS} Moz rows`;
-
-const SITE_NOUN = { one: "site", many: "sites" };
+import { buildMozTabExport } from "../export";
+import { ResultsHeader, VIEW_LABEL } from "../optic/ResultsHeader";
 
 type MozData = ReturnType<typeof useMozBacklinksPageData>;
 
-/**
- * Who links here, from Moz's index. Moz pages forward 50 rows at a time with
- * no total, so the list grows with "Load more" and says what each load costs.
- * Likely spam (Moz Spam Score 31% and up) is hidden by default: most of the
- * domains Moz finds beyond DataForSEO are small, spammy sites.
- */
 export function MozResultsPanel({
   tab,
   scope,
@@ -49,6 +35,7 @@ export function MozResultsPanel({
   siteView,
   data,
   targetHost,
+  exportTarget,
   onTabChange,
   onStatusChange,
   onSpamHiddenChange,
@@ -63,6 +50,7 @@ export function MozResultsPanel({
   siteView: "one" | "all";
   data: MozData;
   targetHost: string;
+  exportTarget: string;
   onTabChange: (tab: BacklinksTab) => void;
   onStatusChange: (status: MozLinkStatus) => void;
   onSpamHiddenChange: (hidden: boolean) => void;
@@ -70,33 +58,41 @@ export function MozResultsPanel({
   onSort: (field: string) => void;
   onLookUp: (domain: string) => void;
 }) {
+  const [filters, setFilters] = useState(EMPTY_MOZ_FILTERS);
+  const values = filters[tab];
+  const filtered = countActiveFilters(values) > 0;
+  const applyFilters = (next: Record<string, string>, hidden: boolean) => {
+    setFilters((current) => ({ ...current, [tab]: next }));
+    if (tab !== "pages" && hidden !== spamHidden) onSpamHiddenChange(hidden);
+  };
   const query = data.activeQuery;
   const onePerSiteView = tab === "backlinks" && siteView === "one";
-  const noun = onePerSiteView ? SITE_NOUN : rowNoun(tab, true);
+  const noun = rowNoun(tab, !onePerSiteView);
   const sort: GridSort = { field: data.sort, dir: "desc" };
   const hideSpam = spamHidden && tab !== "pages";
   const isSpam = (score: number | null) =>
     hideSpam && score != null && score >= MOZ_HIGH_SPAM;
-  const liveLinks = data.links.filter((row) => !isSpam(row.sourceSpamScore));
+  // Match before grouping so a weaker matching link is still visible.
+  const matchingLinks = filterMozLinks(data.links, filters.backlinks);
+  const liveLinks = matchingLinks.filter((row) => !isSpam(row.sourceSpamScore));
   const links = onePerSiteView ? onePerSite(liveLinks) : liveLinks;
-  const domains = data.domains.filter((row) => !isSpam(row.spamScore));
-  const loaded =
-    tab === "backlinks"
-      ? data.links.length
-      : tab === "domains"
-        ? data.domains.length
-        : data.pages.length;
-  const shown =
-    tab === "backlinks"
-      ? links.length
-      : tab === "domains"
-        ? domains.length
-        : data.pages.length;
-  // Spam is counted in loaded rows, before links are folded into sites.
-  const hidden = loaded - (tab === "backlinks" ? liveLinks.length : shown);
+  const matchingDomains = filterMozDomains(data.domains, filters.domains);
+  const domains = matchingDomains.filter((row) => !isSpam(row.spamScore));
+  const pages = filterMozPages(data.pages, filters.pages);
+  const loaded = {
+    backlinks: data.links,
+    domains: data.domains,
+    pages: data.pages,
+  }[tab].length;
+  const shown = { backlinks: links, domains, pages }[tab].length;
+  const hidden = {
+    backlinks: matchingLinks.length - liveLinks.length,
+    domains: matchingDomains.length - domains.length,
+    pages: 0,
+  }[tab];
 
   const status: ResultsStatus = {
-    loading: query.isPending,
+    loading: data.overviewQuery.isPending || query.isPending,
     refreshing: query.isPlaceholderData,
     hasRows: query.data !== undefined,
     errorMessage: data.activeErrorMessage,
@@ -114,86 +110,69 @@ export function MozResultsPanel({
   return (
     <section
       className="o-panel o-results o-thick o-cast"
+      inert={data.overviewQuery.isPending}
       aria-labelledby="bl-res-title"
       aria-busy={status.loading || status.refreshing}
     >
-      <header className="o-res-head bl-res-head">
-        <h2 className="o-sr" id="bl-res-title">
-          {VIEW_LABEL[tab]}
-        </h2>
-        <div className="bl-head-main">
-          <Seg
-            label="Show"
-            value={tab}
-            onChange={onTabChange}
-            options={views.map((view) => ({
-              value: view,
-              label: VIEW_LABEL[view],
-            }))}
+      <FilterControls<Record<string, string>>
+        key={tab}
+        noun={VIEW_LABEL[tab].toLowerCase()}
+        groups={MOZ_GROUPS[tab]}
+        empty={EMPTY_MOZ_FILTERS[tab]}
+        values={values}
+        spamHidden={tab === "pages" ? undefined : spamHidden}
+        spamThreshold={MOZ_HIGH_SPAM}
+        onApply={applyFilters}
+      >
+        {({ button, chips }) => (
+          <ResultsHeader
+            tab={tab}
+            views={views}
+            onTabChange={onTabChange}
+            button={button}
+            chips={chips}
+            allLinks={siteView === "all"}
+            onAllLinksChange={(all) => onSiteViewChange(all ? "all" : "one")}
+            exportTarget={exportTarget}
+            shown={status.hasRows ? shown : 0}
+            getExportTable={() => buildMozTabExport(tab, links, domains, pages)}
+            status={
+              tab === "backlinks" ? (
+                <Seg
+                  size="sm"
+                  label="Link status"
+                  value={data.linkStatus}
+                  onChange={onStatusChange}
+                  options={[
+                    { value: "live", label: "Live" },
+                    { value: "lost", label: "Lost" },
+                    { value: "all", label: "All" },
+                  ]}
+                />
+              ) : null
+            }
           />
-          {tab === "backlinks" ? (
-            <>
-              <span className="bl-head-sep" aria-hidden />
-              <Seg
-                size="sm"
-                label="Link status"
-                value={data.linkStatus}
-                onChange={onStatusChange}
-                options={[
-                  { value: "live", label: "Live" },
-                  { value: "lost", label: "Lost" },
-                  { value: "all", label: "All" },
-                ]}
-              />
-            </>
-          ) : null}
-        </div>
-        <div className="bl-head-tools">
-          {tab === "backlinks" ? (
-            <Seg
-              size="sm"
-              label="Links per site"
-              value={siteView}
-              onChange={onSiteViewChange}
-              options={[
-                { value: "one", label: "One per site" },
-                { value: "all", label: "All links" },
-              ]}
-            />
-          ) : null}
-          {tab === "pages" ? null : (
-            <label className="bl-moz-spam">
-              <Switch
-                checked={spamHidden}
-                onCheckedChange={onSpamHiddenChange}
-                aria-label="Hide likely spam"
-              />
-              <span>Hide likely spam</span>
-            </label>
-          )}
-        </div>
-      </header>
-      {tab === "backlinks" && data.linkStatus !== "live" ? (
-        <p className="bl-scope-note bl-moz-note" role="note">
-          Moz marks a link lost when its crawler next misses it, often weeks or
-          months after it went. The date shown is when Moz noticed.
-        </p>
-      ) : null}
+        )}
+      </FilterControls>
 
       <ResultsBody
         tab={tab}
         status={status}
-        filtered={false}
+        filtered={filtered}
         spamHidden={hideSpam && hidden > 0}
-        spamText={`Sites with a Moz Spam Score of ${MOZ_HIGH_SPAM}% or more are hidden.`}
+        spamText={`Sites with a spam score of ${MOZ_HIGH_SPAM}% or more are hidden.`}
         onShowSpam={() => onSpamHiddenChange(false)}
         noun={noun}
-        isEmpty={shown === 0 && !query.hasNextPage}
-        onClearFilters={() => undefined}
+        isEmpty={shown === 0}
+        hasMore={query.hasNextPage}
+        onClearFilters={() => applyFilters(EMPTY_MOZ_FILTERS[tab], false)}
       >
         {tab === "backlinks" ? (
           <MozLinksTable
+            key={`${data.linkStatus}:${siteView}`}
+            loading={status.loading}
             rows={links}
+            showLostDate={data.linkStatus !== "live"}
             targetHost={targetHost}
             sort={sort}
             onSort={onSort}
@@ -201,6 +180,7 @@ export function MozResultsPanel({
           />
         ) : tab === "domains" ? (
           <MozDomainsTable
+            loading={status.loading}
             rows={domains}
             sort={sort}
             onSort={onSort}
@@ -208,7 +188,8 @@ export function MozResultsPanel({
           />
         ) : (
           <MozPagesTable
-            rows={data.pages}
+            loading={status.loading}
+            rows={pages}
             targetHost={targetHost}
             sort={sort}
             onSort={onSort}
@@ -216,7 +197,7 @@ export function MozResultsPanel({
         )}
       </ResultsBody>
 
-      {status.loading || loaded === 0 ? null : (
+      {status.loading || (loaded === 0 && !query.hasNextPage) ? null : (
         <footer className="o-res-foot">
           <span className="bl-foot-count o-tnum">
             {status.refreshing ? <Spinner size="xs" label="Updating" /> : null}
@@ -224,6 +205,12 @@ export function MozResultsPanel({
             {onePerSiteView
               ? ` from ${fmtInt(liveLinks.length)} ${plural(liveLinks.length, ROW_NOUN.allLinks)}`
               : null}
+            {filtered ? (
+              <span className="o-hint">
+                {" "}
+                · {fmtInt(loaded)} {loaded === 1 ? "row" : "rows"} loaded
+              </span>
+            ) : null}
             {hidden > 0 ? (
               <span className="o-hint">
                 {" "}
@@ -233,22 +220,17 @@ export function MozResultsPanel({
           </span>
           <div className="o-right">
             {query.hasNextPage ? (
-              <>
-                <span className="o-hint">
-                  Moz has no total count. Each load uses {LOAD_MORE_COST}.
-                </span>
-                <button
-                  type="button"
-                  className="o-btn o-btn-secondary o-sm"
-                  disabled={query.isFetchingNextPage}
-                  onClick={data.loadMore}
-                >
-                  {query.isFetchingNextPage ? <Spinner size="xs" /> : null}
-                  Load {MOZ_PAGE_ROWS} more
-                </button>
-              </>
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                disabled={query.isFetchingNextPage}
+                onClick={data.loadMore}
+              >
+                {query.isFetchingNextPage ? <Spinner size="xs" /> : null}
+                Load {MOZ_PAGE_ROWS} more
+              </button>
             ) : (
-              <span className="o-hint">End of Moz's list</span>
+              <span className="o-hint">End of results</span>
             )}
           </div>
         </footer>

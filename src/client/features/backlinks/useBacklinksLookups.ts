@@ -63,7 +63,7 @@ export function useBacklinksLookups({
   const runSearch = ({ target, scope }: Lookup) => {
     const values = {
       target,
-      scope: moz && scope !== "subfolder" ? toMozScope(scope, target) : scope,
+      scope: moz ? toMozScope(scope, target) : scope,
     };
     searchTabs.openTab({ type: "backlinks", ...values });
     navigateToBacklinksSearch(navigate, values);

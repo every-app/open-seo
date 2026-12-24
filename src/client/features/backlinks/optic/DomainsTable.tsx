@@ -1,4 +1,3 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
   DataGrid,
   fmtInt,
@@ -8,7 +7,7 @@ import {
 } from "@/client/components/optic";
 import type { ReferringDomainRow } from "../backlinksPageTypes";
 import { Authority, Count, SeenDate, SpamScore } from "./cells";
-import { AUTHORITY_HELP, OpenLink, SPAM_HELP } from "./shared";
+import { AUTHORITY_HELP, LookUpButton, OpenLink, SPAM_HELP } from "./shared";
 
 function siteUrl(domain: string) {
   return /^https?:\/\//.test(domain) ? domain : `https://${domain}`;
@@ -124,16 +123,7 @@ export function DomainsTable({
       rowActions={(row) =>
         row.domain ? (
           <>
-            <button
-              type="button"
-              className="o-btn o-btn-quiet o-sm o-icon-btn"
-              aria-label={`Look up links to ${row.domain}`}
-              title="Look up this site's backlinks in a new tab"
-              tabIndex={-1}
-              onClick={() => onLookUp(row.domain ?? "")}
-            >
-              <MagnifyingGlassIcon aria-hidden />
-            </button>
+            <LookUpButton domain={row.domain} onLookUp={onLookUp} />
             <OpenLink url={siteUrl(row.domain)} label={`Open ${row.domain}`} />
           </>
         ) : null

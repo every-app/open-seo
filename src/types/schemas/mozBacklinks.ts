@@ -45,7 +45,8 @@ export const mozTopPagesSortFieldSchema = z.enum([
 export const MOZ_BACKLINKS_DEFAULT_SORT = {
   backlinks: "pageAuthority",
   domains: "domainAuthority",
-  pages: "pageAuthority",
+  // Rank top pages by inbound volume, matching the Backlinks view.
+  pages: "externalLinks",
 } as const satisfies Record<z.infer<typeof backlinksTabSchema>, string>;
 
 export const mozBacklinksOverviewInputSchema = backlinksLookupSchema.extend({

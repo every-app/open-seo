@@ -31,12 +31,10 @@ export function preferredProvider(projectId: string) {
 export function BacklinksSettings({
   projectId,
   value,
-  folder,
   navigate,
 }: {
   projectId: string;
   value: BacklinksProvider;
-  folder: boolean;
   navigate: BacklinksNavigate;
 }) {
   function select(provider: BacklinksProvider) {
@@ -68,30 +66,19 @@ export function BacklinksSettings({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-4">
         <PopoverTitle>Backlinks data source</PopoverTitle>
-        {folder ? (
-          <p className="text-sm">
-            Only DataForSEO supports subfolders. Choose another scope to use
-            Moz.
-          </p>
-        ) : (
-          <>
-            <Seg
-              label="Data source"
-              value={value}
-              onChange={select}
-              options={BACKLINKS_PROVIDERS.map((provider) => ({
-                value: provider,
-                label: BACKLINKS_PROVIDER_LABELS[provider],
-              }))}
-            />
-            <p className="text-sm text-muted-foreground">
-              Moz reports a larger link index. If one article links to three
-              different pages on your site, Moz counts one linking page and
-              DataForSEO counts three backlinks. Only DataForSEO supports
-              subfolder searches.
-            </p>
-          </>
-        )}
+        <Seg
+          label="Data source"
+          value={value}
+          onChange={select}
+          options={BACKLINKS_PROVIDERS.map((provider) => ({
+            value: provider,
+            label: BACKLINKS_PROVIDER_LABELS[provider],
+          }))}
+        />
+        <p className="text-sm text-muted-foreground">
+          Moz reports a larger link index. Only DataForSEO supports subfolder
+          searches.
+        </p>
       </PopoverContent>
     </Popover>
   );

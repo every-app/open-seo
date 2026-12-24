@@ -8,13 +8,18 @@ import { PreviewSlot, ChartSkeleton } from "@/client/components/optic";
 export function LoadingOverview({
   target,
   scope,
+  pageHistory,
   preview,
 }: {
   target: string;
   scope: ResearchScope;
+  pageHistory: boolean;
   preview: ReactNode;
 }) {
-  const charts = scope === "domain" || scope === "subdomains";
+  const charts =
+    scope === "domain" ||
+    scope === "subdomains" ||
+    (scope === "exact_url" && pageHistory);
   return (
     <>
       {!preview ? (

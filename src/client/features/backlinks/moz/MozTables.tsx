@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import {
   DataGrid,
   Favicon,
@@ -10,8 +10,14 @@ import type {
   MozLinkingDomainRow,
   MozTopPageRow,
 } from "@/server/features/backlinks/services/mozBacklinksSchema";
-import { Authority, Count, PageText, PathText, SeenDate } from "../optic/cells";
-import { OpenLink } from "../optic/shared";
+import {
+  Authority,
+  Count,
+  PageText,
+  LinkSource,
+  SeenDate,
+} from "../optic/cells";
+import { LookUpButton, OpenLink, PageActions } from "../optic/shared";
 import { sourceHost, type MozLinkListRow } from "./mozLinkRows";
 import { MOZ_DA_HELP, MOZ_PA_HELP, MOZ_SPAM_HELP } from "./MozOverviewPanel";
 
@@ -21,7 +27,7 @@ export { MOZ_HIGH_SPAM };
 function MozSpam({ value }: { value: number | null }) {
   if (value == null)
     return (
-      <span className="o-nil" title="Moz has no Spam Score for this site">
+      <span className="o-nil" title="No Spam Score available for this site">
         –
       </span>
     );
@@ -36,80 +42,58 @@ function MozSpam({ value }: { value: number | null }) {
   );
 }
 
-/** An abbreviated column header; screen readers hear the full name. */
-function ShortHeader({ short, full }: { short: string; full: string }) {
-  return (
-    <>
-      <span aria-hidden>{short}</span>
-      <span className="o-sr">{full}</span>
-    </>
-  );
-}
+type DisplayLink = MozLinkListRow & { child?: boolean };
 
-function LookUpButton({
-  domain,
-  onLookUp,
-}: {
-  domain: string;
-  onLookUp: (domain: string) => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="o-btn o-btn-quiet o-sm o-icon-btn"
-      aria-label={`Look up links to ${domain}`}
-      title="Look up this site's backlinks in a new tab"
-      tabIndex={-1}
-      onClick={() => onLookUp(domain)}
-    >
-      <MagnifyingGlassIcon aria-hidden />
-    </button>
-  );
-}
-
-/** Moz links, strongest linking sites first by default. */
+/** The other pages in a group are already loaded. Opening a row is local. */
 export function MozLinksTable({
   rows,
+  showLostDate,
+  loading,
   targetHost,
   sort,
   onSort,
   onLookUp,
 }: {
   rows: MozLinkListRow[];
+  showLostDate: boolean;
   targetHost: string;
+  loading: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
   onLookUp: (domain: string) => void;
 }) {
-  const columns: GridColumn<MozLinkListRow>[] = [
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggle = (row: DisplayLink) => {
+    if (!row.otherLinks?.length) return;
+    const domain = sourceHost(row);
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(domain)) next.delete(domain);
+      else next.add(domain);
+      return next;
+    });
+  };
+  const displayRows: DisplayLink[] = rows.flatMap((row) =>
+    row.otherLinks?.length && expanded.has(sourceHost(row))
+      ? [row, ...row.otherLinks.map((link) => ({ ...link, child: true }))]
+      : [row],
+  );
+  const columns: GridColumn<DisplayLink>[] = [
     {
       id: "source",
       header: "Linking page",
       // As in the DataForSEO links table: phones narrow it (backlinks.css).
       width: "minmax(var(--bl-site-min, 220px), 2.4fr)",
-      // The linking host, not Moz's root domain: each blog on a platform
-      // (name.substack.com) is its own site.
       cell: (row) => (
-        <span className="bl-src">
-          <Favicon domain={sourceHost(row)} />
-          <span className="bl-src-text" title={row.sourceUrl}>
-            <b>{sourceHost(row)}</b>
-            <span className="bl-path">
-              <PathText url={row.sourceUrl} />
-            </span>
-          </span>
-          {row.siteLinks != null && row.siteLinks > 1 ? (
-            <span
-              className="bl-times"
-              title={`${row.siteLinks} of the loaded links come from this site. Show all links to see each one.`}
-            >
-              {row.siteLinks} links
-            </span>
-          ) : null}
-          {row.lostAt ? (
-            <span className="bl-flag bl-flag-bad">Lost</span>
-          ) : null}
-        </span>
+        <LinkSource
+          domain={sourceHost(row)}
+          url={row.sourceUrl}
+          child={!!row.child}
+          expanded={expanded.has(sourceHost(row))}
+          onToggle={row.otherLinks?.length ? () => toggle(row) : undefined}
+          loadedOnly
+          lost={!!row.lostAt}
+        />
       ),
     },
     {
@@ -140,6 +124,7 @@ export function MozLinksTable({
     {
       id: "follow",
       header: "Follow",
+      help: "Follow links pass authority to the page. Nofollow links ask search engines not to.",
       width: "96px",
       cell: (row) =>
         row.nofollow ? (
@@ -150,25 +135,24 @@ export function MozLinksTable({
     },
     {
       id: "domainAuthority",
-      // Short headers keep "Last seen" on screen at 1440 without a scroll.
-      header: <ShortHeader short="DA" full="Domain Authority" />,
+      header: "Domain authority",
       help: `Of the linking site. ${MOZ_DA_HELP}`,
-      width: "88px",
+      width: "136px",
       align: "end",
       sortable: true,
       cell: (row) => (
-        <Authority value={row.sourceDomainAuthority} label="Domain Authority" />
+        <Authority value={row.sourceDomainAuthority} label="Domain authority" />
       ),
     },
     {
       id: "pageAuthority",
-      header: <ShortHeader short="PA" full="Page Authority" />,
+      header: "Page authority",
       help: `Of the linking page. ${MOZ_PA_HELP}`,
-      width: "88px",
+      width: "124px",
       align: "end",
       sortable: true,
       cell: (row) => (
-        <Authority value={row.sourcePageAuthority} label="Page Authority" />
+        <Authority value={row.sourcePageAuthority} label="Page authority" />
       ),
     },
     {
@@ -183,43 +167,56 @@ export function MozLinksTable({
     {
       id: "firstSeen",
       header: "First seen",
-      help: "When Moz first found this link. Moz can't sort by date.",
-      width: "120px",
-      align: "end",
-      cell: (row) => <SeenDate value={row.firstSeen} />,
-    },
-    {
-      id: "lastSeen",
-      header: "Last seen",
-      help: "When Moz last found this link on the page, or when it found it gone",
-      width: "120px",
+      help: "When a crawl first detected this link. Sorting by date is unavailable.",
+      width: "104px",
       align: "end",
       cell: (row) => (
         <SeenDate
-          value={row.lostAt ?? row.lastSeen}
+          value={row.firstSeen}
           title={
             row.lostAt
               ? `Last seen ${row.lastSeen ?? "–"}, gone by ${row.lostAt}`
-              : undefined
+              : row.lastSeen
+                ? `Last seen ${row.lastSeen}`
+                : undefined
           }
         />
       ),
     },
   ];
 
+  if (showLostDate) {
+    columns.push({
+      id: "lostAt",
+      header: "Lost",
+      help: "When the crawler first noticed the link was missing. This can be weeks or months after removal.",
+      width: "104px",
+      align: "end",
+      cell: (row) => <SeenDate value={row.lostAt} />,
+    });
+  }
+
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
       scrollX
       label="Links"
       actionsWidth="72px"
       columns={columns}
-      rows={rows}
+      rows={displayRows}
+      isChildRow={(row) => !!row.child}
+      onRowOpen={
+        rows.some((row) => row.otherLinks?.length) ? toggle : undefined
+      }
       getRowId={(row) => `${row.sourceUrl} ${row.targetUrl} ${row.anchorText}`}
       sort={sort}
       onSort={onSort}
       rowActions={(row) => (
         <>
-          <LookUpButton domain={sourceHost(row)} onLookUp={onLookUp} />
+          {row.child ? null : (
+            <LookUpButton domain={sourceHost(row)} onLookUp={onLookUp} />
+          )}
           <OpenLink url={row.sourceUrl} label="Open the linking page" />
         </>
       )}
@@ -230,11 +227,13 @@ export function MozLinksTable({
 /** Moz linking domains: one row per root domain that links here. */
 export function MozDomainsTable({
   rows,
+  loading,
   sort,
   onSort,
   onLookUp,
 }: {
   rows: MozLinkingDomainRow[];
+  loading: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
   onLookUp: (domain: string) => void;
@@ -262,22 +261,14 @@ export function MozDomainsTable({
       cell: (row) => <Count value={row.linkingPages} />,
     },
     {
-      id: "lostPages",
-      header: "Lost",
-      help: "Of those pages, how many Moz found no longer link here",
-      width: "80px",
-      align: "end",
-      cell: (row) => <Count value={row.lostPages} />,
-    },
-    {
       id: "domainAuthority",
-      header: "Domain Authority",
+      header: "Domain authority",
       help: MOZ_DA_HELP,
       width: "136px",
       align: "end",
       sortable: true,
       cell: (row) => (
-        <Authority value={row.domainAuthority} label="Domain Authority" />
+        <Authority value={row.domainAuthority} label="Domain authority" />
       ),
     },
     {
@@ -289,10 +280,20 @@ export function MozDomainsTable({
       sortable: true,
       cell: (row) => <MozSpam value={row.spamScore} />,
     },
+    {
+      id: "lostPages",
+      header: "Lost pages",
+      help: "How many of those pages no longer link here.",
+      width: "116px",
+      align: "end",
+      cell: (row) => <Count value={row.lostPages} />,
+    },
   ];
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
       scrollX
       actionsWidth="72px"
       label="Referring domains"
@@ -317,12 +318,14 @@ export function MozDomainsTable({
 /** Moz top pages: the site's pages that earn the most links. */
 export function MozPagesTable({
   rows,
+  loading,
   targetHost,
   sort,
   onSort,
 }: {
   rows: MozTopPageRow[];
   targetHost: string;
+  loading: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
 }) {
@@ -339,8 +342,9 @@ export function MozPagesTable({
     },
     {
       id: "externalLinks",
-      header: "External linking pages",
-      width: "108px",
+      header: "Linking pages",
+      help: "External pages that link to this page.",
+      width: "124px",
       align: "end",
       sortable: true,
       cell: (row) => <Count value={row.externalLinks} />,
@@ -355,20 +359,20 @@ export function MozPagesTable({
     },
     {
       id: "pageAuthority",
-      header: "Page Authority",
+      header: "Page authority",
       help: MOZ_PA_HELP,
       width: "136px",
       align: "end",
       sortable: true,
       cell: (row) => (
-        <Authority value={row.pageAuthority} label="Page Authority" />
+        <Authority value={row.pageAuthority} label="Page authority" />
       ),
     },
     {
       id: "httpCode",
       header: "Status",
-      help: "The HTTP status Moz got when it last crawled the page",
-      width: "80px",
+      help: "The HTTP status returned on the last crawl.",
+      width: "116px",
       align: "end",
       cell: (row) =>
         row.httpCode == null ? (
@@ -383,15 +387,17 @@ export function MozPagesTable({
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
       scrollX
-      actionsWidth="40px"
+      actionsWidth="72px"
       label="Top pages"
       columns={columns}
       rows={rows}
       getRowId={(row) => row.page}
       sort={sort}
       onSort={onSort}
-      rowActions={(row) => <OpenLink url={row.page} label="Open this page" />}
+      rowActions={(row) => <PageActions page={row.page} />}
     />
   );
 }

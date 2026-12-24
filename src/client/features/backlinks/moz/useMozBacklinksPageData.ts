@@ -190,7 +190,7 @@ export function useMozBacklinksPageData({
     overviewQuery,
     overviewErrorMessage: errorMessage(
       overviewQuery.error,
-      "Could not load Moz backlinks data.",
+      "Could not load backlinks.",
     ),
     activeQuery,
     activeErrorMessage: errorMessage(

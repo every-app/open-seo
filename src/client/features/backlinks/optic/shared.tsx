@@ -1,12 +1,16 @@
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { copyLines } from "@/client/components/optic";
+import {
+  ArrowSquareOutIcon,
+  MagnifyingGlassIcon,
+  CopyIcon,
+} from "@phosphor-icons/react";
 import { safeHttpUrl } from "@/shared/safe-url";
 import {
   DEFAULT_BACKLINKS_SPAM_THRESHOLD,
   type BacklinksTab,
 } from "@/types/schemas/backlinks";
 
-export const AUTHORITY_HELP =
-  "DataForSEO's score, 0–100, from the links pointing to it.";
+export const AUTHORITY_HELP = "A score from 0 to 100 based on incoming links.";
 
 export const SPAM_HELP = `${DEFAULT_BACKLINKS_SPAM_THRESHOLD} or higher is likely spam.`;
 
@@ -51,5 +55,44 @@ export function OpenLink({
     >
       <ArrowSquareOutIcon aria-hidden />
     </a>
+  );
+}
+
+export function LookUpButton({
+  domain,
+  onLookUp,
+}: {
+  domain: string;
+  onLookUp: (domain: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="o-btn o-btn-quiet o-sm o-icon-btn"
+      aria-label={`Look up links to ${domain}`}
+      title="Look up this site's backlinks in a new tab"
+      tabIndex={-1}
+      onClick={() => onLookUp(domain)}
+    >
+      <MagnifyingGlassIcon aria-hidden />
+    </button>
+  );
+}
+
+export function PageActions({ page }: { page: string }) {
+  return (
+    <>
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm o-icon-btn"
+        aria-label="Copy URL"
+        title="Copy URL"
+        tabIndex={-1}
+        onClick={() => void copyLines([page], { one: "URL", many: "URLs" })}
+      >
+        <CopyIcon aria-hidden />
+      </button>
+      <OpenLink url={page} label="Open this page" />
+    </>
   );
 }

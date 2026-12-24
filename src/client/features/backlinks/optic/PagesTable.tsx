@@ -1,13 +1,11 @@
-import { CopyIcon } from "@phosphor-icons/react";
 import {
-  copyLines,
   DataGrid,
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
 import type { TopPageRow } from "../backlinksPageTypes";
 import { Authority, Count, PageText } from "./cells";
-import { AUTHORITY_HELP, OpenLink } from "./shared";
+import { AUTHORITY_HELP, PageActions } from "./shared";
 
 /** Top pages: the pages on the looked-up site that earn the most links. */
 export function PagesTable({
@@ -85,25 +83,7 @@ export function PagesTable({
       getRowId={(row) => row.page ?? ""}
       sort={sort}
       onSort={onSort}
-      rowActions={(row) =>
-        row.page ? (
-          <>
-            <button
-              type="button"
-              className="o-btn o-btn-quiet o-sm o-icon-btn"
-              aria-label="Copy URL"
-              title="Copy URL"
-              tabIndex={-1}
-              onClick={() =>
-                void copyLines([row.page ?? ""], { one: "URL", many: "URLs" })
-              }
-            >
-              <CopyIcon aria-hidden />
-            </button>
-            <OpenLink url={row.page} label="Open this page" />
-          </>
-        ) : null
-      }
+      rowActions={(row) => (row.page ? <PageActions page={row.page} /> : null)}
     />
   );
 }

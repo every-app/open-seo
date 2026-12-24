@@ -3,12 +3,20 @@ import type {
   BacklinksSearchState,
   BacklinksTabRows,
 } from "./backlinksPageTypes";
+import type {
+  MozLinkRow,
+  MozLinkingDomainRow,
+  MozTopPageRow,
+} from "@/server/features/backlinks/services/mozBacklinksSchema";
+import { sourceHost } from "./moz/mozLinkRows";
+
+export type BacklinksExport = { headers: string[]; rows: CsvValue[][] };
 
 /** Builds the export table for the active tab, matching the on-screen table. */
 export function buildBacklinksTabExport(args: {
   tab: BacklinksSearchState["tab"];
   rows: BacklinksTabRows;
-}): { headers: string[]; rows: CsvValue[][] } {
+}): BacklinksExport {
   const { tab, rows } = args;
 
   if (tab === "backlinks") {
@@ -91,6 +99,79 @@ export function buildBacklinksTabExport(args: {
       row.referringDomains,
       row.rank,
       row.brokenBacklinks,
+    ]),
+  };
+}
+
+/** Only the loaded, filtered rows, with the same grouping as the table. */
+export function buildMozTabExport(
+  tab: BacklinksSearchState["tab"],
+  links: MozLinkRow[],
+  domains: MozLinkingDomainRow[],
+  pages: MozTopPageRow[],
+): BacklinksExport {
+  if (tab === "backlinks")
+    return {
+      headers: [
+        "Domain",
+        "Source URL",
+        "Target URL",
+        "Anchor",
+        "Nofollow",
+        "Redirect",
+        "Domain Authority",
+        "Page Authority",
+        "Spam Score (%)",
+        "First Seen",
+        "Last Seen",
+        "Lost At",
+      ],
+      rows: links.map((row) => [
+        sourceHost(row),
+        row.sourceUrl,
+        row.targetUrl,
+        row.anchorText,
+        row.nofollow,
+        row.redirect,
+        row.sourceDomainAuthority,
+        row.sourcePageAuthority,
+        row.sourceSpamScore,
+        row.firstSeen,
+        row.lastSeen,
+        row.lostAt,
+      ]),
+    };
+  if (tab === "domains")
+    return {
+      headers: [
+        "Domain",
+        "Linking Pages",
+        "Domain Authority",
+        "Spam Score (%)",
+        "Lost Pages",
+      ],
+      rows: domains.map((row) => [
+        row.domain,
+        row.linkingPages,
+        row.domainAuthority,
+        row.spamScore,
+        row.lostPages,
+      ]),
+    };
+  return {
+    headers: [
+      "Page",
+      "External Linking Pages",
+      "Referring Domains",
+      "Page Authority",
+      "Status",
+    ],
+    rows: pages.map((row) => [
+      row.page,
+      row.externalLinks,
+      row.linkingDomains,
+      row.pageAuthority,
+      row.httpCode,
     ]),
   };
 }

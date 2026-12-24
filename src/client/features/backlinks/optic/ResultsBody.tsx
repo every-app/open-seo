@@ -41,6 +41,7 @@ export function ResultsBody({
   onShowSpam,
   noun,
   isEmpty,
+  hasMore = false,
   onClearFilters,
   children,
 }: {
@@ -54,6 +55,7 @@ export function ResultsBody({
   onShowSpam: () => void;
   noun: { one: string; many: string };
   isEmpty: boolean;
+  hasMore?: boolean;
   onClearFilters: () => void;
   children: ReactNode;
 }) {
@@ -109,11 +111,16 @@ export function ResultsBody({
     );
   }
   if (isEmpty && !status.errorMessage) {
+    const rows = hasMore ? `loaded ${noun.many}` : noun.many;
     return filtered ? (
       <Message
         icon={MagnifyingGlassMinusIcon}
-        title={`No ${noun.many} match these filters`}
-        text="Try a wider range or fewer words."
+        title={`No ${rows} match these filters`}
+        text={
+          hasMore
+            ? "Load more results or adjust your filters."
+            : "Try a wider range or fewer words."
+        }
         actions={
           <>
             <button
@@ -136,8 +143,12 @@ export function ResultsBody({
     ) : spamHidden ? (
       <Message
         icon={MagnifyingGlassMinusIcon}
-        title={`No ${noun.many} without likely spam`}
-        text={spamText}
+        title={`No ${rows} without likely spam`}
+        text={
+          hasMore
+            ? `${spamText} Load more results or show likely spam.`
+            : spamText
+        }
         actions={
           <button
             type="button"

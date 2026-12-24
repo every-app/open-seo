@@ -1,4 +1,6 @@
-import { toMozScope } from "@/shared/dataProviders";
+import { MOZ_HIGH_SPAM, toMozScope } from "@/shared/dataProviders";
+import { ResultPreview } from "@/client/components/optic";
+import { onePerSite } from "./mozLinkRows";
 import { useCallback, useMemo } from "react";
 import { defaultScopeForInput } from "@/shared/researchScope";
 import type { BacklinksNavigate } from "../backlinksPageTypes";
@@ -24,10 +26,14 @@ export function MozBacklinksPage({
   navigate: BacklinksNavigate;
   settings: React.ReactNode;
 }) {
-  const { tab, target } = searchState;
+  const { target } = searchState;
   // Keep tab identity across provider changes. Only the request and the
   // visible scope picker use the narrower scope that Moz can serve.
   const scope = toMozScope(searchState.scope, target);
+  const tab =
+    scope === "exact_url" && searchState.tab === "pages"
+      ? "backlinks"
+      : searchState.tab;
   const lookup = useMemo(() => ({ target, scope }), [target, scope]);
   const updateSearch = useCallback(
     (updates: Record<string, unknown>) => {
@@ -43,7 +49,7 @@ export function MozBacklinksPage({
   });
   const data = useMozBacklinksPageData({
     projectId,
-    searchState: { ...searchState, scope },
+    searchState: { ...searchState, scope, tab },
   });
   const overview = data.overviewQuery.data;
 
@@ -58,6 +64,11 @@ export function MozBacklinksPage({
       onShowRecent={showRecent}
       headActions={settings}
       start={start}
+      preview={
+        data.overviewQuery.isPending && !data.activeQuery.isPlaceholderData
+          ? firstResults(tab, data, searchState)
+          : null
+      }
       overview={{
         pending: data.overviewQuery.isPending,
         panel: overview ? <MozOverviewPanel data={overview} /> : null,
@@ -68,11 +79,13 @@ export function MozBacklinksPage({
       }}
       results={
         <MozResultsPanel
+          key={`${scope}:${target}`}
           tab={tab}
           scope={scope}
           spamHidden={!searchState.includeSpam}
           siteView={searchState.view === "all" ? "all" : "one"}
           data={data}
+          exportTarget={overview?.displayTarget || target}
           targetHost={hostOf(
             `https://${(overview?.target ?? searchState.target).replace(/^https?:\/\//, "")}`,
           )}
@@ -100,4 +113,42 @@ export function MozBacklinksPage({
       }
     />
   );
+}
+
+/** Show the first matches while the monthly history is still loading. */
+function firstResults(
+  tab: MozBacklinksSearchState["tab"],
+  data: ReturnType<typeof useMozBacklinksPageData>,
+  { includeSpam, view }: MozBacklinksSearchState,
+) {
+  const visible = (score: number | null) =>
+    includeSpam || score == null || score < MOZ_HIGH_SPAM;
+  if (tab === "pages") {
+    const rows = data.pages
+      .slice(0, 7)
+      .map((row) => ({ name: row.page, value: row.externalLinks }));
+    return rows.length ? (
+      <ResultPreview label="Page" metric="Linking pages" rows={rows} />
+    ) : null;
+  }
+  if (tab === "domains") {
+    const rows = data.domains
+      .filter((row) => visible(row.spamScore))
+      .slice(0, 7)
+      .map((row) => ({ name: row.domain, value: row.linkingPages }));
+    return rows.length ? (
+      <ResultPreview
+        label="Referring domain"
+        metric="Linking pages"
+        rows={rows}
+      />
+    ) : null;
+  }
+  const links = data.links.filter((row) => visible(row.sourceSpamScore));
+  const rows = (view === "all" ? links : onePerSite(links))
+    .slice(0, 7)
+    .map((row) => ({ name: row.sourceUrl, value: row.sourcePageAuthority }));
+  return rows.length ? (
+    <ResultPreview label="Linking page" metric="Page authority" rows={rows} />
+  ) : null;
 }

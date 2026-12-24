@@ -5,24 +5,19 @@ export function sourceHost(row: MozLinkRow) {
   return hostOf(row.sourceUrl) || row.sourceDomain;
 }
 
-/** A Moz link, and in the one-per-site view how many loaded links its site has. */
-export type MozLinkListRow = MozLinkRow & { siteLinks?: number };
+export type MozLinkListRow = MozLinkRow & { otherLinks?: MozLinkRow[] };
 
-/**
- * Moz's link list has no per-site limit (its `scope` option returns the same
- * rows for page, subdomain and domain), so the one-per-site view keeps each
- * linking host's first loaded link, the strongest in the current sort, and
- * counts the rest.
- */
+/** Group only the loaded matches. Keep each host's first link in the current sort. */
 export function onePerSite(rows: MozLinkRow[]): MozLinkListRow[] {
-  const sites = new Map<string, { row: MozLinkRow; siteLinks: number }>();
+  const sites = new Map<string, MozLinkRow[]>();
   for (const row of rows) {
-    const site = sites.get(sourceHost(row));
-    if (site) site.siteLinks += 1;
-    else sites.set(sourceHost(row), { row, siteLinks: 1 });
+    const host = sourceHost(row);
+    const links = sites.get(host);
+    if (links) links.push(row);
+    else sites.set(host, [row]);
   }
-  return [...sites.values()].map(({ row, siteLinks }) => ({
-    ...row,
-    siteLinks,
+  return [...sites.values()].map(([first, ...otherLinks]) => ({
+    ...first,
+    otherLinks,
   }));
 }

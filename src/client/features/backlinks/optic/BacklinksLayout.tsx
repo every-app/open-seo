@@ -143,8 +143,9 @@ export function BacklinksLayout({
               target={target}
               scope={searchValues.scope}
               preview={preview}
+              pageHistory={!!moz}
             />
-            {results}
+            {preview ? results : null}
           </>
         ) : (
           <>

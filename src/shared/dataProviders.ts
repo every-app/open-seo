@@ -57,4 +57,4 @@ export function toMozScope(
 }
 
 export const MOZ_SUBFOLDER_UNSUPPORTED_MESSAGE =
-  "Moz doesn't support the Subfolder scope. Use Exact URL, Domain, or Subdomains, or switch the backlinks provider to DataForSEO.";
+  "This data source doesn't support subfolder searches. Choose Exact URL, Domain, or Subdomains, or switch sources in Backlinks settings.";

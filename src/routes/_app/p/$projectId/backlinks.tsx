@@ -37,16 +37,13 @@ function BacklinksRoute() {
   const scope = rawScope ?? defaultScopeForInput(target);
 
   const mozEnabled = Route.useLoaderData();
-  const folder = scope === "subfolder";
-  const provider =
-    folder || !mozEnabled
-      ? "dataforseo"
-      : (requested ?? preferredProvider(projectId) ?? "moz");
+  const provider = mozEnabled
+    ? (requested ?? preferredProvider(projectId) ?? "moz")
+    : "dataforseo";
   const settings = mozEnabled ? (
     <BacklinksSettings
       projectId={projectId}
       value={provider}
-      folder={folder}
       navigate={navigate}
     />
   ) : null;
@@ -59,7 +56,7 @@ function BacklinksRoute() {
         searchState={{
           target,
           scope,
-          tab: scope === "exact_url" && tab === "pages" ? "backlinks" : tab,
+          tab,
           sort,
           status,
           includeSpam,

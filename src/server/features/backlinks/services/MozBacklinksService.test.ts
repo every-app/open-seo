@@ -110,7 +110,13 @@ describe("overview", () => {
         `root_domains_to_${level}`,
       ];
       expect(siteOverviewMock).toHaveBeenCalledWith(
-        expect.objectContaining({ valuesFor: metrics, deltasFor: metrics }),
+        expect.objectContaining({
+          valuesFor: [
+            ...metrics,
+            level === "page" ? "page_authority" : "domain_authority",
+          ],
+          deltasFor: metrics,
+        }),
       );
     },
   );
@@ -157,6 +163,10 @@ describe("overview", () => {
       histories: {
         monthly_history_values: [
           {
+            metric_name: "domain_authority",
+            metric_values: [{ date: "2026-01", value: 37 }],
+          },
+          {
             metric_name: "external_pages_to_root_domain",
             metric_values: months.map((date, index) => ({
               date,
@@ -193,7 +203,7 @@ describe("overview", () => {
       date: "2026-01-01",
       backlinks: 12,
       referringDomains: null,
-      rank: null,
+      rank: 37,
     });
     expect(overview.newLostTrends[0]).toEqual({
       date: "2025-02-01",

@@ -6,6 +6,7 @@ import { AppError } from "@/server/lib/errors";
 import { requireMoz } from "@/server/lib/moz/config";
 import { createMozClient } from "@/server/lib/moz/client";
 import {
+  authorityMetric,
   buildOverview,
   mapLinkingDomainRow,
   mapLinkRow,
@@ -123,7 +124,7 @@ function createMozBacklinksService(cache: MozBacklinksCache = defaultCache) {
       const target = normalizeMozBacklinksTarget(input.target, {
         scope: input.scope,
       });
-      const cacheKey = await buildCacheKey("moz-backlinks:overview:v2", {
+      const cacheKey = await buildCacheKey("moz-backlinks:overview:v3", {
         organizationId: customer.organizationId,
         ...target.siteQuery,
       });
@@ -138,7 +139,7 @@ function createMozBacklinksService(cache: MozBacklinksCache = defaultCache) {
           ];
           const result = await createMozClient(customer).siteOverview({
             siteQuery: target.siteQuery,
-            valuesFor: metricNames,
+            valuesFor: [...metricNames, authorityMetric(target.level)],
             deltasFor: metricNames,
           });
           return buildOverview(target, result, new Date());

@@ -102,7 +102,7 @@ function getSearchTabQueryConfig(
 ): SearchTabQueryConfig {
   if (tab.input.type === "backlinks") {
     const input = tab.input;
-    const moz = provider === "moz" && input.scope !== "subfolder";
+    const moz = provider === "moz";
     const scope = moz ? toMozScope(input.scope, input.target) : input.scope;
     return {
       queryKey: [

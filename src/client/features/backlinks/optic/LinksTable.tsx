@@ -1,15 +1,13 @@
-import { CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
   DataGrid,
   Spinner,
   type GridColumn,
   type GridSort,
-  Favicon,
 } from "@/client/components/optic";
 import type { BacklinksRow } from "../backlinksPageTypes";
 import type { BacklinksDomainExpansion } from "../useBacklinksDomainExpansion";
-import { Authority, PageText, PathText, SeenDate, SpamScore } from "./cells";
-import { AUTHORITY_HELP, OpenLink, SPAM_HELP } from "./shared";
+import { Authority, PageText, LinkSource, SeenDate, SpamScore } from "./cells";
+import { AUTHORITY_HELP, LookUpButton, OpenLink, SPAM_HELP } from "./shared";
 
 /**
  * Rows of the links table. With one link per domain, each domain's row can
@@ -133,49 +131,17 @@ function SourceCell({
     );
   }
   const { row } = item;
-  if (item.child) {
-    return (
-      <span className="bl-src bl-child" title={row.urlFrom ?? undefined}>
-        <span className="bl-path">
-          {row.urlFrom ? <PathText url={row.urlFrom} /> : "–"}
-        </span>
-      </span>
-    );
-  }
-  const domain = bareDomain(row.domainFrom);
+  const domain = row.domainFrom;
   return (
-    <span className="bl-src">
-      {onToggle && row.domainFrom ? (
-        <button
-          type="button"
-          className="bl-chev"
-          aria-expanded={item.expanded}
-          aria-label={`${item.expanded ? "Hide" : "Show"} all links from ${domain}`}
-          tabIndex={-1}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggle(row.domainFrom ?? "");
-          }}
-        >
-          <CaretRightIcon aria-hidden />
-        </button>
-      ) : null}
-      <Favicon domain={domain} />
-      <span className="bl-src-text" title={row.urlFrom ?? undefined}>
-        <b>{domain || "–"}</b>
-        {row.urlFrom ? (
-          <span className="bl-path">
-            <PathText url={row.urlFrom} />
-          </span>
-        ) : null}
-      </span>
-      {row.isLost ? <span className="bl-flag bl-flag-bad">Lost</span> : null}
-      {row.isBroken ? (
-        <span className="bl-flag" title="This link points to a broken page">
-          Broken
-        </span>
-      ) : null}
-    </span>
+    <LinkSource
+      domain={bareDomain(domain)}
+      url={row.urlFrom}
+      child={item.child}
+      expanded={item.expanded}
+      onToggle={onToggle && domain ? () => onToggle(domain) : undefined}
+      lost={row.isLost}
+      broken={row.isBroken}
+    />
   );
 }
 
@@ -345,16 +311,10 @@ export function LinksTable({
         item.kind === "link" && item.row.urlFrom ? (
           <>
             {item.child ? null : (
-              <button
-                type="button"
-                className="o-btn o-btn-quiet o-sm o-icon-btn"
-                aria-label={`Look up links to ${bareDomain(item.row.domainFrom)}`}
-                title="Look up this site's backlinks in a new tab"
-                tabIndex={-1}
-                onClick={() => onLookUp(bareDomain(item.row.domainFrom))}
-              >
-                <MagnifyingGlassIcon aria-hidden />
-              </button>
+              <LookUpButton
+                domain={bareDomain(item.row.domainFrom)}
+                onLookUp={onLookUp}
+              />
             )}
             <OpenLink url={item.row.urlFrom} label="Open the linking page" />
           </>

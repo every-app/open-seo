@@ -46,7 +46,7 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "We couldn't find that city, county, or region. Pick a location from the list, or clear the field to search the whole country.",
   CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
   BACKLINKS_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "The connected backlinks account has a billing or balance issue.",
   AI_SEARCH_BILLING_ISSUE:
     "The connected DataForSEO account has a billing or balance issue.",
   AI_VISIBILITY_ERROR:
@@ -56,9 +56,9 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     ? "DataForSEO isn't set up on your Every App gateway yet, or rejected the key it holds. An owner or admin sets it with pnpm everyapp secret set DATAFORSEO_API_KEY, or TREG_API_TOKEN to use treg instead."
     : "DataForSEO rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password, and that the DataForSEO account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",
   MOZ_AUTH_FAILED:
-    "Moz is not set up on this deployment, or rejected its API token. Check MOZ_API_TOKEN.",
+    "The link data provider’s API token is missing or invalid. Ask an administrator to check it.",
   MOZ_QUOTA_EXHAUSTED:
-    "Moz data is used up for this month. Switch the backlinks provider back to DataForSEO, or try again after it resets.",
+    "This data source has reached its monthly limit. For backlinks, switch sources in Backlinks settings or wait for the limit to reset.",
   MOZ_CURSOR_EXPIRED:
     "This page of results has expired. Loading it again from the first page.",
   RATE_LIMITED: "Too many requests. Please wait and try again.",

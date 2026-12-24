@@ -15,6 +15,10 @@ import type { MozBacklinksOverviewResult } from "@/server/features/backlinks/ser
 
 const TREND_MONTHS = 12;
 
+export function authorityMetric(level: MozMetricsLevel) {
+  return level === "page" ? "page_authority" : "domain_authority";
+}
+
 /** Moz pages carry no scheme ("www.example.com/path"). */
 function pageUrl(page: string): string {
   return /^https?:\/\//i.test(page) ? page : `https://${page}`;
@@ -116,6 +120,7 @@ export function buildOverview(
   const { level } = target;
   const linkMetric = `external_pages_to_${level}`;
   const domainMetric = `root_domains_to_${level}`;
+  const authority = authorityMetric(level);
   const series = (name: string) =>
     histories?.monthly_history_values?.find((item) => item.metric_name === name)
       ?.metric_values ?? [];
@@ -126,9 +131,11 @@ export function buildOverview(
   const months = sortBy(
     [
       ...new Set(
-        [...series(linkMetric), ...series(domainMetric)].map(
-          (point) => point.date,
-        ),
+        [
+          ...series(linkMetric),
+          ...series(domainMetric),
+          ...series(authority),
+        ].map((point) => point.date),
       ),
     ],
     (month) => month,
@@ -166,7 +173,7 @@ export function buildOverview(
       date: monthStart(month),
       backlinks: valueAt(linkMetric, month),
       referringDomains: valueAt(domainMetric, month),
-      rank: null,
+      rank: valueAt(authority, month),
     })),
     newLostTrends:
       !deltas(linkMetric) && !deltas(domainMetric)

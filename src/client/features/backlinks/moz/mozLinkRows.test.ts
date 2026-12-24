@@ -28,10 +28,18 @@ describe("onePerSite", () => {
       link("https://writer.medium.com/d"),
       link("https://www.sfgate.com/e"),
     ]);
-    expect(rows.map((row) => [row.sourceUrl, row.siteLinks])).toEqual([
-      ["https://www.sfgate.com/a", 3],
-      ["https://medium.com/b", 1],
-      ["https://writer.medium.com/d", 1],
+    expect(
+      rows.map((row) => [
+        row.sourceUrl,
+        row.otherLinks?.map((other) => other.sourceUrl),
+      ]),
+    ).toEqual([
+      [
+        "https://www.sfgate.com/a",
+        ["https://sfgate.com/c", "https://www.sfgate.com/e"],
+      ],
+      ["https://medium.com/b", []],
+      ["https://writer.medium.com/d", []],
     ]);
   });
 });
