@@ -36,27 +36,27 @@ const inputSchema = {
     .min(1)
     .optional()
     .describe(
-      "Reuse the same query with backlinks.nextCursor, even after an empty page.",
+      "Pass backlinks.nextCursor here with the same query, even after an empty batch. Omit page.",
     ),
   status: backlinksStatusSchema
     .optional()
     .describe("Return live (default), lost or all links."),
   page: request.page.describe(
-    "Start at 1. Increment if hasMore is true and nextCursor is null.",
+    "Omit initially. For DataForSEO, send backlinks.page + 1 when hasMore is true and nextCursor is null.",
   ),
   pageSize: request.pageSize.describe(
-    "50 by default. DataForSEO also accepts 100 or 200.",
+    "Defaults to 50. Use provider=dataforseo for 100 or 200.",
   ),
   sortField: backlinksRowsSortFieldSchema
     .default("pageAuthority")
     .describe(
-      "Defaults to pageAuthority. Only DataForSEO supports firstSeen and rank (link authority).",
+      "Defaults to pageAuthority. Use provider=dataforseo for firstSeen or rank (link authority).",
     ),
   sortOrder: request.sortOrder.describe(
-    "Descending by default. Ascending requires DataForSEO.",
+    "Defaults to desc. Use provider=dataforseo for asc.",
   ),
   filters: request.filters.describe(
-    "Match source URLs against any include term and no exclude terms (separate with commas or +). Use an exact host for domainFrom. Link authority and hideBroken require DataForSEO.",
+    "Match source URLs against any include term and no exclude terms (separate with commas or +). Use an exact host for domainFrom. Use provider=dataforseo for link authority filters or hideBroken.",
   ),
   mode: request.mode.describe(
     "One result per domain by default. Use as_is for all matches. Domains can repeat across batches.",
@@ -158,7 +158,7 @@ export const getBacklinksProfileTool = {
   config: {
     title: "Get backlinks profile",
     description:
-      "List linking pages, anchors, targets, authority and link status. Continue while backlinks.hasMore is true. Use get_backlinks_overview for totals. Costs up to 45 credits per uncached page.",
+      "List backlink sources, targets, anchors, authority and status. For a default lookup, send only projectId and target. Continue while backlinks.hasMore is true, using cursor when available. Use get_backlinks_overview for totals. Costs up to 45 credits per uncached page.",
     inputSchema,
     outputSchema: z.looseObject({
       ...backlinkOutput,

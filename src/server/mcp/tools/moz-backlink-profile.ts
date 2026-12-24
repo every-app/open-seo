@@ -84,7 +84,7 @@ export async function mozProfile(
   if (input.page !== 1 || input.pageSize !== MOZ_PAGE_ROWS)
     throw new AppError(
       "VALIDATION_ERROR",
-      "Moz uses 50-row batches. Omit page and pass the previous nextCursor to continue.",
+      "Omit page and pageSize for 50-row batches. To continue, pass backlinks.nextCursor as cursor. For numbered pages or larger batches, restart with provider=dataforseo.",
     );
   if (
     input.sortOrder !== "desc" ||
@@ -93,7 +93,7 @@ export async function mozProfile(
   )
     throw new AppError(
       "VALIDATION_ERROR",
-      "Moz supports pageAuthority, domainRank and spamScore in descending order.",
+      "Omit sortField and sortOrder to sort by pageAuthority descending. For firstSeen, rank or ascending order, restart with provider=dataforseo.",
     );
   if (
     filters.hideBroken ||
@@ -102,7 +102,7 @@ export async function mozProfile(
   )
     throw new AppError(
       "VALIDATION_ERROR",
-      "Broken links and link authority require provider dataforseo. Use minPageAuthority or maxPageAuthority for page authority.",
+      "Remove hideBroken and the link authority filters (minLinkAuthority and maxLinkAuthority), or restart with provider=dataforseo.",
     );
 
   const sort = sortField === "domainRank" ? "domainAuthority" : sortField;
