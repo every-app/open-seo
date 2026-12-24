@@ -1,7 +1,6 @@
 import { MozAttribution } from "@/client/components/MozAttribution";
 import { fmtInt } from "@/client/components/optic";
 import type { MozBacklinksOverviewResult } from "@/server/features/backlinks/services/mozBacklinksSchema";
-import { SeenDate } from "../optic/cells";
 import { BacklinksOverview, Fact } from "../optic/OverviewPanel";
 
 export const MOZ_DA_HELP =
@@ -48,9 +47,6 @@ export function MozOverviewPanel({
       <Fact label="Lost linking pages">{fmtInt(metrics.lostLinks)}</Fact>
       <Fact label={page ? "Domain authority" : "Homepage authority"}>
         {fmtInt(page ? metrics.domainAuthority : metrics.pageAuthority)}
-      </Fact>
-      <Fact label="Last crawled">
-        <SeenDate value={metrics.lastCrawled?.slice(0, 10)} />
       </Fact>
     </BacklinksOverview>
   );

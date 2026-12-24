@@ -243,8 +243,7 @@ export type ChangeGrain = "links" | "domains";
 
 /**
  * Won and lost each month on one shared scale: won above the line, lost
- * below it. The line sits where the two largest months meet, so no space is
- * spent on a side that never gets tall.
+ * below it. Leave room on both sides of the line, even in one-sided months.
  */
 export function NewLostChart({
   rows,
@@ -274,9 +273,12 @@ export function NewLostChart({
   }
   const maxWon = Math.max(0, ...points.map((p) => p.won));
   const maxLost = Math.max(0, ...points.map((p) => p.lost));
-  const total = Math.max(1, maxWon + maxLost);
-  // Keep a sliver on each side, so a side with no bars still reads as zero.
-  const wonShare = Math.min(0.9, Math.max(0.1, maxWon / total));
+  // Reserve at least 10% of the plot on each side. Pad the smaller range
+  // to 1/9 of the larger so the bars and the baseline use the same scale.
+  const minRange = Math.max(1, maxWon, maxLost) / 9;
+  const wonRange = Math.max(maxWon, minRange);
+  const lostRange = Math.max(maxLost, minRange);
+  const wonShare = wonRange / (wonRange + lostRange);
   const noun = grain === "links" ? linkUnit : "domains";
   const point = active >= 0 ? points[active] : undefined;
 
@@ -302,16 +304,14 @@ export function NewLostChart({
               <i
                 data-bar
                 className="bl-won"
-                style={{ height: `${(p.won / total / wonShare) * 100}%` }}
+                style={{ height: `${(p.won / wonRange) * 100}%` }}
               />
             </span>
             <span className="bl-nl-down">
               <i
                 data-bar
                 className="bl-lost"
-                style={{
-                  height: `${(p.lost / total / (1 - wonShare)) * 100}%`,
-                }}
+                style={{ height: `${(p.lost / lostRange) * 100}%` }}
               />
             </span>
           </div>

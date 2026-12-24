@@ -6,6 +6,11 @@ import {
   type ResearchScope,
 } from "@/shared/researchScope";
 import { fmtInt, Seg, Favicon } from "@/client/components/optic";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/client/components/ui/tooltip";
 import type { BacklinksOverviewData } from "../backlinksPageTypes";
 import { formatRelativeTimestamp } from "../backlinksPageUtils";
 import { hostOf } from "./cells";
@@ -159,14 +164,7 @@ export function BacklinksOverview({
             <Metric label="Referring domains">
               <span className="o-v">{fmtInt(referringDomains)}</span>
             </Metric>
-            <Metric
-              label={pages ? "External linking pages" : "Backlinks"}
-              help={
-                pages
-                  ? "Each external page counts once, even if it links here several times."
-                  : undefined
-              }
-            >
+            <Metric label={<LinkCountLabel pages={pages} />}>
               <span className="o-v">{fmtInt(linkCount)}</span>
             </Metric>
             <Metric
@@ -248,12 +246,52 @@ export function BacklinksOverview({
   );
 }
 
+enum HelpState {
+  Closed,
+  Preview,
+  Pressed,
+}
+
+function LinkCountLabel({ pages }: { pages: boolean }) {
+  const label = pages ? "External linking pages" : "Backlinks";
+  const help =
+    "Three links from the same external page count as one linking page and three backlinks.";
+  const [state, setState] = useState(HelpState.Closed);
+  const pressed = state === HelpState.Pressed;
+  return (
+    <span className="bl-help-label">
+      {label}
+      <Tooltip
+        open={state !== HelpState.Closed}
+        onOpenChange={(next, { reason }) => {
+          // Keep an explicit click or tap open through mouseleave.
+          if (pressed && reason === "trigger-hover") return;
+          setState(next ? HelpState.Preview : HelpState.Closed);
+        }}
+      >
+        <TooltipTrigger
+          aria-label={`About ${label.toLowerCase()}`}
+          aria-description={help}
+          delay={300}
+          closeOnClick={false}
+          onClick={() =>
+            setState(pressed ? HelpState.Closed : HelpState.Pressed)
+          }
+        >
+          <InfoIcon aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent role="tooltip">{help}</TooltipContent>
+      </Tooltip>
+    </span>
+  );
+}
+
 function Metric({
   label,
   help,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   help?: string;
   children: ReactNode;
 }) {
