@@ -45,7 +45,6 @@ Google Analytics' ecommerce, site search, audience and measurement health report
 - **"Use a personal API key"** means you pasted a project API key (it starts with `phc_`). Those can only send events. Personal API keys start with `phx_`.
 - **"This key can't see any PostHog projects"** means the key is limited to other projects or another organization. Edit the key's access in PostHog.
 - **"OpenSEO can't reach that address"** means the self-hosted address isn't a public https address.
-- **"This OpenSEO install can connect PostHog Cloud only"** appears on the Docker edition of OpenSEO, which can't reach a self-hosted PostHog. Connect a PostHog Cloud project instead.
 
 ## Self-hosting
 
