@@ -3,6 +3,8 @@ import { posthogConnectionOptions } from "@/client/features/analytics/PosthogCon
 import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
 import { PlausibleLogo } from "@/client/features/analytics/PlausibleLogo";
 import { PosthogLogo } from "@/client/features/analytics/PosthogLogo";
+import { rybbitConnectionOptions } from "@/client/features/analytics/RybbitConnectionCard";
+import { RybbitLogo } from "@/client/features/analytics/RybbitLogo";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { UmamiLogo } from "@/client/features/analytics/UmamiLogo";
 import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
@@ -16,6 +18,7 @@ import {
 } from "@/shared/analytics";
 import { disconnectPlausible } from "@/serverFunctions/plausible";
 import { disconnectPosthog } from "@/serverFunctions/posthog";
+import { disconnectRybbit } from "@/serverFunctions/rybbit";
 import { disconnectUmami } from "@/serverFunctions/umami";
 
 /** How each analytics provider is named, drawn and managed in the app. */
@@ -63,5 +66,13 @@ export const ANALYTICS_PROVIDERS: Record<
     disconnect: (projectId) => disconnectPlausible({ data: { projectId } }),
     connectionQueryKey: (projectId) =>
       plausibleConnectionOptions(projectId).queryKey,
+  },
+  [AnalyticsProvider.Rybbit]: {
+    name: ANALYTICS_PROVIDER_LABELS[AnalyticsProvider.Rybbit].name,
+    Logo: RybbitLogo,
+    changeLabel: "Change site",
+    disconnect: (projectId) => disconnectRybbit({ data: { projectId } }),
+    connectionQueryKey: (projectId) =>
+      rybbitConnectionOptions(projectId).queryKey,
   },
 };

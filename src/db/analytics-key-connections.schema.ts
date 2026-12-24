@@ -26,7 +26,7 @@ export const analyticsKeyConnections = sqliteTable(
     // The key's last four characters, to tell keys apart without decrypting.
     apiKeyHint: text("api_key_hint"),
     // The provider's id and name for what the project reads: a PostHog
-    // project, an Umami website, a Plausible site.
+    // project, an Umami website, a Plausible or Rybbit site.
     siteId: text("site_id").notNull(),
     siteName: text("site_name").notNull(),
     timeZone: text("time_zone").notNull(),

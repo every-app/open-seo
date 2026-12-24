@@ -9,6 +9,7 @@ import {
 } from "@/client/features/analytics/AnalyticsSettings";
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
 import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
+import { rybbitConnectionOptions } from "@/client/features/analytics/RybbitConnectionCard";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
@@ -32,6 +33,7 @@ export const Route = createFileRoute(
     void queryClient.prefetchQuery(
       plausibleConnectionOptions(params.projectId),
     );
+    void queryClient.prefetchQuery(rybbitConnectionOptions(params.projectId));
     // AnalyticsSettings reserves its own rows. A slow list must not
     // block the Search Console card or the independent IndexNow check.
     void queryClient.prefetchQuery(analyticsSourcesOptions(params.projectId));

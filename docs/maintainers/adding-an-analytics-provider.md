@@ -1,6 +1,6 @@
 # Adding an analytics provider
 
-How to add a provider such as Matomo next to Google Analytics, PostHog, Umami and Plausible. The design is in `specs/0023-analytics-providers.md`; this is the checklist.
+How to add a provider such as Matomo next to Google Analytics, PostHog, Umami, Plausible and Rybbit. The design is in `specs/0023-analytics-providers.md`; this is the checklist.
 
 ## What is shared and what each provider writes
 
@@ -18,7 +18,7 @@ Shared, and normally left alone:
 Written for each provider:
 
 - An API client in `src/server/lib/`.
-- A reporting service for the four reports: organic overview, organic landing pages, traffic acquisition, and conversions. Build grouped reports with `pagedReport`, with the provider's own `dimensions` and `metrics` and a `definition` that says how the provider decides what counts as organic search. The overview returns `current`, `previous`, `comparison` and a `trend` (PostHog's, Umami's and Plausible's are the references). The MCP text output already renders both.
+- A reporting service for the four reports: organic overview, organic landing pages, traffic acquisition, and conversions. Build grouped reports with `pagedReport`, with the provider's own `dimensions` and `metrics` and a `definition` that says how the provider decides what counts as organic search. The overview returns `current`, `previous`, `comparison` and a `trend` (PostHog's, Umami's, Plausible's and Rybbit's are the references). The MCP text output already renders both.
 - A connect service: list the sites a key can see (or take the site from the member where the provider can't list them, as with Plausible), check the key can read the chosen one, save it, and make the provider active.
 - Setup steps for `ApiKeyConnectionCard`, and server functions, like Umami's.
 - A docs page in `web/content/docs/`.
@@ -43,7 +43,7 @@ Written for each provider:
    - The client's `ANALYTICS_PROVIDERS` (name, logo, change and disconnect actions, and the connection query to refresh) and `PROVIDER_CARDS`.
 3. **Write the client, reports and connect service**, mapping errors with `mapApiKeyProviderError`. Refuse an option the provider can't support with `OptionUnsupported` instead of ignoring it.
 4. **Test at the entry points:** report queries and paging, error mapping, connecting (key encrypted, nothing saved on failure), and one MCP tool dispatching to the provider. Follow the Testing section of `AGENTS.md`.
-5. **Update the Every App config, Docker and docs.** If the Every App gateway offers the provider as a capability, declare it in `everyapp.config.ts`. Say in the docs page whether the Docker edition can reach self-hosted instances (it can't: its gateway carries crawler GETs only).
+5. **Update the Every App config, Docker and docs.** If the Every App gateway offers the provider as a capability, declare it in `everyapp.config.ts`. If it doesn't, leave it out, since a deploy refuses a capability the gateway doesn't know, and pass `gatewaySettings={null}` to `ApiKeyConnectionCard` (Rybbit is the reference). Say in the docs page whether the Docker edition can reach self-hosted instances (it can't: its gateway carries crawler GETs only).
 6. **Prove it with a real account.** Run all four MCP tools against a real site, then compare the totals with the provider's own dashboard or API.
 
 Adding a provider adds no MCP tools, so it needs no plugin version bump.

@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getProjectAnalytics: vi.fn(),
   getPosthogLandingPages: vi.fn(),
   getUmamiOverview: vi.fn(),
+  getRybbitConversions: vi.fn(),
   runReport: vi.fn(),
   getOrganicOverview: vi.fn(),
   getMeasurementHealth: vi.fn(),
@@ -57,6 +58,9 @@ vi.mock("@/server/features/posthog/services/PosthogReportingService", () => ({
 }));
 vi.mock("@/server/features/umami/services/UmamiReportingService", () => ({
   UmamiReportingService: { getOrganicOverview: mocks.getUmamiOverview },
+}));
+vi.mock("@/server/features/rybbit/services/RybbitReportingService", () => ({
+  RybbitReportingService: { getConversions: mocks.getRybbitConversions },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
@@ -539,6 +543,46 @@ describe("Analytics MCP tools on an Umami project", () => {
     );
     expect(out).toContain("visits | 20 | 10");
     expect(out).toContain("2026-11-01 | 6");
+  });
+});
+
+describe("Analytics MCP tools on a Rybbit project", () => {
+  beforeEach(() => {
+    mocks.getProjectAnalytics.mockResolvedValue({ provider: "rybbit" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+  });
+
+  it("reads Rybbit's goals by landing page", async () => {
+    mocks.getRybbitConversions.mockResolvedValue({
+      status: "ok",
+      source: { provider: "rybbit", name: "Example" },
+      request: {
+        resolvedDateRange: { startDate: "2026-11-01", endDate: "2026-11-28" },
+        timeZone: "Europe/Berlin",
+        dimensions: ["landingPage", "goal"],
+        metrics: ["conversions"],
+      },
+      definition: "Rybbit's goals.",
+      rowCount: 1,
+      totalRowCount: 1,
+      rows: [{ landingPage: "/a", goal: "signup", conversions: 4 }],
+      pageInfo: { hasMore: false },
+      warnings: [],
+    });
+
+    const result = await tools.getAnalyticsConversionsTool.handler(
+      {
+        ...page,
+        breakdown: "event_and_landing_page",
+        channel: "organic_search",
+        comparePreviousPeriod: false,
+      },
+      toolContext,
+    );
+
+    const out = textContent(result);
+    expect(out).toContain("Goals from Rybbit site Example: 1 of 1 rows");
+    expect(out).toContain("/a | signup | 4");
   });
 });
 
