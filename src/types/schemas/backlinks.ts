@@ -38,7 +38,7 @@ export const backlinksScopeParamSchema =
   backlinksScopeWithLegacySchema.transform(resolveBacklinksScope);
 
 /** Shared wording for the MCP tools that take a backlinks scope. */
-export const BACKLINKS_SCOPE_DESCRIPTION = `${RESEARCH_SCOPE_PARAM_DESCRIPTION} 'page' is a deprecated alias of 'exact_url'. Subfolder counts are computed from filtered backlink totals; rank, trends, and the referring-domains breakdown are unavailable for subfolders.`;
+export const BACKLINKS_SCOPE_DESCRIPTION = `${RESEARCH_SCOPE_PARAM_DESCRIPTION} Moz defaults to exact_url for paths and domain for nested hosts. Use DataForSEO for subfolder or to include subdomains of a nested host. Subfolders have counts only. 'page' is an alias for 'exact_url'.`;
 
 export const DEFAULT_BACKLINKS_SPAM_THRESHOLD = 40;
 
@@ -61,6 +61,8 @@ export const backlinksOverviewInputSchema = backlinksLookupSchema.extend({
 
 export const BACKLINKS_PAGE_SIZES = [50, 100, 200] as const;
 export const DEFAULT_BACKLINKS_PAGE_SIZE = 50;
+export const backlinksStatusSchema = z.enum(["live", "lost", "all"]);
+export type BacklinksStatus = z.infer<typeof backlinksStatusSchema>;
 
 const optionalNumber = z
   .union([
@@ -85,6 +87,8 @@ export const backlinksRowsFiltersSchema = z.object({
   maxDomainRank: optionalNumber,
   minLinkAuthority: optionalNumber,
   maxLinkAuthority: optionalNumber,
+  minPageAuthority: optionalNumber,
+  maxPageAuthority: optionalNumber,
   minSpamScore: optionalNumber,
   maxSpamScore: optionalNumber,
   linkType: z.enum(["dofollow", "nofollow"]).optional(),
@@ -128,6 +132,7 @@ export const backlinksSortOrderSchema = z.enum(["asc", "desc"]);
 // them to DataForSEO field names.
 export const backlinksRowsSortFieldSchema = z.enum([
   "rank",
+  "pageAuthority",
   "domainRank",
   "spamScore",
   "firstSeen",

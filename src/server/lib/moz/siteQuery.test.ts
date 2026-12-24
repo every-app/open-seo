@@ -41,6 +41,25 @@ describe("normalizeMozBacklinksTarget", () => {
     expect(normalizeMozBacklinksTarget(input, options)).toEqual(expected);
   });
 
+  it("ignores a terminal DNS dot for host scopes and preserves exact URLs", () => {
+    expect(
+      normalizeMozBacklinksTarget("example.com.", { scope: "subdomains" })
+        .siteQuery,
+    ).toEqual({
+      query: "example.com",
+      scope: "domain",
+    });
+    expect(
+      normalizeMozBacklinksTarget("www.example.com.", { scope: "domain" })
+        .displayTarget,
+    ).toBe("www.example.com");
+    expect(
+      normalizeMozBacklinksTarget("https://example.com./blog", {
+        scope: "exact_url",
+      }).siteQuery.query,
+    ).toBe("https://example.com./blog");
+  });
+
   it("rejects other protocols before making a paid query", () => {
     expect(() =>
       normalizeMozBacklinksTarget("ftp://example.com/docs/"),

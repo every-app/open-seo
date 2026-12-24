@@ -53,11 +53,11 @@ Read the anchor and the surrounding text. Read what the linking page is about. N
 
 ## Run this with the OpenSEO MCP
 
-Connect the [OpenSEO MCP](/docs/mcp). The overview costs about 50 credits for a domain and each page of 100 backlink rows about 30, so a full audit of a small site is a few hundred credits. The [link-prospecting](/docs/skills/link-prospecting) skill packages the outreach side of this.
+Connect the [OpenSEO MCP](/docs/mcp). This audit uses DataForSEO for individual link counts and broken links. Allow about 115 credits for an uncached domain overview and 36 for each page of 100 links. The [link-prospecting](/docs/skills/link-prospecting) skill covers outreach.
 
 ```text
 Using the OpenSEO MCP on project [name], audit the backlinks for
-[domain]:
+[domain]. Set provider to "dataforseo" on every backlink call.
 
 1. Call get_backlinks_overview with scope "domain". Report backlinks,
    referring domains, rank, spam score, broken backlinks and broken

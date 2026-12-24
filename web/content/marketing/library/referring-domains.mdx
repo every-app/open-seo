@@ -53,17 +53,17 @@ Three things, in this order.
 
 ## Run this with the OpenSEO MCP
 
-Connect the [OpenSEO MCP](/docs/mcp). The overview is about 50 credits per domain and includes the referring domain breakdown; a page of 100 backlink rows is about 30.
+Connect the [OpenSEO MCP](/docs/mcp). This report uses DataForSEO for individual link counts and first-seen dates. Allow about 115 credits for an uncached domain overview and 36 for each page of 100 links.
 
 ```text
 Using the OpenSEO MCP on project [name], report on referring domains
-for [domain]:
+for [domain]. Set provider to "dataforseo" on every backlink call.
 
 1. Call get_backlinks_overview with scope "domain". Give me backlinks,
    referring domains, and the ratio between them.
 
-2. From the top referring domains in that response, list the top 10
-   by backlink count with their share of total backlinks. Flag any
+2. From the sample of up to 50 domains ranked by authority, list
+   the 10 with the most backlinks and their share of total backlinks. Flag any
    that are my own properties, my hosting or podcast platform, or a
    directory.
 

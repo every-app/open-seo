@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   DEFAULT_BACKLINKS_SPAM_THRESHOLD,
   type BacklinksSpamFilterOptions,
+  type BacklinksStatus,
 } from "@/types/schemas/backlinks";
 import { createDataforseoBillingClassifier } from "@/server/lib/dataforseoBillingClassification";
 import { AppError } from "@/server/lib/errors";
@@ -33,7 +34,7 @@ type BacklinksListRequest = BacklinksRequest &
     filters?: unknown[];
     /** Result grouping (backlinks list only): "one_per_domain" | "as_is". */
     mode?: string;
-    status?: "live" | "lost" | "all";
+    status?: BacklinksStatus;
   };
 type BacklinksTimeseriesRequest = {
   target: string;

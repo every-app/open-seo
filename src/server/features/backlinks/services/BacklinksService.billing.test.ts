@@ -136,6 +136,29 @@ it("shows a subdomain's summary without trends when its history fails", async ()
   expect(overview.trends).toEqual([]);
 });
 
+it("keeps lost and live results separate for the same page and authority range", async () => {
+  mockTarget();
+  backlinksRowsMock.mockResolvedValue({ items: [], totalCount: 0 });
+  const input = {
+    ...pageInputDefaults,
+    target: "example.com",
+    sortField: "pageAuthority",
+    filters: { minPageAuthority: 35 },
+  } as const;
+  await service.profileBacklinksPage(input, billingCustomer);
+  await service.profileBacklinksPage(
+    { ...input, status: "lost" },
+    billingCustomer,
+  );
+  expect(backlinksRowsMock).toHaveBeenCalledWith(
+    expect.objectContaining({
+      status: "lost",
+      orderBy: ["page_from_rank,desc"],
+      filters: [["page_from_rank", ">=", 35]],
+    }),
+  );
+});
+
 it("profiles backlink rows per page with offset and total count", async () => {
   mockTarget();
   backlinksRowsMock.mockResolvedValue({

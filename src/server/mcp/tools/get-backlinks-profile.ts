@@ -1,137 +1,168 @@
+import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { z } from "zod";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
+import { backlinksRowsPageResultSchema } from "@/server/features/backlinks/services/backlinksOverviewSchema";
+import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
+import { AppError } from "@/server/lib/errors";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
-import {
-  backlinksProfileOutputSchema,
-  optionalMetaOutputSchema,
-} from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import {
   formatMcpCell,
   formatMcpTable,
   type McpTableColumn,
 } from "@/server/mcp/table";
-import { projectIdSchema } from "@/server/mcp/schemas";
 import {
-  BACKLINKS_DEFAULT_SORT,
-  BACKLINKS_PAGE_SIZES,
-  BACKLINKS_SCOPE_DESCRIPTION,
-  DEFAULT_BACKLINKS_PAGE_SIZE,
-  backlinksRowsFiltersSchema,
-  backlinksRowsModeSchema,
+  backlinksRowsPageRequestSchema,
   backlinksRowsSortFieldSchema,
-  backlinksScopeWithLegacySchema,
-  backlinksSortOrderSchema,
+  backlinksStatusSchema,
   resolveBacklinksScope,
 } from "@/types/schemas/backlinks";
-import { researchScopeSchema } from "@/shared/researchScope";
-import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
+import { mozLinksPageRequestSchema } from "@/types/schemas/mozBacklinks";
+import {
+  backlinkInput,
+  backlinkOutput,
+  backlinkPage,
+  type ProfileInput,
+  resolveBacklinkProvider,
+} from "./backlink-provider";
+import { mozProfile } from "./moz-backlink-profile";
 
+const request = backlinksRowsPageRequestSchema.shape;
 const inputSchema = {
-  projectId: projectIdSchema,
-  target: z
-    .string()
+  ...backlinkInput,
+  cursor: mozLinksPageRequestSchema.shape.cursor
+    .unwrap()
     .min(1)
-    .max(2048)
-    .describe(
-      "Domain or URL to analyze (e.g. 'example.com' or 'https://example.com/blog').",
-    ),
-  scope: backlinksScopeWithLegacySchema
     .optional()
-    .describe(BACKLINKS_SCOPE_DESCRIPTION),
-  page: z
-    .number()
-    .int()
-    .positive()
-    .default(1)
-    .describe("1-indexed results page. Defaults to 1."),
-  pageSize: z
-    .number()
-    .int()
-    .refine((value) =>
-      (BACKLINKS_PAGE_SIZES as readonly number[]).includes(value),
-    )
-    .default(DEFAULT_BACKLINKS_PAGE_SIZE)
-    .describe("Rows per page. Allowed values: 50, 100, or 200."),
+    .describe(
+      "Reuse the same query with backlinks.nextCursor, even after an empty page.",
+    ),
+  status: backlinksStatusSchema
+    .optional()
+    .describe("Return live (default), lost or all links."),
+  page: request.page.describe(
+    "Start at 1. Increment if hasMore is true and nextCursor is null.",
+  ),
+  pageSize: request.pageSize.describe(
+    "50 by default. DataForSEO also accepts 100 or 200.",
+  ),
   sortField: backlinksRowsSortFieldSchema
-    .default(BACKLINKS_DEFAULT_SORT.backlinks.field)
-    .describe("Backlink row sort field."),
-  sortOrder: backlinksSortOrderSchema
-    .default(BACKLINKS_DEFAULT_SORT.backlinks.order)
-    .describe("Sort direction."),
-  filters: backlinksRowsFiltersSchema
-    .default({})
+    .default("pageAuthority")
     .describe(
-      "Backlink row filters: include/exclude source URL terms, authority/spam ranges, dofollow/nofollow, lost/broken visibility, or exact domainFrom.",
+      "Defaults to pageAuthority. Only DataForSEO supports firstSeen and rank (link authority).",
     ),
-  mode: backlinksRowsModeSchema
-    .default("one_per_domain")
-    .describe(
-      "DataForSEO backlink grouping: one_per_domain returns each referring domain's strongest link; as_is returns individual backlink rows.",
-    ),
-  hideSpam: z
-    .boolean()
-    .optional()
-    .describe(
-      "Hide backlinks with Spam scores of 40 or higher. Defaults to true. Unknown scores remain visible. This is a heuristic, not a judgment about a link. Set false to inspect all matching links. True leaves six user filter conditions (two for subfolders); false allows eight (four for subfolders). Each include/exclude term and numeric bound counts separately.",
-    ),
-} as const;
+  sortOrder: request.sortOrder.describe(
+    "Descending by default. Ascending requires DataForSEO.",
+  ),
+  filters: request.filters.describe(
+    "Match source URLs against any include term and no exclude terms (separate with commas or +). Use an exact host for domainFrom. Link authority and hideBroken require DataForSEO.",
+  ),
+  mode: request.mode.describe(
+    "One result per domain by default. Use as_is for all matches. Domains can repeat across batches.",
+  ),
+  hideSpam: request.hideSpam.describe(
+    "Hide likely spam. Defaults to true. Unknown scores stay visible.",
+  ),
+};
 
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
 
-function formatLinkType(value: boolean | null | undefined) {
-  if (value === true) return "dofollow";
-  if (value === false) return "nofollow";
-  return "unknown";
-}
+const rowSchema = backlinksRowsPageResultSchema.shape.rows.element
+  .loose()
+  .extend({
+    rank: z
+      .number()
+      .nullable()
+      .describe("Link authority, unavailable for linking pages."),
+    isBroken: z.boolean().nullable(),
+    relAttributes: z.array(z.string()).nullable(),
+    lostAt: z.string().nullable().optional(),
+    redirect: z.boolean().optional(),
+  });
+const profilePageSchema = backlinkPage.extend({
+  rows: z.array(rowSchema),
+  nextCursor: z.string().nullable(),
+});
+type ProfilePage = z.infer<typeof profilePageSchema>;
+type Link = ProfilePage["rows"][number];
 
-function formatStatus(row: {
-  isLost?: boolean | null;
-  isBroken?: boolean | null;
-}) {
-  const statuses: string[] = [];
-  if (row.isLost) statuses.push("lost");
-  if (row.isBroken) statuses.push("broken");
-  return statuses.length > 0 ? statuses.join(", ") : "live";
-}
-
-type BacklinkRow = {
-  domainFrom?: string | null;
-  urlFrom?: string | null;
-  urlTo?: string | null;
-  anchor?: string | null;
-  isDofollow?: boolean | null;
-  rank?: number | null;
-  domainFromRank?: number | null;
-  spamScore?: number | null;
-  isLost?: boolean | null;
-  isBroken?: boolean | null;
-};
-
-const BACKLINK_COLUMNS: McpTableColumn<BacklinkRow>[] = [
-  { header: "source", value: (row) => row.urlFrom ?? row.domainFrom },
-  { header: "target", value: (row) => row.urlTo },
-  { header: "anchor", value: (row) => row.anchor },
-  { header: "type", value: (row) => formatLinkType(row.isDofollow) },
-  { header: "rank", value: (row) => row.rank },
-  { header: "domainRank", value: (row) => row.domainFromRank },
-  { header: "spam", value: (row) => row.spamScore },
-  { header: "status", value: (row) => formatStatus(row) },
+const columns: McpTableColumn<Link>[] = [
+  { header: "linking page", value: (r) => r.urlFrom ?? r.domainFrom },
+  { header: "anchor text", value: (r) => r.anchor },
+  { header: "links to", value: (r) => r.urlTo },
+  {
+    header: "follow",
+    value: (r) =>
+      r.isDofollow == null ? null : r.isDofollow ? "dofollow" : "nofollow",
+  },
+  { header: "domain authority", value: (r) => r.domainFromRank },
+  { header: "page authority", value: (r) => r.pageFromRank },
+  { header: "link authority", value: (r) => r.rank },
+  { header: "spam", value: (r) => r.spamScore },
+  { header: "first seen", value: (r) => r.firstSeen?.slice(0, 10) },
+  {
+    header: "status",
+    value: (r) =>
+      [r.isLost && "lost", r.isBroken && "broken"].filter(Boolean).join(", ") ||
+      "live",
+  },
 ];
+
+function formatPage(page: ProfilePage) {
+  return [
+    ...(page.page == null ? [] : [`- page: ${page.page}`]),
+    `- page size: ${page.pageSize}`,
+    `- rows returned: ${page.rows.length}`,
+    ...(page.totalCount == null
+      ? []
+      : [`- total results: ${formatMcpCell(page.totalCount)}`]),
+    `- has more: ${formatMcpCell(page.hasMore)}`,
+    ...(page.nextCursor ? [`- next cursor: ${page.nextCursor}`] : []),
+    "",
+    page.rows.length
+      ? formatMcpTable(page.rows, columns)
+      : page.nextCursor
+        ? "No matches in this batch. Repeat the same search with the next cursor."
+        : "No matches in this batch.",
+  ].join("\n");
+}
+
+async function dataForSeoProfile(
+  input: ProfileInput,
+  billing: BillingCustomerContext,
+  hideSpam: boolean,
+  cursor?: string,
+) {
+  if (cursor !== undefined)
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Use page for DataForSEO or set provider to moz to continue a cursor.",
+    );
+  const { displayTarget, scope } = normalizeBacklinksTarget(input.target, {
+    scope: input.scope,
+  });
+  const page = await BacklinksService.profileBacklinksPage(input, billing, {
+    hideSpam,
+  });
+  return {
+    displayTarget,
+    scope,
+    sort: input.sortField,
+    backlinks: { ...page, nextCursor: null },
+  };
+}
 
 export const getBacklinksProfileTool = {
   name: "get_backlinks_profile",
   config: {
     title: "Get backlinks profile",
     description:
-      "List the individual backlinks of a domain or page: linking and target URLs, anchors, dofollow or nofollow, authority and spam signals, and lost or broken status. Supports filters, sorting, pagination, and a mode of one_per_domain (the default) or as_is. Costs ~30 credits per page of rows. Self-hosted deployments need the Backlinks API enabled on their DataForSEO account. For totals and top referring domains, use get_backlinks_overview.",
+      "List linking pages, anchors, targets, authority and link status. Continue while backlinks.hasMore is true. Use get_backlinks_overview for totals. Costs up to 45 credits per uncached page.",
     inputSchema,
     outputSchema: z.looseObject({
-      target: z.string(),
-      scope: researchScopeSchema,
-      backlinks: backlinksProfileOutputSchema,
-      ...optionalMetaOutputSchema,
+      ...backlinkOutput,
+      backlinks: profilePageSchema,
     }),
     annotations: {
       readOnlyHint: false,
@@ -140,11 +171,23 @@ export const getBacklinksProfileTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
-    // The MCP SDK already validated args against inputSchema (which mirrors
-    // backlinksRowsPageRequestSchema), so pass them straight through.
-    const request = {
+    const scope = args.scope ? resolveBacklinksScope(args.scope) : undefined;
+    const provider = await resolveBacklinkProvider(
+      args.provider,
+      context.billing,
+      { target: args.target, scope },
+    );
+    if (args.filters.hideLost && args.status === "lost") {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Remove hideLost to request lost links.",
+      );
+    }
+    const status = args.filters.hideLost ? "live" : (args.status ?? "live");
+    const input = {
       target: args.target,
-      scope: args.scope ? resolveBacklinksScope(args.scope) : undefined,
+      scope,
+      status,
       page: args.page,
       pageSize: args.pageSize,
       sortField: args.sortField,
@@ -152,39 +195,37 @@ export const getBacklinksProfileTool = {
       filters: args.filters,
       mode: args.mode,
     };
-
-    // The page result carries only rows, so resolve the target here to report
-    // the scope the rows were actually fetched with.
-    const target = normalizeBacklinksTarget(request.target, {
-      scope: request.scope,
-    });
-    const backlinks = await BacklinksService.profileBacklinksPage(
-      request,
+    const load = provider === "moz" ? mozProfile : dataForSeoProfile;
+    const { backlinks, ...target } = await load(
+      input,
       context.billing,
-      { hideSpam: args.hideSpam ?? true },
+      args.hideSpam ?? true,
+      args.cursor,
     );
-    const text = [
-      `Backlinks profile for ${target.displayTarget} (scope: ${target.scope}):`,
-      `- page: ${backlinks.page}`,
-      `- page size: ${backlinks.pageSize}`,
-      `- rows returned: ${backlinks.rows.length}`,
-      `- total backlinks: ${formatMcpCell(backlinks.totalCount)}`,
-      `- has more: ${backlinks.hasMore ? "yes" : "no"}`,
-      "",
-      backlinks.rows.length === 0
-        ? "No backlink rows for this page."
-        : formatMcpTable(backlinks.rows, BACKLINK_COLUMNS),
-    ].join("\n");
-
     return mcpResponse({
-      text,
+      text: [
+        `Backlinks profile for ${target.displayTarget} (provider: ${provider}, scope: ${target.scope}, status: ${status})`,
+        formatPage(backlinks),
+      ].join("\n"),
       meta: buildProjectMeta(
         context,
         args.projectId,
         `/p/${args.projectId}/backlinks`,
-        { target: request.target, scope: target.scope },
+        {
+          target: args.target,
+          scope: target.scope,
+          provider,
+          sort: target.sort,
+          order: args.sortOrder,
+          includeSpam: args.hideSpam === false ? "true" : undefined,
+          page: args.page > 1 ? args.page : undefined,
+          size: args.pageSize,
+          status: provider === "moz" ? status : undefined,
+          view: input.mode === "as_is" ? "all" : undefined,
+        },
       ),
       structuredContent: {
+        provider,
         target: target.displayTarget,
         scope: target.scope,
         backlinks,

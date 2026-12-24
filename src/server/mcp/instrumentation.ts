@@ -262,6 +262,28 @@ export function instrumentMcpToolHandler<TArgs>(
 // provider outage or an unknown area gets the same note as per-item tool
 // errors; every other error passes through unchanged.
 function agentFacingError(error: unknown, appError: AppError | null): unknown {
+  // Keep provider diagnostics in server logs and out of tool responses.
+  if (appError?.code === "MOZ_CURSOR_EXPIRED")
+    return new Error(
+      "The cursor expired. Restart the lookup without a cursor.",
+    );
+  if (appError?.code === "MOZ_AUTH_FAILED")
+    return new Error(
+      "Link data is unavailable. Check the provider credentials.",
+    );
+  if (appError?.code === "MOZ_QUOTA_EXHAUSTED")
+    return new Error(
+      "The monthly link data quota is exhausted. Wait for the reset or start a new lookup with provider dataforseo.",
+    );
+  if (appError?.details?.provider === "moz") {
+    if (appError.code === "RATE_LIMITED")
+      return new Error("Too many link requests. Try again in a few minutes.");
+    if (appError.code === "VALIDATION_ERROR")
+      return new Error(
+        "The provider could not complete this lookup. Check the target and scope.",
+      );
+    return new Error("The link data provider could not complete this lookup.");
+  }
   if (
     appError?.code === "UPSTREAM_UNAVAILABLE" ||
     appError?.code === "UNKNOWN_LOCATION"

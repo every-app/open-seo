@@ -115,6 +115,23 @@ describe("overview", () => {
     },
   );
 
+  it("counts nofollow pages from the same external sources as linking pages", async () => {
+    siteOverviewMock.mockResolvedValue({
+      metrics: {
+        ...levelCounts,
+        nofollow_pages_to_root_domain: 50,
+        external_nofollow_pages_to_root_domain: 4,
+      },
+      histories: {},
+      historyErrorCode: null,
+    });
+    const result = await service.overview(
+      { target: "example.com" },
+      billingCustomer,
+    );
+    expect(result.metrics.nofollowLinks).toBe(4);
+  });
+
   it("reads Moz's no-data sentinels as missing values", async () => {
     // Moz sends -1 for an unscored site and 0 for an uncrawled page.
     siteOverviewMock.mockResolvedValue({

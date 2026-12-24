@@ -148,7 +148,7 @@ export function buildOverview(
       pageAuthority: metrics.page_authority ?? null,
       spamScore: spamScore(metrics.spam_score),
       externalLinks: levelCount(metrics, "external_pages", level),
-      nofollowLinks: levelCount(metrics, "nofollow_pages", level),
+      nofollowLinks: levelCount(metrics, "external_nofollow_pages", level),
       lostLinks: levelCount(metrics, "deleted_pages", level),
       linkingDomains: levelCount(metrics, "root_domains", level),
       nofollowLinkingDomains: levelCount(

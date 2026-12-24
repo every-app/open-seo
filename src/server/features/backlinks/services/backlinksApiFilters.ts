@@ -20,6 +20,7 @@ import type {
 const BACKLINKS_ROWS_SORT_FIELDS: Record<BacklinksRowsSortField, string> = {
   rank: "rank",
   domainRank: "domain_from_rank",
+  pageAuthority: "page_from_rank",
   spamScore: "backlink_spam_score",
   firstSeen: "first_seen",
 };
@@ -85,6 +86,12 @@ export function buildBacklinksRowsApiFilters(
     "rank",
     filters.minLinkAuthority,
     filters.maxLinkAuthority,
+  );
+  collectNumericRange(
+    conditions,
+    "page_from_rank",
+    filters.minPageAuthority,
+    filters.maxPageAuthority,
   );
   collectNumericRange(
     conditions,

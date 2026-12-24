@@ -167,6 +167,7 @@ describe("get_backlinks_profile MCP tool", () => {
       {
         target: "example.com",
         scope: "domain",
+        status: "live",
         page: 2,
         pageSize: 50,
         sortField: "spamScore",
@@ -186,7 +187,10 @@ describe("get_backlinks_profile MCP tool", () => {
       },
       { hideSpam: false },
     );
-    expect(result.structuredContent?.backlinks).toEqual(backlinkPage);
+    const data = getBacklinksProfileTool.config.outputSchema.parse(
+      result.structuredContent,
+    );
+    expect(data.backlinks).toEqual({ ...backlinkPage, nextCursor: null });
     const first = result.content[0];
     expect(first.type === "text" && first.text).toContain("- has more: yes");
   });

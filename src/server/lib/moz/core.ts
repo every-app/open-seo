@@ -163,7 +163,7 @@ export async function mozCall<T>(
   // independently so rejecting a malformed item never drops a known cost.
   const rows = billedRows.safeParse(result);
   const parsed = resultSchema.safeParse(result);
-  const message = `Moz ${method} returned an invalid response shape`;
+  const message = "The link data provider returned an invalid response.";
   if (!rows.success) {
     throw new AppError("INTERNAL_ERROR", message);
   }

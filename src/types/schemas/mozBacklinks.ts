@@ -3,6 +3,7 @@ import { backlinksProviderSchema, MOZ_PAGE_ROWS } from "@/shared/dataProviders";
 import {
   backlinksLookupSchema,
   backlinksSearchSchema,
+  backlinksStatusSchema,
   type backlinksTabSchema,
 } from "@/types/schemas/backlinks";
 
@@ -12,7 +13,6 @@ import {
 /* ------------------------------------------------------------------ */
 
 export const mozLinkFollowSchema = z.enum(["follow", "nofollow"]);
-export const mozLinkStatusSchema = z.enum(["live", "lost", "all"]);
 export const mozTopPageStatusSchema = z.enum([
   "200",
   "301",
@@ -64,7 +64,7 @@ export const mozLinksPageRequestSchema = mozPageRequestBase.extend({
     MOZ_BACKLINKS_DEFAULT_SORT.backlinks,
   ),
   follow: mozLinkFollowSchema.optional(),
-  status: mozLinkStatusSchema.default("live"),
+  status: backlinksStatusSchema.default("live"),
 });
 
 export const mozLinkingDomainsPageRequestSchema = mozPageRequestBase.extend({
@@ -85,11 +85,11 @@ export const mozTopPagesPageRequestSchema = mozPageRequestBase.extend({
 export const backlinksPageSearchSchema = backlinksSearchSchema.extend({
   provider: backlinksProviderSchema.optional().catch(undefined),
   // Moz links only: live (the default), lost, or all.
-  status: mozLinkStatusSchema.optional().catch(undefined),
+  status: backlinksStatusSchema.optional().catch(undefined),
 });
 
 export type MozLinkFollow = z.infer<typeof mozLinkFollowSchema>;
-export type MozLinkStatus = z.infer<typeof mozLinkStatusSchema>;
+export type MozLinkStatus = z.infer<typeof backlinksStatusSchema>;
 export type MozTopPageStatus = z.infer<typeof mozTopPageStatusSchema>;
 export type MozLinksSortField = z.infer<typeof mozLinksSortFieldSchema>;
 export type MozLinkingDomainsSortField = z.infer<

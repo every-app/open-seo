@@ -5,6 +5,7 @@ import {
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
+import { MOZ_HIGH_SPAM } from "@/shared/dataProviders";
 import type {
   MozLinkingDomainRow,
   MozTopPageRow,
@@ -14,8 +15,7 @@ import { OpenLink } from "../optic/shared";
 import { sourceHost, type MozLinkListRow } from "./mozLinkRows";
 import { MOZ_DA_HELP, MOZ_PA_HELP, MOZ_SPAM_HELP } from "./MozOverviewPanel";
 
-/** Moz rates a Spam Score of 61% and up as high risk. */
-export const MOZ_HIGH_SPAM = 61;
+export { MOZ_HIGH_SPAM };
 
 /** Moz Spam Score, a percentage; high risk shows in amber. */
 function MozSpam({ value }: { value: number | null }) {

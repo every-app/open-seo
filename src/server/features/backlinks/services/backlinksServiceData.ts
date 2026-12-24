@@ -11,6 +11,7 @@ import type {
   BacklinksLookupInput,
   BacklinksRowsPageInput,
   BacklinksSpamFilterOptions,
+  BacklinksStatus,
   ReferringDomainsPageInput,
   TopPagesPageInput,
 } from "@/types/schemas/backlinks";
@@ -54,7 +55,7 @@ import { AppError } from "@/server/lib/errors";
 export type BacklinksRowsPageServiceInput = Omit<
   BacklinksRowsPageInput,
   "projectId"
->;
+> & { status?: BacklinksStatus };
 export type ReferringDomainsPageServiceInput = Omit<
   ReferringDomainsPageInput,
   "projectId"
@@ -200,6 +201,7 @@ export async function profileBacklinksRowsPage(
     orderBy: buildBacklinksRowsOrderBy(input.sortField, input.sortOrder),
     filters: filters.length > 0 ? filters : undefined,
     mode: input.mode,
+    status: input.status,
     ...spamOptions,
   });
 

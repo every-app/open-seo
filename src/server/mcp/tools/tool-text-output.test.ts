@@ -152,7 +152,7 @@ describe("MCP tool text output (service-backed tools)", () => {
 
     const out = textContent(result);
     expect(out).toContain(
-      "domain | backlinks | referring pages | rank | spam | broken | first seen",
+      "domain | backlinks | referring pages | domain authority | spam | broken | first seen",
     );
     expect(out).toContain("- backlinks: 1200 (new 30 / lost 7)");
     expect(out).toContain("linker.example | 42 | 5 | 30 | 12 | 1 | 2019-03-05");

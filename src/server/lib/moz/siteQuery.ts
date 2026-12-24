@@ -54,23 +54,18 @@ export function normalizeMozBacklinksTarget(
   const target = parsed.target;
   const scope = toMozScope(target.scope, trimmed);
 
-  if (scope === "subdomains") {
+  if (scope !== "exact_url") {
+    // A terminal DNS dot identifies the same host. Leave page URLs intact.
+    const root = scope === "subdomains";
+    const host = (root ? target.hostname : target.urlHostname).replace(
+      /\.$/,
+      "",
+    );
     return {
-      siteQuery: { query: target.hostname, scope: "domain" },
+      siteQuery: { query: host, scope: root ? "domain" : "subdomain" },
       scope,
-      displayTarget: target.hostname,
-      level: "root_domain",
-    };
-  }
-  if (scope === "domain") {
-    return {
-      siteQuery: {
-        query: target.urlHostname,
-        scope: "subdomain",
-      },
-      scope,
-      displayTarget: target.urlHostname,
-      level: "subdomain",
+      displayTarget: host,
+      level: root ? "root_domain" : "subdomain",
     };
   }
 

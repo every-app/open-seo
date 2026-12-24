@@ -1,80 +1,197 @@
 import { z } from "zod";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
-import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
 import {
-  looseObjectOutputSchema,
-  optionalMetaOutputSchema,
-} from "@/server/mcp/output-schemas";
+  backlinksOverviewSchema,
+  backlinksTrendRowSchema,
+  backlinksNewLostTrendRowSchema,
+  referringDomainsPageResultSchema,
+} from "@/server/features/backlinks/services/backlinksOverviewSchema";
+import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
+import { buildProjectMeta } from "@/server/mcp/context";
+import { mcpResponse } from "@/server/mcp/formatters";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import {
   formatMcpCell,
   formatMcpTable,
-  readPath,
   type McpTableColumn,
 } from "@/server/mcp/table";
-import { projectIdSchema } from "@/server/mcp/schemas";
+import { errorCodeSchema } from "@/shared/error-codes";
 import {
-  BACKLINKS_SCOPE_DESCRIPTION,
-  backlinksScopeWithLegacySchema,
+  DEFAULT_BACKLINKS_PAGE_SIZE,
   resolveBacklinksScope,
+  type BacklinksLookupInput,
 } from "@/types/schemas/backlinks";
-import { normalizeBacklinksTarget } from "@/server/lib/dataforseo";
-import { researchScopeSchema } from "@/shared/researchScope";
-
-/** Provider timestamps look like "2019-03-05 07:34:01 +00:00"; the day is all a
- *  link-age column needs. */
-function dayCell(value: unknown) {
-  return formatMcpCell(value).slice(0, 10);
-}
-
-const REFERRING_DOMAIN_COLUMNS: McpTableColumn<unknown>[] = [
-  { header: "domain", value: (row) => readPath(row, "domain") },
-  { header: "backlinks", value: (row) => readPath(row, "backlinks") },
-  {
-    header: "referring pages",
-    value: (row) => readPath(row, "referringPages"),
-  },
-  { header: "rank", value: (row) => readPath(row, "rank") },
-  { header: "spam", value: (row) => readPath(row, "spamScore") },
-  { header: "broken", value: (row) => readPath(row, "brokenBacklinks") },
-  {
-    header: "first seen",
-    value: (row) => readPath(row, "firstSeen"),
-    format: dayCell,
-  },
-];
+import {
+  backlinkInput,
+  backlinkOutput,
+  backlinkPage,
+  resolveBacklinkProvider,
+} from "./backlink-provider";
+import { mozOverview } from "./moz-backlink-overview";
 
 const inputSchema = {
-  projectId: projectIdSchema,
-  target: z
-    .string()
-    .min(1)
-    .describe(
-      "Domain or URL to analyze (e.g. 'example.com' or 'https://example.com/blog').",
-    ),
-  scope: backlinksScopeWithLegacySchema
-    .optional()
-    .describe(BACKLINKS_SCOPE_DESCRIPTION),
+  ...backlinkInput,
   hideSpam: z
     .boolean()
     .optional()
-    .describe("Filter out spammy referring domains. Defaults to true."),
-} as const;
+    .describe("Hide likely spam in the domain sample only. Defaults to true."),
+};
 
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
 
-/** Link velocity, appended to the total it belongs to. Dropped entirely when
- *  the provider returned neither side. */
-function formatNewLost(newValue: unknown, lostValue: unknown) {
-  if (newValue == null && lostValue == null) return "";
-  return ` (new ${formatMcpCell(newValue)} / lost ${formatMcpCell(lostValue)})`;
+const metric = z.number().nullable().optional();
+const domainSchema = referringDomainsPageResultSchema.shape.rows.element
+  .loose()
+  .extend({
+    nofollowPages: metric,
+    redirectPages: metric,
+    lostPages: metric,
+  });
+const overviewSchema = backlinksOverviewSchema.loose().extend({
+  summary: backlinksOverviewSchema.shape.summary.loose().extend({
+    rank: z
+      .number()
+      .nullable()
+      .describe("Authority for this scope. Scores vary by index."),
+    domainAuthority: metric,
+    pageAuthority: metric,
+    nofollowPages: metric,
+    lostPages: metric,
+    nofollowReferringDomains: metric,
+    lastCrawled: z.string().nullable().optional(),
+    httpCode: metric,
+    title: z.string().nullable().optional(),
+  }),
+  historyErrorCode: errorCodeSchema.nullable().optional(),
+  trends: z.array(
+    backlinksTrendRowSchema.loose().extend({ referringPages: metric }),
+  ),
+  newLostTrends: z.array(
+    backlinksNewLostTrendRowSchema.loose().extend({
+      newReferringPages: metric,
+      lostReferringPages: metric,
+    }),
+  ),
+});
+const outputSchema = z.looseObject({
+  ...backlinkOutput,
+  scopeNote: z.string().optional(),
+  // Keep the summary at the path existing callers read.
+  overview: z.looseObject({ overview: overviewSchema }),
+  referringDomains: backlinkPage
+    .extend({
+      rows: z.array(domainSchema),
+      hasMore: z
+        .boolean()
+        .describe("More domains exist. This sample has no next page."),
+    })
+    .optional(),
+});
+type Result = z.infer<typeof outputSchema>;
+
+const domainColumns: McpTableColumn<z.infer<typeof domainSchema>>[] = [
+  { header: "domain", value: (row) => row.domain },
+  { header: "backlinks", value: (row) => row.backlinks },
+  { header: "referring pages", value: (row) => row.referringPages },
+  { header: "domain authority", value: (row) => row.rank },
+  { header: "spam", value: (row) => row.spamScore },
+  { header: "broken", value: (row) => row.brokenBacklinks },
+  { header: "first seen", value: (row) => row.firstSeen?.slice(0, 10) },
+];
+
+function metricLine(
+  label: string,
+  value?: number | null,
+  gained?: number | null,
+  lost?: number | null,
+) {
+  if (value == null) return [];
+  const changes = [
+    ...(gained == null ? [] : [`new ${formatMcpCell(gained)}`]),
+    ...(lost == null ? [] : [`lost ${formatMcpCell(lost)}`]),
+  ];
+  return [
+    `- ${label}: ${formatMcpCell(value)}${changes.length ? ` (${changes.join(" / ")})` : ""}`,
+  ];
 }
 
-/** Bullet for a metric the provider may not return at all — omitted rather
- *  than rendered as a bare "—" the reader has to interpret. */
-function optionalMetric(label: string, value: unknown) {
-  return value == null ? [] : [`- ${label}: ${formatMcpCell(value)}`];
+function formatOverview({
+  provider,
+  target,
+  scope,
+  scopeNote,
+  overview,
+  referringDomains,
+}: Result) {
+  const { summary: s, historyErrorCode } = overview.overview;
+  const page = scope === "exact_url";
+  const pages = provider === "moz";
+  return [
+    `Backlinks overview for ${target} (provider: ${provider}, scope: ${scope})`,
+    ...(scopeNote ? [scopeNote] : []),
+    ...metricLine(
+      "referring domains",
+      s.referringDomains,
+      s.newReferringDomains,
+      s.lostReferringDomains,
+    ),
+    ...(pages
+      ? metricLine("linking pages", s.referringPages)
+      : metricLine("backlinks", s.backlinks, s.newBacklinks, s.lostBacklinks)),
+    ...metricLine(page ? "page authority" : "domain authority", s.rank),
+    ...(pages
+      ? metricLine("spam score", s.targetSpamScore)
+      : metricLine("link spam score", s.backlinksSpamScore)),
+    ...(!pages ? metricLine("linking pages", s.referringPages) : []),
+    ...metricLine("broken links", s.brokenBacklinks),
+    ...metricLine("broken pages", s.brokenPages),
+    ...(!pages ? metricLine("site spam score", s.targetSpamScore) : []),
+    ...metricLine("nofollow pages", s.nofollowPages),
+    ...metricLine("lost linking pages", s.lostPages),
+    ...metricLine(
+      page ? "domain authority" : "homepage authority",
+      page ? s.domainAuthority : s.pageAuthority,
+    ),
+    ...(historyErrorCode ? ["History is unavailable for this lookup."] : []),
+    ...(referringDomains
+      ? [
+          "",
+          referringDomains.rows.length
+            ? `Referring domains (sample of ${referringDomains.rows.length})\n${formatMcpTable(referringDomains.rows, domainColumns)}`
+            : "No matching domains in this sample.",
+        ]
+      : []),
+  ].join("\n");
+}
+
+async function dataForSeoOverview(
+  lookup: BacklinksLookupInput,
+  billing: BillingCustomerContext,
+  hideSpam: boolean,
+) {
+  const { scope } = normalizeBacklinksTarget(lookup.target, {
+    scope: lookup.scope,
+  });
+  // The referring-domains endpoint cannot filter by URL prefix.
+  const [{ overview }, referringDomains] = await Promise.all([
+    BacklinksService.profileOverview(lookup, billing),
+    scope === "subfolder"
+      ? undefined
+      : BacklinksService.profileReferringDomainsPage(
+          {
+            ...lookup,
+            page: 1,
+            pageSize: DEFAULT_BACKLINKS_PAGE_SIZE,
+            sortField: "rank",
+            sortOrder: "desc",
+            filters: {},
+          },
+          billing,
+          { hideSpam },
+        ),
+  ]);
+  return { overview, referringDomains };
 }
 
 export const getBacklinksOverviewTool = {
@@ -82,16 +199,9 @@ export const getBacklinksOverviewTool = {
   config: {
     title: "Get backlinks overview",
     description:
-      "Summarize the backlink profile of a domain or page: total backlinks, referring domains, and top referring domains. Bare domains include subdomains by default; pass scope 'domain' to exclude them. Trend data always includes subdomains. Costs ~50 credits for a domain and ~25 for a single page. Self-hosted deployments need the Backlinks API enabled on their DataForSEO account. For the individual links, use get_backlinks_profile.",
+      "Get backlink counts, authority, trends and up to 50 referring domains ranked by authority. See overview.overview.summary for totals and get_backlinks_profile for source URLs. Costs up to 115 credits per uncached lookup.",
     inputSchema,
-    outputSchema: z.looseObject({
-      target: z.string(),
-      scope: researchScopeSchema,
-      scopeNote: z.string().optional(),
-      overview: looseObjectOutputSchema,
-      referringDomains: looseObjectOutputSchema.optional(),
-      ...optionalMetaOutputSchema,
-    }),
+    outputSchema,
     annotations: {
       readOnlyHint: false,
       openWorldHint: true,
@@ -103,84 +213,48 @@ export const getBacklinksOverviewTool = {
       target: args.target,
       scope: args.scope ? resolveBacklinksScope(args.scope) : undefined,
     };
-    const spamOptions = { hideSpam: args.hideSpam ?? true };
-    // referring_domains has no URL filter, so the per-domain breakdown is
-    // skipped for subfolder scope (the referring-domain count in the summary
-    // is still subfolder-accurate).
-    const resolvedScope = normalizeBacklinksTarget(args.target, {
-      scope: lookup.scope,
-    }).scope;
-    const [overview, refDomains] = await Promise.all([
-      BacklinksService.profileOverview(lookup, context.billing),
-      resolvedScope === "subfolder"
-        ? Promise.resolve(null)
-        : BacklinksService.profileReferringDomainsPage(
-            {
-              ...lookup,
-              page: 1,
-              pageSize: 100,
-              sortField: "backlinks",
-              sortOrder: "desc",
-              filters: {},
-            },
-            context.billing,
-            spamOptions,
-          ),
-    ]);
-    const topDomains = refDomains?.rows ?? [];
-    const summary = overview.overview.summary;
-    const { displayTarget, scope } = overview.overview;
-    // backlinks/history has no include_subdomains, so trend series stay
-    // subdomain-inclusive even when the summary excludes subdomains.
+    const provider = await resolveBacklinkProvider(
+      args.provider,
+      context.billing,
+      lookup,
+    );
+    const load = provider === "moz" ? mozOverview : dataForSeoOverview;
+    const { overview, referringDomains } = await load(
+      lookup,
+      context.billing,
+      args.hideSpam ?? true,
+    );
+    const { displayTarget, scope } = overview;
     const scopeNote =
-      scope === "domain"
-        ? "Summary excludes subdomains; trend data includes subdomains (provider limitation)."
-        : scope === "subfolder"
-          ? "Counts are computed from filtered backlink totals; rank, trends, and the referring-domains breakdown aren't available for subfolders."
-          : undefined;
-    const text = [
-      `Backlinks profile for ${displayTarget} (scope: ${scope}):`,
-      ...(scopeNote ? [`Note: ${scopeNote}`] : []),
-      `- backlinks: ${formatMcpCell(summary.backlinks)}${formatNewLost(
-        summary.newBacklinks,
-        summary.lostBacklinks,
-      )}`,
-      `- referring domains: ${formatMcpCell(
-        summary.referringDomains,
-      )}${formatNewLost(
-        summary.newReferringDomains,
-        summary.lostReferringDomains,
-      )}`,
-      `- referring pages: ${formatMcpCell(summary.referringPages)}`,
-      `- rank: ${formatMcpCell(summary.rank)}`,
-      ...optionalMetric("broken backlinks", summary.brokenBacklinks),
-      ...optionalMetric("broken pages", summary.brokenPages),
-      ...optionalMetric("backlinks spam score", summary.backlinksSpamScore),
-      ...optionalMetric("target spam score", summary.targetSpamScore),
-      "",
-      refDomains === null
-        ? "Referring-domains breakdown unavailable for subfolder scope."
-        : topDomains.length === 0
-          ? spamOptions.hideSpam && (summary.referringDomains ?? 0) > 0
-            ? `No referring domains are left after hiding spam, though the summary counts ${formatMcpCell(summary.referringDomains)}. Call again with hideSpam: false to list them.`
-            : "No referring domains found."
-          : `Referring domains (top ${topDomains.length} of ${formatMcpCell(summary.referringDomains)}):\n${formatMcpTable(topDomains, REFERRING_DOMAIN_COLUMNS)}`,
-    ].join("\n");
+      scope === "subfolder"
+        ? "Subfolder counts use filtered links. Authority, trends and the domain sample are unavailable."
+        : !referringDomains
+          ? "These totals exclude subdomains. For a host-only domain sample, start a new lookup with provider dataforseo."
+          : provider === "dataforseo" && scope === "domain"
+            ? "The summary excludes subdomains. Trends include them."
+            : undefined;
+    const result = {
+      provider,
+      target: displayTarget,
+      scope,
+      scopeNote,
+      overview: { overview },
+      referringDomains,
+    };
     return mcpResponse({
-      text,
+      text: formatOverview(result),
       meta: buildProjectMeta(
         context,
         args.projectId,
         `/p/${args.projectId}/backlinks`,
-        { target: args.target, scope },
+        {
+          target: args.target,
+          scope,
+          provider,
+          includeSpam: args.hideSpam === false ? "true" : undefined,
+        },
       ),
-      structuredContent: {
-        target: displayTarget,
-        scope,
-        scopeNote,
-        overview,
-        referringDomains: refDomains ?? undefined,
-      },
+      structuredContent: result,
     });
   }),
 };

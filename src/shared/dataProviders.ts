@@ -16,6 +16,9 @@ export const MOZ_USD_PER_ROW = 0.0007;
 /** One Moz list page: Moz returns at most 50 rows per call. */
 export const MOZ_PAGE_ROWS = 50;
 
+/** Moz rates a Spam Score of 61% and up as high risk. */
+export const MOZ_HIGH_SPAM = 61;
+
 export function mozRowsUsd(rows: number): number {
   return rows * MOZ_USD_PER_ROW;
 }
@@ -45,11 +48,10 @@ export function toMozScope(
 ): MozResearchScope {
   if (scope === "subdomains") {
     const parsed = parseResearchTarget(input);
-    if (
-      parsed.ok &&
-      getDomain(parsed.target.hostname) !== parsed.target.hostname
-    )
-      return "domain";
+    if (parsed.ok) {
+      const hostname = parsed.target.hostname.replace(/\.$/, "");
+      if (getDomain(hostname) !== hostname) return "domain";
+    }
   }
   return scope === "subfolder" ? "exact_url" : scope;
 }

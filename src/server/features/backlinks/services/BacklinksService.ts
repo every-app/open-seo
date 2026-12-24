@@ -31,6 +31,7 @@ type BacklinksPageCacheInput = {
   filters: Record<string, unknown>;
   /** Backlinks rows only: DataForSEO result grouping. */
   mode?: string;
+  status?: BacklinksRowsPageServiceInput["status"];
 };
 
 function createBacklinksService(cache: BacklinksCache = defaultCache) {
@@ -135,6 +136,9 @@ async function buildPageCacheKey(
     sortOrder: input.sortOrder,
     filters: input.filters,
     ...(input.mode ? { mode: input.mode } : {}),
+    ...(input.status && input.status !== "live"
+      ? { status: input.status }
+      : {}),
     hideSpam: String(options?.hideSpam ?? true),
   });
 }
