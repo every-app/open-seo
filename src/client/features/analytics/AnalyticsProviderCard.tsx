@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Btn } from "@/client/components/optic";
 import { PosthogConnectionCard } from "@/client/features/analytics/PosthogConnectionCard";
 import { PlausibleConnectionCard } from "@/client/features/analytics/PlausibleConnectionCard";
+import { RybbitConnectionCard } from "@/client/features/analytics/RybbitConnectionCard";
 import { UmamiConnectionCard } from "@/client/features/analytics/UmamiConnectionCard";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { AnalyticsProvider } from "@/shared/analytics";
@@ -82,6 +83,7 @@ const PROVIDER_CARDS: Record<
   [AnalyticsProvider.PostHog]: apiKeyCard(PosthogConnectionCard),
   [AnalyticsProvider.Umami]: apiKeyCard(UmamiConnectionCard),
   [AnalyticsProvider.Plausible]: apiKeyCard(PlausibleConnectionCard),
+  [AnalyticsProvider.Rybbit]: apiKeyCard(RybbitConnectionCard),
 };
 
 /** The connection card for one analytics provider. */

@@ -7,6 +7,8 @@ import { PosthogReportingService } from "@/server/features/posthog/services/Post
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PlausibleReportingService } from "@/server/features/plausible/services/PlausibleReportingService";
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
+import { RybbitReportingService } from "@/server/features/rybbit/services/RybbitReportingService";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { UmamiReportingService } from "@/server/features/umami/services/UmamiReportingService";
 import { AnalyticsProvider, DashboardMetricFormat } from "@/shared/analytics";
 
@@ -338,5 +340,60 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
     // Plausible's landing pages carry no goal conversions.
     businessValueMetric: () => BusinessValueMetric.BounceRate,
     hostnameMatch: HostnameMatch.IgnoreWww,
+  },
+  [AnalyticsProvider.Rybbit]: {
+    async getConnection(projectId) {
+      const connection = await AnalyticsKeyConnectionRepository.getByProjectId(
+        projectId,
+        AnalyticsProvider.Rybbit,
+      );
+      return connection
+        ? { siteName: connection.siteName, timeZone: connection.timeZone }
+        : null;
+    },
+    dashboardMetrics: [
+      { key: "sessions", label: "Sessions", format: count },
+      { key: "users", label: "Users", format: count },
+      { key: "pageviews", label: "Pageviews", format: count },
+      { key: "bounceRate", label: "Bounce rate", format: percent },
+    ],
+    trendLabel: "Sessions",
+    async readDashboardOverview(projectId) {
+      const overview = await RybbitReportingService.getOrganicOverview({
+        projectId,
+      });
+      return {
+        siteName: overview.source.name,
+        current: overview.current,
+        previous: overview.previous,
+        dailyTrend: dailyTrend(overview.trend, "sessions", isoDate),
+        range: overview.request.resolvedDateRange,
+      };
+    },
+    async readOrganicLandingPages(projectId, dates) {
+      const report = await RybbitReportingService.getOrganicLandingPages({
+        projectId,
+        ...dates,
+        limit: 1_000,
+        offset: 0,
+      });
+      return {
+        source: {
+          provider: AnalyticsProvider.Rybbit,
+          id: report.source.id,
+          name: report.source.name,
+        },
+        timeZone: report.request.timeZone,
+        rows: report.rows,
+        totalRowCount: report.totalRowCount,
+        hasLimitedData: false,
+        warnings: report.warnings,
+        reportMetadata: null,
+        quota: null,
+      };
+    },
+    // Rybbit's landing pages carry no goal conversions.
+    businessValueMetric: () => BusinessValueMetric.BounceRate,
+    hostnameMatch: HostnameMatch.Exact,
   },
 };

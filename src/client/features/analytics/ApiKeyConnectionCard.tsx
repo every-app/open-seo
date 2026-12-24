@@ -66,8 +66,9 @@ export function ApiKeyConnectionCard({
     projectId: string,
   ) => UseQueryOptions<ApiKeyConnection, Error, ApiKeyConnection, string[]>;
   disconnect: (projectId: string) => Promise<unknown>;
-  /** The gateway settings this provider needs: its key, and any host. */
-  gatewaySettings: string[];
+  /** The gateway settings this provider needs: its key, and any host. Null
+   *  when an Every App gateway can't hold its key. */
+  gatewaySettings: string[] | null;
   Setup: ComponentType<ApiKeySetupProps>;
   projectId: string;
   /** Opens straight into changing the saved connection. */
@@ -142,7 +143,12 @@ export function ApiKeyConnectionCard({
           </span>
         </div>
       ) : !connection?.ready ? (
-        connection?.keyOnGateway ? (
+        connection?.keyOnGateway && !gatewaySettings ? (
+          <SetupWarning title={`${name} isn't available on Every App yet.`}>
+            An Every App gateway can&rsquo;t hold a {name} API key. Connect
+            another analytics provider instead.
+          </SetupWarning>
+        ) : connection?.keyOnGateway && gatewaySettings ? (
           <SetupWarning
             title={`${name} isn't set up on your Every App gateway.`}
           >

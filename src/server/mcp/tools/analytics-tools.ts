@@ -31,6 +31,10 @@ import {
   type PlausibleOverviewResult,
 } from "@/server/features/plausible/services/PlausibleReportingService";
 import {
+  RybbitReportingService,
+  type RybbitOverviewResult,
+} from "@/server/features/rybbit/services/RybbitReportingService";
+import {
   UmamiReportingService,
   type UmamiOverviewResult,
 } from "@/server/features/umami/services/UmamiReportingService";
@@ -480,6 +484,9 @@ const OPPORTUNITY_ANALYTICS_COLUMNS: Record<
   [AnalyticsProvider.Plausible]: [
     { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
   ],
+  [AnalyticsProvider.Rybbit]: [
+    { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
+  ],
 };
 
 const OPPORTUNITY_METRIC_NOTES: Record<
@@ -596,8 +603,8 @@ function createAnalyticsReportHandler<TArgs extends ProjectArgs>(
 // ---------------------------------------------------------------------------
 // Provider-neutral tools. Each reads the project's active analytics provider
 // (see AnalyticsConnectionService) and returns that provider's own metrics:
-// GA4 sessions and key events, PostHog sessions, Umami and Plausible visits,
-// Plausible goals, and custom events where a provider has no conversion flag.
+// GA4 sessions and key events, PostHog and Rybbit sessions, Umami and Plausible
+// visits, Plausible and Rybbit goals, and custom events where a provider has no conversion flag.
 // Each map is keyed by every provider, so adding one means filling in each.
 // ---------------------------------------------------------------------------
 
@@ -660,7 +667,8 @@ type ProviderReportResult = ReturnType<
 type ProviderOverviewResult =
   | PosthogOverviewResult
   | UmamiOverviewResult
-  | PlausibleOverviewResult;
+  | PlausibleOverviewResult
+  | RybbitOverviewResult;
 
 function providerReportText(label: string, result: ProviderReportResult) {
   const range = result.request.resolvedDateRange;
@@ -754,6 +762,10 @@ export const getAnalyticsOrganicOverviewTool = {
       const result = await PlausibleReportingService.getOrganicOverview(args);
       return { text: providerOverviewText(result), structuredContent: result };
     },
+    [AnalyticsProvider.Rybbit]: async (args) => {
+      const result = await RybbitReportingService.getOrganicOverview(args);
+      return { text: providerOverviewText(result), structuredContent: result };
+    },
   }),
 };
 
@@ -803,6 +815,13 @@ export const getAnalyticsOrganicLandingPagesTool = {
     [AnalyticsProvider.Plausible]: async (args) => {
       const result =
         await PlausibleReportingService.getOrganicLandingPages(args);
+      return {
+        text: providerReportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Rybbit]: async (args) => {
+      const result = await RybbitReportingService.getOrganicLandingPages(args);
       return {
         text: providerReportText("Organic landing pages", result),
         structuredContent: result,
@@ -884,6 +903,15 @@ export const getAnalyticsTrafficAcquisitionTool = {
         structuredContent: result,
       };
     },
+    [AnalyticsProvider.Rybbit]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.Rybbit);
+      const result = await RybbitReportingService.getTrafficAcquisition(args);
+      return {
+        text: providerReportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
   }),
 };
 
@@ -955,6 +983,15 @@ export const getAnalyticsConversionsTool = {
           AnalyticsProvider.Plausible,
         );
       const result = await PlausibleReportingService.getConversions(args);
+      return {
+        text: providerReportText("Goals", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Rybbit]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.Rybbit);
+      const result = await RybbitReportingService.getConversions(args);
       return {
         text: providerReportText("Goals", result),
         structuredContent: result,
