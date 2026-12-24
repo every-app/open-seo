@@ -92,7 +92,8 @@ describe("GA4 report enhancements", () => {
     const result = buildReportSpecificEnhancements(
       report([
         { sessionSourceMedium: "google / organic", sessions: 80 },
-        { sessionSourceMedium: "(not set)", sessions: 10 },
+        { sessionSourceMedium: "(not set)", sessions: 4 },
+        { sessionSourceMedium: "", sessions: 6 },
         { sessionSourceMedium: "localhost:6443 / referral", sessions: 5 },
         { sessionSourceMedium: "::1 / referral", sessions: 1 },
         { sessionSourceMedium: "LinkedIn / Social", sessions: 3 },
@@ -108,6 +109,7 @@ describe("GA4 report enhancements", () => {
     expect("diagnosticCoverage" in result).toBe(true);
     if (!("diagnosticCoverage" in result)) throw new Error("Missing coverage");
     expect(result.diagnosticCoverage).toMatchObject({ complete: true });
+    expect(result.diagnostics[0]?.evidence).toMatchObject({ sessions: 10 });
     expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
       "attribution_not_set_share_high",
       "internal_referral_traffic_detected",
