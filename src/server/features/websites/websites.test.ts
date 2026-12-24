@@ -79,7 +79,7 @@ afterAll(() => {
 
 beforeEach(async () => {
   mocks.flagOn.mockReturnValue(true);
-  mocks.resolveUserContextFromHeaders.mockResolvedValue(owner);
+  mocks.resolveUserContextFromHeaders.mockResolvedValue(toolContext.auth);
   provider.tokenVersion = 1;
   provider.refreshRefused = false;
   provider.duringRefresh = async () => {};
@@ -151,18 +151,18 @@ it("signs in, waits for a site, then reads only that site", async () => {
   expect(JSON.stringify(sent)).not.toMatch(/user_confirmed|22/);
 });
 
-it("spends a sign-in state once, and only for the member who started it", async () => {
-  const state = await startSignIn(WebsiteProvider.WordPress);
-  mocks.resolveUserContextFromHeaders.mockResolvedValue({
-    ...owner,
-    userId: "u2",
-  });
-  const refused = "/auth-error?error=state_mismatch";
-  expect(await returnFromConsent({ state, code: "good-code" })).toBe(refused);
-  mocks.resolveUserContextFromHeaders.mockResolvedValue(owner);
-  expect(await returnFromConsent({ state, code: "good-code" })).toBe(refused);
-  expect(await service.list(owner)).toEqual([]);
-});
+it.each([{ userId: "u2" }, { role: "viewer" }])(
+  "rejects and consumes the sign-in state when access changes (%o)",
+  async (change) => {
+    const state = await startSignIn(WebsiteProvider.WordPress);
+    const session = { ...toolContext.auth, ...change };
+    mocks.resolveUserContextFromHeaders.mockResolvedValueOnce(session);
+    const refused = "/auth-error?error=state_mismatch";
+    expect(await returnFromConsent({ state, code: "good-code" })).toBe(refused);
+    expect(await returnFromConsent({ state, code: "good-code" })).toBe(refused);
+    expect(await service.list(owner)).toEqual([]);
+  },
+);
 
 it("keeps a working connection when a new sign-in is declined or fails", async () => {
   await connect(WebsiteProvider.WordPress, "11", wordpressSites);

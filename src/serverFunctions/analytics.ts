@@ -13,7 +13,10 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { AnalyticsProvider } from "@/shared/analytics";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireProjectContext,
+  requireProjectRead,
+} from "@/serverFunctions/middleware";
 
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 
@@ -24,7 +27,7 @@ const RATE_LIMIT_CODES: ReadonlySet<AnalyticsErrorCode> = new Set([
 
 /** The dashboard's analytics card, from whichever provider the project uses. */
 export const getAnalyticsDashboardReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
     try {
@@ -59,7 +62,7 @@ export const getAnalyticsDashboardReport = createServerFn({ method: "POST" })
 
 /** Each connected provider and which one the dashboard and agents read. */
 export const getProjectAnalyticsSources = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
     const { active, connected } =

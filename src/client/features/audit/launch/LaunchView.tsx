@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { ConfigureAuditSchedule } from "../AuditScheduleDialog";
 import { AuditScheduleSummary } from "../AuditScheduleSummary";
 import { useRef } from "react";
@@ -32,6 +33,7 @@ export function LaunchView({
 }: LaunchViewProps) {
   // The plan only sets the page limit, so the form stays usable while the
   // plan loads. The server enforces the limit regardless.
+  const readOnly = useReadOnly();
   const isFreePlan = useHostedPlanGate() === "free";
   const controller = useLaunchController({
     projectId,
@@ -48,13 +50,19 @@ export function LaunchView({
         head={
           <PageHead
             title="Site Audit"
-            actions={<ConfigureAuditSchedule projectId={projectId} />}
+            actions={
+              !readOnly && <ConfigureAuditSchedule projectId={projectId} />
+            }
             description="Crawl a site for broken pages, weak titles and pages search engines can't index, then fix the worst first."
           />
         }
-        band={<LaunchBar controller={controller} inputRef={inputRef} />}
+        band={
+          !readOnly && <LaunchBar controller={controller} inputRef={inputRef} />
+        }
       >
-        <AuditScheduleSummary projectId={projectId} controller={controller} />
+        {!readOnly && (
+          <AuditScheduleSummary projectId={projectId} controller={controller} />
+        )}
         <AuditsPanel
           projectId={projectId}
           historyQuery={controller.historyQuery}

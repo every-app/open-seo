@@ -1709,13 +1709,13 @@ a.o-btn {
 .o-ws-choice:hover {
   background: var(--o-hover);
 }
-.o-ws-choice[aria-checked="true"] {
+.o-ws-choice:has(input:checked) {
   background: var(--o-sel);
   box-shadow:
     inset 0 0 0 1px var(--o-accent-line),
     inset 0 1px 0 var(--o-sel-rim-top);
 }
-.o-ws-choice:focus-visible {
+.o-ws-choice:has(input:focus-visible) {
   outline: 2px solid var(--o-focus);
   outline-offset: 2px;
 }
@@ -1740,7 +1740,7 @@ a.o-btn {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--o-box-edge);
 }
-.o-ws-choice[aria-checked="true"] .o-ws-choice-mark {
+.o-ws-choice:has(input:checked) .o-ws-choice-mark {
   background: var(--o-accent-line);
   box-shadow: none;
   color: #fff;

@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import {
@@ -91,6 +92,7 @@ export const Route = createFileRoute("/_app/p/$projectId/saved")({
 type OpenDialog = "import" | "tag" | "delete" | "manage" | null;
 
 function SavedKeywordsPage() {
+  const readOnly = useReadOnly();
   const { projectId } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -287,11 +289,15 @@ function SavedKeywordsPage() {
         head={
           <ToolPageHead
             tool={Tool.Keywords}
-            description="Keywords you saved from research or imported. Tag them into lists, then export the ones you’ll work on."
+            description={
+              readOnly
+                ? "Browse and export this project’s saved keywords."
+                : "Keywords you saved from research or imported. Tag them into lists, then export the ones you’ll work on."
+            }
             actions={
               // Shown while the count loads, so phones don't push the panel
               // down when it arrives; an empty project has its own actions.
-              total !== 0 && !totalFailed ? (
+              !readOnly && total !== 0 && !totalFailed ? (
                 <SavedKeywordsHeadActions
                   total={total}
                   refreshing={refreshMetricsMutation.isPending}

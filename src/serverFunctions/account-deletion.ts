@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AccountDeletionService } from "@/server/account-deletion/AccountDeletionService";
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
-import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
+import { requireAuthenticatedRead } from "@/serverFunctions/middleware";
 
 // Hosted only: self-hosted operators own their users' data, and Every App
 // accounts belong to the gateway.
@@ -13,7 +13,7 @@ async function requireHosted() {
 }
 
 export const getAccountDeletionStatus = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(async ({ context }) => {
     await requireHosted();
     return AccountDeletionService.getStatus({
@@ -23,7 +23,7 @@ export const getAccountDeletionStatus = createServerFn({ method: "POST" })
   });
 
 export const requestAccountDeletion = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .validator(z.object({ confirmEmail: z.string().max(320) }))
   .handler(async ({ data, context }) => {
     await requireHosted();

@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useQuery } from "@tanstack/react-query";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
@@ -8,10 +9,11 @@ import type { PlanStatus } from "@/shared/billing";
 export function useHostedPlanGate(): "loading" | PlanStatus {
   // Self-hosted has no Autumn customer and resolves to the paid tier on the
   // server, so only hosted mode looks up the plan.
+  const readOnly = useReadOnly();
   const isHostedMode = isHostedClientAuthMode();
   const accountQuery = useQuery({
     ...billingAccountQueryOptions(),
-    enabled: isHostedMode,
+    enabled: isHostedMode && !readOnly,
   });
 
   if (!isHostedMode) return "paid";

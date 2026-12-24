@@ -1,3 +1,4 @@
+import { projectAccessFor } from "@/types/schemas/team";
 import {
   useMutation,
   useMutationState,
@@ -77,8 +78,6 @@ export function TeamSettings() {
     (projectsQuery.data ?? []).map((project) => [project.id, project.name]),
   );
 
-  // Same server call as inviting: for an already-pending address it re-mails
-  // the same link with a refreshed expiry and the same access.
   const resendMutation = useMutation({
     mutationKey: RESEND_KEY,
     mutationFn: (invitationId: string) => {
@@ -87,7 +86,10 @@ export function TeamSettings() {
       );
       if (!invitation) throw new Error("The invitation is no longer pending");
       return sendTeamInvitation({
-        data: { email: invitation.email, projectIds: invitation.projectIds },
+        data: {
+          email: invitation.email,
+          access: projectAccessFor(invitation),
+        },
       });
     },
     onSuccess: (result) => {

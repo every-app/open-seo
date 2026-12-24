@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { createFileRoute, Outlet, useMatch } from "@tanstack/react-router";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/_app/p/$projectId/ai-visibility")({
 });
 
 function AiVisibilityLayout() {
+  const readOnly = useReadOnly();
   const { projectId } = Route.useParams();
   const research = useMatch({
     from: "/_app/p/$projectId/ai-visibility/research",
@@ -44,23 +46,27 @@ function AiVisibilityLayout() {
     // Each page owns its scroll (Optic's PageFrame); the gates' own screens
     // get the page's gutter from the area stylesheet.
     <div className="o-area-ai-visibility" key={projectId}>
-      <GateHeadProvider value={gateHead}>
-        <ProjectWebsiteGate projectId={projectId}>
-          <AiResearchSetupGate
-            projectId={projectId}
-            intro={
-              research
-                ? {
-                    title: "Find the prompts worth tracking",
-                    body: "We’ll research your brand, then suggest the questions people ask AI about your market and the sites the answers cite.",
-                  }
-                : undefined
-            }
-          >
-            <Outlet />
-          </AiResearchSetupGate>
-        </ProjectWebsiteGate>
-      </GateHeadProvider>
+      {readOnly ? (
+        <Outlet />
+      ) : (
+        <GateHeadProvider value={gateHead}>
+          <ProjectWebsiteGate projectId={projectId}>
+            <AiResearchSetupGate
+              projectId={projectId}
+              intro={
+                research
+                  ? {
+                      title: "Find the prompts worth tracking",
+                      body: "We’ll research your brand, then suggest the questions people ask AI about your market and the sites the answers cite.",
+                    }
+                  : undefined
+              }
+            >
+              <Outlet />
+            </AiResearchSetupGate>
+          </ProjectWebsiteGate>
+        </GateHeadProvider>
+      )}
     </div>
   );
 }

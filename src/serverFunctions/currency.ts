@@ -2,11 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { CurrencyService } from "@/server/auth/currency";
-import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
+import { requireAuthenticatedRead } from "@/serverFunctions/middleware";
 import { Currency, currencyForCountry } from "@/shared/currency";
 
 export const getCurrency = createServerFn({ method: "GET" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(({ context }) =>
     CurrencyService.get({
       userId: context.userId,
@@ -15,7 +15,7 @@ export const getCurrency = createServerFn({ method: "GET" })
   );
 
 export const setCurrency = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .validator(z.object({ currency: z.enum(Currency) }))
   .handler(({ data, context }) =>
     CurrencyService.set({ userId: context.userId, currency: data.currency }),

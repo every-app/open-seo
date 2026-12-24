@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { z } from "zod";
 import { getAuth, getHostedBaseUrl } from "@/lib/auth";
 import { API_KEY_PREFIX } from "@/lib/auth-api-key";
@@ -143,7 +144,7 @@ export async function handleMcpApiKeyRequest(
     const membership = organizationId
       ? await AuthRepository.getMembership(userId, organizationId)
       : null;
-    if (!organizationId || !membership) {
+    if (!organizationId || !membership || !canWorkInProjects(membership.role)) {
       return apiKeyErrorResponse({
         code: "FORBIDDEN",
         message:

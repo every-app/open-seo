@@ -62,7 +62,7 @@ export function TrackerGrid({
   rows: ConfigSummary[];
   all: ConfigSummary[];
   onOpen: (summary: ConfigSummary) => void;
-  onArchive: (summary: ConfigSummary) => void;
+  onArchive?: (summary: ConfigSummary) => void;
   /** Ghost rows in the table's own columns, so nothing moves when it fills. */
   loading?: boolean;
 }) {
@@ -188,16 +188,18 @@ export function TrackerGrid({
       actionsWidth="76px"
       rowActions={(summary) => (
         <>
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm o-icon-btn rt-archive"
-            aria-label={`Archive ${summary.domain}`}
-            title="Archive domain"
-            tabIndex={-1}
-            onClick={() => onArchive(summary)}
-          >
-            <ArchiveIcon aria-hidden />
-          </button>
+          {onArchive && (
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm o-icon-btn rt-archive"
+              aria-label={`Archive ${summary.domain}`}
+              title="Archive domain"
+              tabIndex={-1}
+              onClick={() => onArchive(summary)}
+            >
+              <ArchiveIcon aria-hidden />
+            </button>
+          )}
           <CaretRightIcon className="rt-chev" aria-hidden />
         </>
       )}

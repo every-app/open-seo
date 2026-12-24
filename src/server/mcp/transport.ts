@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { createMcpHandler } from "agents/mcp/server";
 import {
   hostHeaderValidationResponse,
@@ -210,7 +211,7 @@ export async function handleAuthenticatedOpenSeoMcpRequest(
         );
         throw error;
       });
-  if (!membership) {
+  if (!membership || !canWorkInProjects(membership.role)) {
     return new Response("Organization access revoked", {
       status: 401,
       headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' },

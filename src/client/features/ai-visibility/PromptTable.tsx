@@ -108,6 +108,8 @@ export function PromptFilters({
  * the rates and the competitors named sum the row up.
  */
 export function PromptTable({
+  projectId,
+  onOpen,
   edit,
   prompts,
   topics,
@@ -120,9 +122,9 @@ export function PromptTable({
   metricsLoading,
   onClearFilters,
 }: {
+  projectId?: string;
+  onOpen?: (prompt: AiPrompt) => void;
   edit?: {
-    projectId: string;
-    onOpen: (prompt: AiPrompt) => void;
     scheduled: boolean;
     pending: boolean;
     onEdit: (prompt: AiPrompt) => void;
@@ -206,7 +208,7 @@ export function PromptTable({
   const columns: PromptColumns = {
     engines,
     cited: width >= 560,
-    competitors: Boolean(edit) && width >= 760,
+    competitors: Boolean(projectId) && width >= 760,
   };
   const tracks = [
     // The prompt takes the spare width, so the table ends at its last column.
@@ -366,8 +368,8 @@ export function PromptTable({
                 ? ordered.map((prompt) => (
                     <PromptRow
                       key={prompt.id}
-                      projectId={edit?.projectId}
-                      onOpen={edit?.onOpen}
+                      projectId={projectId}
+                      onOpen={onOpen}
                       prompt={prompt}
                       rows={rowsFor([prompt.id])}
                       loading={loading}

@@ -22,7 +22,10 @@ import {
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { KeywordSuggestionService } from "@/server/features/keywords/services/KeywordSuggestionService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireProjectContext,
+  requireProjectRead,
+} from "@/serverFunctions/middleware";
 import { normalizeKeyword } from "@/shared/keyword-text";
 import { resolveMarket } from "@/shared/keyword-locations";
 
@@ -123,7 +126,7 @@ export const saveKeywords = createServerFn({ method: "POST" })
   });
 
 export const getSavedKeywords = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getSavedKeywordsSchema)
   .handler(async ({ data, context }) => {
     return KeywordResearchService.getSavedKeywords({
@@ -133,7 +136,7 @@ export const getSavedKeywords = createServerFn({ method: "POST" })
   });
 
 export const exportSavedKeywords = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(exportSavedKeywordsSchema)
   .handler(async ({ data, context }) => {
     return KeywordResearchService.exportSavedKeywords({

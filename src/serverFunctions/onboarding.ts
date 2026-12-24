@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { waitUntil } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -9,7 +10,10 @@ import { ActivationRepository } from "@/server/features/activation/repositories/
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { McpConnectionsService } from "@/server/mcp/connections";
 import { captureServerEvent } from "@/server/lib/posthog";
-import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
+import {
+  requireAuthenticatedContext,
+  requireAuthenticatedRead,
+} from "@/serverFunctions/middleware";
 
 const onboardingAnswersSchema = z.object({
   interestedFeatures: z.array(z.string()).optional(),
@@ -20,7 +24,7 @@ const onboardingAnswersSchema = z.object({
 });
 
 export const getOnboardingAnswers = createServerFn({ method: "GET" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(async ({ context }) => {
     const answers = await db.query.userOnboardingAnswers.findFirst({
       columns: {
@@ -56,6 +60,7 @@ export const getOnboardingAnswers = createServerFn({ method: "GET" })
     }
 
     return {
+      readOnly: !canWorkInProjects(context.role),
       completedAt: answers?.completedAt ?? null,
       gscNudgeDismissedAt: answers?.gscNudgeDismissedAt ?? null,
       sidebarNoticeDismissedAt: answers?.sidebarNoticeDismissedAt ?? null,

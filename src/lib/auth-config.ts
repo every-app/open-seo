@@ -37,14 +37,14 @@ export function createBaseAuthConfig(options?: {
         },
       },
     },
-    // These list invitations, with the ids that accept them, to any member or
-    // to anyone signed in with an invited address. Where sign-up doesn't
-    // verify the email (password mode), a member could sign up as an invitee
-    // and accept an admin invitation. The team tab reads invitations through
-    // getTeam, which shows them only to members who can invite; server-side
-    // auth.api calls don't go through these routes.
+    // getTeam hides the roster from read-only members and shows invitations
+    // only to invitation managers. The raw routes expose invitation IDs that
+    // can be used to accept an invite. In password mode, a member could sign
+    // up with the invitee's unverified email and accept an admin invitation.
+    // Server-side auth.api calls don't go through these routes.
     disabledPaths: [
       "/organization/get-full-organization",
+      "/organization/list-members",
       "/organization/list-invitations",
       "/organization/list-user-invitations",
     ],

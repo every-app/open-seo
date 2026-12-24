@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -10,12 +11,14 @@ import {
   historySchema,
   sendSchema,
 } from "@/types/schemas/agent";
-import { requireProjectContext } from "./middleware";
+import { requireProjectRead, requireProjectContext } from "./middleware";
 
 export const getAgentAccess = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(chatScope)
-  .handler(({ context }) => agentEnabled(context));
+  .handler(
+    ({ context }) => canWorkInProjects(context.role) && agentEnabled(context),
+  );
 
 export const rateAgentReply = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

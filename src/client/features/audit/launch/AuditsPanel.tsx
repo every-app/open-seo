@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { AuditTrigger } from "@/shared/audit-schedule";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -44,6 +45,7 @@ export function AuditsPanel({
   historyQuery: UseQueryResult<AuditHistory>;
   onDelete: (auditId: string) => void;
 }) {
+  const readOnly = useReadOnly();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<AuditRow | null>(null);
 
@@ -82,7 +84,14 @@ export function AuditsPanel({
   // Loading is the table itself with ghost rows (DataGrid `loading`).
   const loading = historyQuery.isPending;
   const audits = historyQuery.data ?? [];
-  if (!loading && audits.length === 0) return <FirstAudit />;
+  if (!loading && audits.length === 0)
+    return readOnly ? (
+      <section className="o-panel o-thick o-cast">
+        <SectionMessage title="No site audits yet" size="page" />
+      </section>
+    ) : (
+      <FirstAudit />
+    );
 
   const columns: GridColumn<AuditRow>[] = [
     {
@@ -183,15 +192,17 @@ export function AuditsPanel({
         actionsWidth="76px"
         rowActions={(audit) => (
           <>
-            <button
-              type="button"
-              className="o-btn o-btn-quiet o-sm o-icon-btn"
-              aria-label={`Delete the audit of ${extractHostname(audit.startUrl)}`}
-              title="Delete audit"
-              onClick={() => setDeleting(audit)}
-            >
-              <TrashIcon aria-hidden />
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="o-btn o-btn-quiet o-sm o-icon-btn"
+                aria-label={`Delete the audit of ${extractHostname(audit.startUrl)}`}
+                title="Delete audit"
+                onClick={() => setDeleting(audit)}
+              >
+                <TrashIcon aria-hidden />
+              </button>
+            )}
             {/* Rows open the audit, so they show it like the tracker lists. */}
             <CaretRightIcon className="o-row-chev" aria-hidden />
           </>

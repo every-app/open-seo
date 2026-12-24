@@ -33,6 +33,7 @@ export function useOnboardingRedirect() {
       !isEmailVerified ||
       onboardingQuery.isLoading ||
       onboardingQuery.isError ||
+      onboardingQuery.data?.readOnly ||
       onboardingQuery.data?.completedAt ||
       window.location.pathname === "/onboarding" ||
       onWrapped
@@ -52,6 +53,7 @@ export function useOnboardingRedirect() {
     isHostedMode,
     navigate,
     onWrapped,
+    onboardingQuery.data?.readOnly,
     onboardingQuery.data?.completedAt,
     onboardingQuery.isError,
     onboardingQuery.isLoading,
@@ -63,6 +65,6 @@ export function useOnboardingRedirect() {
     !isHostedMode ||
     onWrapped ||
     onboardingQuery.isError ||
-    Boolean(onboardingQuery.data?.completedAt)
+    Boolean(onboardingQuery.data?.readOnly || onboardingQuery.data?.completedAt)
   );
 }

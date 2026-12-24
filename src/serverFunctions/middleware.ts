@@ -1,3 +1,4 @@
+import { requireOrgPermission } from "@/server/auth/org-gate";
 import { createMiddleware } from "@tanstack/react-start";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
@@ -30,7 +31,7 @@ export const globalServerFunctionMiddleware = [
   ensureUserMiddleware,
 ] as const;
 
-export const requireAuthenticatedContext = [
+export const requireAuthenticatedRead = [
   createMiddleware({ type: "function" }).server(async ({ next, context }) => {
     const authenticatedContext = getAuthenticatedContext(context);
 
@@ -40,7 +41,7 @@ export const requireAuthenticatedContext = [
   }),
 ] as const;
 
-export const requireProjectContext = [
+export const requireProjectRead = [
   createMiddleware({ type: "function" }).server(async ({ next, context }) => {
     const authenticatedContext = getAuthenticatedContext(context);
 
@@ -59,4 +60,24 @@ export const requireProjectContext = [
       },
     });
   }),
+] as const;
+
+// Work is the default. Allow viewers only on explicit reads and personal
+// settings. Even a GET can start research or spend organization credits.
+const requireWork = createMiddleware({ type: "function" }).server(
+  ({ next, context }) => {
+    requireOrgPermission(getAuthenticatedContext(context), {
+      project: ["work"],
+    });
+    return next();
+  },
+);
+
+export const requireAuthenticatedContext = [
+  ...requireAuthenticatedRead,
+  requireWork,
+] as const;
+export const requireProjectContext = [
+  ...requireProjectRead,
+  requireWork,
 ] as const;

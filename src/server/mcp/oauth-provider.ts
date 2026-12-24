@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import {
   AuthorizationError,
   CimdFetchError,
@@ -219,6 +220,13 @@ async function handleOAuthConsentResponse(
   const context = await resolveContextForConsent(request);
   if (!context) {
     return jsonResponse({ error: "Sign in required" }, { status: 401 });
+  }
+
+  if (!canWorkInProjects(context.role)) {
+    return jsonResponse(
+      { error: "Connecting an agent requires full access." },
+      { status: 403 },
+    );
   }
 
   const scopes = getGrantedMcpScopes(authRequest.scope);

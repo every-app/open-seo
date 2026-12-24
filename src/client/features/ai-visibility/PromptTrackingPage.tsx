@@ -1,14 +1,11 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ChatCenteredTextIcon,
-  PlusIcon,
-  SlidersHorizontalIcon,
-} from "@phosphor-icons/react";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { PageFrame, Panel, SectionMessage } from "@/client/components/optic";
+import { PageFrame, Panel } from "@/client/components/optic";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import {
   saveAiVisibilityTracker,
@@ -35,7 +32,8 @@ import { TrackingOverview } from "./TrackingOverview";
 import { VisibilityExport } from "./VisibilityExport";
 import {
   DESCRIPTION,
-  engineList,
+  TrackingStart,
+  NoAnswers,
   RunNotices,
   RunNowAction,
   StatusLine,
@@ -107,6 +105,7 @@ function PromptTrackingContent({
   state: AiTrackerState;
   defaultMarket: ProjectMarket;
 }) {
+  const readOnly = useReadOnly();
   const queryClient = useQueryClient();
   const [editorMode, setEditorMode] = useState<TrackerEditorMode | null>(null);
   const [managingTracking, setManagingTracking] = useState(false);
@@ -164,8 +163,16 @@ function PromptTrackingContent({
   // change, so the dialog opens on the current price.
   const engines = state.engines.join();
   useEffect(() => {
-    if (tracker) prefetchRunNowCost(queryClient, projectId, tracker);
-  }, [queryClient, projectId, tracker, activePrompts.length, engines]);
+    if (!readOnly && tracker)
+      prefetchRunNowCost(queryClient, projectId, tracker);
+  }, [
+    readOnly,
+    queryClient,
+    projectId,
+    tracker,
+    activePrompts.length,
+    engines,
+  ]);
   const schedule = tracker && (
     <TrackingScheduleSummary
       tracker={tracker}
@@ -212,7 +219,7 @@ function PromptTrackingContent({
               )
             }
             actions={
-              state.configured ? (
+              !readOnly && state.configured ? (
                 <>
                   <button
                     type="button"
@@ -236,24 +243,9 @@ function PromptTrackingContent({
         }
       >
         {!state.configured ? (
-          <Panel>
-            <SectionMessage
-              icon={ChatCenteredTextIcon}
-              title="Add the questions your customers ask AI"
-              actions={
-                <button
-                  type="button"
-                  className="o-btn o-btn-primary"
-                  onClick={() => setEditorMode(TrackerEditorMode.Prompts)}
-                >
-                  <PlusIcon aria-hidden />
-                  Add prompts
-                </button>
-              }
-            >
-              We run them on a schedule.
-            </SectionMessage>
-          </Panel>
+          <TrackingStart
+            onAdd={() => setEditorMode(TrackerEditorMode.Prompts)}
+          />
         ) : (
           <>
             <RunNotices
@@ -262,18 +254,7 @@ function PromptTrackingContent({
               skipReason={busy ? null : (tracker?.lastSkipReason ?? null)}
             />
             {!liveRun && !tracker?.lastSkipReason && (
-              <Panel>
-                <SectionMessage
-                  icon={ChatCenteredTextIcon}
-                  title="No answers yet"
-                >
-                  Use Run now to ask {engineList(state)} your{" "}
-                  {activePrompts.length}{" "}
-                  {activePrompts.length === 1 ? "prompt" : "prompts"} and see
-                  which answers name or cite you. Tracking settings can run them
-                  on a schedule.
-                </SectionMessage>
-              </Panel>
+              <NoAnswers state={state} count={activePrompts.length} />
             )}
             {liveRun && (
               <TrackingOverview

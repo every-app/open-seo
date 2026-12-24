@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
@@ -19,19 +20,22 @@ export const Route = createFileRoute("/_app/settings")({
 function SettingsLayout() {
   // Access / no-auth self-host has no memberships — the organization tab
   // would 404.
+  const readOnly = useReadOnly();
   const hasOrganization = usesBetterAuthClient();
 
   return (
     <WorkspacePage
       title="Settings"
       actions={
-        <Link className="o-ws-link" to="/ai">
-          Agent setup
-          <CaretRightIcon aria-hidden />
-        </Link>
+        !readOnly && (
+          <Link className="o-ws-link" to="/ai">
+            Agent setup
+            <CaretRightIcon aria-hidden />
+          </Link>
+        )
       }
       nav={
-        hasOrganization ? (
+        hasOrganization && !readOnly ? (
           <NavSeg label="Settings sections">
             <Link
               to="/settings"

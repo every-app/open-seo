@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import {
   wrapLanguageModel,
   Output,
@@ -118,6 +119,7 @@ export async function runAgent({
     const { userId, userEmail, role, organizationId } =
       await resolveUserContextFromHeaders(request.headers);
     if (
+      !canWorkInProjects(role) ||
       userId !== user.userId ||
       organizationId !== user.organizationId ||
       !(await ProjectService.getAccessibleProject(

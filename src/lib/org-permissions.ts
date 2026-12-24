@@ -15,10 +15,10 @@ const statement = {
   ...defaultStatements,
   // Subscribe, top-ups, Stripe portal, cancel. Owner-only.
   billing: ["manage"],
-  // Create + archive/restore projects. Renames/settings stay open to all.
+  // work: edit projects, run research and use agents within accessible projects.
   // accessAll: open every project in the organization. Without it, a member
   // opens only the projects picked for them (member_projects).
-  project: ["create", "delete", "accessAll"],
+  project: ["create", "delete", "accessAll", "work"],
   // GSC/GA4 connect, re-point, disconnect.
   integration: ["manage"],
 } as const;
@@ -29,17 +29,21 @@ export const orgRoles = {
   owner: orgAccessControl.newRole({
     ...ownerAc.statements,
     billing: ["manage"],
-    project: ["create", "delete", "accessAll"],
+    project: ["create", "delete", "accessAll", "work"],
     integration: ["manage"],
   }),
   admin: orgAccessControl.newRole({
     ...adminAc.statements,
-    project: ["create", "delete", "accessAll"],
+    project: ["create", "delete", "accessAll", "work"],
     integration: ["manage"],
   }),
   // A teammate picked for specific projects: full research access inside
   // them, but no managing the org, billing, projects, or integrations.
   member: orgAccessControl.newRole({
+    ...memberAc.statements,
+    project: ["work"],
+  }),
+  viewer: orgAccessControl.newRole({
     ...memberAc.statements,
   }),
 };
@@ -63,4 +67,8 @@ export function hasOrgPermission(
     const candidate = roleByName.get(name.trim());
     return candidate ? candidate.authorize(permissions).success : false;
   });
+}
+
+export function canWorkInProjects(role: string) {
+  return hasOrgPermission(role, { project: ["work"] });
 }

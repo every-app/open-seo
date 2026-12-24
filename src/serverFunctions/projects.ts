@@ -8,7 +8,9 @@ import { WeeklyReportRepository } from "@/server/features/weekly-report/WeeklyRe
 import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import {
   requireAuthenticatedContext,
+  requireAuthenticatedRead,
   requireProjectContext,
+  requireProjectRead,
 } from "@/serverFunctions/middleware";
 import {
   archiveProjectSchema,
@@ -22,7 +24,7 @@ import { z } from "zod";
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
 
 export const getProjects = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(async ({ context }) =>
     ProjectService.listProjectsEnsuringOne(context),
   );
@@ -115,7 +117,7 @@ export const archiveProject = createServerFn({ method: "POST" })
 // The list names every archived project in the organization, so a member
 // limited to picked projects gets none.
 export const getArchivedProjects = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(async ({ context }) =>
     (await ProjectService.isLimitedToPickedProjects(context.role))
       ? []
@@ -139,7 +141,7 @@ export const deleteArchivedProject = createServerFn({ method: "POST" })
   });
 
 export const getProjectAccess = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .validator(projectScopedSchema)
   .handler(async ({ data, context }) => {
     return ProjectService.getProjectForOrganization(
@@ -151,7 +153,7 @@ export const getProjectAccess = createServerFn({ method: "POST" })
 // The browser remembers the last project for the landing redirect; the server
 // keeps a copy for what runs without a browser, the weekly report email.
 export const rememberLastProject = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(projectScopedSchema)
   .handler(({ context }) =>
     WeeklyReportRepository.setLastProjectId(context.userId, context.projectId),

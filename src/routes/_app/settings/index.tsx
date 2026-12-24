@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/_app/settings/")({
 });
 
 function PersonalSettings() {
+  const readOnly = useReadOnly();
   const isHosted = isHostedClientAuthMode();
   // A name and API keys need Better Auth accounts (hosted or the standalone
   // Docker edition); the analytics choices only exist on hosted.
@@ -42,9 +44,9 @@ function PersonalSettings() {
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
 
-      {isHosted ? <McpConnectionsSettings /> : null}
+      {isHosted && !readOnly ? <McpConnectionsSettings /> : null}
 
-      {hasAccounts ? <ApiKeySettings /> : null}
+      {hasAccounts && !readOnly ? <ApiKeySettings /> : null}
 
       {isHosted ? (
         <PrivacySettings />

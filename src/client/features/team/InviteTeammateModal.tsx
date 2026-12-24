@@ -1,13 +1,11 @@
+import { MemberScope, projectAccessSchema } from "@/types/schemas/team";
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Btn, GlassDialog } from "@/client/components/optic";
-import {
-  ProjectAccessPicker,
-  projectAccessSchema,
-} from "@/client/features/team/ProjectAccessPicker";
+import { ProjectAccessPicker } from "@/client/features/team/ProjectAccessPicker";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
@@ -16,7 +14,7 @@ import { copyText } from "@/client/lib/clipboard";
 
 const inviteSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
-  projectIds: projectAccessSchema,
+  access: projectAccessSchema,
 });
 
 export function inviteErrorMessage(error: Error) {
@@ -61,7 +59,7 @@ export function InviteTeammateModal({
   // Server function (not authClient.inviteMember): it enforces the daily send
   // limits and fails visibly when the invite email doesn't send.
   const inviteMutation = useMutation({
-    mutationFn: (data: { email: string; projectIds: string[] | null }) =>
+    mutationFn: (data: z.infer<typeof inviteSchema>) =>
       sendTeamInvitation({ data }),
     onSuccess: (result) => {
       captureClientEvent("team:invitation_send");
@@ -84,14 +82,18 @@ export function InviteTeammateModal({
 
   const sharesLink = usesBetterAuthClient() && !isHostedClientAuthMode();
 
+  const defaultValues: z.infer<typeof inviteSchema> = {
+    email: "",
+    access: { projectIds: null, scope: MemberScope.Full },
+  };
   const form = useAppForm({
-    defaultValues: { email: "", projectIds: null as string[] | null },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: inviteSchema },
     onSubmit: ({ value }) =>
       inviteMutation.mutateAsync({
         email: value.email.trim(),
-        projectIds: value.projectIds,
+        access: value.access,
       }),
   });
 
@@ -118,7 +120,7 @@ export function InviteTeammateModal({
                 />
               )}
             </form.AppField>
-            <form.Field name="projectIds">
+            <form.Field name="access">
               {(field) => (
                 <ProjectAccessPicker
                   value={field.state.value}
@@ -137,7 +139,7 @@ export function InviteTeammateModal({
             </Btn>
             <form.Subscribe
               selector={(state) => [
-                state.values.projectIds?.length === 0,
+                state.values.access.projectIds?.length === 0,
                 state.isSubmitting,
               ]}
             >

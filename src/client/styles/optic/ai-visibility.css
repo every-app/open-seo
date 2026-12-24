@@ -237,6 +237,13 @@
 }
 .o-area-ai-visibility .av-overview .o-metric dd {
   min-height: 32px;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+@media (max-width: 540px) {
+  .o-area-ai-visibility .av-overview .o-metrics {
+    column-gap: 16px;
+  }
 }
 .o-area-ai-visibility .av-ghost-v {
   width: 64px;

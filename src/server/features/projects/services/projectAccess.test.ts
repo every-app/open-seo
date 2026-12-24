@@ -1,3 +1,4 @@
+import { MemberScope } from "@/types/schemas/team";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
@@ -88,7 +89,10 @@ describe("project access", () => {
   it("gives an accepted invitation's picks to the new member", async () => {
     await setInvitationAccess(
       "inv-pat",
-      await resolveTeamAccess("org-a", ["beta"]),
+      await resolveTeamAccess("org-a", {
+        projectIds: ["beta"],
+        scope: MemberScope.Full,
+      }),
     );
     await TeamAccessRepository.grantInvitationProjects("inv-pat", "m-pat");
 
@@ -99,7 +103,12 @@ describe("project access", () => {
   });
 
   it("refuses to pick a project from another organization", async () => {
-    await expect(resolveTeamAccess("org-a", ["other"])).rejects.toMatchObject({
+    await expect(
+      resolveTeamAccess("org-a", {
+        projectIds: ["other"],
+        scope: MemberScope.Full,
+      }),
+    ).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
   });

@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import * as React from "react";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { Link, useLocation } from "@tanstack/react-router";
@@ -42,6 +43,7 @@ export function AuthenticatedAppLayout({
    *  it down has landed. */
   holdContent?: boolean;
 }) {
+  const readOnly = useReadOnly();
   const location = useLocation();
   const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
     React.useState(false);
@@ -79,6 +81,7 @@ export function AuthenticatedAppLayout({
   // The setup guide is where the modal and banners send the user, so it shows
   // neither: a banner there would link to the page the user is already on.
   const shouldCheckSeoApiKeyStatus =
+    !readOnly &&
     location.pathname !== BILLING_ROUTE &&
     location.pathname !== dataforseoHelpLinkOptions.to;
   const seoApiKeyStatusQuery = useQuery({
@@ -163,7 +166,10 @@ export function AuthenticatedAppLayout({
         />
       ) : null}
 
-      {ready && openedProjectId && projectId === openedProjectId ? (
+      {ready &&
+      !readOnly &&
+      openedProjectId &&
+      projectId === openedProjectId ? (
         <WrappedPopup
           projectId={openedProjectId}
           suppressed={
@@ -174,7 +180,7 @@ export function AuthenticatedAppLayout({
         />
       ) : null}
 
-      {ready ? (
+      {ready && !readOnly ? (
         <GscReEngagementModal
           projectId={sidebarProjectId}
           suppressed={showMissingSeoApiKeyModal || wrappedOpen}

@@ -1,3 +1,4 @@
+import { projectAccessSchema } from "@/types/schemas/team";
 import { env } from "cloudflare:workers";
 import { createServerFn } from "@tanstack/react-start";
 import { APIError } from "better-auth/api";
@@ -14,13 +15,15 @@ import {
   resolveTeamAccess,
   setInvitationAccess,
   setTeamMemberAccess,
-  teamProjectIdsSchema,
 } from "@/server/auth/team-access";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { sendHostedInvitationEmail } from "@/server/email/loops";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
-import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
+import {
+  requireAuthenticatedContext,
+  requireAuthenticatedRead,
+} from "@/serverFunctions/middleware";
 
 /** Teams, invitations and ownership live on the Every App gateway. */
 function refuseBehindEveryAppGateway() {
@@ -38,7 +41,7 @@ function refuseBehindEveryAppGateway() {
 // role, member rows are never listed or trusted, and the team functions below
 // refuse (the UI that calls them is hosted-only).
 export const getOrganizationContext = createServerFn({ method: "GET" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(async ({ context }) => {
     if (isEveryAppAuthMode(env.AUTH_MODE)) {
       const organizationName = "Organization";
@@ -150,7 +153,7 @@ async function activateOrganization(userId: string, organizationId: string) {
 }
 
 export const switchOrganization = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .validator(switchOrganizationSchema)
   .handler(async ({ data, context }) => {
     await activateOrganization(context.userId, data.organizationId);
@@ -160,13 +163,14 @@ export const switchOrganization = createServerFn({ method: "POST" })
 // A link to a project in another of the user's organizations opens it in that
 // organization instead of bouncing to the active one's home page. Only when
 // the user can open the project there: a member's unpicked project would
-// otherwise reload into the same refusal.
+// otherwise reload into the same refusal. A targetProjectId belongs to the
+// destination workspace. The global projectId guard checks the current one.
 export const switchToProjectOrganization = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
-  .validator(z.object({ projectId: z.string().min(1) }))
+  .middleware(requireAuthenticatedRead)
+  .validator(z.object({ targetProjectId: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     const organizationId = await ProjectService.getProjectOrganizationId(
-      data.projectId,
+      data.targetProjectId,
     );
     const membership = organizationId
       ? await AuthRepository.getMembership(context.userId, organizationId)
@@ -175,7 +179,7 @@ export const switchToProjectOrganization = createServerFn({ method: "POST" })
       organizationId && membership
         ? await ProjectService.getAccessibleProject(
             { organizationId, userId: context.userId, role: membership.role },
-            data.projectId,
+            data.targetProjectId,
           )
         : null;
     if (!organizationId || !project) throw new AppError("NOT_FOUND");
@@ -185,7 +189,7 @@ export const switchToProjectOrganization = createServerFn({ method: "POST" })
 
 const sendInvitationSchema = z.object({
   email: z.string().email(),
-  projectIds: teamProjectIdsSchema,
+  access: projectAccessSchema,
 });
 
 // Invite (or re-invite) a teammate. better-auth creates the pending
@@ -207,10 +211,7 @@ export const sendTeamInvitation = createServerFn({ method: "POST" })
 
     // Validate the picks before the invitation is created or re-sent, so a
     // bad pick never leaves it half-changed.
-    const access = await resolveTeamAccess(
-      context.organizationId,
-      data.projectIds,
-    );
+    const access = await resolveTeamAccess(context.organizationId, data.access);
 
     await consumeInvitationSendBudget(context.organizationId, data.email);
 
@@ -273,7 +274,7 @@ export const sendTeamInvitation = createServerFn({ method: "POST" })
 
 const setMemberAccessSchema = z.object({
   memberId: z.string().min(1),
-  projectIds: teamProjectIdsSchema,
+  access: projectAccessSchema,
 });
 
 // Every project (Admin) or only the picked ones (Member). Runs here rather
@@ -285,7 +286,7 @@ export const setMemberAccess = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     refuseBehindEveryAppGateway();
     requireOrgPermission(context, { member: ["update"] });
-    await setTeamMemberAccess(context, data.memberId, data.projectIds);
+    await setTeamMemberAccess(context, data.memberId, data.access);
     return { memberId: data.memberId };
   });
 

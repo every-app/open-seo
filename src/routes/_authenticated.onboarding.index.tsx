@@ -52,7 +52,7 @@ export const Route = createFileRoute("/_authenticated/onboarding/")({
       search.step === ONBOARDING_LAST_STEP &&
       "onboardingAgentVisit" in location.state &&
       location.state.onboardingAgentVisit === true;
-    if (data.completedAt && !resumingAgentStep) {
+    if (data.readOnly || (data.completedAt && !resumingAgentStep)) {
       throw redirect({ to: "/", replace: true });
     }
   },

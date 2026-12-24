@@ -20,12 +20,13 @@ For client work, keep one organization and add each client's site as its own pro
 1. Open **Settings** and choose the **Organization** tab.
 2. Click **Invite teammate**.
 3. Enter their email.
-4. Under **Role**, choose **Admin** to give them every project, or **Member** and tick the projects they can open. **Select all** ticks every current project; projects added later aren't included until you edit their access.
-5. Click **Send invite**.
+4. Under **Role**, choose **Admin** for every project or **Member** for selected projects.
+5. For a member, choose **Full access** or **Read only** under **Scope**, then select their projects. The same scope applies to all selected projects. **Select all** includes only current projects.
+6. Click **Send invite**.
 
 They get an email with a link that expires in 7 days.
 
-Pending invitations show in the Members list with their expiry date and the projects they'll open. Use the row's menu to **Resend invitation**, which sends the same link with a new expiry, or **Cancel invitation**.
+Pending invitations show in the Members list with their expiry date and the projects they'll open. Use the row's menu to **Resend invitation**, which sends a new link with the same access, or **Cancel invitation**.
 
 If the email doesn't arrive, ask them to check spam and any quarantine their company's email filter uses, then resend it. You can send up to 50 invitation emails a day per organization.
 
@@ -41,11 +42,10 @@ The invitation only works for the email address it was sent to. If you're signed
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Owner  | Everything, including billing: the plan, buying credits, auto-reload, and invoices. Each organization has one owner.                                                                                                                                                                                       |
 | Admin  | Everything in every project except billing: create, archive, and delete projects, delete audits, connect and disconnect Search Console and Analytics, and invite and remove teammates.                                                                                                                     |
-| Member | Only the projects picked for them, in the app and through their agents and API keys. Inside those projects they run research and use the data, including Search Console and Analytics. They can't create or delete projects or audits, connect Search Console or Analytics, or manage billing or the team. |
+| Member (Full access) | Only the projects picked for them, in the app and through their agents and API keys. Inside those projects they run research and use the data, including Search Console and Analytics. They can't create or delete projects or audits, connect Search Console or Analytics, or manage billing or the team. |
+| Member (Read only) | View and export existing results and reports in selected projects. They can’t change project data, run checks, spend credits, create public links, or use Agent, MCP, or API keys in this organization. |
 
-Billing pages tell admins and members "Only the organization owner can change the plan or buy credits."
-
-To change which projects someone opens, or to make them an admin, choose **Edit access** in their row menu. The change applies straight away, including when their agents next call a tool.
+To change a member’s scope, change their projects, or make them an admin, choose **Edit access** in their row menu. The change applies straight away, including when their agents next call a tool.
 
 ## Remove a teammate or transfer ownership
 

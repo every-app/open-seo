@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useMemo, useState } from "react";
 import { sort as sortRows } from "remeda";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -38,6 +39,7 @@ import { formatCreatedBy, reportsQueryKey, useDeleteReport } from "./shared";
 const FILTER_FROM = 8;
 
 export function ReportsListPage({ projectId }: { projectId: string }) {
+  const readOnly = useReadOnly();
   const [pendingDelete, setPendingDelete] = useState<ReportListItem | null>(
     null,
   );
@@ -74,7 +76,13 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
       </Panel>
     );
   } else if (reports?.length === 0) {
-    body = <ReportsStart projectId={projectId} />;
+    body = readOnly ? (
+      <Panel>
+        <SectionMessage title="No reports yet" />
+      </Panel>
+    ) : (
+      <ReportsStart projectId={projectId} />
+    );
   } else {
     body = (
       <ReportsPanel
@@ -84,7 +92,7 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
         refetchError={reportsQuery.isError ? reportsQuery.error : null}
         refetching={reportsQuery.isFetching}
         onRetry={() => void reportsQuery.refetch()}
-        onDelete={setPendingDelete}
+        onDelete={readOnly ? undefined : setPendingDelete}
       />
     );
   }
@@ -95,23 +103,29 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
         head={
           <PageHead
             title="Reports"
-            description="What your agents found, written up as reports you can read, share and print."
+            description={
+              readOnly
+                ? "View and export reports saved for this project."
+                : "What your agents found, written up as reports you can read, share and print."
+            }
             actions={
-              <Link
-                className="o-btn o-btn-secondary"
-                to="/p/$projectId/reports/templates"
-                params={{ projectId }}
-              >
-                <LayoutIcon aria-hidden />
-                Templates
-              </Link>
+              !readOnly && (
+                <Link
+                  className="o-btn o-btn-secondary"
+                  to="/p/$projectId/reports/templates"
+                  params={{ projectId }}
+                >
+                  <LayoutIcon aria-hidden />
+                  Templates
+                </Link>
+              )
             }
           />
         }
       >
         {body}
       </PageFrame>
-      {pendingDelete ? (
+      {!readOnly && pendingDelete ? (
         <DeleteReportDialog
           title={pendingDelete.title}
           pending={deleteMutation.isPending}
@@ -148,7 +162,7 @@ function ReportsPanel({
   refetchError: unknown;
   refetching: boolean;
   onRetry: () => void;
-  onDelete: (report: ReportListItem) => void;
+  onDelete?: (report: ReportListItem) => void;
 }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -334,15 +348,17 @@ function ReportsPanel({
               >
                 <ArrowSquareOutIcon aria-hidden />
               </a>
-              <button
-                type="button"
-                className="o-btn o-btn-quiet o-sm o-icon-btn"
-                aria-label={`Delete ${report.title}`}
-                title="Delete"
-                onClick={() => onDelete(report)}
-              >
-                <TrashIcon aria-hidden />
-              </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={`Delete ${report.title}`}
+                  title="Delete"
+                  onClick={() => onDelete(report)}
+                >
+                  <TrashIcon aria-hidden />
+                </button>
+              )}
             </>
           )}
         />

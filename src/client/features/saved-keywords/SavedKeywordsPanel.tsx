@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useEffect, useMemo, useRef } from "react";
 import { useWidth } from "@/client/hooks/useWidth";
 import { Link } from "@tanstack/react-router";
@@ -71,6 +72,7 @@ type Props = {
 
 /** The saved keywords: tags, filters, the table, and its pages. */
 export function SavedKeywordsPanel(props: Props) {
+  const readOnly = useReadOnly();
   const money = useMoney();
   const panelRef = useRef<HTMLElement>(null);
   const width = useWidth(panelRef);
@@ -89,27 +91,33 @@ export function SavedKeywordsPanel(props: Props) {
           size="page"
           title="No saved keywords yet"
           actions={
-            <>
-              <Link
-                to="/p/$projectId/keywords"
-                params={{ projectId: props.projectId }}
-                className="o-btn o-btn-primary"
-              >
-                Open Keyword Research
-              </Link>
-              <button
-                type="button"
-                className="o-btn o-btn-secondary"
-                onClick={props.onImport}
-              >
-                <UploadSimpleIcon aria-hidden />
-                Import keywords
-              </button>
-            </>
+            !readOnly && (
+              <>
+                <Link
+                  to="/p/$projectId/keywords"
+                  params={{ projectId: props.projectId }}
+                  className="o-btn o-btn-primary"
+                >
+                  Open Keyword Research
+                </Link>
+                <button
+                  type="button"
+                  className="o-btn o-btn-secondary"
+                  onClick={props.onImport}
+                >
+                  <UploadSimpleIcon aria-hidden />
+                  Import keywords
+                </button>
+              </>
+            )
           }
         >
-          Save keywords from Keyword Research to tag them, compare their numbers
-          and export them here. Or import a list you already have.
+          {!readOnly && (
+            <>
+              Save keywords from Keyword Research to tag them, compare their
+              numbers and export them here. Or import a list you already have.
+            </>
+          )}
         </SectionMessage>
       </section>
     );
@@ -163,14 +171,14 @@ export function SavedKeywordsPanel(props: Props) {
           selectedIds={props.selectedTagIds}
           total={total}
           onChange={props.onTagsChange}
-          onManage={props.onManageTags}
+          onManage={readOnly ? undefined : props.onManageTags}
         />
       ) : null}
       {loading ? (
         <SavedKeywordsTable
           money={money}
           loading={10}
-          projectId={props.projectId}
+          projectId={readOnly ? undefined : props.projectId}
           rows={[]}
           sort={props.sort}
           onSort={props.onSort}
@@ -206,7 +214,7 @@ export function SavedKeywordsPanel(props: Props) {
             <>
               <SavedKeywordsTable
                 money={money}
-                projectId={props.projectId}
+                projectId={readOnly ? undefined : props.projectId}
                 rows={rows}
                 sort={props.sort}
                 onSort={props.onSort}

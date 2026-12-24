@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { z } from "zod";
+import { MemberScope, type ProjectAccess } from "@/types/schemas/team";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 
 const ROLE_CHOICES = [
@@ -21,7 +21,49 @@ const ROLE_CHOICES = [
 // Past this many projects, the list gets a search box.
 const SEARCH_THRESHOLD = 8;
 
-export const projectAccessSchema = z.array(z.string()).min(1).nullable();
+const SCOPES = [
+  { value: MemberScope.Full, title: "Full access" },
+  { value: MemberScope.ReadOnly, title: "Read only" },
+];
+
+function AccessChoices<T extends string>({
+  label,
+  choices,
+  value,
+  onChange,
+}: {
+  label: string;
+  choices: readonly { value: T; title: string; description?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset className="o-ws-access">
+      <legend>{label}</legend>
+      <div className="o-ws-choices">
+        {choices.map((choice) => (
+          <label key={choice.value} className="o-ws-choice">
+            <input
+              type="radio"
+              className="o-sr"
+              name={label}
+              value={choice.value}
+              checked={value === choice.value}
+              onChange={() => onChange(choice.value)}
+            />
+            <span className="o-ws-choice-mark" aria-hidden>
+              {value === choice.value && <CheckIcon />}
+            </span>
+            <span>
+              <b>{choice.title}</b>
+              {choice.description && <small>{choice.description}</small>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 /** A checkbox drawn as the Optic box, with its label beside it. */
 function PickBox({
@@ -57,11 +99,11 @@ function PickBox({
 
 /** An Admin (null: every project) or a Member with the picked projects. */
 export function ProjectAccessPicker({
-  value,
+  value: { projectIds, scope },
   onChange,
 }: {
-  value: string[] | null;
-  onChange: (projectIds: string[] | null) => void;
+  value: ProjectAccess;
+  onChange: (access: ProjectAccess) => void;
 }) {
   const projectsQuery = useQuery(projectsQueryOptions());
   const [search, setSearch] = useState("");
@@ -74,42 +116,31 @@ export function ProjectAccessPicker({
     ),
   );
   const shownPicked = shownProjects.filter((project) =>
-    value?.includes(project.id),
+    projectIds?.includes(project.id),
   ).length;
-  const role = value === null ? "admin" : "member";
+  const role = projectIds === null ? "admin" : "member";
 
-  // min-width 0 on the fieldset: it never shrinks below its content, so a long
-  // project name would widen the dialog.
   return (
-    <fieldset className="o-ws-access">
-      <legend>Role</legend>
-      <div role="radiogroup" aria-label="Role" className="o-ws-choices">
-        {ROLE_CHOICES.map((choice) => {
-          const on = role === choice.value;
-          return (
-            <button
-              key={choice.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              className="o-ws-choice"
-              onClick={() => {
-                if (!on) onChange(choice.value === "admin" ? null : []);
-              }}
-            >
-              <span className="o-ws-choice-mark" aria-hidden>
-                {on ? <CheckIcon /> : null}
-              </span>
-              <span>
-                <b>{choice.title}</b>
-                <small>{choice.description}</small>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      {value === null ? null : (
+    <div className="o-ws-access">
+      <AccessChoices
+        label="Role"
+        choices={ROLE_CHOICES}
+        value={role}
+        onChange={(next) =>
+          onChange({
+            projectIds: next === "admin" ? null : [],
+            scope: MemberScope.Full,
+          })
+        }
+      />
+      {projectIds === null ? null : (
         <div className="o-ws-picks">
+          <AccessChoices
+            label="Scope"
+            choices={SCOPES}
+            value={scope}
+            onChange={(next) => onChange({ projectIds, scope: next })}
+          />
           {searchable ? (
             <label className="o-field">
               <MagnifyingGlassIcon aria-hidden />
@@ -133,8 +164,13 @@ export function ProjectAccessPicker({
                 }
                 onChange={(checked) => {
                   const shownIds = shownProjects.map((project) => project.id);
-                  const others = value.filter((id) => !shownIds.includes(id));
-                  onChange(checked ? [...others, ...shownIds] : others);
+                  const others = projectIds.filter(
+                    (id) => !shownIds.includes(id),
+                  );
+                  onChange({
+                    scope,
+                    projectIds: checked ? [...others, ...shownIds] : others,
+                  });
                 }}
               >
                 <span className="o-ws-pick-all">
@@ -146,13 +182,14 @@ export function ProjectAccessPicker({
             {shownProjects.map((project) => (
               <PickBox
                 key={project.id}
-                checked={value.includes(project.id)}
+                checked={projectIds.includes(project.id)}
                 onChange={(checked) =>
-                  onChange(
-                    checked
-                      ? [...value, project.id]
-                      : value.filter((id) => id !== project.id),
-                  )
+                  onChange({
+                    scope,
+                    projectIds: checked
+                      ? [...projectIds, project.id]
+                      : projectIds.filter((id) => id !== project.id),
+                  })
                 }
               >
                 <span className="o-ws-pick-name">{project.name}</span>
@@ -163,12 +200,12 @@ export function ProjectAccessPicker({
             ))}
           </div>
           <p className="o-ws-hint">
-            {value.length === 0
+            {projectIds.length === 0
               ? "Pick at least one project."
-              : `${value.length} of ${allProjects.length} selected`}
+              : `${projectIds.length} of ${allProjects.length} selected`}
           </p>
         </div>
       )}
-    </fieldset>
+    </div>
   );
 }

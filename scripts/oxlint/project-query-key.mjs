@@ -248,6 +248,7 @@ export const projectQueryKey = {
       // pass data.projectId, including the project access check itself.
       if (
         def.middleware !== "requireProjectContext" &&
+        def.middleware !== "requireProjectRead" &&
         !def.projectInput &&
         !prop(resolve(data), "projectId", resolve)
       )

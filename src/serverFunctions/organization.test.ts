@@ -1,10 +1,11 @@
+import { MemberScope } from "@/types/schemas/team";
 import type * as Start from "@tanstack/react-start";
 import { afterAll, expect, it, vi } from "vitest";
 import { sendHostedInvitationEmail } from "@/server/email/loops";
 import { getAuth } from "@/lib/auth";
 import { ensureUserMiddleware } from "@/middleware/ensureUser";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
-import { sendTeamInvitation } from "./organization";
+import { sendTeamInvitation, setMemberAccess } from "./organization";
 
 vi.mock("cloudflare:workers", () => ({
   env: {
@@ -125,8 +126,8 @@ async function team(name: string) {
   await signUp(name);
   const { organizationId } = await resolveHostedContext(headers);
   const email = name + "-recipient@example.test";
-  const invite = (projectIds: string[] | null) =>
-    sendTeamInvitation({ data: { email, projectIds } });
+  const invite = (projectIds: string[] | null, scope = MemberScope.Full) =>
+    sendTeamInvitation({ data: { email, access: { projectIds, scope } } });
   const { invitationId } = await invite(null);
   return { organizationId, invite, invitationId };
 }
@@ -151,6 +152,39 @@ it("replaces an admin link with access only to the selected project", async () =
   });
   await expect(openProject("beta")).rejects.toMatchObject({
     code: "NOT_FOUND",
+  });
+});
+
+it("keeps the picked projects when a read-only invitee gets full access", async () => {
+  const { organizationId, invite } = await team("scope");
+  const ownerHeaders = headers;
+  await fixture.client.execute({
+    sql: "INSERT INTO projects (id,organization_id,name) VALUES ('scope-site',?,'Site')",
+    args: [organizationId],
+  });
+  const { invitationId } = await invite(["scope-site"], MemberScope.ReadOnly);
+  await signUp("scope-recipient");
+  const { member } = await accept(invitationId);
+  const viewerHeaders = headers;
+  await expect(openProject("scope-site")).resolves.toMatchObject({
+    context: { organizationId, role: "viewer" },
+  });
+  await expect(auth.api.listApiKeys({ headers })).rejects.toMatchObject({
+    status: "FORBIDDEN",
+  });
+  headers = ownerHeaders;
+  await setMemberAccess({
+    data: {
+      memberId: member.id,
+      access: { projectIds: ["scope-site"], scope: MemberScope.Full },
+    },
+  });
+  headers = viewerHeaders;
+  await expect(openProject("scope-site")).resolves.toMatchObject({
+    context: { organizationId, role: "member" },
+  });
+  await expect(auth.api.listApiKeys({ headers })).resolves.toMatchObject({
+    apiKeys: [],
   });
 });
 

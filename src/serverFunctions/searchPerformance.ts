@@ -19,7 +19,7 @@ import {
   sumSearchTotals,
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import { requireProjectRead } from "@/serverFunctions/middleware";
 import {
   effectiveSearchScope,
   searchSupportsQueries,
@@ -34,7 +34,7 @@ const EXPORT_ROW_LIMIT = 1000;
 const RELATED_ROW_LIMIT = 10;
 
 export const getSearchPerformanceReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(searchPerformanceInputSchema)
   .handler(({ data, context }) =>
     loadSearchPerformanceReport({ ...data, projectId: context.projectId }),
@@ -50,7 +50,7 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
 export const getSearchPerformanceOpportunities = createServerFn({
   method: "POST",
 })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(searchPerformanceOpportunitiesInputSchema)
   .handler(async ({ data, context }) => {
     const scope = effectiveSearchScope(data.searchType, data.searchScope);
@@ -83,7 +83,7 @@ export const getSearchPerformanceOpportunities = createServerFn({
   });
 
 export const getSearchPerformanceTable = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(searchPerformanceTableInputSchema)
   .handler(({ data, context }) =>
     loadSearchPerformanceTable({ ...data, projectId: context.projectId }),
@@ -94,7 +94,7 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
  * EXPORT_ROW_LIMIT), rather than only the visible page.
  */
 export const exportSearchPerformanceTable = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(searchPerformanceDimensionInputSchema)
   .handler(async ({ data, context }) => {
     const scope = effectiveSearchScope(data.searchType, data.searchScope);
@@ -127,7 +127,7 @@ export const exportSearchPerformanceTable = createServerFn({ method: "POST" })
  * previous period, under the page's filters.
  */
 export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(searchPerformanceDimensionInputSchema)
   .handler(async ({ data, context }) => {
     const scope = effectiveSearchScope(data.searchType, data.searchScope);
@@ -170,7 +170,7 @@ export const getSearchPerformanceChanges = createServerFn({ method: "POST" })
  * ranks for). Views without queries skip the related list.
  */
 export const getSearchPerformanceDetail = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(searchPerformanceDetailInputSchema)
   .handler(async ({ data, context }) => {
     const scope = effectiveSearchScope(data.searchType, data.searchScope);

@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -63,6 +64,7 @@ export function PromptsView({
   const navigate = useNavigate();
   const failed = results.error ? results : metrics;
   const [search, setSearch] = useState("");
+  const readOnly = useReadOnly();
   const [branded, setBranded] = useState<BrandedFilter>(BrandedFilter.All);
   // Archiving keeps a prompt's history for when it is added back; archived
   // prompts are not listed.
@@ -82,14 +84,16 @@ export function PromptsView({
         {currentRun ? (
           <ExportAnswersMenu projectId={projectId} runId={currentRun.id} />
         ) : null}
-        <button
-          type="button"
-          className="o-btn o-btn-secondary o-sm"
-          onClick={onSetup}
-        >
-          <PlusIcon aria-hidden />
-          Add prompts
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className="o-btn o-btn-secondary o-sm"
+            onClick={onSetup}
+          >
+            <PlusIcon aria-hidden />
+            Add prompts
+          </button>
+        )}
       </header>
       <div className="av-toolbar">
         <PromptFilters
@@ -109,19 +113,24 @@ export function PromptsView({
         </div>
       ) : null}
       <PromptTable
-        edit={{
-          projectId,
-          scheduled: Boolean(state.tracker?.enabled),
-          pending: reducePending,
-          onEdit,
-          onReduce,
-          onReview,
-          onOpen: (prompt) =>
-            void navigate({
-              to: "/p/$projectId/ai-visibility/prompts/$promptId",
-              params: { projectId, promptId: prompt.id },
-            }),
-        }}
+        projectId={projectId}
+        edit={
+          readOnly
+            ? undefined
+            : {
+                scheduled: Boolean(state.tracker?.enabled),
+                pending: reducePending,
+                onEdit,
+                onReduce,
+                onReview,
+              }
+        }
+        onOpen={(prompt) =>
+          void navigate({
+            to: "/p/$projectId/ai-visibility/prompts/$promptId",
+            params: { projectId, promptId: prompt.id },
+          })
+        }
         prompts={prompts}
         topics={state.topics}
         search={search}

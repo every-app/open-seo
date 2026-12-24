@@ -147,8 +147,14 @@ const serverContext = {
           if (method === "handler") break;
           next = next.parent.parent;
         }
-        const project = guards.has("requireProjectContext");
-        if (!project && !guards.has("requireAuthenticatedContext")) {
+        const project =
+          guards.has("requireProjectContext") ||
+          guards.has("requireProjectRead");
+        if (
+          !project &&
+          !guards.has("requireAuthenticatedContext") &&
+          !guards.has("requireAuthenticatedRead")
+        ) {
           context.report({
             node,
             message:

@@ -1,13 +1,15 @@
+import {
+  projectAccessFor,
+  projectAccessSchema,
+  type ProjectAccess,
+} from "@/types/schemas/team";
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Btn, GlassDialog } from "@/client/components/optic";
-import {
-  ProjectAccessPicker,
-  projectAccessSchema,
-} from "@/client/features/team/ProjectAccessPicker";
+import { ProjectAccessPicker } from "@/client/features/team/ProjectAccessPicker";
 import type { Member } from "@/client/features/team/TeamTableRows";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { setMemberAccess } from "@/serverFunctions/organization";
@@ -22,8 +24,8 @@ export function EditAccessModal({
   onSaved: () => void;
 }) {
   const saveMutation = useMutation({
-    mutationFn: (projectIds: string[] | null) =>
-      setMemberAccess({ data: { memberId: member.id, projectIds } }),
+    mutationFn: (access: ProjectAccess) =>
+      setMemberAccess({ data: { memberId: member.id, access } }),
     onSuccess: () => {
       captureClientEvent("team:member_access_change");
       toast.success("Access updated");
@@ -33,10 +35,10 @@ export function EditAccessModal({
   });
 
   const form = useAppForm({
-    defaultValues: { projectIds: member.projectIds },
+    defaultValues: { access: projectAccessFor(member) },
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: z.object({ projectIds: projectAccessSchema }) },
-    onSubmit: ({ value }) => saveMutation.mutateAsync(value.projectIds),
+    validators: { onDynamic: z.object({ access: projectAccessSchema }) },
+    onSubmit: ({ value }) => saveMutation.mutateAsync(value.access),
   });
 
   return (
@@ -50,7 +52,7 @@ export function EditAccessModal({
     >
       <form.AppForm>
         <form.Form>
-          <form.Field name="projectIds">
+          <form.Field name="access">
             {(field) => (
               <ProjectAccessPicker
                 value={field.state.value}
@@ -68,7 +70,7 @@ export function EditAccessModal({
             </Btn>
             <form.Subscribe
               selector={(state) => [
-                state.values.projectIds?.length === 0,
+                state.values.access.projectIds?.length === 0,
                 state.isSubmitting,
               ]}
             >

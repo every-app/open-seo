@@ -84,6 +84,7 @@ function sidebarDestination(projectId: string, tool: Tool) {
 export function getProjectNavGroups(
   projectId: string,
   hasAgentAccess: boolean,
+  readOnly = false,
 ) {
   const params = { projectId };
   return [
@@ -109,7 +110,9 @@ export function getProjectNavGroups(
           params,
           icon: FileTextIcon,
         },
-      ]).filter((item) => item.to !== "/agent" || hasAgentAccess),
+      ]).filter(
+        (item) => item.to !== "/agent" || (!readOnly && hasAgentAccess),
+      ),
     },
     {
       label: "My Site",
@@ -139,13 +142,17 @@ export function getProjectNavGroups(
       items: linkOptions([
         {
           label: Tool.Keywords,
-          to: sidebarDestination(projectId, Tool.Keywords),
+          to: readOnly
+            ? "/p/$projectId/saved"
+            : sidebarDestination(projectId, Tool.Keywords),
           params,
           icon: MagnifyingGlassIcon,
         },
         {
           label: Tool.AiVisibility,
-          to: sidebarDestination(projectId, Tool.AiVisibility),
+          to: readOnly
+            ? "/p/$projectId/ai-visibility"
+            : sidebarDestination(projectId, Tool.AiVisibility),
           params,
           icon: SparkScanIcon,
         },
@@ -161,7 +168,12 @@ export function getProjectNavGroups(
           params,
           icon: LinkIcon,
         },
-      ]),
+      ]).filter(
+        (item) =>
+          !readOnly ||
+          item.label === Tool.Keywords ||
+          item.label === Tool.AiVisibility,
+      ),
     },
   ];
 }

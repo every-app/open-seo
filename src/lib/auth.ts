@@ -1,4 +1,5 @@
 /* eslint-disable max-lines -- the one Better Auth configuration: every hook and plugin lives here */
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { env, waitUntil } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import {
@@ -129,7 +130,7 @@ function createAuth() {
                     ]);
                   }
                 : undefined,
-              // The invite UI offers "admin" (every project) or "member"
+              // The invite UI offers "admin" (every project) or a member
               // (picked projects), but the endpoint accepts any role string;
               // enforce server-side. This also keeps an owner from minting a
               // second owner and leaving — the path that would re-mint a
@@ -137,7 +138,8 @@ function createAuth() {
               beforeCreateInvitation: async ({ invitation }) => {
                 if (
                   invitation.role !== "admin" &&
-                  invitation.role !== "member"
+                  invitation.role !== "member" &&
+                  invitation.role !== "viewer"
                 ) {
                   throw new APIError("BAD_REQUEST", {
                     message:
@@ -332,22 +334,9 @@ function createAuth() {
 
         await assertChatGptSignInOffered(env, ctx);
 
-        // Binds a new MCP API key to the organization the session is working
-        // in, server-side: the /mcp handler reads metadata.organizationId and
-        // bills/authorizes that org for the key's lifetime. The session's
-        // active org is only a hint; the member row is the authorization fact.
-        // Throwing here means an unbound key can never be minted through the
-        // HTTP endpoint. Better Auth merges the returned body over the
-        // request's, so an organizationId the client sends loses to this one.
-        // The owner can still rewrite metadata through /api-key/update, which
-        // gains nothing: a key pointed at an org they are not in fails the
-        // membership check on its next /mcp call, and one pointed at an org
-        // they are in is no different from a key created there.
-        // Marked when the user creates an MCP API key, the API-key counterpart
-        // of OAuth's authorize step. Not on each /mcp request: isolates share
-        // no memory, so every one would re-send it and hit Loops' team-wide
-        // rate limit.
-        if (ctx.path !== "/api-key/create") return;
+        // Key management requires full access in the active workspace. A
+        // downgrade takes effect even if the user still has an open session.
+        if (!ctx.path.startsWith("/api-key/")) return;
         // A server-side auth.api.createApiKey call (no request, no headers) is
         // trusted code that names the user and stamps metadata itself: the
         // Stripe Projects provider (server/stripe-projects/service.ts). The
@@ -365,11 +354,18 @@ function createAuth() {
         const membership = organizationId
           ? await AuthRepository.getMembership(session.user.id, organizationId)
           : null;
-        if (!organizationId || !membership) {
+        if (
+          !organizationId ||
+          !membership ||
+          !canWorkInProjects(membership.role)
+        ) {
           throw new APIError("FORBIDDEN", {
-            message: "Select an organization before creating an API key.",
+            message: "Managing API keys requires full access.",
           });
         }
+        // Bind new keys server-side, overriding any client-supplied metadata.
+        // /mcp checks live membership in the key's organization on every use.
+        if (ctx.path !== "/api-key/create") return;
         return { context: { body: { metadata: { organizationId } } } };
       }),
       after: createAuthMiddleware(async (ctx) => {

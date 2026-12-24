@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useMemo, type ReactNode } from "react";
 import { PlusIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import {
@@ -95,6 +96,7 @@ export function KeywordsPanel({
   /** Set when a refetch failed with rows still on screen. */
   refetchError: ReactNode;
 }) {
+  const readOnly = useReadOnly();
   const money = useMoney();
   const filtered = rows.length !== allRows.length;
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -172,17 +174,21 @@ export function KeywordsPanel({
           divider
           title="No keywords yet"
           actions={
-            <button
-              type="button"
-              className="o-btn o-btn-primary o-sm"
-              onClick={onAddKeywords}
-            >
-              <PlusIcon aria-hidden />
-              Add keywords
-            </button>
+            !readOnly && (
+              <button
+                type="button"
+                className="o-btn o-btn-primary o-sm"
+                onClick={onAddKeywords}
+              >
+                <PlusIcon aria-hidden />
+                Add keywords
+              </button>
+            )
           }
         >
-          Add the keywords you want to track for {config.domain}.
+          {!readOnly && (
+            <>Add the keywords you want to track for {config.domain}.</>
+          )}
         </SectionMessage>
       ) : rows.length === 0 ? (
         <NoMatches rows={allRows} filters={filters} onFilters={onFilters} />
@@ -209,7 +215,7 @@ export function KeywordsPanel({
               onSelect={onSelect}
               currentId={currentId}
               onOpen={onOpen}
-              onSetPinned={onSetPinned}
+              onSetPinned={readOnly ? undefined : onSetPinned}
             />
           )}
           <footer className="o-res-foot">

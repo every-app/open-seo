@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { UsersIcon } from "@phosphor-icons/react";
@@ -40,6 +41,7 @@ export function CompetitorsView({
   collecting: boolean;
   views: ReactNode;
 }) {
+  const readOnly = useReadOnly();
   const [selected, setSelected] = useState<AiEngine[] | null>(null);
   const engines = selected ?? state.engines;
   // Narrow panels drop the per-model columns, then citations and position.
@@ -81,11 +83,13 @@ export function CompetitorsView({
             ? `${competitors.length} ${competitors.length === 1 ? "competitor" : "competitors"} saved`
             : "No competitors saved yet"}
         </h3>
-        <p>
-          {competitors.length
-            ? `${competitors.map((brand) => brand.name).join(", ")}. Run your prompts to see how often AI answers name and cite each one.`
-            : "Add the brands you compete with in project context, then run your prompts to compare."}
-        </p>
+        {!readOnly && (
+          <p>
+            {competitors.length
+              ? `${competitors.map((brand) => brand.name).join(", ")}. Run your prompts to see how often AI answers name and cite each one.`
+              : "Add the brands you compete with in project context, then run your prompts to compare."}
+          </p>
+        )}
       </div>
     );
   } else if (error) {
@@ -173,13 +177,15 @@ export function CompetitorsView({
         </h2>
         {views}
         <span className="o-grow" />
-        <Link
-          to="/p/$projectId/settings/context"
-          params={{ projectId }}
-          className="o-btn o-btn-secondary o-sm"
-        >
-          Manage competitors
-        </Link>
+        {!readOnly && (
+          <Link
+            to="/p/$projectId/settings/context"
+            params={{ projectId }}
+            className="o-btn o-btn-secondary o-sm"
+          >
+            Manage competitors
+          </Link>
+        )}
       </header>
       {runId && state.engines.length > 1 ? (
         <div className="av-toolbar">
@@ -195,7 +201,7 @@ export function CompetitorsView({
         </div>
       ) : null}
       <div ref={boxRef}>{body}</div>
-      {runId ? (
+      {!readOnly && runId ? (
         <SuggestedCompetitors
           projectId={projectId}
           state={state}

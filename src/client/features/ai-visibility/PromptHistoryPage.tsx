@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -43,7 +44,7 @@ export function PromptHistoryPage({
     (row) => row.runId === latestRun?.id,
   )?.prompt;
   const busy = isRunPending(progress.run);
-  const tracker = state?.tracker;
+  const tracker = useReadOnly() ? null : state?.tracker;
   // Price this prompt's Run now on load, so the dialog opens on a price.
   useEffect(() => {
     if (tracker)
@@ -147,10 +148,10 @@ export function PromptHistoryPage({
           />
         )}
       </PageFrame>
-      {checking && state?.tracker && (
+      {checking && tracker && (
         <TrackingCostReview
           projectId={projectId}
-          tracker={state.tracker}
+          tracker={tracker}
           mode="check"
           promptIds={[promptId]}
           onClose={() => setChecking(false)}

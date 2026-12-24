@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Link } from "@tanstack/react-router";
 import { useAgentAccess } from "@/client/features/agent/useAgentAccess";
 import type { FilterInput } from "./searchPerformanceQueries";
@@ -27,7 +28,8 @@ export function OpportunityDock({
   onPickedChange: (next: Set<string>) => void;
 }) {
   const queries = [...picked];
-  const access = useAgentAccess(projectId);
+  const readOnly = useReadOnly();
+  const access = useAgentAccess(readOnly ? undefined : projectId);
   const scope = [
     range ? range.startDate + " to " + range.endDate : filters.dateRange,
     filters.searchType,
@@ -61,7 +63,8 @@ export function OpportunityDock({
       }
       onClear={clear}
     >
-      {access.data &&
+      {!readOnly &&
+        access.data &&
         (text.length > 12000 ? (
           <button
             type="button"
@@ -93,24 +96,28 @@ export function OpportunityDock({
         <CopyIcon aria-hidden />
         <span className="o-t">Copy</span>
       </button>
-      <button
-        type="button"
-        className="o-btn o-btn-quiet"
-        disabled={save.isPending}
-        onClick={() => save.mutate(queries)}
-      >
-        {save.isPending ? (
-          <Spinner size="xs" />
-        ) : (
-          <FloppyDiskIcon aria-hidden />
-        )}
-        <span className="o-t">Save as keywords</span>
-      </button>
-      <TrackRankingsMenu
-        projectId={projectId}
-        queries={queries}
-        onAdded={clear}
-      />
+      {!readOnly && (
+        <>
+          <button
+            type="button"
+            className="o-btn o-btn-quiet"
+            disabled={save.isPending}
+            onClick={() => save.mutate(queries)}
+          >
+            {save.isPending ? (
+              <Spinner size="xs" />
+            ) : (
+              <FloppyDiskIcon aria-hidden />
+            )}
+            <span className="o-t">Save as keywords</span>
+          </button>
+          <TrackRankingsMenu
+            projectId={projectId}
+            queries={queries}
+            onAdded={clear}
+          />
+        </>
+      )}
     </SelectionDock>
   );
 }

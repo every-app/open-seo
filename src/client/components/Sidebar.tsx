@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -124,8 +125,9 @@ export function Sidebar({
   /** The session is confirmed, so the sidebar's own data can load. */
   ready: boolean;
 }) {
+  const readOnly = useReadOnly();
   const agentAccess = useAgentAccess(
-    ready && projectId ? projectId : undefined,
+    ready && !readOnly && projectId ? projectId : undefined,
   );
   // Until a project is known, show the project nav as rows without links, so
   // the sidebar has its full shape from the first paint instead of growing
@@ -136,6 +138,7 @@ export function Sidebar({
       ? getProjectNavGroups(
           projectId ?? "",
           agentAccess.isSuccess && agentAccess.data,
+          readOnly,
         )
       : [];
   const { setOpenMobile, isMobile } = useSidebar();
@@ -201,7 +204,9 @@ export function Sidebar({
             </SidebarGroup>
           ))}
         </nav>
-        {ready && projectId && <SidebarNotice projectId={projectId} />}
+        {ready && !readOnly && projectId && (
+          <SidebarNotice projectId={projectId} />
+        )}
       </SidebarContent>
       <AccountFooter ready={ready} />
     </UiSidebar>
@@ -237,6 +242,7 @@ function EveryAppLink() {
 }
 
 function AccountFooter({ ready }: { ready: boolean }) {
+  const readOnly = useReadOnly();
   const { data: session } = useSession();
   const { setOpenMobile } = useSidebar();
   const everyAppAccountQuery = useQuery({
@@ -340,7 +346,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
                   <GearSixIcon className="size-4" />
                   Settings
                 </DropdownMenuItem>
-                {isHostedClientAuthMode() ? (
+                {!readOnly && isHostedClientAuthMode() ? (
                   <DropdownMenuItem
                     render={
                       <Link

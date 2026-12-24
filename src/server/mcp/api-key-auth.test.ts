@@ -136,22 +136,25 @@ describe("handleMcpApiKeyRequest", () => {
     expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
   });
 
-  it("returns 403 when the user was removed from the key's organization", async () => {
-    mocks.verifyApiKey.mockResolvedValue(boundKey);
-    mocks.getMembership.mockResolvedValue(null);
+  it.each([null, { role: "viewer" }])(
+    "returns 403 when access to agents is revoked in the key's organization (%o)",
+    async (membership) => {
+      mocks.verifyApiKey.mockResolvedValue(boundKey);
+      mocks.getMembership.mockResolvedValue(membership);
 
-    const response = await handleMcpApiKeyRequest(
-      request({ Authorization: "Bearer oseo_secret" }),
-      env,
-      ctx,
-    );
+      const response = await handleMcpApiKeyRequest(
+        request({ Authorization: "Bearer oseo_secret" }),
+        env,
+        ctx,
+      );
 
-    expect(response?.status).toBe(403);
-    await expect(response?.json()).resolves.toMatchObject({
-      error: "account_access_revoked",
-    });
-    expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
-  });
+      expect(response?.status).toBe(403);
+      await expect(response?.json()).resolves.toMatchObject({
+        error: "account_access_revoked",
+      });
+      expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
+    },
+  );
 
   it("returns 401 for an invalid key without invoking the transport", async () => {
     mocks.verifyApiKey.mockResolvedValue({

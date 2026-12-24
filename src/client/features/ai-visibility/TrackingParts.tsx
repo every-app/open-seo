@@ -1,9 +1,21 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { WarningIcon, PlayIcon } from "@phosphor-icons/react";
+import {
+  WarningIcon,
+  PlayIcon,
+  ChatCenteredTextIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
-import { JobMeter, Notice, PageFrame } from "@/client/components/optic";
+import {
+  JobMeter,
+  Notice,
+  PageFrame,
+  Panel,
+  SectionMessage,
+} from "@/client/components/optic";
 import {
   AI_ENGINE_LABELS,
   aiCheckDuration,
@@ -168,6 +180,61 @@ export function TrackingSkeleton() {
   );
 }
 
+export function TrackingStart({ onAdd }: { onAdd: () => void }) {
+  const readOnly = useReadOnly();
+  return (
+    <Panel>
+      <SectionMessage
+        icon={ChatCenteredTextIcon}
+        title={
+          readOnly
+            ? "No tracked prompts yet"
+            : "Add the questions your customers ask AI"
+        }
+        actions={
+          !readOnly && (
+            <button
+              type="button"
+              className="o-btn o-btn-primary"
+              onClick={onAdd}
+            >
+              <PlusIcon aria-hidden />
+              Add prompts
+            </button>
+          )
+        }
+      >
+        {!readOnly && "We run them on a schedule."}
+      </SectionMessage>
+    </Panel>
+  );
+}
+
+export function NoAnswers({
+  state,
+  count,
+}: {
+  state: AiTrackerState;
+  count: number;
+}) {
+  const readOnly = useReadOnly();
+  return (
+    <Panel>
+      <SectionMessage icon={ChatCenteredTextIcon} title="No answers yet">
+        {readOnly ? (
+          "Answers will appear here after the first check."
+        ) : (
+          <>
+            Use Run now to ask {engineList(state)} your {count}{" "}
+            {count === 1 ? "prompt" : "prompts"} and see which answers name or
+            cite you. Tracking settings can run them on a schedule.
+          </>
+        )}
+      </SectionMessage>
+    </Panel>
+  );
+}
+
 export function RunFailureNotice({ run }: { run: AiRun }) {
   const notice = run.failureNotice;
   if (!notice) return null;
@@ -188,6 +255,7 @@ export function RunNotices({
   /** Why the last scheduled run was skipped; stale while a run collects. */
   skipReason: string | null;
 }) {
+  const readOnly = useReadOnly();
   return (
     <>
       {error ? (
@@ -206,7 +274,9 @@ export function RunNotices({
               : "The scheduled check couldn't start."
           }
           action={
-            skipReason === "INSUFFICIENT_CREDITS" ? <GetCreditsButton /> : null
+            !readOnly && skipReason === "INSUFFICIENT_CREDITS" ? (
+              <GetCreditsButton />
+            ) : null
           }
         >
           {skipReason === "INSUFFICIENT_CREDITS"

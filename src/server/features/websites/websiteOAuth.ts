@@ -1,5 +1,6 @@
 import { auth } from "@modelcontextprotocol/client";
 import { z } from "zod";
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import type { AgentOwner } from "@/server/features/agent/access";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
@@ -109,6 +110,7 @@ export async function handleWebsiteOAuthCallback(request: Request) {
   const owner = { ...context, projectId };
   if (
     context.userId !== userId ||
+    !canWorkInProjects(context.role) ||
     !(await ProjectService.getAccessibleProject(context, projectId)) ||
     !(await WebsiteConnectionService.isEnabled(owner))
   )

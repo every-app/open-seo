@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import {
   useCallback,
   useEffect,
@@ -79,7 +80,8 @@ export function ReportDetailPage({
   // Share links need Better Auth accounts (see shareAccess.ts), so an Access
   // or no-auth self-hosted deployment keeps Export as its primary action
   // rather than a button the server refuses.
-  const canShare = usesBetterAuthClient();
+  const readOnly = useReadOnly();
+  const canShare = !readOnly && usesBetterAuthClient();
   const navigate = useNavigate();
   const [showDelete, setShowDelete] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -262,23 +264,25 @@ export function ReportDetailPage({
             <FileArrowDownIcon aria-hidden />
             <span className="o-rd-label">Export PDF</span>
           </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className="o-btn o-btn-quiet o-icon-btn"
-              aria-label="Report actions"
-            >
-              <DotsThreeIcon aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => setShowDelete(true)}
+          {!readOnly && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="o-btn o-btn-quiet o-icon-btn"
+                aria-label="Report actions"
               >
-                <TrashIcon />
-                Delete report
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DotsThreeIcon aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => setShowDelete(true)}
+                >
+                  <TrashIcon />
+                  Delete report
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </>
       }
     >
@@ -325,17 +329,17 @@ export function ReportDetailPage({
             />
           </div>
         ) : null}
-        {report.skillsOutdated ? <OutdatedSkillsNote /> : null}
+        {!readOnly && report.skillsOutdated ? <OutdatedSkillsNote /> : null}
         <ReportViewer src={`/r/${report.id}`} title={report.title} />
       </Panel>
 
-      {showShare ? (
+      {canShare && showShare ? (
         <ShareReportDialog
           report={report}
           onClose={() => setShowShare(false)}
         />
       ) : null}
-      {showDelete ? (
+      {!readOnly && showDelete ? (
         <DeleteReportDialog
           title={report.title}
           pending={deleteMutation.isPending}

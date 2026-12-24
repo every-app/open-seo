@@ -13,8 +13,9 @@ import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { markOnboardingMilestone } from "@/server/email/onboarding-drip";
 import {
-  requireAuthenticatedContext,
+  requireAuthenticatedRead,
   requireProjectContext,
+  requireProjectRead,
 } from "@/serverFunctions/middleware";
 import {
   getConfigsSchema,
@@ -50,21 +51,21 @@ export interface RankPositionMatrixCell {
 }
 
 export const getRankTrackingConfigs = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getConfigsSchema)
   .handler(async ({ context }) => {
     return RankTrackingRepository.getConfigsForProject(context.projectId);
   });
 
 export const getRankTrackingConfigSummaries = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getConfigsSchema)
   .handler(async ({ context }) => {
     return RankTrackingRepository.getConfigSummaries(context.projectId);
   });
 
 export const getScheduledRankChecksPaused = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(() => isFeatureFlagOn(FeatureFlag.PauseScheduledRankChecks));
 
 export const createRankTrackingConfig = createServerFn({ method: "POST" })
@@ -186,7 +187,7 @@ export const triggerRankCheck = createServerFn({ method: "POST" })
   });
 
 export const getLatestRankResults = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getLatestResultsSchema)
   .handler(async ({ data, context }) => {
     return getLatestResults(
@@ -197,7 +198,7 @@ export const getLatestRankResults = createServerFn({ method: "POST" })
   });
 
 export const getLatestRankRun = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getLatestRunSchema)
   .handler(async ({ data, context }) => {
     return RankTrackingService.getLatestRun(data.configId, context.projectId);
@@ -346,7 +347,7 @@ export const refreshTrackingKeywordMetrics = createServerFn({ method: "POST" })
   });
 
 export const getRankKeywordHistory = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getKeywordHistorySchema)
   .handler(async ({ data, context }): Promise<RankKeywordHistoryPoint[]> => {
     await requireConfig(data.configId, context.projectId);
@@ -358,14 +359,14 @@ export const getRankKeywordHistory = createServerFn({ method: "POST" })
   });
 
 export const getRankConfigTrend = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getConfigTrendSchema)
   .handler(({ data, context }) =>
     loadRankConfigTrend({ ...data, projectId: context.projectId }),
   );
 
 export const getRankPositionMatrix = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getPositionMatrixSchema)
   .handler(async ({ data, context }): Promise<RankPositionMatrixCell[]> => {
     await requireConfig(data.configId, context.projectId);

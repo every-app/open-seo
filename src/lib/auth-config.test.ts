@@ -56,16 +56,17 @@ it("replaces the last social sign-in when email verification signs the user in",
   );
 });
 
-it("hides the routes that list invitations and their ids", async () => {
+it("hides the raw invitation and membership lists", async () => {
   for (const path of [
     "/organization/get-full-organization",
+    "/organization/list-members",
     "/organization/list-invitations",
     "/organization/list-user-invitations",
   ]) {
     expect((await get(path)).status, path).toBe(404);
   }
   // An unauthenticated request to a route that stays on is refused, not missing.
-  expect((await get("/organization/list-members")).status).not.toBe(404);
+  expect((await get("/organization/get-active-member")).status).not.toBe(404);
 });
 
 async function signIn(name: string) {

@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,7 +29,9 @@ export function useRankCheckTrigger({
   const queryClient = useQueryClient();
   const configId = config.id;
   const [dialogOpen, setDialogOpen] = useState(false);
+  const readOnly = useReadOnly();
   const estimate = useQuery({
+    enabled: !readOnly,
     queryKey: [
       "rankTrackingCostEstimate",
       projectId,

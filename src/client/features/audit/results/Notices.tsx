@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import type { ReactNode } from "react";
 import {
   FileCodeIcon,
@@ -24,6 +25,7 @@ export function Notices({
   data: AuditResultsData;
   stoppedEarly: boolean;
 }) {
+  const readOnly = useReadOnly();
   const { audit, issueGroups } = data;
   const blockedCount = data.fetchClassCounts.blocked;
   const rateLimitedCount = data.fetchClassCounts.rate_limited;
@@ -59,7 +61,7 @@ export function Notices({
       </Notice>,
     );
   }
-  if (shopifyRateLimited) {
+  if (!readOnly && shopifyRateLimited) {
     rows.push(
       <ShopifyRateLimitAlert
         key="shopify-429"
@@ -69,7 +71,7 @@ export function Notices({
       />,
     );
   }
-  if (shopifyBlocked) {
+  if (!readOnly && shopifyBlocked) {
     rows.push(
       <ShopifyCrawlWarning key="shopify" projectId={projectId} audit={audit} />,
     );

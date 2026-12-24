@@ -7,16 +7,19 @@ import {
   revokeMcpConnectionSchema,
 } from "@/server/mcp/connections";
 import { getConsentRequest } from "@/server/mcp/oauth-provider";
-import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
+import {
+  requireAuthenticatedContext,
+  requireAuthenticatedRead,
+} from "@/serverFunctions/middleware";
 
 export const getMcpConsentRequest = createServerFn({ method: "GET" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .validator(z.object({ query: z.string() }))
   .handler(({ data }) => getConsentRequest(getRequest(), data.query));
 
 // The optional prompt must never delay the permission decision.
 export const getMcpConsentPrompt = createServerFn({ method: "GET" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(({ context }) => getConsentPromptExperiment(context.userId));
 
 export const listMcpConnections = createServerFn({ method: "GET" })

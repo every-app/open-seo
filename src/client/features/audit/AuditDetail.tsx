@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { ConfigureAuditSchedule } from "./AuditScheduleDialog";
 import { AuditTrigger } from "@/shared/audit-schedule";
 import { useMemo } from "react";
@@ -58,6 +59,7 @@ export function AuditDetail({
   onTabChange: (tab: AuditTab) => void;
   onIssueChange: (issue: string | undefined) => void;
 }) {
+  const readOnly = useReadOnly();
   const queryClient = useQueryClient();
   const statusQuery = useQuery({
     queryKey: ["audit-status", projectId, auditId],
@@ -126,19 +128,21 @@ export function AuditDetail({
         ) : null
       }
       actions={
-        <>
-          <ConfigureAuditSchedule projectId={projectId} />
-          {results ? (
-            <>
-              <AuditPromptButton
-                projectId={projectId}
-                data={results}
-                stoppedEarly={isFailed}
-              />
-              <RerunButton projectId={projectId} data={results} />
-            </>
-          ) : null}
-        </>
+        !readOnly && (
+          <>
+            <ConfigureAuditSchedule projectId={projectId} />
+            {results ? (
+              <>
+                <AuditPromptButton
+                  projectId={projectId}
+                  data={results}
+                  stoppedEarly={isFailed}
+                />
+                <RerunButton projectId={projectId} data={results} />
+              </>
+            ) : null}
+          </>
+        )
       }
     />
   );
@@ -377,13 +381,14 @@ function FailedEmpty({
   data: AuditResultsData;
   status: StatusData;
 }) {
+  const readOnly = useReadOnly();
   return (
     <section className="o-panel o-thick o-cast">
       <SectionMessage
         icon={WarningIcon}
         tone="bad"
         title="This audit stopped before it crawled any pages"
-        actions={<RerunButton projectId={projectId} data={data} />}
+        actions={!readOnly && <RerunButton projectId={projectId} data={data} />}
       >
         Run it again, or email{" "}
         <a className="o-link" href={`mailto:${SUPPORT_EMAIL}`}>

@@ -1,26 +1,20 @@
-import { z } from "zod";
+import { MemberScope, type ProjectAccess } from "@/types/schemas/team";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { TeamAccessRepository } from "@/server/auth/repositories/TeamAccessRepository";
 import { AppError } from "@/server/lib/errors";
 
-// A teammate opens every project (Admin) or only the picked ones (Member).
-// null picks every project.
-export const teamProjectIdsSchema = z
-  .array(z.string().min(1))
-  .min(1)
-  .nullable();
-
-type TeamProjectIds = z.infer<typeof teamProjectIdsSchema>;
-
-type TeamAccess = { role: "admin" | "member"; projectIds: string[] };
+type TeamAccess = { role: "admin" | "member" | "viewer"; projectIds: string[] };
 
 /** Validates the picks and resolves them to a role and project ids. */
 export async function resolveTeamAccess(
   organizationId: string,
-  projectIds: TeamProjectIds,
+  { projectIds, scope }: ProjectAccess,
 ): Promise<TeamAccess> {
-  if (projectIds === null) return { role: "admin", projectIds: [] };
+  if (projectIds === null) {
+    if (scope !== MemberScope.Full) throw new AppError("VALIDATION_ERROR");
+    return { role: "admin", projectIds: [] };
+  }
   const picked = [...new Set(projectIds)];
   const inOrganization = new Set(
     await TeamAccessRepository.listOrganizationProjectIds(organizationId),
@@ -31,7 +25,10 @@ export async function resolveTeamAccess(
       "Pick projects from this organization.",
     );
   }
-  return { role: "member", projectIds: picked };
+  return {
+    role: scope === MemberScope.ReadOnly ? "viewer" : "member",
+    projectIds: picked,
+  };
 }
 
 /** Sets what a just-created (or re-sent) invitation grants. */
@@ -49,7 +46,7 @@ export async function setInvitationAccess(
 export async function setTeamMemberAccess(
   context: EnsuredUserContext,
   memberId: string,
-  projectIds: TeamProjectIds,
+  selection: ProjectAccess,
 ) {
   const target = await TeamAccessRepository.getMemberInOrganization(
     memberId,
@@ -64,7 +61,7 @@ export async function setTeamMemberAccess(
   ) {
     throw new AppError("FORBIDDEN");
   }
-  const access = await resolveTeamAccess(context.organizationId, projectIds);
+  const access = await resolveTeamAccess(context.organizationId, selection);
   await TeamAccessRepository.setMemberAccess(
     memberId,
     access.role,

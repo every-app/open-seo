@@ -311,23 +311,26 @@ describe("handleAuthenticatedOpenSeoMcpRequest", () => {
   // The grant is bound to its consent-time org for life: once the member row
   // is gone the token is dead, never rebound to another org the user is in.
   // The Bearer challenge sends compliant clients back through OAuth.
-  it("rejects a token whose consent-time membership is gone", async () => {
-    authRepositoryMocks.getMembership.mockResolvedValue(null);
-    const props = hostedProps();
+  it.each([null, { role: "viewer" }])(
+    "rejects a token after access to agents is revoked (%o)",
+    async (membership) => {
+      authRepositoryMocks.getMembership.mockResolvedValue(membership);
+      const props = hostedProps();
 
-    const response = await handleAuthenticatedOpenSeoMcpRequest(
-      createMcpRequest(),
-      props,
-      {},
-      { ...ctx, props },
-    );
+      const response = await handleAuthenticatedOpenSeoMcpRequest(
+        createMcpRequest(),
+        props,
+        {},
+        { ...ctx, props },
+      );
 
-    expect(response.status).toBe(401);
-    expect(response.headers.get("WWW-Authenticate")).toBe(
-      'Bearer error="invalid_token"',
-    );
-    expect(selfHostedAuthMocks.createOpenSeoMcpServer).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("WWW-Authenticate")).toBe(
+        'Bearer error="invalid_token"',
+      );
+      expect(selfHostedAuthMocks.createOpenSeoMcpServer).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     { guestClaimToken: "retired" },

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { isEveryAppAuthMode } from "@/lib/auth-mode";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
-import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
+import { requireAuthenticatedRead } from "@/serverFunctions/middleware";
 
 /**
  * Where the account menu sends people behind an Every App gateway, which
@@ -27,7 +27,7 @@ async function getEveryAppGatewayUrl(): Promise<string | null> {
 
 /** The signed-in person and their gateway, for the account menu. */
 export const getEveryAppAccount = createServerFn({ method: "GET" })
-  .middleware(requireAuthenticatedContext)
+  .middleware(requireAuthenticatedRead)
   .handler(async ({ context }) => {
     if (!isEveryAppAuthMode(await getOptionalEnvValue("AUTH_MODE"))) {
       return null;

@@ -30,7 +30,7 @@ export function LocationSwitcher({
   activeConfigs: RankTrackingConfig[];
   projectId: string;
   search: RankTrackingDetailSearch;
-  onAddLocation: () => void;
+  onAddLocation?: () => void;
 }) {
   const navigate = useNavigate();
   const domainLocations = activeConfigs.filter(
@@ -107,11 +107,15 @@ export function LocationSwitcher({
             </DropdownMenuItem>
           );
         })}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="rt-loc-add" onClick={onAddLocation}>
-          <PlusIcon aria-hidden />
-          Add location
-        </DropdownMenuItem>
+        {onAddLocation && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="rt-loc-add" onClick={onAddLocation}>
+              <PlusIcon aria-hidden />
+              Add location
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

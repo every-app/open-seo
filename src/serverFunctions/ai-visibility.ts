@@ -5,7 +5,10 @@ import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
 import { AiVisibilityService } from "@/server/features/ai-visibility/services/AiVisibilityService";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireProjectContext,
+  requireProjectRead,
+} from "@/serverFunctions/middleware";
 import { generateAiPromptsSchema } from "@/types/schemas/aiPromptSuggestions";
 import {
   researchAiPromptsSchema,
@@ -48,7 +51,7 @@ export const researchAiVisibilityPrompts = createServerFn({ method: "POST" })
   );
 
 export const getAiResearchSetup = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiProjectSchema)
   .handler(async ({ context }) => {
     const setup = await AiVisibilityService.getResearchSetup({
@@ -103,7 +106,7 @@ export const updateAiResearchKeywords = createServerFn({ method: "POST" })
   );
 
 export const getAiVisibilityTracker = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiProjectSchema)
   .handler(({ context }) =>
     AiVisibilityService.getTracker({ projectId: context.projectId }),
@@ -144,14 +147,14 @@ export const runAiVisibilityCheck = createServerFn({ method: "POST" })
   );
 
 export const getAiVisibilityRun = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAiRunSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getRun({ ...data, projectId: context.projectId }),
   );
 
 export const getAiVisibilityResults = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiPageResultsSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getPageResults({
@@ -161,21 +164,21 @@ export const getAiVisibilityResults = createServerFn({ method: "POST" })
   );
 
 export const getAiVisibilitySources = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiSourcesSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getSources({ ...data, projectId: context.projectId }),
   );
 
 export const getAiVisibilityTrend = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiTrendSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getTrend({ ...data, projectId: context.projectId }),
   );
 
 export const getAiVisibilityTrendBreakdown = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiTrendBreakdownSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getTrendBreakdown({
@@ -185,14 +188,14 @@ export const getAiVisibilityTrendBreakdown = createServerFn({ method: "POST" })
   );
 
 export const getAiVisibilityAnswer = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiAnswerSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getAnswer({ ...data, projectId: context.projectId }),
   );
 
 export const exportAiVisibilityData = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(aiExportSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.exportData(

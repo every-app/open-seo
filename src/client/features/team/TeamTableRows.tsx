@@ -19,6 +19,7 @@ const ROLE_LABELS: Record<string, string> = {
   owner: "Owner",
   admin: "Admin",
   member: "Member",
+  viewer: "Read only",
 };
 
 function formatRole(role: string) {
@@ -112,7 +113,7 @@ export function teamColumns(
     {
       id: "member",
       header: "Member",
-      width: "minmax(240px, 1fr)",
+      width: "minmax(0, 1fr)",
       cell: (row) => {
         if (row.kind === "invitation") {
           const { invitation } = row;
@@ -144,7 +145,7 @@ export function teamColumns(
     {
       id: "role",
       header: "Role",
-      width: "120px",
+      width: "96px",
       cell: (row) => (
         <span className="o-ws-tag">
           {formatRole(

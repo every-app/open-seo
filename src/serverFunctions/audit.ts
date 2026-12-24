@@ -11,7 +11,10 @@ import { requireOrgPermission } from "@/server/auth/org-gate";
 import { AuditService } from "@/server/features/audit/services/AuditService";
 import { AuditResultsService } from "@/server/features/audit/services/AuditResultsService";
 import { captureServerEvent } from "@/server/lib/posthog";
-import { requireProjectContext } from "@/serverFunctions/middleware";
+import {
+  requireProjectContext,
+  requireProjectRead,
+} from "@/serverFunctions/middleware";
 import {
   deleteAuditSchema,
   getAuditHistorySchema,
@@ -77,21 +80,21 @@ export const startAudit = createServerFn({ method: "POST" })
   });
 
 export const getAuditStatus = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditStatusSchema)
   .handler(async ({ data, context }) => {
     return AuditService.getStatus(data.auditId, context.projectId);
   });
 
 export const getAuditSummary = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditSummarySchema)
   .handler(async ({ data, context }) => {
     return AuditResultsService.getSummary(data.auditId, context.projectId);
   });
 
 export const getAuditPages = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditPagesSchema)
   .handler(async ({ data, context }) => {
     const { projectId: _projectId, ...input } = data;
@@ -99,7 +102,7 @@ export const getAuditPages = createServerFn({ method: "POST" })
   });
 
 export const getAuditIssues = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditIssuesSchema)
   .handler(async ({ data, context }) => {
     const { projectId: _projectId, ...input } = data;
@@ -107,14 +110,14 @@ export const getAuditIssues = createServerFn({ method: "POST" })
   });
 
 export const getAuditHistory = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditHistorySchema)
   .handler(async ({ context }) => {
     return AuditService.getHistory(context.projectId);
   });
 
 export const getCrawlProgress = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getCrawlProgressSchema)
   .handler(async ({ data, context }) => {
     return AuditService.getCrawlProgress(data.auditId, context.projectId);
@@ -132,7 +135,7 @@ export const deleteAudit = createServerFn({ method: "POST" })
   });
 
 export const getAuditCapabilities = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditHistorySchema)
   .handler(async () => ({
     canRenderJavaScript: await isAuditRenderingAllowed(),
@@ -142,7 +145,7 @@ export const getAuditCapabilities = createServerFn({ method: "POST" })
   }));
 
 export const getAuditSchedule = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
+  .middleware(requireProjectRead)
   .validator(getAuditHistorySchema)
   .handler(({ context }) => getSchedule(context, context.project.domain));
 

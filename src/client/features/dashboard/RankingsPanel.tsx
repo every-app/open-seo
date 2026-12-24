@@ -1,3 +1,4 @@
+import { DashboardPlaceholder } from "./DashboardSkeleton";
 import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useQuery } from "@tanstack/react-query";
 import { sort } from "remeda";
@@ -146,6 +147,8 @@ export function RankingsPanel({
   // Nothing tracked yet: the panel stays out of the way. A failed list stays
   // quiet too, since the rest of the dashboard doesn't depend on it.
   if (!config) return null;
+  if (resultsQuery.isPending && !config.lastRunCompletedAt)
+    return <DashboardPlaceholder card="stats" />;
 
   const device = config.devices === "mobile" ? "mobile" : "desktop";
   const data = resultsQuery.data;
@@ -214,7 +217,8 @@ export function RankingsPanel({
         <div className="o-msg o-compact o-dash-fill">
           <h3>Waiting for the first check</h3>
           <p>
-            Positions for {fmtInt(config.keywordCount)} keywords appear here
+            Positions for {fmtInt(config.keywordCount)}{" "}
+            {config.keywordCount === 1 ? "keyword" : "keywords"} appear here
             once {config.domain} has been checked.
           </p>
         </div>

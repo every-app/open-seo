@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PlugsIcon, WarningIcon } from "@phosphor-icons/react";
@@ -74,6 +75,7 @@ export function AnalyticsCard({
   const report = reportQuery.data;
 
   // No provider yet: the connect card asks which one and runs its setup.
+  const readOnly = useReadOnly();
   if (!provider) return <AnalyticsConnectCard projectId={projectId} />;
 
   // The active provider can change between the activation and report reads.
@@ -90,7 +92,7 @@ export function AnalyticsCard({
       title="Organic traffic"
       icon={<Logo className="size-4" />}
       meta={<MetaParts parts={[name, "last 28 days"]} />}
-      action={<PanelLink {...manage}>Manage</PanelLink>}
+      action={!readOnly && <PanelLink {...manage}>Manage</PanelLink>}
     >
       {reportQuery.isError ? (
         <PanelError
@@ -120,9 +122,11 @@ export function AnalyticsCard({
           tone="warn"
           title={`${name} stopped accepting this project's connection`}
           actions={
-            <Link {...manage} className={btnClass("secondary", "sm")}>
-              Reconnect in settings
-            </Link>
+            !readOnly && (
+              <Link {...manage} className={btnClass("secondary", "sm")}>
+                Reconnect in settings
+              </Link>
+            )
           }
         />
       ) : !report.headline ? (

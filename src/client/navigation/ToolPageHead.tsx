@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { Link, getRouteApi, useMatchRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { PageHead } from "@/client/components/optic";
@@ -18,36 +19,41 @@ export function ToolPageHead({
   tabs?: ReactNode;
 }) {
   const matchRoute = useMatchRoute();
+  const showNav = !useReadOnly() || tool === Tool.RankTracking;
   const { projectId } = projectRoute.useParams();
   return (
     <>
       <PageHead title={tool} description={description} />
-      <div className="o-tool-nav">
-        <NavSeg label={tool}>
-          {toolTabs[tool].map(({ to, label, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              params={{ projectId }}
-              search={matchRoute({ to }) ? true : {}}
-              activeOptions={{ exact: true, includeSearch: false }}
-              activeProps={navLinkActive}
-              onClick={() => rememberTab(projectId, tool, to)}
-            >
-              {Icon && <Icon aria-hidden />}
-              <span>
-                {tool === Tool.AiVisibility && (
-                  <span className="max-[520px]:sr-only">Prompt </span>
-                )}
-                {label}
-              </span>
-            </Link>
-          ))}
-        </NavSeg>
-        {!tabs && actions && (
-          <div className="o-page-head-actions">{actions}</div>
-        )}
-      </div>
+      {(showNav || (!tabs && actions)) && (
+        <div className="o-tool-nav">
+          {showNav && (
+            <NavSeg label={tool}>
+              {toolTabs[tool].map(({ to, label, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  params={{ projectId }}
+                  search={matchRoute({ to }) ? true : {}}
+                  activeOptions={{ exact: true, includeSearch: false }}
+                  activeProps={navLinkActive}
+                  onClick={() => rememberTab(projectId, tool, to)}
+                >
+                  {Icon && <Icon aria-hidden />}
+                  <span>
+                    {tool === Tool.AiVisibility && (
+                      <span className="max-[520px]:sr-only">Prompt </span>
+                    )}
+                    {label}
+                  </span>
+                </Link>
+              ))}
+            </NavSeg>
+          )}
+          {!tabs && actions && (
+            <div className="o-page-head-actions">{actions}</div>
+          )}
+        </div>
+      )}
       {tabs && (
         <div className="o-head">
           {tabs}

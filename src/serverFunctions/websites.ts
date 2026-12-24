@@ -10,8 +10,8 @@ import { captureServerEvent } from "@/server/lib/posthog";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { WebsiteChangeStatus, WebsiteProvider } from "@/shared/websites";
 
-// Each connection belongs to the member who made it, like their agent chat,
-// so anyone who can open the project manages their own.
+// Each connection belongs to the member who made it, like their agent chat.
+// Managing it requires full access to the project.
 const projectSchema = z.object({ projectId: z.string().min(1) });
 const providerSchema = projectSchema.extend({
   provider: z.enum(WebsiteProvider),

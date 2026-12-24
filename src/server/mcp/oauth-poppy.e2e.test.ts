@@ -26,6 +26,7 @@ vi.mock("@/middleware/ensure-user/hosted", () => ({
     userId: "user-1",
     userEmail: "user@example.com",
     organizationId: "org-1",
+    role: "member",
   }),
 }));
 vi.mock("@/server/features/activation/mcpActivation", () => ({
