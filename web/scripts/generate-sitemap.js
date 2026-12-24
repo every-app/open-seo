@@ -34,6 +34,7 @@ const STATIC_PATHS = [
   "/google-search-console-mcp",
   "/keyword-research-mcp",
   "/semrush-alternative",
+  "/accuranker-alternative",
   "/semrush-pricing",
   "/ahrefs-alternative",
   "/ahrefs-pricing",
