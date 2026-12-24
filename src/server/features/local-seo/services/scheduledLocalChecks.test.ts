@@ -1,15 +1,4 @@
-import { readFileSync } from "node:fs";
-import type { Client, InValue } from "@libsql/client";
-import type { LibSQLDatabase } from "drizzle-orm/libsql";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeatureFlag } from "@/server/lib/featureFlags";
 import { LocalSeoRepository as repo } from "../repositories/LocalSeoRepository";
 import { claimDueTracker } from "../repositories/localScheduleQueries";
@@ -22,8 +11,6 @@ type WorkflowCreateCall = {
 };
 
 const mocks = vi.hoisted(() => ({
-  client: null as Client | null,
-  database: null as LibSQLDatabase | null,
   createWorkflow:
     vi.fn<(opts: WorkflowCreateCall) => Promise<{ id: string }>>(),
   workflowStatus: vi.fn<() => Promise<{ status: string }>>(),
@@ -41,30 +28,11 @@ const mocks = vi.hoisted(() => ({
   flagOn: vi.fn<(flag: string, fallback: boolean) => Promise<boolean>>(),
 }));
 
-vi.mock("@/db", async () => {
-  const { createClient } = await import("@libsql/client");
-  const { drizzle } = await import("drizzle-orm/libsql");
-  mocks.client = createClient({ url: "file::memory:" });
-  mocks.database = drizzle(mocks.client);
-  return { db: mocks.database };
+const { client, db } = await vi.hoisted(async () => {
+  const { createLocalSeoTestDb } = await import("./localSeoTestDb");
+  return createLocalSeoTestDb();
 });
-vi.mock("@/db/runBatch", () => ({
-  runBatch: async (
-    build: (
-      tx: Pick<LibSQLDatabase, "insert" | "update" | "delete">,
-    ) => { toSQL: () => { sql: string; params: InValue[] } }[],
-  ) => {
-    if (!mocks.database || !mocks.client)
-      throw new Error("Database not initialized");
-    await mocks.client.batch(
-      build(mocks.database).map((query) => {
-        const { sql, params } = query.toSQL();
-        return { sql, args: params };
-      }),
-      "write",
-    );
-  },
-}));
+vi.mock("@/db/d1/client", () => ({ d1Db: db }));
 vi.mock("cloudflare:workers", () => ({
   env: {
     FLAGS: { getBooleanValue: mocks.flagOn },
@@ -90,9 +58,6 @@ vi.mock("@/server/billing/subscription", () => ({
 vi.mock("@/server/email/onboarding-drip", () => ({
   sendCreditsExhaustedEvent: mocks.creditsExhausted,
 }));
-
-const client = mocks.client;
-if (!client) throw new Error("Database not initialized");
 
 const business = {
   title: "Branch Books",
@@ -133,14 +98,6 @@ const PAST_ANCHOR = "2026-12-04T06:00:00.000Z";
 const OLDER_ANCHOR = "2026-12-03T06:00:00.000Z";
 const FUTURE_ANCHOR = "2099-01-01T06:00:00.000Z";
 
-beforeAll(async () => {
-  await client.executeMultiple(`
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, archived_at TEXT);
-    ${readFileSync("drizzle/sqlite/0060_reflective_wrecker.sql", "utf8")}
-    ${readFileSync("drizzle/sqlite/0081_bitter_bill_hollister.sql", "utf8")}
-  `);
-});
 afterAll(() => client.close());
 
 beforeEach(async () => {

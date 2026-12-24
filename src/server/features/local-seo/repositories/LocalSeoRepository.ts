@@ -58,6 +58,7 @@ async function createTracker(
 export type LocalTrackerUpdates = Partial<
   Pick<
     LocalTrackerRow,
+    | "gridName"
     | "gridSize"
     | "spacingKm"
     | "latitude"

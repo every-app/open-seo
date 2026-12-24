@@ -25,6 +25,7 @@ import { formatNextCheck } from "@/client/features/rank-tracking/scheduleTime";
 import {
   isLocalScanActive,
   localAreaLabel,
+  localGridLocation,
   LocalScanStatus,
 } from "@/shared/local-seo";
 import { scheduleLabel } from "@/shared/rank-tracking";
@@ -179,6 +180,13 @@ function TrackerContent({
           description={
             <>
               {tracker.address ?? "No public address"}
+              <span className="o-ls-sep" aria-hidden>
+                ·
+              </span>
+              <wbr />
+              <b className="o-ls-grid-name">
+                {tracker.gridName ?? "Grid"} · {localGridLocation(tracker)}
+              </b>
               <span className="o-ls-sep" aria-hidden>
                 ·
               </span>

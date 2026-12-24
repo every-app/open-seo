@@ -47,6 +47,7 @@
 
 /* ═══════════════ Index: tracked businesses ═══════════════ */
 .o-area-local-seo .o-ls-list {
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -61,7 +62,7 @@
 .o-area-local-seo .o-ls-biz-link {
   display: grid;
   grid-template-columns:
-    36px minmax(0, 1fr) minmax(0, 190px) minmax(0, 140px)
+    36px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 160px) minmax(0, 120px)
     28px 16px;
   align-items: center;
   gap: 16px;
@@ -121,6 +122,21 @@
   color: var(--o-ink-3);
   font-size: var(--o-t-xs);
   line-height: 16px;
+}
+.o-area-local-seo .o-ls-biz-location :is(b, small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.o-area-local-seo .o-ls-biz-location svg {
+  display: inline;
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.o-area-local-seo .o-ls-biz-location small {
+  padding-left: 18px;
 }
 .o-area-local-seo .o-ls-biz-skip {
   display: inline-flex;
@@ -206,6 +222,11 @@
 }
 
 /* ═══════════════ Detail: head ═══════════════ */
+.o-area-local-seo .o-ls-grid-name {
+  overflow-wrap: anywhere;
+  color: var(--o-ink);
+  font-weight: 500;
+}
 .o-area-local-seo .o-ls-nowrap {
   white-space: nowrap;
 }
@@ -1331,21 +1352,31 @@
 }
 
 /* ═══════════════ Narrow ═══════════════ */
-@media (max-width: 820px) {
+@container (max-width: 840px) {
   .o-area-local-seo .o-ls-biz-link {
-    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 190px) 28px 16px;
+    grid-template-columns: 36px minmax(0, 1fr) 144px 104px 28px 16px;
+    row-gap: 4px;
   }
-  .o-area-local-seo .o-ls-biz-sched {
+  .o-area-local-seo .o-ls-biz-location {
+    grid-area: 2 / 2;
+  }
+  .o-area-local-seo
+    :is(.o-ls-biz-art, .o-ls-biz-area, .o-ls-biz-sched, .o-ls-chev) {
+    grid-row: span 2;
+  }
+  .o-area-local-seo .o-ls-chev {
+    grid-column: -2;
+  }
+}
+@container (max-width: 640px) {
+  .o-area-local-seo .o-ls-biz-link {
+    grid-template-columns: 36px minmax(0, 1fr) 28px 16px;
+  }
+  .o-area-local-seo :is(.o-ls-biz-area, .o-ls-biz-sched) {
     display: none;
   }
 }
 @media (max-width: 640px) {
-  .o-area-local-seo .o-ls-biz-link {
-    grid-template-columns: 36px minmax(0, 1fr) 28px 16px;
-  }
-  .o-area-local-seo .o-ls-biz-area {
-    display: none;
-  }
   .o-area-local-seo .o-ls-notice {
     flex-wrap: wrap;
   }

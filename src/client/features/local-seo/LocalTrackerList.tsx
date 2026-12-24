@@ -27,7 +27,7 @@ import {
   type listLocalTrackers,
 } from "@/serverFunctions/local-seo";
 import { formatNextCheck } from "@/client/features/rank-tracking/scheduleTime";
-import { localAreaLabel } from "@/shared/local-seo";
+import { localAreaLabel, localGridLocation } from "@/shared/local-seo";
 import { scheduleLabel } from "@/shared/rank-tracking";
 import { LOCAL_AREAS, localAreaOf } from "./localAreas";
 import {
@@ -179,6 +179,18 @@ function TrackerRow({
 }) {
   const unit = useDistanceUnit();
   const area = localAreaOf(tracker);
+  const location = localGridLocation(tracker);
+  const coverage = localAreaLabel(tracker, unit);
+  const center = `${tracker.latitude}, ${tracker.longitude}`;
+  const identity = [
+    tracker.title,
+    tracker.gridName,
+    tracker.gridCity,
+    center,
+    coverage,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li className="o-ls-biz">
       <Link
@@ -186,7 +198,7 @@ function TrackerRow({
         params={{ projectId, trackerId: tracker.id }}
         search={{}}
         className="o-ls-biz-link"
-        aria-label={`Open ${tracker.title}`}
+        aria-label={`Open ${identity}`}
       >
         <span className="o-ls-biz-art">
           <GridGlyph size={tracker.gridSize} />
@@ -195,9 +207,18 @@ function TrackerRow({
           <b title={tracker.title}>{tracker.title}</b>
           <small>{tracker.address ?? "No public address"}</small>
         </span>
+        <span className="o-ls-biz-main o-ls-biz-location">
+          <b>
+            <MapPinIcon aria-hidden />
+            {tracker.gridName ?? location}
+          </b>
+          {tracker.gridName || tracker.gridCity ? (
+            <small>{tracker.gridName ? location : center}</small>
+          ) : null}
+        </span>
         <span className="o-ls-biz-area">
           {area ? <b>{LOCAL_AREAS[area].name}</b> : null}
-          <small>{localAreaLabel(tracker, unit)}</small>
+          <small>{coverage}</small>
         </span>
         <span className="o-ls-biz-sched">
           {tracker.lastSkipReason ? (
@@ -238,8 +259,8 @@ function TrackerRow({
         <button
           type="button"
           className="o-btn o-btn-quiet o-sm o-icon-btn o-ls-biz-del"
-          aria-label={`Delete ${tracker.title}`}
-          title="Delete business"
+          aria-label={`Delete grid for ${identity}`}
+          title="Delete grid"
           onClick={onDelete}
         >
           <TrashIcon aria-hidden />
@@ -318,13 +339,14 @@ function DeleteDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const unit = useDistanceUnit();
   const remove = useMutation({
     mutationFn: () =>
       deleteLocalTracker({ data: { projectId, trackerId: tracker.id } }),
     onSuccess: async ({ deleted }) => {
       if (!deleted) {
         toast.error(
-          "Wait for the current check to finish, then delete this business.",
+          "Wait for the current check to finish, then delete this grid.",
         );
         return;
       }
@@ -337,18 +359,26 @@ function DeleteDialog({
         queryKey: ["localSeo", projectId, "trackers"],
       });
       onClose();
-      toast.success("Business deleted");
+      toast.success("Grid deleted");
     },
   });
   return (
     <ConfirmAction
-      title={`Delete ${tracker.title}?`}
-      confirmLabel="Delete business"
+      title={`Delete ${tracker.gridName ? `“${tracker.gridName}”` : "this grid"} for ${tracker.title}?`}
+      confirmLabel="Delete grid"
       pending={remove.isPending}
       onClose={onClose}
       onConfirm={() => remove.mutate()}
     >
-      Its keywords and ranking history are deleted too. This can't be undone.
+      <p>
+        <b>{localGridLocation(tracker)}</b> · {localAreaLabel(tracker, unit)}
+      </p>
+      {tracker.gridCity && (
+        <p>
+          Google Maps · {tracker.latitude}, {tracker.longitude}
+        </p>
+      )}
+      <p>This permanently deletes the grid’s keywords and ranking history.</p>
     </ConfirmAction>
   );
 }

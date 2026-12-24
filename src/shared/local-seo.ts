@@ -109,6 +109,14 @@ export function localGridZoom(
   );
 }
 
+export function localGridLocation(grid: {
+  latitude: number;
+  longitude: number;
+  gridCity: string | null;
+}) {
+  return grid.gridCity ?? `${grid.latitude}, ${grid.longitude}`;
+}
+
 /** The grid as a customer reads it, e.g. "9 points across 4 km". */
 export function localAreaLabel(
   grid: { gridSize: number; spacingKm: number },

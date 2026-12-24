@@ -512,6 +512,13 @@
       "when": 1798054197097,
       "tag": "0072_nosy_pet_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798144162511,
+      "tag": "0073_futuristic_black_widow",
+      "breakpoints": true
     }
   ]
 }

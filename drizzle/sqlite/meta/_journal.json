@@ -666,6 +666,13 @@
       "when": 1798054194858,
       "tag": "0094_late_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "6",
+      "when": 1798144160618,
+      "tag": "0095_handy_pestilence",
+      "breakpoints": true
     }
   ]
 }

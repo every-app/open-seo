@@ -51,7 +51,14 @@ for (const { path, preference, data, result, text } of [
     data: "listLocalTrackers",
     text: "Example coffee",
     result: [
-      { ...tracker, title: "Example coffee", gridSize: 5, spacingKm: 1 },
+      {
+        ...tracker,
+        title: "Example coffee",
+        latitude: 45.523,
+        longitude: -122.676,
+        gridSize: 5,
+        spacingKm: 1,
+      },
     ],
   },
   {

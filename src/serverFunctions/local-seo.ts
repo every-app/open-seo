@@ -20,7 +20,7 @@ import {
 export const listLocalTrackers = createServerFn({ method: "POST" })
   .middleware(requireProjectRead)
   .validator(localProjectSchema)
-  .handler(({ context }) => LocalSeoService.listTrackers(context.projectId));
+  .handler(({ context }) => LocalSeoService.listTrackers(context));
 export const lookupLocalBusiness = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(localLookupSchema)
@@ -46,7 +46,7 @@ export const getLocalTracker = createServerFn({ method: "POST" })
   .middleware(requireProjectRead)
   .validator(localTrackerIdSchema)
   .handler(({ data, context }) =>
-    LocalSeoService.getTracker(context.projectId, data.trackerId),
+    LocalSeoService.getTracker(context, data.trackerId),
   );
 export const updateLocalKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

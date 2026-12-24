@@ -5,6 +5,7 @@ import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { SerpLocationChip } from "@/client/components/SerpLocationCombobox";
 import { cn } from "cn";
 import { cleanKeywords } from "@/client/components/KeywordFields";
+import { MAX_GRID_NAME_LENGTH } from "@/types/schemas/local-seo";
 import { GridGlyph } from "./LocalParts";
 import type { LocalCenter } from "./LocalCenterMap";
 import { isLocalArea, localAreaOptions, type LocalArea } from "./localAreas";
@@ -65,6 +66,28 @@ export function FieldBlock({
         <p className="o-ls-hint">{hint}</p>
       ) : null}
     </div>
+  );
+}
+
+export function GridNameField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (name: string) => void;
+}) {
+  const id = useId();
+  return (
+    <FieldBlock label="Grid name" htmlFor={id} aside="Optional">
+      <input
+        id={id}
+        className="o-input"
+        placeholder="e.g. Downtown"
+        maxLength={MAX_GRID_NAME_LENGTH}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </FieldBlock>
   );
 }
 

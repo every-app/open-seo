@@ -22,6 +22,7 @@ export const localRankTrackers = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    gridName: text("grid_name"),
     address: text("address"),
     cid: text("cid"),
     placeId: text("place_id"),

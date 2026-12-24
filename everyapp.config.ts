@@ -170,10 +170,11 @@ export default {
     // (src/server/features/local-seo/services/GoogleMapsService.ts).
     maps: {
       name: "Google Maps",
-      why: "Draws the Google basemap behind Local SEO rank grids and in their reports.",
+      why: "Draws the Google basemap behind Local SEO rank grids and in reports. Optionally shows the city at each grid center.",
       steps: [
         "Enable billing and the Map Tiles API: https://console.cloud.google.com/apis/library/tile.googleapis.com",
-        "Create an API key restricted to the Map Tiles API: https://console.cloud.google.com/apis/credentials",
+        "For grid cities, also enable the Geocoding API and set a daily quota. Google bills these lookups separately.",
+        "Restrict the key to the APIs you enabled: https://console.cloud.google.com/apis/credentials",
       ],
       secrets: [
         {

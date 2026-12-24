@@ -1,0 +1,1 @@
+ALTER TABLE `local_rank_trackers` ADD `grid_name` text;

@@ -8,6 +8,7 @@ import {
 } from "@/server/billing/subscription";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { AppError } from "@/server/lib/errors";
+import { getGridCity, listTrackers, type TrackerReader } from "./gridLocation";
 import {
   buildLocalGrid,
   estimateLocalLiveCheckCost,
@@ -158,6 +159,7 @@ async function createTracker(
     id: crypto.randomUUID(),
     projectId: input.projectId,
     ...input.business,
+    gridName: input.gridName || null,
     gridSize: input.gridSize,
     spacingKm: input.spacingKm,
     languageCode,
@@ -207,11 +209,15 @@ async function reconcileCheck(check: LocalCheckRow) {
   return (await repo.getCheck(check.projectId, check.id)) ?? check;
 }
 
-async function getTracker(projectId: string, trackerId: string) {
+async function getTracker(
+  { projectId, userId }: TrackerReader,
+  trackerId: string,
+) {
   const tracker = await requireTracker(projectId, trackerId);
-  const [keywords, checks] = await Promise.all([
+  const [keywords, checks, gridCity] = await Promise.all([
     repo.getKeywords(trackerId),
     repo.listChecks(projectId, trackerId),
+    getGridCity(userId, tracker),
   ]);
   const reconciled = await Promise.all(checks.map(reconcileCheck));
   const checkIds = checks.map((check) => check.id);
@@ -239,7 +245,7 @@ async function getTracker(projectId: string, trackerId: string) {
   const searches = keywords.length * tracker.gridSize ** 2;
   const live = estimateLocalLiveCheckCost(searches);
   return {
-    tracker,
+    tracker: { ...tracker, gridCity },
     keywords,
     checks: reconciled,
     scans: scans.map((scan) => ({
@@ -279,7 +285,7 @@ async function requireIdleTracker(projectId: string, trackerId: string) {
   return tracker;
 }
 
-/** In-flight checks use the area, but never read the schedule. */
+/** In-flight checks use the area, but never read the name or schedule. */
 async function updateSettings(
   input: z.infer<typeof updateLocalSettingsSchema>,
 ) {
@@ -289,6 +295,7 @@ async function updateSettings(
     : await requireTracker(projectId, trackerId);
   if (area) requireGridOnMap(area, area.gridSize, area.spacingKm);
   const updates: LocalTrackerUpdates = { ...area };
+  if (input.gridName !== undefined) updates.gridName = input.gridName || null;
   if (schedule) {
     const { interval, time } = schedule;
     updates.scheduleInterval = interval;
@@ -423,7 +430,7 @@ async function getScan(projectId: string, scanId: string) {
 }
 
 export const LocalSeoService = {
-  listTrackers: repo.listTrackers,
+  listTrackers,
   lookupBusiness,
   createTracker,
   getTracker,

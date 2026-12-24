@@ -12,6 +12,7 @@ import { projectIdSchema } from "@/server/mcp/schemas";
 import { formatMcpTable, type McpTableColumn } from "@/server/mcp/table";
 import {
   isLocalScanActive,
+  localGridLocation,
   LocalPointStatus,
   LocalScanStatus,
 } from "@/shared/local-seo";
@@ -74,6 +75,8 @@ type KeywordCheck = z.infer<typeof keywordCheckSchema>;
 const TRACKER_COLUMNS: McpTableColumn<TrackerRow>[] = [
   { header: "business", value: (row) => row.title },
   { header: "address", value: (row) => row.address },
+  { header: "grid name", value: (row) => row.gridName },
+  { header: "Google Maps location", value: localGridLocation },
   { header: "grid", value: (row) => `${row.gridSize}×${row.gridSize}` },
   { header: "spacing km", value: (row) => row.spacingKm },
   { header: "schedule", value: (row) => row.scheduleInterval },
@@ -142,7 +145,7 @@ export const getLocalRankTrackerTool = {
   config: {
     title: "Get Local SEO tracker",
     description:
-      "Read a project's Local SEO trackers and their saved map-grid ranks. Without trackerId, lists every tracked business in the project. With trackerId, returns the business and a page of its keywords, each with its latest and previous finished check (completed or partial) and the rank at every grid pin; use offset and limit for more keywords. Pins are listed by row and column; row 0 is the northern edge and column 0 the western edge. A null rank (— in text) means the business was not in the results at that pin; × means the search failed there. Check times are UTC. Uses no credits and starts nothing. To buy a new grid instead, use get_local_rank_grid. For a domain's Google positions, use get_rank_tracker.",
+      "Read a project's Local SEO trackers and their saved map-grid ranks. Without trackerId, lists every tracked business in the project. With trackerId, returns the business and a page of its keywords, each with its latest and previous finished check (completed or partial) and the rank at every grid pin; use offset and limit for more keywords. Pins are listed by row and column; row 0 is the northern edge and column 0 the western edge. A null rank (— in text) means the business was not in the results at that pin; × means the search failed there. Check times are UTC. Starts no rank checks and uses no OpenSEO credits. If enabled, Google Maps can bill for looking up each saved grid center’s city. To buy a new grid instead, use get_local_rank_grid. For a domain's Google positions, use get_rank_tracker.",
     inputSchema,
     outputSchema: z
       .object({
@@ -173,13 +176,14 @@ export const getLocalRankTrackerTool = {
       .passthrough(),
     annotations: {
       readOnlyHint: true,
-      openWorldHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
+    const reader = { projectId: args.projectId, userId: context.auth.userId };
     if (!args.trackerId) {
-      const trackers = await LocalSeoService.listTrackers(args.projectId);
+      const trackers = await LocalSeoService.listTrackers(reader);
       const text =
         trackers.length === 0
           ? "No Local SEO trackers in this project."
@@ -198,10 +202,7 @@ export const getLocalRankTrackerTool = {
       });
     }
 
-    const data = await LocalSeoService.getTracker(
-      args.projectId,
-      args.trackerId,
-    );
+    const data = await LocalSeoService.getTracker(reader, args.trackerId);
     const { tracker } = data;
     const offset = args.offset ?? 0;
     const limit = args.limit ?? 50;
@@ -237,7 +238,7 @@ export const getLocalRankTrackerTool = {
     const text = [
       `Tracker ${tracker.id} (${tracker.title}${tracker.address ? `, ${tracker.address}` : ""}):`,
       `Keyword page: offset=${offset}, limit=${limit}, ${rows.length} of ${totalCount} rows.${nextOffset !== null ? ` Next page: offset=${nextOffset}.` : ""} If text is truncated, repeat offset=${offset} with a smaller limit.`,
-      `Grid: ${tracker.gridSize}×${tracker.gridSize}, ${tracker.spacingKm} km apart, centered at ${tracker.latitude},${tracker.longitude}`,
+      `Grid${tracker.gridName ? ` (${tracker.gridName})` : ""}: ${tracker.gridSize}×${tracker.gridSize}, ${tracker.spacingKm} km apart, centered at ${tracker.latitude},${tracker.longitude}${tracker.gridCity ? ` (Google Maps: ${tracker.gridCity})` : ""}`,
       `Schedule: ${tracker.scheduleInterval}${tracker.scheduleInterval !== "manual" && tracker.nextCheckAt ? ` · next check ${formatTime(tracker.nextCheckAt)}` : ""}${tracker.lastSkipReason ? ` · last check skipped (${tracker.lastSkipReason})` : ""}`,
       `Latest finished check: ${latest ? `${formatTime(latest.createdAt)} (${latest.status})` : "never"}${checkRunning ? ". A check is running now." : ""}`,
       "Pins: rank; — = not in the results; × = search failed; … = not searched yet.",

@@ -10,15 +10,17 @@ running a ranking scan uses DataForSEO credits separately.
 2. [Enable billing](https://developers.google.com/maps/documentation/tile/usage-and-billing)
    for that project, then enable **Map Tiles API** in the API Library.
 3. In **APIs & Services > Credentials**, create an API key.
-4. Set its API restriction to **Map Tiles API** only and save it.
+4. Restrict the key to **Map Tiles API**. To show the city or town and state
+   at each grid center, also enable the **Geocoding API** and allow it on
+   this key. Google [bills geocoding separately](https://developers.google.com/maps/documentation/geocoding/usage-and-billing).
+   Set a daily quota for each API you enable.
 5. If your server has fixed outbound IP addresses, use the **IP addresses**
    application restriction to allow those addresses. Website referrer
    restrictions do not apply to this server integration. Cloudflare Workers
    do not provide a fixed outbound IP by default, so do not enter your app's
    domain or its inbound IP address here.
-6. Set a daily tile-request quota in **Google Maps Platform > Quotas** that
-   fits your usage. Use separate keys for development, previews, and production
-   to keep their usage separate.
+6. Use separate keys for development, previews, and production to keep their
+   usage separate.
 
 OpenSEO's server requests Google sessions, tiles, and viewport copyright
 information. The browser loads tiles through an authenticated OpenSEO route;
@@ -59,6 +61,17 @@ optional **Google Maps** setting, or set it alone with
 Open a project's **Local SEO** screen and choose **Add Business** to select
 its Google Maps listing and coverage grid. Enter the search terms you want to
 track during setup, or use **Manage keywords** after saving.
+
+Give a grid an optional name during setup or edit it under **Configure**.
+The grid name and center coordinates appear separately from the business
+address. Renaming a grid keeps its search area, schedule and ranking history.
+
+When you open a saved grid or list grids in the app or through MCP, OpenSEO
+sends the center coordinates to Google Maps if a key is configured. It
+uses the locality Google returns for that point. The result is cached for
+30 days per user, project and center. Moving a grid changes the coordinates
+used for the lookup. If Google returns no locality or the key cannot use
+geocoding, the grid shows its coordinates instead.
 
 **Check rankings** checks every tracked keyword at every grid point. The
 confirmation shows the total searches and estimated cost. **Latest** shows the

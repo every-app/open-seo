@@ -1,16 +1,5 @@
-import { readFileSync } from "node:fs";
 import type { WorkflowStep } from "cloudflare:workers";
-import type { Client, InValue } from "@libsql/client";
-import type { LibSQLDatabase } from "drizzle-orm/libsql";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/server/lib/errors";
 import { LocalRankWorkflow } from "@/server/workflows/LocalRankWorkflow";
 import {
@@ -31,8 +20,6 @@ import {
 import { runScheduledLocalChecks } from "./scheduledLocalChecks";
 
 const mocks = vi.hoisted(() => ({
-  client: null as Client | null,
-  database: null as LibSQLDatabase | null,
   createWorkflow: vi.fn<() => Promise<{ id: string }>>(),
   workflowStatus: vi.fn<() => Promise<{ status: string }>>(),
   postQueued: vi.fn(),
@@ -40,30 +27,11 @@ const mocks = vi.hoisted(() => ({
   hosted: vi.fn<() => Promise<boolean>>(),
 }));
 
-vi.mock("@/db", async () => {
-  const { createClient } = await import("@libsql/client");
-  const { drizzle } = await import("drizzle-orm/libsql");
-  mocks.client = createClient({ url: "file::memory:" });
-  mocks.database = drizzle(mocks.client);
-  return { db: mocks.database, withPgClient: (fn: () => unknown) => fn() };
+const { client, db } = await vi.hoisted(async () => {
+  const { createLocalSeoTestDb } = await import("./localSeoTestDb");
+  return createLocalSeoTestDb();
 });
-vi.mock("@/db/runBatch", () => ({
-  runBatch: async (
-    build: (
-      tx: Pick<LibSQLDatabase, "insert" | "update" | "delete">,
-    ) => { toSQL: () => { sql: string; params: InValue[] } }[],
-  ) => {
-    if (!mocks.database || !mocks.client)
-      throw new Error("Database not initialized");
-    await mocks.client.batch(
-      build(mocks.database).map((query) => {
-        const { sql, params } = query.toSQL();
-        return { sql, args: params };
-      }),
-      "write",
-    );
-  },
-}));
+vi.mock("@/db/d1/client", () => ({ d1Db: db }));
 vi.mock("cloudflare:workers", () => ({
   WorkflowEntrypoint: vi.fn(),
   env: {
@@ -82,6 +50,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
 }));
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: mocks.hosted,
+  getOptionalEnvValue: async () => undefined,
 }));
 
 const customer = {
@@ -98,17 +67,7 @@ const business = {
   latitude: 45.52,
   longitude: -122.68,
 };
-const client = mocks.client;
-if (!client) throw new Error("Database not initialized");
 
-beforeAll(async () => {
-  await client.executeMultiple(`
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, archived_at TEXT);
-    ${readFileSync("drizzle/sqlite/0060_reflective_wrecker.sql", "utf8")}
-    ${readFileSync("drizzle/sqlite/0081_bitter_bill_hollister.sql", "utf8")}
-  `);
-});
 afterAll(() => client.close());
 
 beforeEach(async () => {
@@ -195,9 +154,9 @@ describe("local SEO schedule management and queued collection", () => {
     expect((await repo.getTracker(projectId, trackerId))?.gridSize).toBe(3);
   });
 
-  it("allows only schedule changes during a check and preserves the anchor when unchanged", async () => {
+  it("allows schedule edits during a check and preserves the anchor when unchanged", async () => {
     const { projectId, trackerId } = await startScheduledCheck(["bookstore"]);
-    const getTracker = () => LocalSeoService.getTracker(projectId, trackerId);
+    const getTracker = () => LocalSeoService.getTracker(customer, trackerId);
     const target = { projectId, trackerId };
     await expect(
       LocalSeoService.updateSettings({
@@ -258,10 +217,7 @@ describe("local SEO schedule management and queued collection", () => {
       trackerId: tracker.id,
       keywords: ["bookstore"],
     });
-    const updated = await LocalSeoService.getTracker(
-      customer.projectId,
-      tracker.id,
-    );
+    const updated = await LocalSeoService.getTracker(customer, tracker.id);
     expect(updated.tracker.lastSkipReason).toBeNull();
   });
 

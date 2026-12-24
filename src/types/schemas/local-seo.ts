@@ -43,12 +43,15 @@ export const updateLocalKeywordsSchema = localTrackerIdSchema.extend({
   keywords: localKeywordsSchema,
 });
 export const localGridSizeSchema = z.union([z.literal(3), z.literal(5)]);
+export const MAX_GRID_NAME_LENGTH = 60;
+const gridNameSchema = z.string().trim().max(MAX_GRID_NAME_LENGTH).optional();
 const localAreaShape = {
   gridSize: localGridSizeSchema,
   spacingKm: z.number().min(0.25).max(10),
 };
 export const createLocalTrackerSchema = localProjectSchema.extend({
   business: localBusinessSchema,
+  gridName: gridNameSchema,
   keywords: localKeywordsSchema,
   ...localAreaShape,
   scheduleInterval: localScheduleIntervalSchema.optional(),
@@ -56,6 +59,7 @@ export const createLocalTrackerSchema = localProjectSchema.extend({
 });
 export const updateLocalSettingsSchema = localTrackerIdSchema
   .extend({
+    gridName: gridNameSchema,
     area: z
       .object({
         ...localAreaShape,
@@ -71,8 +75,9 @@ export const updateLocalSettingsSchema = localTrackerIdSchema
       .optional(),
   })
   .refine(
-    ({ area, schedule }) => area || schedule,
-    "Choose an area or schedule to change.",
+    ({ area, schedule, gridName }) =>
+      area || schedule || gridName !== undefined,
+    "Choose a grid name, area or schedule to change.",
   );
 export const startLocalCheckSchema = localTrackerIdSchema.extend({
   requestId: z.uuid(),

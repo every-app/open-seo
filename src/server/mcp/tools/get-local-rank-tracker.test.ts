@@ -53,6 +53,8 @@ const trackerId = "22222222-2222-4222-8222-222222222222";
 const tracker = {
   id: trackerId,
   title: "Joe's Pizza",
+  gridName: "Downtown",
+  gridCity: "New York, NY",
   address: "1 Main St",
   latitude: 40.7,
   longitude: -74,
@@ -106,7 +108,7 @@ describe("get_local_rank_tracker", () => {
     const text = textContent(await run());
 
     expect(text).toContain(
-      `Joe's Pizza | 1 Main St | 3×3 | 1 | weekly | ${trackerId}`,
+      `Joe's Pizza | 1 Main St | Downtown | New York, NY | 3×3 | 1 | weekly | ${trackerId}`,
     );
     expect(mocks.getTracker).not.toHaveBeenCalled();
   });
