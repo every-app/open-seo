@@ -54,6 +54,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/semrush-pricing">Semrush pricing</Link>
               <Link to="/ahrefs-alternative">Ahrefs alternative</Link>
               <Link to="/ahrefs-pricing">Ahrefs pricing</Link>
+              <Link to="/ubersuggest-alternative">Ubersuggest alternative</Link>
               <Link to="/ahrefs-free-trial">Ahrefs free trial</Link>
             </div>
           </div>

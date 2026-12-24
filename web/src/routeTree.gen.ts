@@ -44,6 +44,7 @@ import { Route as MarketingSpamScoreCheckerRouteImport } from './routes/_marketi
 import { Route as MarketingSupportRouteImport } from './routes/_marketing/support'
 import { Route as MarketingTermsAndConditionsRouteImport } from './routes/_marketing/terms-and-conditions'
 import { Route as MarketingToolsRouteImport } from './routes/_marketing/tools'
+import { Route as MarketingUbersuggestAlternativeRouteImport } from './routes/_marketing/ubersuggest-alternative'
 import { Route as MarketingWebsiteTrafficCheckerRouteImport } from './routes/_marketing/website-traffic-checker'
 import { Route as MarketingWhyOpenseoRouteImport } from './routes/_marketing/why-openseo'
 import { Route as ApiBacklinkCheckRouteImport } from './routes/api/backlink-check'
@@ -309,6 +310,12 @@ const MarketingToolsRoute = MarketingToolsRouteImport.update({
   path: '/tools',
   getParentRoute: () => MarketingRoute,
 } as any)
+const MarketingUbersuggestAlternativeRoute =
+  MarketingUbersuggestAlternativeRouteImport.update({
+    id: '/ubersuggest-alternative',
+    path: '/ubersuggest-alternative',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingWebsiteTrafficCheckerRoute =
   MarketingWebsiteTrafficCheckerRouteImport.update({
     id: '/website-traffic-checker',
@@ -776,6 +783,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof MarketingSupportRoute
   '/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/tools': typeof MarketingToolsRoute
+  '/ubersuggest-alternative': typeof MarketingUbersuggestAlternativeRoute
   '/website-traffic-checker': typeof MarketingWebsiteTrafficCheckerRoute
   '/why-openseo': typeof MarketingWhyOpenseoRoute
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
@@ -886,6 +894,7 @@ export interface FileRoutesByTo {
   '/support': typeof MarketingSupportRoute
   '/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/tools': typeof MarketingToolsRoute
+  '/ubersuggest-alternative': typeof MarketingUbersuggestAlternativeRoute
   '/website-traffic-checker': typeof MarketingWebsiteTrafficCheckerRoute
   '/why-openseo': typeof MarketingWhyOpenseoRoute
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
@@ -999,6 +1008,7 @@ export interface FileRoutesById {
   '/_marketing/support': typeof MarketingSupportRoute
   '/_marketing/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/_marketing/tools': typeof MarketingToolsRoute
+  '/_marketing/ubersuggest-alternative': typeof MarketingUbersuggestAlternativeRoute
   '/_marketing/website-traffic-checker': typeof MarketingWebsiteTrafficCheckerRoute
   '/_marketing/why-openseo': typeof MarketingWhyOpenseoRoute
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
@@ -1113,6 +1123,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms-and-conditions'
     | '/tools'
+    | '/ubersuggest-alternative'
     | '/website-traffic-checker'
     | '/why-openseo'
     | '/api/backlink-check'
@@ -1223,6 +1234,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms-and-conditions'
     | '/tools'
+    | '/ubersuggest-alternative'
     | '/website-traffic-checker'
     | '/why-openseo'
     | '/api/backlink-check'
@@ -1335,6 +1347,7 @@ export interface FileRouteTypes {
     | '/_marketing/support'
     | '/_marketing/terms-and-conditions'
     | '/_marketing/tools'
+    | '/_marketing/ubersuggest-alternative'
     | '/_marketing/website-traffic-checker'
     | '/_marketing/why-openseo'
     | '/api/backlink-check'
@@ -1690,6 +1703,13 @@ declare module '@tanstack/react-router' {
       path: '/tools'
       fullPath: '/tools'
       preLoaderRoute: typeof MarketingToolsRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/ubersuggest-alternative': {
+      id: '/_marketing/ubersuggest-alternative'
+      path: '/ubersuggest-alternative'
+      fullPath: '/ubersuggest-alternative'
+      preLoaderRoute: typeof MarketingUbersuggestAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/website-traffic-checker': {
@@ -2270,6 +2290,7 @@ interface MarketingRouteChildren {
   MarketingSupportRoute: typeof MarketingSupportRoute
   MarketingTermsAndConditionsRoute: typeof MarketingTermsAndConditionsRoute
   MarketingToolsRoute: typeof MarketingToolsRoute
+  MarketingUbersuggestAlternativeRoute: typeof MarketingUbersuggestAlternativeRoute
   MarketingWebsiteTrafficCheckerRoute: typeof MarketingWebsiteTrafficCheckerRoute
   MarketingWhyOpenseoRoute: typeof MarketingWhyOpenseoRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
@@ -2351,6 +2372,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingSupportRoute: MarketingSupportRoute,
   MarketingTermsAndConditionsRoute: MarketingTermsAndConditionsRoute,
   MarketingToolsRoute: MarketingToolsRoute,
+  MarketingUbersuggestAlternativeRoute: MarketingUbersuggestAlternativeRoute,
   MarketingWebsiteTrafficCheckerRoute: MarketingWebsiteTrafficCheckerRoute,
   MarketingWhyOpenseoRoute: MarketingWhyOpenseoRoute,
   MarketingIndexRoute: MarketingIndexRoute,
