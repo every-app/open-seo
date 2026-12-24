@@ -27,6 +27,8 @@ Keyword research tells you what to go after. Search Console tells you whether it
 - **Top keywords** that bring you the most clicks.
 - **Striking distance:** queries where you sit at positions 5–20, close enough that a better page can move you up.
 
+Under **My Site → Search Console**, you can also switch the scope to **AI search** to see clicks from AI Overviews and AI Mode, or set the search type to **Multimodal** for searches made with an image, such as Google Lens and Circle to Search.
+
 Your AI agent can read the same data through OpenSEO's [Google Search Console MCP](/google-search-console-mcp), so you can ask it what's working and what to fix next.
 
 Connecting is optional. Keyword research and competitor research work without it.
@@ -65,6 +67,8 @@ Google's guides: [add a property](https://support.google.com/webmasters/answer/3
 1. Start the connection in OpenSEO. You'll find it during signup, on the Search Console card on your dashboard, or under **Project settings → Integrations**.
 2. Sign in with the Google account that has access to your site.
 3. Choose your website from the list and save.
+
+If you've verified a YouTube, Instagram, TikTok or X property in Search Console, it appears in the same list. You can pick it for a project just like a website.
 
 ## If your website doesn't show up
 

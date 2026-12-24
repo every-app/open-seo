@@ -52,7 +52,7 @@ const toolCategories = [
       {
         title: "Get GSC performance",
         description:
-          "Read clicks, impressions, CTR, and position from the connected property.",
+          "Read clicks, impressions, CTR, and position from the connected property, including AI search and Multimodal views.",
       },
       {
         title: "Inspect URLs",

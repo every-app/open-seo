@@ -25,8 +25,10 @@ calendar days:
 - That 7-day window: clicks, impressions, average position, CTR,
   broken down by page and by query
 - The 7 days immediately before that window, same breakdown
+- AI search clicks by page for both windows (scope: generativeAi).
+  Google reports AI search by page only, with no queries or position
 
-Compare the two weeks and look for exactly two things:
+Compare the two weeks and look for exactly three things:
 
 1. PAGES LOSING TRAFFIC
    Any page that lost 20% or more of its clicks versus the previous
@@ -36,6 +38,11 @@ Compare the two weeks and look for exactly two things:
 2. QUERIES GOOGLE IS SHOWING BUT NOBODY CLICKS
    Any query with 100+ impressions and a click-through rate under 2%.
    These usually need a better title or description, not new content.
+
+3. AI SEARCH CLICKS
+   Total clicks from AI Overviews and AI Mode this week versus last,
+   and any page whose AI search clicks rose or fell by 20% or more.
+   Use the same 10-click floor.
 
 THE REPORT:
 
@@ -93,7 +100,7 @@ claude mcp add --transport http --scope user openseo https://app.openseo.so/mcp
 
 ---
 
-## The two things it checks:
+## The three things it checks:
 
 ### Check 1: Pages Losing Traffic
 
@@ -108,6 +115,12 @@ The ten-click floor is also factored in because a 20% drop is significant when t
 A high impression count with a click-through rate under 2% should naturally raise a red flag. Google decided that your website was relevant enough to show however almost nobody is choosing to interact with your page.
 
 The gap is usually the title and meta description rather than underlying content. This makes the fix really easy; rewriting a title takes ten minutes, and you keep the position you already earned.
+
+### Check 3: AI search clicks week over week
+
+Google now reports clicks from AI Overviews and AI Mode on their own, and the prompt pulls them with the AI search scope. Week over week, you see whether that share is growing and which pages it lands on.
+
+Google reports AI search by page only, with no queries and no average position, so this check names pages. The data starts May 18, 2026. It's still your own Search Console data, so it costs zero credits like the other two checks.
 
 ---
 
