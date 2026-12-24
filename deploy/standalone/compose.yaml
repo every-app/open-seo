@@ -86,6 +86,12 @@ services:
     depends_on:
       init: { condition: service_completed_successfully }
     restart: unless-stopped
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8090/healthz]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
   web:
     # Stay on a stable (even-numbered) nginx line. Old stable lines stop being
     # rebuilt and collect unpatched CVEs; Dependabot refreshes the digest.
@@ -103,6 +109,13 @@ services:
       init: { condition: service_completed_successfully }
       crawl-gateway: { condition: service_started }
     restart: unless-stopped
+    healthcheck:
+      # nginx:alpine ships busybox wget, not curl.
+      test: [CMD, wget, -q, --spider, -T, "5", http://127.0.0.1/]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
 volumes:
   storage:
   runtime:
