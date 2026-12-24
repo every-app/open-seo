@@ -27,7 +27,7 @@ vi.mock("@/server/billing/autumn", async (importOriginal) => ({
 }));
 vi.mock("@/server/lib/posthog", () => ({ captureServerError: captureMock }));
 
-import { AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
+import { AUTUMN_CHARGE_OPTIONS } from "@/server/billing/autumn";
 import {
   previewOrganizationPlanUpgrade,
   upgradeOrganizationPlan,
@@ -114,9 +114,16 @@ describe("plan upgrades", () => {
         redirectMode: "if_required",
         successUrl: `${origin}/billing`,
       },
-      // A replayed charge would charge the card twice.
-      AUTUMN_TRACK_RETRY_OPTIONS,
+      AUTUMN_CHARGE_OPTIONS,
     );
+    // No replay of a 5xx or a dropped connection, which would charge the
+    // card twice, and longer than the 10s other calls get: Autumn answers
+    // only once Stripe has taken the payment.
+    expect(AUTUMN_CHARGE_OPTIONS).toMatchObject({
+      retryCodes: ["429"],
+      retries: { retryConnectionErrors: false },
+      timeoutMs: 30_000,
+    });
     expect(updateBalanceMock).toHaveBeenCalledExactlyOnceWith({
       customerId: "org_1",
       featureId: AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
@@ -149,6 +156,18 @@ describe("plan upgrades", () => {
     });
 
     expect(attachMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a charge that got no answer to the Billing page, not to a retry", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // What the SDK throws when its request times out.
+    attachMock.mockRejectedValueOnce(
+      Object.assign(new Error("Status 555"), { statusCode: 555 }),
+    );
+
+    await expect(
+      upgradeOrganizationPlan(owner, { planId: AUTUMN_MAX_PLAN_ID, origin }),
+    ).rejects.toMatchObject({ code: "PAYMENT_ACTION_REQUIRED" });
   });
 
   it("reports the upgrade as done when moving the credits' expiry fails after the charge", async () => {

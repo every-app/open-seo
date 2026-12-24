@@ -1,3 +1,7 @@
+import {
+  DEFAULT_TRACKER_DEPTH,
+  MAX_ORGANIC_DEPTH,
+} from "@/shared/rank-tracking";
 import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
@@ -45,10 +49,12 @@ const inputSchema = {
     .number()
     .int()
     .min(10)
-    .max(100)
+    .max(MAX_ORGANIC_DEPTH)
     .multipleOf(10)
     .optional()
-    .describe("Number of Google results to inspect. Defaults to 40."),
+    .describe(
+      "Number of Google results to inspect, from 10 to 100 in steps of 10. Defaults to 30.",
+    ),
   scheduleInterval: z
     .enum(["manual", "daily", "weekly", "monthly"])
     .optional()
@@ -69,7 +75,7 @@ export const createRankTrackerTool = {
   config: {
     title: "Create rank tracker",
     description:
-      "Create a rank tracker for a project. The domain and market default to the project's; devices default to mobile, search depth to 40, and schedule to manual. For local (city-level) tracking, call search_serp_locations first and pass its locationName verbatim. Creating an empty tracker uses no credits and starts no check, but daily, weekly, and monthly trackers spend credits once keywords are added. Call get_rank_tracker first to avoid duplicates, and estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a check.",
+      "Create a rank tracker for a project. The domain and market default to the project's; devices default to mobile, search depth to 30, and schedule to manual. For local (city-level) tracking, call search_serp_locations first and pass its locationName verbatim. Creating an empty tracker uses no credits and starts no check, but scheduled checks spend credits whenever a tracker has keywords, including any kept when reactivating an archived tracker. Call get_rank_tracker first to avoid duplicates, and estimate_rank_tracker_cost before adding keywords to a scheduled tracker or starting a check.",
     inputSchema,
     outputSchema: z
       .object({
@@ -80,7 +86,7 @@ export const createRankTrackerTool = {
       .passthrough(),
     annotations: {
       readOnlyHint: false,
-      openWorldHint: false,
+      openWorldHint: true,
       destructiveHint: false,
     },
   },
@@ -101,7 +107,7 @@ export const createRankTrackerTool = {
       languageCode: args.languageCode,
       locationName: args.locationName,
       devices: args.devices ?? "mobile",
-      serpDepth: args.serpDepth ?? 40,
+      serpDepth: args.serpDepth ?? DEFAULT_TRACKER_DEPTH,
       scheduleInterval: args.scheduleInterval ?? "manual",
       scheduleTime: args.scheduleTime,
     });
@@ -121,7 +127,7 @@ export const createRankTrackerTool = {
     );
 
     return mcpResponse({
-      text: `Created rank tracker ${config.id} for ${config.domain} (${config.devices}, top ${config.serpDepth}, ${config.scheduleInterval}). No keywords were added, no check was started, and no credits were used.${config.locationName ? ` Local tracking for ${config.locationName}.` : ""}${config.nextCheckAt ? ` First scheduled check: ${config.nextCheckAt}.` : ""}${config.scheduleInterval === "manual" ? "" : " Scheduled checks will spend credits after keywords are added; estimate and obtain approval before adding them."}`,
+      text: `Created rank tracker ${config.id} for ${config.domain} (${config.devices}, top ${config.serpDepth}, ${config.scheduleInterval}). No keywords were added, no check was started, and no credits were used.${config.locationName ? ` Local tracking for ${config.locationName}.` : ""}${config.nextCheckAt ? ` First scheduled check: ${config.nextCheckAt}.` : ""}${config.scheduleInterval === "manual" ? "" : " Scheduled checks use credits whenever the tracker has keywords, including any retained from an archived tracker. Get approval for the estimated cost before adding keywords."}`,
       meta: buildProjectMeta(
         context,
         args.projectId,

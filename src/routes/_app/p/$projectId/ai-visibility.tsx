@@ -1,5 +1,6 @@
-import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { PageHead } from "@/client/components/optic";
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
+import { createFileRoute, Outlet, useMatch } from "@tanstack/react-router";
 import { GateHeadProvider } from "@/client/features/projects/GateFrame";
 import { DESCRIPTION as TRACKING_DESCRIPTION } from "@/client/features/ai-visibility/TrackingParts";
 import { RESEARCH_DESCRIPTION } from "@/client/features/ai-visibility/PromptResearchPage";
@@ -28,14 +29,16 @@ export const Route = createFileRoute("/_app/p/$projectId/ai-visibility")({
 
 function AiVisibilityLayout() {
   const { projectId } = Route.useParams();
-  const research = useLocation({
-    select: (location) => location.pathname.endsWith("/research"),
+  const research = useMatch({
+    from: "/_app/p/$projectId/ai-visibility/research",
+    shouldThrow: false,
+    select: () => true,
   });
-  // The setup screens keep the title of the page they stand in for.
-  const gateHead = research ? (
-    <PageHead title="Prompt Research" description={RESEARCH_DESCRIPTION} />
-  ) : (
-    <PageHead title="Prompt Tracking" description={TRACKING_DESCRIPTION} />
+  const gateHead = (
+    <ToolPageHead
+      tool={Tool.AiVisibility}
+      description={research ? RESEARCH_DESCRIPTION : TRACKING_DESCRIPTION}
+    />
   );
   return (
     // Each page owns its scroll (Optic's PageFrame); the gates' own screens

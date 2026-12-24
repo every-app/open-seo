@@ -2,11 +2,12 @@
 
 ## Status
 
-Accepted. Builds on public share links (`specs/0014-public-share-links.md`) and the MCP App widgets.
+Accepted. Builds on public share links (`specs/0014-public-share-links.md`) and the app’s report components.
 
 ## What it does
 
-- Owners and admins (the roles that manage integrations) turn on a project's embed link in Project settings → Integrations. One switch covers the project. A view picker (Overview, Rank Tracking, Search Console) builds the URL to copy: the overview has every widget, the others one widget each. A new embeddable view is one more option in the picker.
+- Owners and admins manage links in Project settings → Integrations. One switch enables all reports or revokes every link.
+- A dropdown selects a single report or an overview of all enabled reports. The two Search Console options open the same report with a different search scope. Viewers can switch scopes in either view.
 - The pages are live and read-only. Viewers can switch trackers and devices, sort, page, change Search Console views and refresh. Nothing they do changes the project or spends credits.
 - Any site can frame the pages. Agencies frame them from their own white-label domains, so there is no allowlist to keep.
 - Turning the switch off revokes every URL; turning it on again mints a new token. The link also stops answering when its creator leaves the organization or can no longer manage integrations, and erasing the creator deletes it.
@@ -14,15 +15,15 @@ Accepted. Builds on public share links (`specs/0014-public-share-links.md`) and 
 
 ## How it works
 
-**One widget layer, two hosts.** A widget is a tool's structured result drawn by the widget bundle that MCP clients already load as an MCP App: the same React components, the app's own UI kit and stylesheet, and the app's own table columns where a feature has them (the rank tracker reuses the app's rank columns in a read-only mode). Widgets talk to a small host interface: the current snapshot (tool, arguments, structured result), a way to call the tool again with new arguments, and a way to open links. An MCP client's conversation is one host. An embed link is the other: the page carries the token and the list of widgets, and each widget's calls go to the link's data endpoint. Conversation-only actions, such as saving keywords or sending a selection to the assistant, exist only on the conversation host, so the shared widgets hide them on embeds.
+The standalone document mounts read-only versions of the app’s report components. They use the same charts, tables and read services as the signed-in pages. The public page supplies its own data queries and omits editing, billing and navigation actions.
 
-**Data.** One `project_embeds` row per project: the project (primary key, cascades), the token (unique), the creator (cascades from the user) and a timestamp. The token is minted like a share token. Revoking deletes the row.
+Each project has one revocable token. The server stores and matches the full versioned token. Previously issued tokens keep access to Rank Tracking and Search Console only. Enabling sharing again issues a fresh token that also covers Saved Keywords and Prompt Tracking.
 
-**Public routes.** `/e/<token>` and `/e/<token>/<widget>` serve the widget bundle's document with the page config inlined and a policy that allows any frame ancestor, the bundle's one script by nonce, and connections to the app only. `/e/<token>/data` takes a tool call and runs the MCP tool itself, as the creator, in the link's project: the project id in the request is replaced, and only the tools the embed widgets use are accepted. Both are read-only tools that use no credits. Every dead end (bad token shape, unknown or revoked token, archived project, creator gone, embeds unavailable) answers the same 404, which a framing dashboard shows as a plain message. Data calls are rate limited per token, because Search Console calls spend the project's Google quota.
+The page and data routes check the token, project, creator permissions and enabled reports on every request. The server accepts only the report reads used by the components. It takes the project from the link and validates filters with the same schemas as the app. Disabled or revoked links return the same unavailable message. Rate limits protect the project’s Google quota.
 
 ## Alternatives considered
 
-- A server-rendered page per widget, like the share page: a second rendering of data the app and the MCP widgets already draw, and a third set of layouts to keep in step.
+- Dedicated dashboard widgets would drift from the app as reports change.
 - Framing the signed-in app: every app page refuses framing to prevent clickjacking, session cookies are SameSite=Lax and blocked in third-party frames by Safari, and Google sign-in refuses to load in a frame.
 - Letting share links be framed: a report is a snapshot an agent wrote, so it can't refresh, and the request was for live data.
 - Native GoHighLevel widgets by writing data into GoHighLevel custom objects: a per-sub-account OAuth integration and sync job, and its dashboard charts only count, sum and average, which can't show a keyword's position over time.
@@ -31,8 +32,7 @@ Accepted. Builds on public share links (`specs/0014-public-share-links.md`) and 
 - An Embed button on each page: most users never embed, so it would be noise in every header.
 - A token per view, or several named links per project: more to manage and revoke, for no access difference while a project is one client.
 - A per-dashboard frame-ancestors allowlist: each agency's white-label domain differs, and a read-only page has no action to protect.
-- Running link calls under a synthetic identity instead of the creator: the creator's membership is what ties a public link to someone who can still see the project.
 
 ## Not in scope
 
-Starting rank checks or any other paid call from an embed, more than one link per project, per-widget links that differ in access, branding controls, view counts, a GoHighLevel marketplace listing, and showing the rank tracker widget in MCP clients (it needs only a `show_` tool now that the widget exists).
+Starting rank checks or any other paid call from an embed, more than one link per project, per-widget links that differ in access, branding controls, view counts, a GoHighLevel marketplace listing and new MCP tools.

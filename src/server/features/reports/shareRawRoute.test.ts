@@ -7,7 +7,7 @@ import { REPORT_CSP } from "@/shared/report-sandbox";
 
 const mocks = vi.hoisted(() => ({
   env: {
-    AUTH_MODE: "hosted" as string | undefined,
+    AUTH_MODE: "hosted",
   },
   getSharedReportByToken: vi.fn(),
   getReportHtml: vi.fn(),

@@ -288,7 +288,7 @@ export function TemplateEditor({
                         Brand voice for the whole project lives in{" "}
                         <Link
                           className="o-tp-link"
-                          to="/p/$projectId/context"
+                          to="/p/$projectId/settings/context"
                           params={{ projectId }}
                           hash="writing_preferences"
                         >

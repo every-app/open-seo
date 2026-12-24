@@ -13,6 +13,7 @@ type ToolSection = { heading: string; body: ReactNode };
 type ToolFrameProps = {
   tool: FreeTool;
   heading: string;
+  wideHeading?: boolean;
   subhead: string;
   highlights: ToolHighlight[];
   sections?: ToolSection[];
@@ -28,6 +29,7 @@ type ToolFrameProps = {
 export function ToolFrame({
   tool,
   heading,
+  wideHeading = false,
   subhead,
   highlights,
   sections,
@@ -37,14 +39,14 @@ export function ToolFrame({
 }: ToolFrameProps) {
   return (
     <article className="mx-auto max-w-5xl">
-      <header className="max-w-3xl">
+      <header className={wideHeading ? undefined : "max-w-3xl"}>
         <p className="text-sm font-medium text-[var(--color-brand-accent)]">
           Free tool
         </p>
         <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight text-neutral-950 md:text-6xl">
           {heading}
         </h1>
-        <p className="mt-5 text-lg leading-8 text-[var(--color-brand-muted)]">
+        <p className="mt-5 max-w-3xl text-lg leading-8 text-[var(--color-brand-muted)]">
           {subhead}
         </p>
       </header>

@@ -183,6 +183,7 @@ describe("audit crawler access", () => {
   });
 
   it("follows in-scope redirects but stops before a subfolder redirect leaves its prefix", async () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const startWithRedirect = async (
       startUrl: string,
       redirectTarget: string,

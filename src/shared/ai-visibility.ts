@@ -53,6 +53,7 @@ export const AI_PROMPT_LIMIT = 300;
  * so a larger step only queues calls behind the first 6.
  */
 export const AI_LIVE_ANSWERS_PER_STEP = 6;
+export const AI_SEARCH_ATTEMPTS = 3;
 /** A hosted live step usually takes 20-30 seconds (Nov 2026). */
 const AI_LIVE_STEP_SECONDS = 25;
 
@@ -123,6 +124,7 @@ export interface AiCapability {
 }
 export interface AiRun {
   id: string;
+  failureNotice: { title: string; detail: string } | null;
   status: "queued" | "running" | "completed" | "partial" | "failed";
   trigger: "baseline" | "scheduled" | "manual";
   expected: number;
@@ -159,11 +161,29 @@ export interface AiResearchedPrompt {
   brandMentioned: boolean;
   tracked: boolean;
 }
+export enum PromptResearchStage {
+  Researching = "researching",
+  Collecting = "collecting",
+  Reviewing = "reviewing",
+}
 export interface AiPromptResearchResult {
+  running: boolean;
+  stage?: PromptResearchStage;
+  remainingMs?: number;
+  partial: boolean;
   keyword: string;
-  /** Most common questions first. */
+  /** Most relevant questions first. */
   prompts: AiResearchedPrompt[];
 }
+/** Preserve fractional cents on provider and OpenSEO quotes. */
+export function aiMoney(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 6,
+  }).format(value);
+}
+
 export interface AiCostEstimate {
   promptCount: number;
   engineCount: number;
@@ -174,6 +194,8 @@ export interface AiCostEstimate {
   /** A one-off Run now check collects live answers, at the live price. */
   runNowCostUsd: number;
   runNowCostCredits: number;
+  /** Live check triggered immediately by enabling this tracker's first schedule. */
+  baselineCostUsd: number | null;
   scheduleInterval: AiScheduleInterval;
   checksPerMonth: number;
   monthlyCostUsd: number;
@@ -316,7 +338,7 @@ export type AiTrendComparison =
   | "no_previous"
   | "no_data";
 export interface AiTrend {
-  days: number;
+  days: 7 | 28 | 90;
   comparison: AiTrendComparison;
   current: AiTrendPeriod;
   previous: AiTrendPeriod;
@@ -327,7 +349,7 @@ export interface AiTrend {
     mentions: AiTrendMetric;
     citations: AiTrendMetric;
   }[];
-  /** One point per finished baseline or scheduled run, oldest first. */
+  /** One point per finished run, oldest first. */
   runs: {
     runId: string;
     createdAt: string;

@@ -51,6 +51,9 @@ export const WEB_RESEARCH_QUOTES = {
   scrapeWithJson: webResearchCredits(
     contextPricing.scrape({ hasJsonSchema: true }),
   ),
+  scrapeWithQueryAndJson: webResearchCredits(
+    contextPricing.scrape({ query: "q", hasJsonSchema: true }),
+  ),
   map: webResearchCredits(contextPricing.map({})),
   mapWithSearch: webResearchCredits(contextPricing.map({ search: "q" })),
   crawl10: webResearchCredits(contextPricing.crawl({ maxPages: 10 })),

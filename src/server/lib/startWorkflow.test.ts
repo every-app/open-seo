@@ -20,17 +20,17 @@ describe("startWorkflow", () => {
     workflow.create.mockRejectedValueOnce(new Error("internal error"));
     const started = startWorkflow(binding, options, "test");
     await vi.advanceTimersByTimeAsync(10_000);
-    await started;
+    expect(await started).toBe(true);
     expect(workflow.create).toHaveBeenCalledTimes(2);
     expect(workflow.create).toHaveBeenLastCalledWith(options);
   });
 
-  it("counts a refused create whose instance exists as started", async () => {
+  it("accepts an active instance without claiming this call created it", async () => {
     workflow.create.mockRejectedValue(new Error("reply lost"));
     workflow.get.mockResolvedValue({
       status: async () => ({ status: "running" }),
     });
-    await startWorkflow(binding, options, "test");
+    expect(await startWorkflow(binding, options, "test")).toBe(false);
     expect(workflow.create).toHaveBeenCalledOnce();
   });
 

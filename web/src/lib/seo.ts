@@ -66,6 +66,7 @@ type BuildSeoParams = {
   path: string;
   description?: string;
   titleSuffix?: string;
+  noIndex?: boolean;
   ogType?: "website" | "article";
   imagePath?: string;
   imageAlt?: string;
@@ -83,6 +84,7 @@ export function buildPageSeo({
   path,
   description,
   titleSuffix,
+  noIndex,
   ogType = "website",
   imagePath,
   imageAlt,
@@ -104,6 +106,7 @@ export function buildPageSeo({
   return {
     meta: [
       { title: fullTitle },
+      ...(noIndex ? [{ name: "robots", content: "noindex" }] : []),
       ...(description ? [{ name: "description", content: description }] : []),
       { property: "og:site_name", content: "OpenSEO" },
       { property: "og:type", content: ogType },

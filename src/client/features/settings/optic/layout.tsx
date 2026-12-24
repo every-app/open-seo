@@ -27,6 +27,7 @@ export function WorkspacePage({
   description,
   actions,
   nav,
+  dock,
   wide = false,
   children,
 }: {
@@ -38,6 +39,7 @@ export function WorkspacePage({
   actions?: ReactNode;
   /** A `NavSeg` of the page's sections. */
   nav?: ReactNode;
+  dock?: ReactNode;
   /** Use the full content width (lists), not the settings column. */
   wide?: boolean;
   children: ReactNode;
@@ -45,6 +47,7 @@ export function WorkspacePage({
   return (
     <div className={cn("o-area-workspace", wide && "o-ws-wide")}>
       <PageFrame
+        dock={dock}
         head={
           <div className="o-ws-top">
             <PageHead

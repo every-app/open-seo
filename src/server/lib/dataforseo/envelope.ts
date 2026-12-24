@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
+import { withReportedCharge } from "@/server/billing/searchCharges";
 import type { DataforseoErrorClassifier } from "@/server/lib/dataforseo/core";
 import type { ErrorCode } from "@/shared/error-codes";
 
@@ -44,8 +45,9 @@ export class DataforseoChargedTaskError extends AppError {
      * an app exception.
      */
     code: ErrorCode = "INTERNAL_ERROR",
+    details?: Record<string, string>,
   ) {
-    super(code, message);
+    super(code, message, details);
     this.name = "DataforseoChargedTaskError";
   }
 }
@@ -182,6 +184,36 @@ export function isUpstreamFailureStatus(
   );
 }
 
+// A positive cost rules out a free retry even when the response lacks the
+// path needed to build a billable task. Never infer a charge from error text.
+export function dataforseoChargeUsd(response: unknown): number {
+  const cost = (value: unknown) =>
+    isRecord(value) &&
+    typeof value.cost === "number" &&
+    Number.isFinite(value.cost) &&
+    value.cost > 0
+      ? value.cost
+      : 0;
+  const total = cost(response);
+  if (total || !isRecord(response) || !Array.isArray(response.tasks))
+    return total;
+  // The envelope total already includes the individual tasks.
+  let sum = 0;
+  for (const task of response.tasks) sum += cost(task);
+  return sum;
+}
+
+function failureDetails(status: number | undefined, response: unknown) {
+  const costUsd = dataforseoChargeUsd(response);
+  return isUpstreamFailureStatus(status) || costUsd > 0
+    ? {
+        provider: "dataforseo",
+        ...(typeof status === "number" && { providerStatus: String(status) }),
+        ...(costUsd > 0 && { chargedUsd: String(costUsd) }),
+      }
+    : undefined;
+}
+
 /**
  * Error for a response whose top-level status isn't a success. DataForSEO
  * reports whole-request outages there too (a top-level 50000 "Internal Server
@@ -193,11 +225,11 @@ export function failedResponseError<T extends DataforseoTaskLike>(
   fallbackMessage: string,
 ): AppError {
   const message = response?.status_message || fallbackMessage;
+  const status = response?.status_code;
   return new AppError(
-    isUpstreamFailureStatus(response?.status_code)
-      ? "UPSTREAM_UNAVAILABLE"
-      : "INTERNAL_ERROR",
+    isUpstreamFailureStatus(status) ? "UPSTREAM_UNAVAILABLE" : "INTERNAL_ERROR",
     message,
+    failureDetails(status, response),
   );
 }
 
@@ -205,6 +237,19 @@ export function failedResponseError<T extends DataforseoTaskLike>(
 // location arguments and paid task receipts belong to the request only.
 export function dataforseoOperation(path: string): string {
   return path.split("?")[0].replace(/\/(task_get|locations)\/.*/, "/$1");
+}
+
+export function warnIfUpstreamTaskFailed(
+  status: number | undefined,
+  path: string,
+) {
+  if (!isUpstreamFailureStatus(status)) return false;
+  console.warn("dataforseo.upstream-task-failed", {
+    event: "dataforseo.upstream-task-failed",
+    path: dataforseoOperation(path),
+    status,
+  });
+  return true;
 }
 
 // A failed response has no task path. Use the operation from the request.
@@ -267,15 +312,23 @@ export function assertOk<T extends DataforseoTaskLike>(
 
   if (response.status_code !== 20000) {
     const message = response.status_message || "DataForSEO request failed";
-    throw (
-      classify?.(response.status_code, message, classifyPath ?? "") ??
-      failedResponseError(response, message)
+    const classified = classify?.(
+      response.status_code,
+      message,
+      classifyPath ?? "",
     );
+    if (classified)
+      throw withReportedCharge(classified, dataforseoChargeUsd(response));
+    throw failedResponseError(response, message);
   }
 
   const task = response.tasks?.[0];
   if (!task) {
-    throw new AppError("INTERNAL_ERROR", "DataForSEO response missing task");
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "DataForSEO response missing task",
+      failureDetails(response.status_code, response),
+    );
   }
 
   if (task.status_code !== (okTaskStatusCode ?? 20000)) {
@@ -284,22 +337,18 @@ export function assertOk<T extends DataforseoTaskLike>(
     const message = task.status_message || "DataForSEO task failed";
     const path = classifyPath ?? (task.path ? `/${task.path.join("/")}` : "");
     const classified = classify?.(task.status_code, message, path);
-    if (classified) throw classified;
+    if (classified)
+      throw withReportedCharge(classified, dataforseoChargeUsd(response));
 
     const detailedMessage = describeInvalidField(message, task);
-    const isUpstreamFailure = isUpstreamFailureStatus(task.status_code);
     // Non-reportable outages still count toward the provider's failure rate.
     // Free-form messages can echo the customer's search.
-    if (isUpstreamFailure)
-      console.warn("dataforseo.upstream-task-failed", {
-        event: "dataforseo.upstream-task-failed",
-        path: dataforseoOperation(path),
-        status: task.status_code,
-      });
+    const isUpstreamFailure = warnIfUpstreamTaskFailed(task.status_code, path);
     const code: ErrorCode = isUpstreamFailure
       ? "UPSTREAM_UNAVAILABLE"
       : "INTERNAL_ERROR";
 
+    const details = failureDetails(task.status_code, response);
     const billing = tryBuildTaskBilling(task);
     if (billing)
       throw new DataforseoChargedTaskError(
@@ -307,9 +356,10 @@ export function assertOk<T extends DataforseoTaskLike>(
         billing,
         INVALID_FIELD_MESSAGE_RE.test(message),
         code,
+        details,
       );
 
-    throw new AppError(code, detailedMessage);
+    throw new AppError(code, detailedMessage, details);
   }
 
   return task;

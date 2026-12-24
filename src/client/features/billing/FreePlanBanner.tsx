@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import {
@@ -11,7 +11,12 @@ import { useChatGptVisit } from "@/client/features/billing/useChatGptVisit";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
-import { BILLING_ROUTE, SUBSCRIBE_ROUTE } from "@/shared/billing";
+import {
+  AGENT_LOW_CREDITS,
+  autumnSeoDataCreditsToUsd,
+  BILLING_ROUTE,
+  SUBSCRIBE_ROUTE,
+} from "@/shared/billing";
 
 // The banner's height when this browser last showed the app, so the slot can
 // hold its place while the billing account loads instead of pushing the page
@@ -101,6 +106,9 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
     isPausedByBudget,
   } = useCreditBalance();
   const canManageBilling = useCanManageBilling();
+  const onAgent = useLocation({
+    select: (location) => location.pathname === "/agent",
+  });
   const showsOutOfCredits = Boolean(accountQuery.data) && isOutOfCredits;
 
   useEffect(() => {
@@ -148,6 +156,20 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
     );
   }
 
+  const agentWarning =
+    onAgent &&
+    !isOutOfCredits &&
+    totalRemaining < autumnSeoDataCreditsToUsd(AGENT_LOW_CREDITS)
+      ? "You’re low on credits. The agent may stop before finishing your request."
+      : null;
+  if (agentWarning && autoReloadState === "on") {
+    return (
+      <AppBanner variant="warning">
+        Credits are low. The agent may stop before auto-reload adds more.
+      </AppBanner>
+    );
+  }
+
   // Only the owner can change the plan or buy credits, so a link would lead
   // everyone else to a page where they can't act.
   if (!canManageBilling && (isOutOfCredits || isLowCredits)) {
@@ -157,7 +179,8 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
           ? autoReloadState === "card_failed"
             ? "Your organization is out of credits and its card was declined."
             : "Your organization has used its credits."
-          : "Your organization is running low on credits."}{" "}
+          : (agentWarning ??
+            "Your organization is running low on credits.")}{" "}
         Ask your organization owner to{" "}
         {autoReloadState === "card_failed" ? "update it" : "add more"}.
       </AppBanner>
@@ -179,7 +202,8 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
       >
         {isOutOfCredits
           ? `You’ve used your $${FREE_PLAN_CREDITS_USD.toFixed(2)} of free credits.`
-          : `$${totalRemaining.toFixed(2)} of your $${FREE_PLAN_CREDITS_USD.toFixed(2)} free credits left.`}{" "}
+          : (agentWarning ??
+            `$${totalRemaining.toFixed(2)} of your $${FREE_PLAN_CREDITS_USD.toFixed(2)} free credits left.`)}{" "}
         <Link
           to={SUBSCRIBE_ROUTE}
           search={{ upgrade: true }}
@@ -229,8 +253,8 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
   if (isLowCredits) {
     return (
       <AppBanner variant="warning">
-        You&rsquo;re running low on credits. {creditsActionLink} to keep using
-        OpenSEO.
+        {agentWarning ?? "You’re running low on credits."} {creditsActionLink}{" "}
+        to keep using OpenSEO.
       </AppBanner>
     );
   }

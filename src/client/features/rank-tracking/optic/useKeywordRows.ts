@@ -1,0 +1,113 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Money } from "@/client/lib/money";
+import type { GridSort } from "@/client/components/optic";
+import {
+  filterValuesFromSearch,
+  filterValuesToSearch,
+} from "@/client/lib/filterSearchParams";
+import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
+import {
+  rankTrackingDetailSearchSchema,
+  type RankTrackingDetailSearch,
+} from "@/types/schemas/rank-tracking-search";
+import {
+  applyFilters,
+  EMPTY_FILTERS,
+  type Filters,
+} from "../RankTrackingFilters";
+import type { PageSize } from "./KeywordsPanel";
+import { sortColumn, sortRows, type SortField } from "./KeywordTable";
+import type { Device } from "./positions";
+
+/**
+ * What the keyword table shows: the URL's filters and sort applied to the
+ * rows, the page in view, and the selection.
+ */
+export function useKeywordRows({
+  money,
+  allRows,
+  search,
+  onSearchChange,
+  device,
+}: {
+  money: Money;
+  allRows: RankTrackingRow[];
+  search: RankTrackingDetailSearch;
+  onSearchChange: (update: Partial<RankTrackingDetailSearch>) => void;
+  device: Device;
+}) {
+  // The filter sheet edits a draft and commits once, when it closes.
+  const filters = useMemo(
+    () => filterValuesFromSearch(search, EMPTY_FILTERS),
+    [search],
+  );
+  const setFilters = (next: Filters) =>
+    onSearchChange(filterValuesToSearch<RankTrackingDetailSearch>(next));
+
+  // A position sort for the hidden device falls back to the default.
+  const defaultSort: SortField =
+    device === "desktop" ? "desktopPosition" : "mobilePosition";
+  const otherDevice =
+    (search.sort === "desktopPosition" && device !== "desktop") ||
+    (search.sort === "mobilePosition" && device !== "mobile");
+  const sortField: SortField =
+    !search.sort || otherDevice ? defaultSort : search.sort;
+  const sortDir = search.sort && search.order === "desc" ? "desc" : "asc";
+  const sort: GridSort = { field: sortColumn(sortField), dir: sortDir };
+  const onSort = (column: string) => {
+    const field = rankTrackingDetailSearchSchema.shape.sort.parse(
+      column === "position" ? defaultSort : column,
+    );
+    if (!field) return;
+    // Positions and words read best ascending; metrics, largest first.
+    const firstDir =
+      field === "keyword" || column === "position" ? "asc" : "desc";
+    const flipped = sortDir === "asc" ? "desc" : "asc";
+    const dir = field === sortField ? flipped : firstDir;
+    onSearchChange({ sort: field, order: dir === "desc" ? "desc" : undefined });
+  };
+
+  const filtered = useMemo(
+    () => sortRows(applyFilters(allRows, filters, money), sortField, sortDir),
+    [allRows, filters, money, sortField, sortDir],
+  );
+
+  // A page belongs to one sort and one set of filters; under another, the
+  // table shows its first page. A refetch during a check keeps the page.
+  const pageKey = `${sortField}:${sortDir}:${JSON.stringify(filters)}`;
+  const [paging, setPaging] = useState<{
+    page: number;
+    size: PageSize;
+    key: string;
+  }>({ page: 1, size: 100, key: pageKey });
+  const pageSize = paging.size;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = paging.key === pageKey ? Math.min(paging.page, pageCount) : 1;
+  const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  // Only rows the filters still show count as selected.
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const selectedRows = filtered.filter((row) =>
+    selected.has(row.trackingKeywordId),
+  );
+  useEffect(() => {
+    if (selected.size > 0 && selectedRows.length === 0) setSelected(new Set());
+  }, [selected.size, selectedRows.length]);
+
+  return {
+    filters,
+    setFilters,
+    sort,
+    onSort,
+    filtered,
+    page,
+    pageSize,
+    pageRows,
+    setPage: (next: number) =>
+      setPaging({ page: next, size: pageSize, key: pageKey }),
+    setPageSize: (size: PageSize) => setPaging({ page: 1, size, key: pageKey }),
+    selected,
+    setSelected,
+    selectedRows,
+  };
+}

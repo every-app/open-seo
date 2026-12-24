@@ -18,7 +18,7 @@ export function FeaturePageTemplate({ page }: FeaturePageProps) {
         <p className="mt-5 text-lg leading-8 text-[var(--color-brand-muted)]">
           {page.description}
         </p>
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <a
             href="https://app.openseo.so/sign-up"
             className="inline-flex h-11 items-center justify-center rounded-lg bg-neutral-950 px-5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
@@ -28,6 +28,20 @@ export function FeaturePageTemplate({ page }: FeaturePageProps) {
               &rarr;
             </span>
           </a>
+          {page.secondaryCta ? (
+            <a
+              href={page.secondaryCta.href}
+              className="inline-flex h-11 items-center justify-center rounded-lg border border-[var(--color-border-subtle)] bg-white px-5 text-sm font-medium text-neutral-950 transition-colors hover:border-neutral-900"
+            >
+              {page.secondaryCta.label}
+              <span
+                aria-hidden="true"
+                className="ml-2 text-[var(--color-brand-accent)]"
+              >
+                &rarr;
+              </span>
+            </a>
+          ) : null}
         </div>
       </header>
 
@@ -304,16 +318,16 @@ function FeatureImage({ page }: FeaturePageProps) {
   return (
     <figure className="mt-10 rounded-xl border border-[var(--color-border-subtle)] bg-white p-3">
       <img
-        src={page.imageSrc}
-        alt={page.imageAlt}
-        width={1600}
-        height={1000}
+        src={`/features/${page.slug}/openseo-${page.slug}.webp`}
+        alt={page.screenshotAlt}
+        width={2880}
+        height={1800}
         loading="eager"
         decoding="async"
         className="aspect-[16/10] w-full rounded-lg border border-[#ebe4da] object-cover object-top"
       />
       <figcaption className="px-1 pt-2 text-[11px] text-[var(--color-brand-muted)]">
-        {page.eyebrow} in OpenSEO.
+        {page.eyebrow} in an OpenSEO demo project.
       </figcaption>
     </figure>
   );

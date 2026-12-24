@@ -72,7 +72,7 @@ A revert inserts a new row reusing the target's `r2_key` (no new blob).
 `runOnboardingSeed({ projectId, organizationId, userId, userEmail, domain })`:
 
 1. **Admission marker** — atomic `UPDATE projects SET onboarding_run_status =
-'running' WHERE id = ? AND onboarding_run_status IS NULL`; proceed only if
+   'running' WHERE id = ? AND onboarding_run_status IS NULL`; proceed only if
    one row changed (else a run is already in flight). This is the at-most-once
    guard.
 2. **Discover** — `fetch()` robots.txt + sitemap.xml; shallow fallback.
@@ -102,7 +102,7 @@ already skips Autumn entirely.
   `projectId` (org scoping via `ProjectRepository.getProjectForOrganization`).
   No new transport, so no extra auth surface.
 - `streamText({ model: openrouter(MODEL), system: seededWithContext, messages,
-tools: { update_project_context } })`, returned as a UI message stream.
+  tools: { update_project_context } })`, returned as a UI message stream.
 - `update_project_context({ markdown, note })` writes a new version (author
   `chat`). For v1 it applies directly; the append-only log makes any unwanted
   change one revert away.

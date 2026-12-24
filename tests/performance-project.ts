@@ -1,10 +1,41 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 export async function openProject(page: Page) {
   await page.goto("/");
   await page.waitForURL(/\/p\/[^/]+\/?$/);
   return new URL(page.url()).pathname.replace(/\/$/, "");
 }
+
+// Discover the project once outside the measured browser contexts. Opening
+// "/" would start the dashboard's data requests and warm the HTTP cache.
+export const test = base.extend<{}, { project: string }>({
+  project: [
+    async ({ browser }, use, workerInfo) => {
+      const page = await browser.newPage({
+        baseURL: workerInfo.project.use.baseURL,
+      });
+      let path: string;
+      try {
+        await page.goto("/projects");
+        path = await page
+          .locator('a[href^="/p/"][href$="/settings"]')
+          .first()
+          .evaluate((link: HTMLAnchorElement) =>
+            link.pathname.replace(/\/settings$/, ""),
+          );
+      } finally {
+        await page.close();
+      }
+      await use(path);
+    },
+    { scope: "worker" },
+  ],
+});
 
 // Start at navigation (including hydration) or a click within the same page.
 // Require real data in the viewport and allow one more frame to paint it.

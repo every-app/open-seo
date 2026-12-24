@@ -1,3 +1,4 @@
+import { MAX_ORGANIC_DEPTH } from "@/shared/rank-tracking";
 import { z } from "zod";
 import {
   SERP_ANALYSIS_DEPTH,
@@ -5,7 +6,8 @@ import {
 } from "@/server/lib/dataforseo";
 import { buildCacheKey } from "@/server/lib/r2-cache";
 import { mcpResponse } from "@/server/mcp/formatters";
-import { buildProjectMeta } from "@/server/mcp/context";
+import { creditsForProviderUsd } from "@/shared/billing";
+import { buildProjectMeta, isHostedMcpClient } from "@/server/mcp/context";
 import { serpSchema, type serpItemSchema } from "@/shared/mcp-contracts";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import {
@@ -144,17 +146,17 @@ const inputSchema = {
     .number()
     .int()
     .min(10)
-    .max(100)
+    .max(MAX_ORGANIC_DEPTH)
     .multipleOf(10)
     .optional()
     .describe(
-      "How many Google results to read per keyword — a multiple of 10 from 10 to 100, default 10 (page 1). Google has no offset, so a deeper read re-fetches the top too: each additional 10 adds ~1.2 credits per keyword. Only raise it when you need ranks past page 1.",
+      "How many Google results to read per keyword — a multiple of 10 from 10 to 100, default 10 (page 1). A deeper search fetches all pages from the top and costs more. Only raise it when you need ranks past page 1.",
     ),
   finalUrls: z
     .boolean()
     .optional()
     .describe(
-      "Set true to get each result's page URL instead of a google.com/goto redirect. The search then takes a few minutes instead of seconds: the first call starts it and answers that it is still running, and the same call again 2-3 minutes later returns the results at no extra charge. For batch jobs, not while someone waits. Costs about half the credits.",
+      "Set true to get each result's page URL instead of a google.com/goto redirect. The search then takes a few minutes instead of seconds: the first call starts it and answers that it is still running, and the same call again 2-3 minutes later returns the results at no extra charge. For a plain keyword, allow about 2 OpenSEO credits at depth 10 or 7 at depth 100.",
     ),
 } as const;
 
@@ -188,7 +190,7 @@ export const getSerpResultsTool = {
   config: {
     title: "Get Google SERP results",
     description:
-      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Organic rows come in page order with `position` as a site's organic rank; non-organic SERP features may be grouped rather than interleaved depending on the upstream provider. A People Also Ask box gives one people_also_ask row per question, the question in `title`; its answer fills `description`, `url` and `domain` only when Google shows it on the page, which is rare. Google sometimes serves automated searches a page that leaves out sites that really rank; each search is checked for that and repaired, so expect 10-30 seconds. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Costs ~4 credits per keyword at the default depth 10, and each additional 10 of depth adds ~1.2. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
+      "Get live Google organic search results for 1-10 keywords. Use it to see who ranks for a query, verify competitors, compare SERPs across keywords, or gather source URLs before content planning. Organic rows come in page order with `position` as a site's organic rank; non-organic SERP features may be grouped rather than interleaved depending on the upstream provider. A People Also Ask box gives one people_also_ask row per question, the question in `title`; its answer fills `description`, `url` and `domain` only when Google shows it on the page, which is rare. Allow 10-30 seconds for a fresh search. `url` can be a google.com/goto redirect that a plain fetch won't follow; `domain` is the reliable field, and finalUrls returns the page URLs for a job that can wait a few minutes. Without finalUrls, a plain keyword costs about 2–4 OpenSEO credits at depth 10 or 14 at depth 100. Search operators such as site: can cost more. Repeating the same call within 12 hours returns the same results at no charge, so if a response is lost or a keyword is still running, wait a minute and repeat it. Per-keyword errors don't fail the batch. For a site's position over time, use get_rank_tracker or get_search_console_performance.",
     inputSchema,
     outputSchema: serpSchema,
     annotations: {
@@ -248,7 +250,13 @@ export const getSerpResultsTool = {
     );
 
     const requests = lookups.flatMap((lookup) => (lookup.ok ? [lookup] : []));
-    const outcomes = await readSerps(context.billing, requests);
+    // The providers report their costs before the background balance update.
+    // Only fresh billable calls contribute, including a paid task still processing.
+    let credits = 0;
+    const outcomes = await readSerps(context.billing, requests, (costUsd) => {
+      credits += creditsForProviderUsd(costUsd);
+    });
+    const hosted = isHostedMcpClient(context.auth);
 
     const results = lookups.map((lookup) => {
       if (!lookup.ok) {
@@ -304,12 +312,17 @@ export const getSerpResultsTool = {
       `\n\n${okCount} of ${results.length} queries succeeded.`;
 
     return mcpResponse({
-      text,
-      meta: buildProjectMeta(
-        context,
-        args.projectId,
-        `/p/${args.projectId}/keywords`,
-      ),
+      text: hosted
+        ? `This request used ${credits} ${credits === 1 ? "credit" : "credits"}.\n\n${text}`
+        : text,
+      meta: {
+        ...buildProjectMeta(
+          context,
+          args.projectId,
+          `/p/${args.projectId}/keywords`,
+        ),
+        creditsCharged: hosted ? credits : undefined,
+      },
       structuredContent: { results },
     });
   }),

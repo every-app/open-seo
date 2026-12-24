@@ -37,6 +37,7 @@ export const Route = createFileRoute(
       description: role.summary,
       path: role.path,
       titleSuffix: "OpenSEO",
+      noIndex: true,
     }),
   component: HeadOfSeoAndEducationPage,
 });

@@ -97,7 +97,7 @@ Use the root formatter for BadSEO; the website has its own formatter:
 
 ```sh
 # From the repository root
-pnpm exec prettier --write "tests/badseo/**/*.{ts,tsx,json,jsonc,md}"
+pnpm format:write tests/badseo
 pnpm --dir web run format:write
 ```
 

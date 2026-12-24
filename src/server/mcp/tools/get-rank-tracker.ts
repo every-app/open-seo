@@ -6,6 +6,7 @@ import {
   isScheduledCheckQueued,
   isUnsupportedLocationRunError,
   QUEUED_CHECK_COPY,
+  RANK_CHECK_PROVIDER_ERROR,
   type RankTrackingSkipReason,
 } from "@/shared/rank-tracking";
 import { mcpResponse } from "@/server/mcp/formatters";
@@ -126,6 +127,10 @@ function formatLatestRun(
   } | null,
 ): string {
   if (!run) return "Latest run: never";
+  if (run.errorMessage?.startsWith(RANK_CHECK_PROVIDER_ERROR))
+    return run.status === "failed"
+      ? "Latest run: failed. Our search data provider couldn't return results. Try again later."
+      : `Latest run: partial — ${run.errorMessage} Previous positions are shown where available.`;
   if (
     run.status === "failed" &&
     isUnsupportedLocationRunError(run.errorMessage)

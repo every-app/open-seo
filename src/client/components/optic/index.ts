@@ -14,8 +14,10 @@ export {
   FilterSheet,
   WordFilter,
 } from "./FilterSheet";
+export { RateBar } from "./RateBar";
 export { JobMeter } from "./JobMeter";
 export { cssVars, fmtCompact, fmtDecimal, fmtInt } from "./format";
+export { Notice } from "./Notice";
 export { PageFrame, PageHead, usePageShortcuts } from "./PageFrame";
 export { Panel, PanelHead, SectionMessage, StartSteps } from "./Panel";
 export { ChartSkeleton, SkeletonRows } from "./Skeleton";

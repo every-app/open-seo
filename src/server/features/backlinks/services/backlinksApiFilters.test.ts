@@ -87,6 +87,7 @@ describe("client condition count vs server condition budget", () => {
   // The client gates Apply with countFilterConditions; the server enforces the
   // DataForSEO budget while building. They must agree on how many conditions a
   // set of filter values produces, or users get hard errors the UI accepted.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function serverConditionCount(values: BacklinksTabFilterValues): number {
     const expressions = buildBacklinksRowsApiFilters(
       toBacklinksFiltersPayload(values),

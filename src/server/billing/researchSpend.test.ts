@@ -60,6 +60,8 @@ vi.mock("@/server/email/onboarding-drip", () => ({
   sendCreditsExhaustedEvent: vi.fn(),
 }));
 
+import { TASK_HOLD_CREDITS } from "./subscription";
+import { toolCreditBudget } from "./toolCreditBudget";
 import { billResearchSpend, withResearchAdmission } from "./researchSpend";
 
 const customer = {
@@ -70,22 +72,46 @@ const customer = {
 
 /** One research call whose provider work costs four credits. */
 function research() {
-  return withResearchAdmission(customer, "No credits left.", async () => {
-    // Long enough for a call started alongside to ask for its own hold.
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    await billResearchSpend(customer, [
-      {
-        provider: "openrouter",
-        creditFeature: "agent",
-        operation: "test",
-        costUsd: 4 / 1280,
-      },
-    ]);
-  });
+  return withResearchAdmission(
+    customer,
+    "No credits left.",
+    async (available) => {
+      // Long enough for a call started alongside to ask for its own hold.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await billResearchSpend(customer, [
+        {
+          provider: "openrouter",
+          creditFeature: "agent",
+          operation: "test",
+          costUsd: 4 / 1280,
+        },
+      ]);
+      return available;
+    },
+  );
 }
 
 beforeEach(() => {
   wallet.held.clear();
+});
+
+it("skips optional research below its minimum while allowing a requested turn", async () => {
+  wallet.balance = { usage_credits: 10, topup_credits: 14 };
+  const work = vi.fn(async () => "suggestion");
+  await expect(
+    withResearchAdmission(customer, "Low credits", work, 25),
+  ).rejects.toMatchObject({
+    code: "INSUFFICIENT_CREDITS",
+  });
+  expect(work).not.toHaveBeenCalled();
+  await research();
+  expect(wallet.balance.usage_credits).toBe(6);
+});
+
+it("reports the balance before each generation's own hold", async () => {
+  wallet.balance = { usage_credits: 15, topup_credits: 10 };
+  expect(await research()).toBe(25);
+  expect(await research()).toBe(21);
 });
 
 it("runs two research calls at once when the balance covers both", async () => {
@@ -103,4 +129,17 @@ it("spends monthly credits before top-up credits", async () => {
   await research();
 
   expect(wallet.balance).toEqual({ usage_credits: 22, topup_credits: 60 });
+});
+
+it("charges model-backed tools against the same turn budget as other lookups", async () => {
+  wallet.balance = { usage_credits: 100, topup_credits: 0 };
+  const budget = { remaining: TASK_HOLD_CREDITS };
+  await toolCreditBudget.run(budget, async () => {
+    await research();
+    expect(budget.remaining).toBe(TASK_HOLD_CREDITS - 4);
+    await expect(research()).rejects.toMatchObject({
+      code: "SUBREQUEST_LIMIT",
+    });
+  });
+  expect(wallet.balance.usage_credits).toBe(96);
 });

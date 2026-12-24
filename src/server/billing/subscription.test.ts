@@ -72,6 +72,7 @@ import {
   reserveUsageCredits,
   settleUsageCredits,
 } from "./subscription";
+import { toolCreditBudget } from "./toolCreditBudget";
 
 const customer = {
   organizationId: "org_123",
@@ -259,9 +260,27 @@ describe("holdTaskCredits", () => {
   });
 });
 
+const reserve = (callCredits: number[]) =>
+  reserveUsageCredits({
+    customer,
+    customerId: customer.organizationId,
+    callCredits,
+  });
+
 describe("reserveUsageCredits", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("shares an agent turn’s limit across batches before contacting billing", async () => {
+    checkMock.mockResolvedValue({ allowed: true, balance: { remaining: 200 } });
+    await toolCreditBudget.run({ remaining: 100 }, async () => {
+      await reserve([50, 40]);
+      await expect(reserve([11])).rejects.toMatchObject({
+        code: "SUBREQUEST_LIMIT",
+      });
+    });
+    expect(checkMock).toHaveBeenCalledTimes(1);
   });
 
   it("holds the whole estimate on topup when monthly is short", async () => {

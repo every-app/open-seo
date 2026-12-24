@@ -15,6 +15,7 @@ import {
   type ReportRow,
 } from "@/server/features/analytics/keyProviderReports";
 import type { AnalyticsKeyConnection } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PlausibleService } from "@/server/features/plausible/services/PlausibleService";
 import {
   CONVERSIONS_DEFINITION,

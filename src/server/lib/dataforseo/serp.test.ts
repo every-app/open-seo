@@ -107,16 +107,20 @@ describe("rank check task queue", () => {
             cost: 0.0006,
             data: { tag: "kw-2:desktop" },
           },
+          { status_code: 40101, data: { tag: "kw-2:mobile" }, cost: 0 },
         ],
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
+    const onUpstreamFailure = vi.fn();
     const result = await postRankCheckTasks({
+      onUpstreamFailure,
       tasks: [
         { keyword: "alpha", keywordId: "kw-1", device: "desktop" },
         { keyword: "alpha", keywordId: "kw-1", device: "mobile" },
         { keyword: "beta", keywordId: "kw-2", device: "desktop" },
+        { keyword: "beta", keywordId: "kw-2", device: "mobile" },
       ],
       locationCode: 2840,
       languageCode: "en",
@@ -131,6 +135,9 @@ describe("rank check task queue", () => {
       ),
     ).toEqual(["https://api.dataforseo.com/v3/serp/google/organic/task_post"]);
 
+    expect(onUpstreamFailure.mock.calls).toEqual([
+      [{ keyword: "beta", keywordId: "kw-2", device: "mobile" }],
+    ]);
     // DataForSEO rejects tasks carrying stop_crawl_on_match or its related
     // parameters from November 23, 2026.
     expect(

@@ -53,8 +53,14 @@ function mockSearch(outcome: unknown) {
   const post = vi.fn<(input: unknown) => Promise<string>>(async () => "t1");
   mocks.createDataforseoClient.mockReturnValue({
     serp: {
-      taskPostBatch: (inputs: unknown[]) =>
-        Promise.allSettled(inputs.map((input) => post(input))),
+      taskPostBatch: (inputs: unknown[], onBilled: (costUsd: number) => void) =>
+        Promise.allSettled(
+          inputs.map(async (input) => {
+            const taskId = await post(input);
+            onBilled(0.00216);
+            return taskId;
+          }),
+        ),
     },
   });
   mocks.fetchSerpTaskResult.mockImplementation(async () => search.outcome);
@@ -187,7 +193,11 @@ describe("get_serp_results", () => {
 
     expect(post).toHaveBeenCalledTimes(1);
     expect(mocks.fetchSerpTaskResult).toHaveBeenCalledTimes(1);
-    expect(repeat.structuredContent).toEqual(first.structuredContent);
+    expect(first.structuredContent.meta?.creditsCharged).toBe(3);
+    expect(repeat.structuredContent.meta?.creditsCharged).toBe(0);
+    expect(repeat.structuredContent.results).toEqual(
+      first.structuredContent.results,
+    );
   });
 
   it("checks a still-running search once on a repeat instead of polling it", async () => {
@@ -278,6 +288,7 @@ describe("get_serp_results", () => {
     );
 
     expect(post).toHaveBeenCalledTimes(1);
+    expect(repeat.structuredContent.meta?.creditsCharged).toBe(0);
     expect(itemsOf(repeat)).toHaveLength(1);
   });
 
@@ -302,11 +313,15 @@ describe("get_serp_results", () => {
 
   it("fetches Cloro live SERPs synchronously, caches results for free repeats, and keeps finalUrls on DataForSEO", async () => {
     mocks.chooseSerpProvider.mockResolvedValue("cloro");
-    mocks.fetchCloroLiveSerpsBatch.mockResolvedValue([
-      { status: "fulfilled", value: [organic(1, "cloro-hit.com")] },
-    ]);
+    mocks.fetchCloroLiveSerpsBatch.mockImplementationOnce(
+      async (_customer, _queries, onBilled: (costUsd: number) => void) => {
+        onBilled(0.00155);
+        return [{ status: "fulfilled", value: [organic(1, "cloro-hit.com")] }];
+      },
+    );
 
     const first = await getSerpResultsTool.handler(args, toolContext);
+    expect(first.structuredContent.meta?.creditsCharged).toBe(2);
     expect(itemsOf(first)).toMatchObject([
       { type: "organic", position: 1, domain: "cloro-hit.com" },
     ]);
@@ -314,6 +329,7 @@ describe("get_serp_results", () => {
 
     // Repeat is answered from the R2 cache with no second provider call.
     const repeat = await getSerpResultsTool.handler(args, toolContext);
+    expect(repeat.structuredContent.meta?.creditsCharged).toBe(0);
     expect(mocks.fetchCloroLiveSerpsBatch).toHaveBeenCalledTimes(1);
     expect(itemsOf(repeat)).toMatchObject([
       { type: "organic", position: 1, domain: "cloro-hit.com" },
@@ -325,6 +341,14 @@ describe("get_serp_results", () => {
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({ finalUrls: true }),
     );
+  });
+
+  it("keeps deep keyword searches on DataForSEO when Cloro is selected", async () => {
+    mocks.chooseSerpProvider.mockResolvedValue("cloro");
+    const { post } = mockSearch(completed(organic(80, "deep.com")));
+    await getSerpResultsTool.handler({ ...args, depth: 100 }, toolContext);
+    expect(post).toHaveBeenCalledWith(expect.objectContaining({ depth: 100 }));
+    expect(mocks.fetchCloroLiveSerpsBatch).not.toHaveBeenCalled();
   });
 
   it("collects a pending DataForSEO receipt even if traffic flips to Cloro", async () => {

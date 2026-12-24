@@ -1,10 +1,6 @@
 import type { WidgetContext, WidgetSnapshot } from "@/shared/mcp-contracts";
 
-/**
- * What a widget needs from wherever it is drawn. An MCP App gets snapshots
- * through the conversation (useMcpHost); an embed link fetches them from its
- * own data endpoint (useEmbedHost). Widgets only see this.
- */
+/** Actions available to an MCP App inside a conversation. */
 export type WidgetHost = {
   snapshot: WidgetSnapshot | undefined;
   /** Shows an earlier snapshot again without another call. */

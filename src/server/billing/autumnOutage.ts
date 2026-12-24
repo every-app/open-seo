@@ -1,6 +1,8 @@
-// The SDK's own errors for a request that did not get an answer: a charge
-// may still have gone through on Autumn's side. Matched by class name, as
-// the SDK does not set `name` on them.
+// A request that did not get an answer: a charge may still have gone through
+// on Autumn's side. The SDK answers a fetch that failed or timed out with its
+// own 555 and throws it as an API error; the class names are what it throws
+// when that is turned off. Matched by class name, as the SDK does not set
+// `name` on them.
 const NO_ANSWER_ERROR_NAMES = new Set([
   "RequestTimeoutError",
   "ConnectionError",
@@ -10,10 +12,11 @@ const NO_ANSWER_ERROR_NAMES = new Set([
 export const isNoAnswerError = (error: unknown): error is Error =>
   error instanceof Error &&
   (NO_ANSWER_ERROR_NAMES.has(error.name) ||
-    NO_ANSWER_ERROR_NAMES.has(error.constructor.name));
+    NO_ANSWER_ERROR_NAMES.has(error.constructor.name) ||
+    ("statusCode" in error && error.statusCode === 555));
 
 // Autumn has gone down for one to three minutes at a time, answering with
-// 503s, timeouts, and the SDK's own 555 for a request that never reached it.
+// 503s, timeouts, and the SDK's own 555 for a request that got no answer.
 // Calls that must not fail on such an outage keep calling for this long.
 // Paid Workflow steps allow 5 minutes, room for a hold and a settle that each
 // wait this long around their provider call.

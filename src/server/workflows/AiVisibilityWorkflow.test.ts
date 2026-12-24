@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   prepare: vi.fn(),
   post: vi.fn(),
   live: vi.fn(),
-  model: vi.fn(),
   collect: vi.fn(),
   late: vi.fn(),
   settle: vi.fn(),
@@ -17,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   steps: vi.fn(),
 }));
 vi.mock("cloudflare:workers", () => ({ WorkflowEntrypoint: vi.fn() }));
+vi.mock("@/server/features/ai-visibility/services/aiPromptResearch", () => ({
+  runPromptResearch: vi.fn(),
+}));
 vi.mock("@/server/features/ai-visibility/services/aiResearchKeywords", () => ({
   runAiResearchSetup: vi.fn(),
 }));
@@ -26,7 +28,6 @@ vi.mock(
     prepareAiRun: mocks.prepare,
     postAiBatch: mocks.post,
     collectAiLiveBatch: mocks.live,
-    collectAiModelBatch: mocks.model,
     collectAiRound: mocks.collect,
     collectLateAiAnswers: mocks.late,
   }),
@@ -59,7 +60,14 @@ const customer = {
   userEmail: "user@example.com",
 };
 const task = { tag: "answer", taskId: "task", engine: "chatgpt" };
-const hold = { hold: { lockId: "lock" }, path: [], tasks: [task] };
+const hold = {
+  hold: { lockId: "lock" },
+  path: [],
+  tasks: [task],
+  provider: "dataforseo",
+  chargeAt: "submission",
+  creditFeature: "ai_prompt_responses",
+};
 function execute() {
   // The mocked base and pgStep use no execution context, bindings, or step methods besides the sleeps.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- minimal test runtime boundary
@@ -90,7 +98,7 @@ beforeEach(() => {
   });
   mocks.post.mockResolvedValue({ pending: [task], hold });
   mocks.collect.mockResolvedValue({ pending: [], retry: [] });
-  mocks.late.mockResolvedValue([]);
+  mocks.late.mockResolvedValue({ pending: [] });
 });
 
 describe("AI visibility workflow", () => {
@@ -107,11 +115,72 @@ describe("AI visibility workflow", () => {
       true,
     );
     expect(mocks.sleep).toHaveBeenCalledOnce();
-    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith("run", customer, [
-      hold,
-      hold,
-    ]);
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [hold, hold],
+      {},
+    );
     expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith("run");
+  });
+
+  it("settles accepted and retried prompts together on the original reservation", async () => {
+    const retry = {
+      holdLockId: "lock",
+      engine: "chatgpt",
+      tasks: [{ tag: "other", prompt: "Other prompt", attempts: 1 }],
+    };
+    const other = { ...task, tag: "other", taskId: "second" };
+    const first = { ...hold, postedCostUsd: 0.001 };
+    const second = { ...hold, tasks: [other], postedCostUsd: 0.002 };
+    mocks.post
+      .mockResolvedValueOnce({ pending: [task], hold: first, retry })
+      .mockResolvedValueOnce({ pending: [other], hold: second })
+      .mockResolvedValueOnce({ pending: [], hold: null });
+    await execute();
+    expect(mocks.steps).toHaveBeenCalledWith(
+      "post-0-retry-1",
+      expect.objectContaining({
+        retries: { limit: 0, delay: "1 second" },
+      }),
+    );
+    expect(mocks.post).toHaveBeenNthCalledWith(
+      2,
+      "run",
+      customer,
+      expect.anything(),
+      retry,
+      expect.objectContaining({ hold: hold.hold }),
+    );
+    expect(mocks.collect).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      [task, other],
+      true,
+    );
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [{ ...hold, tasks: [task, other], postedCostUsd: 0.003 }],
+      {},
+    );
+    expect(mocks.settle.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.finalize.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("restores each provider's billing terms on older workflow checkpoints", async () => {
+    const saved = { hold: hold.hold, path: [], tasks: [task] };
+    mocks.post
+      .mockResolvedValueOnce({ pending: [], hold: saved })
+      .mockResolvedValueOnce({
+        pending: [],
+        hold: { ...saved, creditFeature: "ai_prompt_responses" },
+      });
+    await execute();
+    expect(mocks.settle.mock.calls[0][2]).toMatchObject([
+      { provider: "dataforseo", chargeAt: "submission" },
+      { provider: "cloro", chargeAt: "completion" },
+    ]);
   });
 
   it("polls the bare task list an older deploy's post step saved, with no hold to settle", async () => {
@@ -129,7 +198,7 @@ describe("AI visibility workflow", () => {
       batches: [{ engine: "chatgpt", tasks: [] }],
     });
     await execute();
-    expect(mocks.model).toHaveBeenCalledOnce();
+    expect(mocks.live).toHaveBeenCalledOnce();
     expect(mocks.steps).toHaveBeenCalledWith("read-model-0", {
       retries: { limit: 2, delay: "10 seconds" },
       timeout: "5 minutes",
@@ -145,8 +214,23 @@ describe("AI visibility workflow", () => {
       live: true,
       batches: [[]],
     });
+    mocks.live.mockImplementationOnce(
+      async (
+        checkpoint: (
+          attempt: number,
+          run: () => Promise<void>,
+        ) => Promise<void>,
+      ) => {
+        for (const attempt of [1, 2, 3])
+          await checkpoint(attempt, async () => {});
+      },
+    );
     await execute();
-    expect(mocks.live).toHaveBeenCalledOnce();
+    for (const name of ["live-0", "live-0-retry-1", "live-0-retry-2"])
+      expect(mocks.steps).toHaveBeenCalledWith(name, {
+        retries: { limit: 0, delay: "1 second" },
+        timeout: "10 minutes",
+      });
     expect(mocks.post).not.toHaveBeenCalled();
     expect(mocks.sleep).not.toHaveBeenCalled();
     expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith("run");
@@ -166,26 +250,50 @@ describe("AI visibility workflow", () => {
     );
   });
 
+  it("keeps final Cloro charges from both normal and late checkpoints", async () => {
+    mocks.collect
+      .mockResolvedValueOnce({
+        pending: [task],
+        retry: [],
+        cloroCosts: { first: 0.00155 },
+      })
+      .mockResolvedValue({ pending: [task], retry: [] });
+    mocks.late.mockResolvedValue({ pending: [], taskCosts: { answer: 0 } });
+    await execute();
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [hold, hold],
+      { first: 0.00155, answer: 0 },
+    );
+  });
+
   it("stops reading late answers before the credit hold expires, then settles", async () => {
     mocks.collect.mockResolvedValue({ pending: [task], retry: [] });
-    mocks.late.mockResolvedValue([task]);
+    mocks.late.mockResolvedValue({ pending: [task] });
     await execute();
     // Every 30 minutes for the 23 hours before the 24-hour hold expires.
     expect(mocks.late).toHaveBeenCalledTimes(45);
     expect(mocks.settle).toHaveBeenCalledOnce();
   });
 
-  it("posts failed answers again in a step that never retries, but not after the last round", async () => {
+  it("gives a replacement on the final poll time to finish, bounded by the two retries", async () => {
     const batch = { engine: "chatgpt", tasks: [{ tag: "answer", prompt: "" }] };
-    mocks.collect.mockResolvedValue({ pending: [task], retry: [batch] });
+    for (let i = 0; i < 8; i++)
+      mocks.collect.mockResolvedValueOnce({ pending: [task], retry: [] });
+    mocks.collect
+      .mockResolvedValueOnce({ pending: [], retry: [batch] })
+      .mockResolvedValueOnce({ pending: [], retry: [batch] });
     await execute();
     expect(mocks.post).toHaveBeenCalledWith(
       "run",
       customer,
       expect.anything(),
       batch,
+      undefined,
     );
-    expect(mocks.steps).toHaveBeenCalledWith("repost-0-0", {
+    expect(mocks.collect).toHaveBeenCalledTimes(11);
+    expect(mocks.steps).toHaveBeenCalledWith("repost-8-0", {
       retries: { limit: 0, delay: "1 second" },
       timeout: "5 minutes",
     });
@@ -237,11 +345,13 @@ describe("AI visibility workflow", () => {
     const consoleError = vi.spyOn(console, "error");
     await expect(execute()).rejects.toThrow(error);
     expect(consoleError).not.toHaveBeenCalled();
-    // The answers that arrived before the failure are still charged.
-    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith("run", customer, [
-      hold,
-      hold,
-    ]);
+    // A failed workflow still settles its open holds.
+    expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(
+      "run",
+      customer,
+      [hold, hold],
+      {},
+    );
     expect(mocks.markFailed).toHaveBeenCalledExactlyOnceWith("run");
   });
 });

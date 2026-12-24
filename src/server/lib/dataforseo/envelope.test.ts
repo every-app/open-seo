@@ -88,7 +88,10 @@ describe("assertOk", () => {
     };
 
     expect(() => assertOk({ status_code: 20000, tasks: [task] })).toThrow(
-      expect.objectContaining({ code: "UPSTREAM_UNAVAILABLE" }),
+      expect.objectContaining({
+        code: "UPSTREAM_UNAVAILABLE",
+        details: { provider: "dataforseo", providerStatus: "40101" },
+      }),
     );
     const event = "dataforseo.upstream-task-failed";
     expect(warn.mock.calls).toEqual([

@@ -60,6 +60,7 @@ describe("deriveBillingCustomerStatusSnapshot", () => {
   });
 
   it("reads whether the paid plan is priced off the expanded plan", () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const pricedWith = (plan?: { price: unknown }) =>
       deriveBillingCustomerStatusSnapshot({
         id: "org_1",

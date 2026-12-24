@@ -915,6 +915,27 @@
 :root[data-finish="optic"] [data-slot="sidebar-footer"] {
   border-top-color: var(--o-line);
 }
+.o-sidebar-notice {
+  margin: 12px 8px;
+  padding: 8px 12px 4px;
+  border: 1px solid var(--o-line-2);
+  border-radius: var(--o-r-ctl);
+  background: var(--o-switcher-face);
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-sidebar-notice a {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-top: 1px solid var(--o-line);
+  font-size: var(--o-t-xs);
+}
+.o-sidebar-notice a:hover,
+.o-sidebar-notice a:focus-visible {
+  color: var(--o-accent-text);
+}
 /* The project switcher: the strongest thing at the top of the sidebar. A
    raised control above the nav rows, with a 20px mark (--o-lead-ic, aligned
    with the nav icons and wordmark), the name in semibold (up to three lines)
@@ -1723,6 +1744,13 @@ button.o-switcher[data-popup-open] {
   flex: none;
   color: var(--o-warn);
 }
+.o-notice.o-notice-info {
+  margin-top: 0;
+  background: var(--o-info-tint);
+}
+.o-notice-info svg {
+  color: var(--o-info);
+}
 .o-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -2464,11 +2492,18 @@ a.o-serp-row:focus-visible .o-ext {
 }
 .o-kd .o-mini {
   width: 28px;
+}
+.o-rate-bar,
+.o-kd .o-mini {
   height: 4px;
   border-radius: 2px;
   background: var(--o-track);
   overflow: hidden;
 }
+.o-rate-bar i {
+  background: var(--o-accent-text);
+}
+.o-rate-bar i,
 .o-kd .o-mini i {
   display: block;
   height: 100%;
@@ -3539,6 +3574,44 @@ a.o-serp-row:focus-visible .o-ext {
   justify-content: space-between;
   gap: 16px;
   padding: 32px 0 20px;
+}
+.o-page-head:has(+ .o-tool-nav) {
+  padding-bottom: 16px;
+}
+.o-tool-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+}
+.o-tool-nav:has(+ .o-head) {
+  padding-bottom: 0;
+}
+.o-tool-nav .o-seg {
+  max-width: 100%;
+}
+.o-tool-nav .o-seg a {
+  gap: 6px;
+}
+.o-tool-nav .o-seg svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.o-tool-nav .o-seg a[aria-current] svg {
+  color: var(--o-accent-text);
+}
+@media (max-width: 520px) {
+  .o-tool-nav .o-seg a {
+    font-size: var(--o-t-xs);
+    padding: 0 8px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+    justify-content: center;
+  }
 }
 .o-page-head h1 {
   font-size: var(--o-t-xl);

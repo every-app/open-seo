@@ -257,6 +257,7 @@ export function createGa4AdminClient(opts: {
     return response.json();
   }
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function propertyUrl(base: string, propertyId: string, child: string): URL {
     const canonicalId = propertyIdSchema.parse(propertyId);
     return new URL(`${base}/${canonicalId}/${child}`);

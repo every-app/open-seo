@@ -10,6 +10,7 @@ import {
   invalidFieldName,
   isNoResultsTask,
   isTaskInProgress,
+  warnIfUpstreamTaskFailed,
   parseTaskItems,
   type DataforseoApiResponse,
   type DataforseoItemsTask,
@@ -20,6 +21,7 @@ import { AppError } from "@/server/lib/errors";
 import {
   buildRankCheckResult,
   clampSerpDepth,
+  type RankCheckTaskOutcome,
 } from "@/server/lib/serp-results";
 
 // Default depth for a single SERP. DataForSEO crawls (and bills) one Google
@@ -127,6 +129,7 @@ export async function fetchLiveSerp(
   const response = await dataforseoPost(
     "/v3/serp/google/organic/live/advanced",
     [serpQueryParams(input)],
+    { retryLimits: true },
   );
   // DataForSEO uses a task error for a valid empty SERP. Keep the charged
   // response in the normal billing path and return an empty item list.
@@ -168,15 +171,22 @@ export interface PostedRankCheckTask extends RankCheckTaskInput {
   provider?: "dataforseo" | "cloro";
   /** Open Autumn hold lockId covering this Cloro task until terminal poll. */
   holdLockId?: string;
+  /** Older rank receipts could use a terminal quote when no charge was reported. */
+  confirmedChargesOnly?: true;
 }
 
-export async function postRankCheckTasks(input: {
+export interface RankCheckPostInput {
+  onUpstreamFailure?: (task: RankCheckTaskInput) => void;
   tasks: RankCheckTaskInput[];
   locationCode: number;
   languageCode: string;
   locationName?: string;
   depth: number;
-}): Promise<DataforseoApiResponse<PostedRankCheckTask[]>> {
+}
+
+export async function postRankCheckTasks(
+  input: RankCheckPostInput,
+): Promise<DataforseoApiResponse<PostedRankCheckTask[]>> {
   if (input.tasks.length === 0 || input.tasks.length > MAX_TASKS_PER_POST) {
     throw new AppError(
       "INTERNAL_ERROR",
@@ -226,6 +236,14 @@ export async function postRankCheckTasks(input: {
     const tag: unknown = entry.data?.tag;
     const task = typeof tag === "string" ? byTag.get(tag) : undefined;
     if (entry.status_code !== 20100 || !entry.id || !task) {
+      if (
+        task &&
+        warnIfUpstreamTaskFailed(
+          entry.status_code,
+          "/v3/serp/google/organic/task_post",
+        )
+      )
+        input.onUpstreamFailure?.(task);
       console.warn(
         `dataforseo.task_post.rejected-entry (${entry.status_code}): ${entry.status_message}`,
       );
@@ -242,11 +260,6 @@ export async function postRankCheckTasks(input: {
     },
   };
 }
-
-type RankCheckTaskOutcome =
-  | { status: "pending" }
-  | { status: "failed"; message: string }
-  | { status: "completed"; result: RankCheckResult };
 
 /**
  * Collect one queued task's result. Deliberately not metered and not wrapped
@@ -270,7 +283,7 @@ export async function fetchRankCheckTaskResult(input: {
 
 export type QueuedSerpOutcome<T> =
   | { status: "pending" }
-  | { status: "failed"; message: string }
+  | { status: "failed"; message: string; upstreamFailure: boolean }
   | { status: "completed"; items: T[] };
 
 /**
@@ -298,8 +311,13 @@ async function fetchQueuedSerpTask<T extends z.ZodTypeAny>(
     // "No Search Results" is valid for obscure/new keywords — same treatment
     // as the live path's treatNoResultsAsEmpty.
     if (!isNoResultsTask(task)) {
+      const upstreamFailure = warnIfUpstreamTaskFailed(
+        task.status_code,
+        `/v3/serp/google/${input.seType}/task_get`,
+      );
       return {
         status: "failed",
+        upstreamFailure,
         message:
           task.status_message || `DataForSEO task failed (${task.status_code})`,
       };
@@ -352,6 +370,7 @@ async function postOneSerpTask(
   const response = await dataforseoPost<DataforseoTaskLike & { id?: string }>(
     path,
     [task],
+    { retryLimits: true },
   );
   if (!response || response.status_code !== 20000) {
     throw failedResponseError(response, "DataForSEO task_post failed");

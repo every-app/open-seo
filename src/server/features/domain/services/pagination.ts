@@ -6,7 +6,8 @@ export function computeHasMore(
   totalCount: number | null | undefined,
   pageSize: number,
 ): boolean {
-  return totalCount != null
-    ? offset + fetchedCount < totalCount
-    : fetchedCount === pageSize;
+  // A short or empty page means the provider ran out of rows even when its
+  // total_count overshoots the actual result set.
+  if (fetchedCount < pageSize) return false;
+  return totalCount != null ? offset + fetchedCount < totalCount : true;
 }

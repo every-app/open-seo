@@ -3,8 +3,12 @@ import { waitUntil } from "cloudflare:workers";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { RankTrackingKeywordService } from "@/server/features/rank-tracking/services/RankTrackingKeywordService";
-import { getLatestResults } from "@/server/features/rank-tracking/services/rankTrackingResults";
-import { AppError, asAppError } from "@/server/lib/errors";
+import {
+  getLatestResults,
+  requireConfig,
+  loadRankConfigTrend,
+} from "@/server/features/rank-tracking/services/rankTrackingResults";
+import { asAppError } from "@/server/lib/errors";
 import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { markOnboardingMilestone } from "@/server/email/onboarding-drip";
@@ -20,6 +24,7 @@ import {
   getLatestResultsSchema,
   getLatestRunSchema,
   estimateCostSchema,
+  previewRankCostSchema,
   addKeywordsSchema,
   removeKeywordsSchema,
   setKeywordsPinnedSchema,
@@ -35,16 +40,6 @@ export interface RankKeywordHistoryPoint {
   position: number | null;
 }
 
-interface RankConfigTrendPoint {
-  runId: string;
-  checkedAt: string;
-  top3: number;
-  top4to10: number;
-  top11to20: number;
-  notRanking: number;
-  notChecked: number;
-}
-
 export interface RankPositionMatrixCell {
   runId: string;
   checkedAt: string;
@@ -52,17 +47,6 @@ export interface RankPositionMatrixCell {
   position: number | null;
   /** False when the keyword was tracked but this run got no result for it. */
   checked: boolean;
-}
-
-async function requireConfig(configId: string, projectId: string) {
-  const config = await RankTrackingRepository.getConfigById({
-    configId,
-    projectId,
-  });
-  if (!config) {
-    throw new AppError("INTERNAL_ERROR", "Rank tracking config not found");
-  }
-  return config;
 }
 
 export const getRankTrackingConfigs = createServerFn({ method: "POST" })
@@ -180,6 +164,7 @@ export const triggerRankCheck = createServerFn({ method: "POST" })
       projectId: context.projectId,
       billingCustomer: context,
       keywordIds: data.keywordIds,
+      maxCostCredits: data.maxCostCredits,
     });
 
     if (result.ok) {
@@ -217,6 +202,16 @@ export const getLatestRankRun = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     return RankTrackingService.getLatestRun(data.configId, context.projectId);
   });
+
+export const previewRankCheckCost = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(previewRankCostSchema)
+  .handler(({ data, context }) =>
+    RankTrackingKeywordService.previewCost({
+      ...data,
+      projectId: context.projectId,
+    }),
+  );
 
 export const estimateRankCheckCost = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -365,33 +360,9 @@ export const getRankKeywordHistory = createServerFn({ method: "POST" })
 export const getRankConfigTrend = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(getConfigTrendSchema)
-  .handler(async ({ data, context }): Promise<RankConfigTrendPoint[]> => {
-    await requireConfig(data.configId, context.projectId);
-    const rows = await RankTrackingRepository.getConfigTrend(
-      data.configId,
-      data.device,
-      data.sinceDays,
-    );
-    // SQLite sum()/count() can return strings; coerce and derive "not ranking"
-    // (position > 20 or null) as the remainder of the checked keywords, and
-    // "not checked" (the check failed, so no row) as the remainder of the
-    // run's keywords, so the buckets cover every tracked keyword.
-    return rows.map((row) => {
-      const top3 = Number(row.top3) || 0;
-      const top4to10 = Number(row.top4to10) || 0;
-      const top11to20 = Number(row.top11to20) || 0;
-      const total = Number(row.total) || 0;
-      return {
-        runId: row.runId,
-        checkedAt: row.checkedAt,
-        top3,
-        top4to10,
-        top11to20,
-        notRanking: Math.max(0, total - top3 - top4to10 - top11to20),
-        notChecked: Math.max(0, row.keywordsTotal - total),
-      };
-    });
-  });
+  .handler(({ data, context }) =>
+    loadRankConfigTrend({ ...data, projectId: context.projectId }),
+  );
 
 export const getRankPositionMatrix = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

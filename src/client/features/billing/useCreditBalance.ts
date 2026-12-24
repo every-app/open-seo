@@ -7,8 +7,8 @@ import {
 } from "@/shared/billing";
 
 /** The signed-in organization's plan and remaining credits in USD. */
-export function useCreditBalance() {
-  const accountQuery = useQuery(billingAccountQueryOptions());
+export function useCreditBalance(enabled = true) {
+  const accountQuery = useQuery({ ...billingAccountQueryOptions(), enabled });
   const account = accountQuery.data;
 
   const monthlyRemaining = account?.monthlyRemainingUsd ?? 0;

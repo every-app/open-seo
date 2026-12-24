@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { ANALYTICS_PROVIDER_ADAPTERS } from "@/server/features/analytics/analyticsProviderAdapters";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import {

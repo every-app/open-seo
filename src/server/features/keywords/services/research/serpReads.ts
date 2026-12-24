@@ -1,11 +1,10 @@
 import { partition } from "remeda";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { fetchCloroLiveSerpsBatch } from "@/server/lib/cloro/metered";
+import { keywordSerps } from "@/server/lib/organic-serps";
 import {
   createDataforseoClient,
   fetchGoogleJobsTaskResult,
-  fetchSerpTaskResult,
   type GoogleJobsItem,
   type GoogleJobsQuery,
   type SerpLiveItem,
@@ -18,8 +17,6 @@ import {
 } from "@/server/lib/dataforseo/serp";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
-import { chooseSerpProvider } from "@/server/lib/serp-provider";
-import { isSupportedLocationCode } from "@/shared/keyword-locations";
 
 // Polling stops 40 s into the call so it answers inside the 60 s many MCP
 // clients wait. A search usually finishes within about 20 s.
@@ -233,22 +230,13 @@ async function runBatch<Q, T>(
 export async function readSerps(
   billing: BillingCustomerContext,
   requests: Array<SerpReadRequest<SerpTaskQuery>>,
+  onBilled?: (costUsd: number) => void,
 ): Promise<SerpReadOutcome<SerpLiveItem>[]> {
   if (requests.length === 0) return [];
-  const provider = await chooseSerpProvider();
+
   return readQueuedSerps<SerpTaskQuery, SerpLiveItem>(
     {
-      post: (queries) =>
-        createDataforseoClient(billing).serp.taskPostBatch(queries),
-      live:
-        provider === "cloro"
-          ? {
-              supports: (query) =>
-                !query.finalUrls && isSupportedLocationCode(query.locationCode),
-              fetch: (queries) => fetchCloroLiveSerpsBatch(billing, queries),
-            }
-          : undefined,
-      collect: fetchSerpTaskResult,
+      ...(await keywordSerps(billing, onBilled)),
       itemSchema: serpSnapshotItemSchema,
       collectsOnRepeat: (query) => Boolean(query.finalUrls),
     },

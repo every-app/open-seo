@@ -1,21 +1,9 @@
 import { useState, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import {
-  CaretDownIcon,
-  DownloadSimpleIcon,
-  BracketsCurlyIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Panel } from "@/client/components/optic";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/client/components/ui/dropdown-menu";
+import { ExportMenu, Panel } from "@/client/components/optic";
 import { exportAiVisibilityData } from "@/serverFunctions/ai-visibility";
 import { safeHttpUrl } from "@/shared/safe-url";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -68,6 +56,7 @@ export function PromptsView({
   onReview: (patch: AiTrackerPatch) => void;
   reducePending: boolean;
 }) {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [branded, setBranded] = useState<BrandedFilter>(BrandedFilter.All);
   // Archiving keeps a prompt's history for when it is added back; archived
@@ -109,13 +98,25 @@ export function PromptsView({
         <div className="av-strip">
           <AiQueryError
             error={results.error}
-            retry={results.refetch}
+            retry={() => results.refetch()}
             retrying={results.isFetching}
           />
         </div>
       ) : null}
       <PromptTable
-        projectId={projectId}
+        edit={{
+          projectId,
+          scheduled: Boolean(state.tracker?.enabled),
+          pending: reducePending,
+          onEdit,
+          onReduce,
+          onReview,
+          onOpen: (prompt) =>
+            void navigate({
+              to: "/p/$projectId/ai-visibility/prompts/$promptId",
+              params: { projectId, promptId: prompt.id },
+            }),
+        }}
         prompts={prompts}
         topics={state.topics}
         search={search}
@@ -123,11 +124,6 @@ export function PromptsView({
         engines={state.engines}
         rows={results.data}
         loading={results.isLoading}
-        scheduled={Boolean(state.tracker?.enabled)}
-        pending={reducePending}
-        onEdit={onEdit}
-        onReduce={onReduce}
-        onReview={onReview}
         onClearFilters={() => {
           setSearch("");
           setBranded(BrandedFilter.All);
@@ -177,28 +173,12 @@ function ExportAnswersMenu({
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={exportMutation.isPending}
-        render={<button type="button" className="o-btn o-btn-secondary o-sm" />}
-      >
-        <DownloadSimpleIcon aria-hidden />
-        <span className="o-export-label">Export</span>
-        <CaretDownIcon aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-60 p-1.5">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Export the latest run's answers</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => exportMutation.mutate("csv")}>
-            <DownloadSimpleIcon aria-hidden />
-            Download CSV
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => exportMutation.mutate("json")}>
-            <BracketsCurlyIcon aria-hidden />
-            Download JSON
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ExportMenu
+      label="Export the latest run's answers"
+      disabled={exportMutation.isPending}
+      formats={["csv"]}
+      onExport={() => exportMutation.mutate("csv")}
+      onJson={() => exportMutation.mutate("json")}
+    />
   );
 }

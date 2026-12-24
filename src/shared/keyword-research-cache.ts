@@ -26,6 +26,7 @@ export const keywordResultSchema = z.object({
   rows: z.array(cachedKeywordRowSchema),
   source: z.enum(["related", "suggestions", "ideas", "google_ads", "blended"]),
   usedFallback: z.boolean(),
+  partial: z.boolean().optional(),
 });
 
 // v5 blends suggestions and ideas. Never restore v4 collapsed variants.

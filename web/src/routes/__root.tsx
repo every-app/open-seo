@@ -58,6 +58,35 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Remove the internal fragment before the router or analytics sees
+            the URL. Start the region lookup while the app bundle loads. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if (location.hash.startsWith("#os_source=")) {
+              const params = new URLSearchParams(location.hash.slice(1));
+              window.__signupEntry = params.get("os_source");
+              const clean = new URL(location.href);
+              clean.hash = params.get("anchor") || "";
+              history.replaceState(history.state, "", clean);
+            }
+            window.__privacyRegion = (async () => {
+              let timer;
+              try {
+                const controller = new AbortController();
+                timer = setTimeout(() => controller.abort(), 4000);
+                const response = await fetch("/api/privacy-region", {
+                  referrerPolicy: "no-referrer",
+                  signal: controller.signal
+                });
+                return !response.ok || (await response.json())?.optIn !== false;
+              } catch {
+                return true;
+              } finally {
+                clearTimeout(timer);
+              }
+            })();`,
+          }}
+        />
         <HeadContent />
         {/* Plausible and OpenAnalytics count visits without cookies, so they run
             for everyone; the Visit counts opt-out (plausible_ignore) skips both.

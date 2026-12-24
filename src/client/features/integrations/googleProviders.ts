@@ -1,4 +1,8 @@
-import { queryOptions, type QueryKey } from "@tanstack/react-query";
+import {
+  queryOptions,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import {
   ChartLineIcon,
   MagnifyingGlassIcon,
@@ -182,8 +186,12 @@ export const googleProviders: Record<GoogleProvider, ProviderConfig> = {
       ["searchPerformance", projectId],
       ["searchPerformanceOpportunities", projectId],
       ["searchPerformanceTable", projectId],
+      ["searchPerformanceChanges", projectId],
+      ["searchPerformanceDetail", projectId],
       ["dashboardActivation", projectId],
       ["dashboardGscReport", projectId],
+      ["dashboardEmergingQueries", projectId],
+      ["dashboardGscKeywords", projectId],
       ["dashboardGscOpportunities", projectId],
       ["seoWrapped", projectId],
     ],
@@ -237,3 +245,17 @@ export const googleConnectionOptions = (
     queryKey: [`${provider}Connection`, projectId],
     queryFn: () => googleProviders[provider].getConnection(projectId),
   });
+
+export function refreshGoogleConnection(
+  client: QueryClient,
+  provider: GoogleProvider,
+  projectId: string,
+) {
+  const config = googleProviders[provider];
+  client.removeQueries({ queryKey: [config.accountsKey, projectId] });
+  for (const queryKey of [
+    googleConnectionOptions(provider, projectId).queryKey,
+    ...config.dependentKeys(projectId),
+  ])
+    void client.invalidateQueries({ queryKey });
+}

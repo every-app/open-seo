@@ -14,6 +14,7 @@ import {
   trackerEngines,
 } from "./aiVisibilityConfiguration";
 import { aiRunView } from "./aiVisibilityResults";
+import { AI_ANSWER_FAILURES } from "./aiVisibilityErrors";
 import { reconcileAiRun } from "./aiVisibilityRuns";
 import { hasDataforseoAccess } from "@/server/lib/provider-access";
 
@@ -32,9 +33,12 @@ const AI_ENGINE_NOTES: Record<AiEngine, string> = {
   perplexity: LIVE_NOTE,
 };
 
-export async function getTracker(input: {
-  projectId: string;
-}): Promise<AiTrackerState> {
+export async function getTracker(
+  input: {
+    projectId: string;
+  },
+  { reconcile = true } = {},
+): Promise<AiTrackerState> {
   const [config, competitors, recent, providerKey, project] = await Promise.all(
     [
       repo.getConfiguration(input.projectId),
@@ -45,7 +49,9 @@ export async function getTracker(input: {
     ],
   );
   // A run whose workflow stopped is failed here, so it never looks stuck.
-  const runs = await Promise.all(recent.map((run) => reconcileAiRun(run)));
+  const runs = reconcile
+    ? await Promise.all(recent.map((run) => reconcileAiRun(run)))
+    : recent;
   const [observations, answered] = await Promise.all([
     repo.getObservationStatuses(runs.map((r) => r.id)),
     config
@@ -86,7 +92,11 @@ export async function getTracker(input: {
       languageCode: tracker.languageCode,
       scheduleInterval: tracker.scheduleInterval,
       nextCheckAt: tracker.nextCheckAt,
-      lastSkipReason: tracker.lastSkipReason,
+      lastSkipReason:
+        tracker.lastSkipReason === AI_ANSWER_FAILURES.runFailed ||
+        tracker.lastSkipReason === AI_ANSWER_FAILURES.notCollected
+          ? null
+          : tracker.lastSkipReason,
       createdAt: tracker.createdAt,
     },
     topics: aiTopics(config),

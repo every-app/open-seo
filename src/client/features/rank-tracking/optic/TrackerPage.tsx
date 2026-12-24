@@ -1,3 +1,4 @@
+import { CountryFlag } from "@/client/components/CountryFlag";
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
@@ -11,8 +12,8 @@ import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useMoney } from "@/client/lib/useMoney";
 import {
-  estimateRankCheckCost,
   getLatestRankResults,
+  getRankConfigTrend,
   getRankPositionMatrix,
 } from "@/serverFunctions/rank-tracking";
 import {
@@ -23,10 +24,7 @@ import type {
   RankTrackingConfig,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
-import {
-  type ComparePeriod,
-  type RankTrackingDetailSearch,
-} from "@/types/schemas/rank-tracking-search";
+import { type RankTrackingDetailSearch } from "@/types/schemas/rank-tracking-search";
 import { exportRankTracking } from "../RankTrackingTableParts";
 import { useMetricsRefresh } from "../useMetricsRefresh";
 import { useRankCheckTrigger } from "../useRankCheckTrigger";
@@ -39,22 +37,11 @@ import { KeywordsPanel } from "./KeywordsPanel";
 import { KeywordDock, RefetchErrorStrip } from "./KeywordsParts";
 import { FreePlanNotice, RunNotice, ScheduledChecksNotice } from "./notices";
 import { OverviewPanel } from "./OverviewPanel";
-import { COMPARE_LABEL, type Device } from "./positions";
+import { defaultComparePeriod, COMPARE_LABEL, type Device } from "./positions";
 import { ControlBar, OverviewSkeleton, TrackerHead } from "./TrackerChrome";
-import {
-  useKeywordsAdded,
-  useKeywordView,
-  useRemoveKeywords,
-} from "./useKeywordView";
+import { useKeywordsAdded, useRemoveKeywords } from "./useKeywordView";
+import { useKeywordRows } from "./useKeywordRows";
 import { CheckDialog, RemoveDialog } from "./dialogs";
-
-function defaultComparePeriod(
-  interval: RankTrackingConfig["scheduleInterval"],
-): ComparePeriod {
-  if (interval === "daily") return "1d";
-  if (interval === "monthly") return "30d";
-  return "7d";
-}
 
 /**
  * One tracker: where its keywords rank, what moved, and every keyword with
@@ -84,7 +71,6 @@ export function TrackerPage({
   const [addOpen, setAddOpen] = useState(false);
   const [historyRow, setHistoryRow] = useState<RankTrackingRow | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
-  const [checkOpen, setCheckOpen] = useState(false);
 
   const comparePeriod =
     search.compare ?? defaultComparePeriod(config.scheduleInterval);
@@ -118,21 +104,16 @@ export function TrackerPage({
       }),
   });
   const historyAvailable = countMatrixRuns(matrixCells ?? []) >= 2;
-  const { data: costEstimate } = useQuery({
-    queryKey: ["rankTrackingCostEstimate", projectId, config.id],
-    queryFn: () =>
-      estimateRankCheckCost({ data: { projectId, configId: config.id } }),
-  });
-
   const isRunning =
     (latestRun?.status === "pending" || latestRun?.status === "running") &&
     !latestRun?.maybeStale;
   const queued = isScheduledCheckQueued(config, isRunning, Date.now());
-  const { startCheck, isBusy, isPending } = useRankCheckTrigger({
-    configId: config.id,
+  const check = useRankCheckTrigger({
+    config,
     isRunning,
+    resultsCount: resultsQuery.data?.rows.length,
+    resultsUpdatedAt: resultsQuery.dataUpdatedAt,
     projectId,
-    onSuccess: () => setCheckOpen(false),
   });
   const { refresh: refreshMetrics, isRefreshing: metricsRefreshing } =
     useMetricsRefresh(projectId, config.id);
@@ -141,10 +122,15 @@ export function TrackerPage({
   const resultsData = resultsQuery.data;
   const allRows = useMemo(() => resultsData?.rows ?? [], [resultsData]);
   const run = resultsData?.run;
-  const trackedKeywordCount = costEstimate?.keywordCount ?? allRows.length;
   const canCheck = planStatus === "paid";
 
-  const view = useKeywordView({ allRows, search, onSearchChange, device });
+  const view = useKeywordRows({
+    money,
+    allRows,
+    search,
+    onSearchChange,
+    device,
+  });
   const { filtered, selectedRows, setSelected } = view;
   const removeMutation = useRemoveKeywords(projectId, config.id, () => {
     setSelected(new Set());
@@ -197,8 +183,8 @@ export function TrackerPage({
             configs={configs}
             projectId={projectId}
             search={search}
-            onEdit={() => onEdit(trackedKeywordCount)}
-            onAddLocation={() => onAddLocation(trackedKeywordCount)}
+            onEdit={() => onEdit(check.keywordCount)}
+            onAddLocation={() => onAddLocation(check.keywordCount)}
             // An empty tracker's table offers the same action as its primary.
             onAdd={
               status === "ready" && allRows.length === 0
@@ -230,11 +216,9 @@ export function TrackerPage({
             lastCheckedAt={run?.lastCheckedAt ?? null}
             loading={status !== "ready"}
             canCheck={canCheck}
-            checkBusy={isBusy}
-            onCheck={() => {
-              if (trackedKeywordCount > 0 && !isBusy) setCheckOpen(true);
-            }}
-            hasKeywords={trackedKeywordCount > 0}
+            checkBusy={check.isBusy}
+            onCheck={check.requestCheck}
+            hasKeywords={check.keywordCount > 0}
           />
         }
         dock={
@@ -294,12 +278,18 @@ export function TrackerPage({
               <OverviewSkeleton />
             ) : allRows.length > 0 ? (
               <OverviewPanel
+                flag={
+                  <CountryFlag
+                    locationCode={config.locationCode}
+                    className="o-flag"
+                  />
+                }
                 config={config}
-                projectId={projectId}
+                trendOptions={trendOptions(projectId, config.id, device)}
                 rows={allRows}
                 device={device}
                 since={since}
-                costUsd={costEstimate?.costUsd}
+                costUsd={check.costEstimate?.costUsd}
                 hasHistory={historyAvailable}
                 queued={queued}
                 onOpenKeyword={setHistoryRow}
@@ -378,16 +368,17 @@ export function TrackerPage({
         }
         onClose={() => setRemoveOpen(false)}
       />
-      <CheckDialog
-        open={checkOpen}
-        keywordCount={trackedKeywordCount}
-        devices={config.devices}
-        costUsd={costEstimate?.costUsd}
-        isScheduled={isScheduledRankTrackingInterval(config.scheduleInterval)}
-        pending={isPending}
-        onConfirm={() => startCheck({})}
-        onClose={() => setCheckOpen(false)}
-      />
+      {check.dialogOpen && (
+        <CheckDialog check={check} config={config} rows={allRows} />
+      )}
     </>
   );
+}
+
+function trendOptions(projectId: string, configId: string, device: Device) {
+  return (sinceDays: number) => ({
+    queryKey: ["rankConfigTrend", projectId, configId, device, sinceDays],
+    queryFn: () =>
+      getRankConfigTrend({ data: { projectId, configId, device, sinceDays } }),
+  });
 }

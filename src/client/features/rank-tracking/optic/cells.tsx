@@ -1,7 +1,6 @@
 import { shortDate } from "./positions";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowDownIcon, ArrowUpIcon, SparkleIcon } from "@phosphor-icons/react";
-import { cn } from "cn";
 import { isGoogleRedirect } from "@/shared/google-serp-url";
 import type { RankTrackingDeviceResult } from "@/types/schemas/rank-tracking";
 import {
@@ -14,14 +13,12 @@ import { bucketOf, movement, type Movement } from "./positions";
 
 /**
  * A position as the table shows it. Three kinds of "no number" stay apart:
- * not checked yet, checked and beyond the tracked depth, and a number.
+ * not checked yet, checked but not found, and a number.
  */
 export function PositionValue({
   result,
-  depth,
 }: {
   result: RankTrackingDeviceResult;
-  depth: number;
 }) {
   if (!result.checkedAt) {
     return (
@@ -34,9 +31,9 @@ export function PositionValue({
     return (
       <span
         className="rt-pos-note"
-        title={`Not in Google's top ${depth} on ${shortDate(result.checkedAt)}`}
+        title={`Not found in the results checked on ${shortDate(result.checkedAt)}`}
       >
-        Not in top {depth}
+        Not found
       </span>
     );
   }
@@ -66,8 +63,6 @@ function changeTitle(
       return `No change since ${since}`;
     case "new":
       return `Not ranking ${since}, ranking now`;
-    case "lost":
-      return `Was ${previous} ${since}, out of the results now`;
     default:
       return undefined;
   }
@@ -121,12 +116,6 @@ export function MoveBadge({ move, title }: { move: Movement; title?: string }) {
           New
         </span>
       );
-    case "lost":
-      return (
-        <span className="rt-move rt-word" data-dir="down" title={title}>
-          Lost
-        </span>
-      );
     default:
       return null;
   }
@@ -174,42 +163,6 @@ export function SerpTags({ features }: { features: string[] }) {
         </span>
       ))}
     </span>
-  );
-}
-
-/**
- * A page-level message in a strip of glass: what happened, in one or two
- * sentences, and at most one action. Info for news, warn for something that
- * needs attention, bad for a failure.
- */
-export function Notice({
-  tone = "info",
-  icon: Icon,
-  title,
-  children,
-  action,
-}: {
-  tone?: "info" | "warn" | "bad";
-  icon: ComponentType<{ "aria-hidden"?: boolean }>;
-  title: ReactNode;
-  children?: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <div
-      className={cn("rt-notice o-panel o-thick o-cast")}
-      data-tone={tone}
-      role={tone === "bad" ? "alert" : "status"}
-    >
-      <span className="rt-notice-ic">
-        <Icon aria-hidden />
-      </span>
-      <p>
-        <b>{title}</b>
-        {children ? <> {children}</> : null}
-      </p>
-      {action ? <div className="rt-notice-act">{action}</div> : null}
-    </div>
   );
 }
 

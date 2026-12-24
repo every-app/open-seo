@@ -1,15 +1,9 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
-import { expectFirstResult, openProject } from "./performance-project";
+import { expect, type Page, type Route } from "@playwright/test";
+import { expectFirstResult, test } from "./performance-project";
 
 // Named only in the isolated performance build. The production loaders,
 // query keys and page components run in the browser.
 const rpc = (name: string) => `**/_serverFn/${name}_*`;
-
-async function projectPath(page: Page) {
-  const path = await openProject(page);
-  await page.goto("about:blank");
-  return path;
-}
 
 async function hold(
   page: Page,
@@ -76,8 +70,8 @@ for (const { path, preference, data, result, text } of [
 ]) {
   test(`${path} reads the list once without waiting for preferences`, async ({
     page,
+    project,
   }) => {
-    const project = await projectPath(page);
     const settings = await hold(page, preference);
     const rows = page.waitForResponse(rpc(data), { timeout: 4000 });
     let requests = 0;
@@ -101,8 +95,8 @@ for (const { path, preference, data, result, text } of [
 
 test("dashboard shows its setup actions without waiting for site health", async ({
   page,
+  project,
 }) => {
-  const project = await projectPath(page);
   const overview = await hold(page, "getDashboardOverview");
   try {
     await page.goto(project);
@@ -118,8 +112,8 @@ test("dashboard shows its setup actions without waiting for site health", async 
 
 test("integration settings open without waiting for other providers", async ({
   page,
+  project,
 }) => {
-  const project = await projectPath(page);
   const analytics = await hold(page, "getProjectAnalyticsSources");
   try {
     await page.goto(project + "/settings/integrations");
@@ -150,8 +144,8 @@ function backlinksOverview(target: string) {
 for (const path of ["backlinks", "search-performance"]) {
   test(`${path} paints data within budget even when the overview stalls`, async ({
     page,
+    project,
   }) => {
-    const project = await projectPath(page);
     await page.setViewportSize({ width: 390, height: 720 });
     const links = path === "backlinks";
     if (links) {
@@ -236,8 +230,8 @@ for (const path of ["backlinks", "search-performance"]) {
 
 test("a failed Backlinks refresh keeps the last overview and offers a retry", async ({
   page,
+  project,
 }) => {
-  const project = await projectPath(page);
   await stub(page, "getBacklinksRows", { rows: [], totalCount: 0 });
   let calls = 0;
   await page.route(rpc("getBacklinksOverview"), (route) => {
@@ -267,8 +261,8 @@ test("a failed Backlinks refresh keeps the last overview and offers a retry", as
 
 test("a report from the list opens its document once while metadata refreshes", async ({
   page,
+  project,
 }) => {
-  const project = await projectPath(page);
   const report = {
     id: "905016d9-2f7c-4f98-b52c-a9ff10771eee",
     title: "Weekly search",
@@ -310,8 +304,8 @@ test("a report from the list opens its document once while metadata refreshes", 
 for (const status of ["completed", "running"]) {
   test(`audit history starts the summary only for terminal runs (${status})`, async ({
     page,
+    project,
   }) => {
-    const project = await projectPath(page);
     const audit = {
       id: "f4047155-43de-48d0-844f-0762398d58ae",
       startUrl: "https://example.org/",
@@ -373,8 +367,8 @@ for (const status of ["completed", "running"]) {
 
 test("Prompt Explorer keeps the first answer open while a slower model finishes", async ({
   page,
+  project,
 }) => {
-  const project = await projectPath(page);
   await page.setViewportSize({ width: 390, height: 720 });
   // Open an existing tracker. The default no-auth project has no website.
   await stub(page, "getProjects", [

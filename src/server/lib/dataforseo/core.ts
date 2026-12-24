@@ -1,13 +1,21 @@
 import { timeSearch } from "@/server/lib/searchTiming";
+import { withReportedCharge } from "@/server/billing/searchCharges";
 import { gatewayRefusal } from "@every-app/sdk/server";
 import { AppError } from "@/server/lib/errors";
 import type { ErrorCode } from "@/shared/error-codes";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import { getDataforseoFetch } from "@/server/lib/provider-access";
+import {
+  ProviderLimit,
+  ProviderLimitError,
+  withProviderBackoff,
+} from "@/server/lib/provider-retry";
 // No runtime cycle: envelope.ts imports only the DataforseoErrorClassifier
 // type from here.
 import {
   dataforseoOperation,
+  dataforseoChargeUsd,
+  isRecord,
   warnIfUpstreamResponseFailed,
   type DataforseoResponseLike,
   type DataforseoTaskLike,
@@ -49,6 +57,39 @@ function formatDataforseoErrorPayload(value: unknown): string {
   return text.length > MAX_DATAFORSEO_ERROR_PAYLOAD_LENGTH
     ? `${text.slice(0, MAX_DATAFORSEO_ERROR_PAYLOAD_LENGTH)}... [truncated]`
     : text;
+}
+
+function httpErrorBody(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    // HTTP errors can also be plain text or a proxy error page.
+    return null;
+  }
+}
+
+// DataForSEO reports limits at either level, often on HTTP 200. A mixed
+// batch, an accepted task or any reported cost rules out replay.
+function checkLimit(body: unknown, path: string, headers: Headers) {
+  if (!isRecord(body)) return;
+  const tasks = body.tasks;
+  if (tasks != null && (!Array.isArray(tasks) || tasks.length > 1)) return;
+  const task: unknown = tasks?.[0];
+  if (path.endsWith("/task_post") && isRecord(task) && task.id) return;
+  const taskStatus = isRecord(task) ? task.status_code : undefined;
+  if (taskStatus === 20000 || taskStatus === 20100) return;
+  const status = body.status_code === 20000 ? taskStatus : body.status_code;
+  if (status !== 40202 && status !== 40209) return;
+  if (dataforseoChargeUsd(body) > 0) return;
+  throw new ProviderLimitError(
+    status === 40202 ? ProviderLimit.PerMinute : ProviderLimit.Concurrency,
+    headers,
+    {
+      provider: "dataforseo",
+      providerPath: dataforseoOperation(path),
+      providerStatus: String(status),
+    },
+  );
 }
 
 function formatDataforseoRequestPath(url: RequestInfo): string {
@@ -133,10 +174,12 @@ function asDataforseoTimeoutError(error: unknown, url: RequestInfo): unknown {
  * by {@link assertOk}. An optional classifier maps recognised HTTP failures to
  * product errors.
  */
-function createAuthenticatedFetch(
-  classify?: DataforseoErrorClassifier,
+function createAuthenticatedFetch({
+  classify,
+  retryLimits,
   maxServerErrorRetries = DATAFORSEO_MAX_RETRIES,
-) {
+}: DataforseoRequestOptions) {
+  let serverRetries = 0;
   return async (url: RequestInfo, init?: RequestInit): Promise<Response> => {
     const providerFetch = await getDataforseoFetch();
     // Resolve the signal once so retries share the overall request timeout
@@ -150,7 +193,7 @@ function createAuthenticatedFetch(
     const headers = new Headers(init?.headers);
     if (!headers.has("Accept-Encoding")) headers.set("Accept-Encoding", "gzip");
 
-    for (let attempt = 0; ; attempt++) {
+    for (;;) {
       let response: Response;
       try {
         response = await providerFetch(url, { ...init, headers, signal });
@@ -177,18 +220,23 @@ function createAuthenticatedFetch(
       // Keep retries for reads even when they use HTTP POST.
       if (
         response.status >= 500 &&
-        attempt < maxServerErrorRetries &&
+        serverRetries < maxServerErrorRetries &&
         !/\/task_post\/?$/.test(path)
       ) {
+        serverRetries++;
         await new Promise((resolve) =>
-          setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
+          setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * serverRetries),
         );
         continue;
       }
 
       const rawText = await readDataforseoText(response);
+      const body = httpErrorBody(rawText);
+      if (retryLimits && response.status === 429)
+        checkLimit(body, path, response.headers);
+      const costUsd = dataforseoChargeUsd(body);
       const classified = classify?.(response.status, rawText, path);
-      if (classified) throw classified;
+      if (classified) throw withReportedCharge(classified, costUsd);
 
       // An unverified account (status_code 40104) answers with 403, not 401.
       const code: ErrorCode =
@@ -206,6 +254,7 @@ function createAuthenticatedFetch(
           provider: "dataforseo",
           providerStatus: String(response.status),
           providerPath: path,
+          ...(costUsd > 0 && { chargedUsd: String(costUsd) }),
           responseBody: formatDataforseoErrorPayload(rawText),
         },
       );
@@ -230,9 +279,11 @@ type DataforseoRequestOptions = {
   classify?: DataforseoErrorClassifier;
   /**
    * Set 0 for non-idempotent live calls such as Lighthouse. The transport
-   * always disables retries for task_post. Reads retry transient 5xx by default.
+   * always disables 5xx retries for task_post. Reads retry transient 5xx by default.
    */
   maxServerErrorRetries?: number;
+  /** Only individual searches opt in. AI runs supply their own remaining budget. */
+  retryLimits?: true | (() => boolean);
   /** The sandbox host validates requests like production at zero cost. */
   baseUrl?: string;
   signal?: AbortSignal;
@@ -247,33 +298,42 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   // Measure through the body read, including backoff on retryable reads.
   const operation = dataforseoOperation(path);
   return timeSearch("provider", operation, async () => {
-    const doFetch = createAuthenticatedFetch(
-      options.classify,
-      options.maxServerErrorRetries,
-    );
+    const doFetch = createAuthenticatedFetch(options);
     const url = `${options.baseUrl ?? API_BASE}${path}`;
-    const response = await doFetch(url, {
+    const signal =
+      options.signal ?? AbortSignal.timeout(DATAFORSEO_REQUEST_TIMEOUT_MS);
+    const init = {
       method,
       headers: {
         Accept: "application/json",
         ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
       },
       body: method === "POST" ? JSON.stringify(body) : undefined,
-      signal: options.signal,
-    });
-    // The deadline also covers the body: a slow response can send its headers
-    // in time and still run out the clock while the body streams in.
-    let text: string;
-    try {
-      text = await readDataforseoText(response);
-    } catch (error) {
-      throw asDataforseoTimeoutError(error, url);
+      signal,
+    };
+    async function send() {
+      const response = await doFetch(url, init);
+      // The deadline also covers the body: a slow response can send its headers
+      // in time and still run out the clock while the body streams in.
+      let text: string;
+      try {
+        text = await readDataforseoText(response);
+      } catch (error) {
+        throw asDataforseoTimeoutError(error, url);
+      }
+      if (text === "") return null;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
+      const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
+      if (options.retryLimits) checkLimit(parsed, path, response.headers);
+      warnIfUpstreamResponseFailed(parsed, operation);
+      return parsed;
     }
-    if (text === "") return null;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the task type is the caller's claim about the payload; billing metadata and item fields are validated downstream (envelope.ts + section Zod schemas)
-    const parsed = JSON.parse(text) as DataforseoResponseLike<TTask>;
-    warnIfUpstreamResponseFailed(parsed, operation);
-    return parsed;
+    if (!options.retryLimits) return send();
+    return withProviderBackoff(
+      signal,
+      send,
+      options.retryLimits === true ? undefined : options.retryLimits,
+    );
   });
 }
 
@@ -306,10 +366,7 @@ export function dataforseoPostResponse(
   tasks: unknown[],
   options: DataforseoRequestOptions & { signal?: AbortSignal } = {},
 ): Promise<Response> {
-  const doFetch = createAuthenticatedFetch(
-    options.classify,
-    options.maxServerErrorRetries,
-  );
+  const doFetch = createAuthenticatedFetch(options);
   // Lighthouse returns an unread body to the memory-limited parser.
   return timeSearch("provider", "lighthouse.headers", () =>
     doFetch(`${API_BASE}${path}`, {

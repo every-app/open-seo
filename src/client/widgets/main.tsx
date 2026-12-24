@@ -1,29 +1,22 @@
 import { createRoot } from "react-dom/client";
 import { IconContext } from "@phosphor-icons/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { safeHttpUrl } from "@/shared/safe-url";
-import {
-  EMBED_PAGE_ELEMENT_ID,
-  EMBED_WIDGET_CONTEXTS,
-  embedPageSchema,
-  type EmbedPage,
-  type EmbedWidget,
-} from "@/shared/embeds";
+import { EMBED_PAGE_ELEMENT_ID, embedPageSchema } from "@/shared/embeds";
 import {
   WidgetTool,
   mcpMetaOutputSchema,
-  rankTrackerSchema,
   searchConsoleSchema,
   serpSchema,
 } from "@/shared/mcp-contracts";
 import type { WidgetHost } from "./host";
-import { useEmbedHost } from "./useEmbedHost";
 import { useMcpHost } from "./useMcpHost";
-import { RankTrackerWidget } from "./RankTrackerWidget";
+import { EmbedDashboard } from "../features/embeds/EmbedDashboard";
+import { TooltipProvider } from "@/client/components/ui/tooltip";
 import { SearchConsoleWidget } from "./SearchConsoleWidget";
 import { SerpWidget } from "./SerpWidget";
 // oxlint-disable-next-line import/no-unassigned-import -- Vite emits the widget's app stylesheet.
@@ -31,7 +24,7 @@ import "@/client/styles/app.css";
 // oxlint-disable-next-line import/no-unassigned-import -- Widget document overrides follow the app stylesheet.
 import "./widgets.css";
 
-/** One widget, drawn from its host's latest snapshot, whichever host it is. */
+/** An MCP widget, drawn from the conversation’s latest tool result. */
 function WidgetBody({ host }: { host: WidgetHost }) {
   const snapshot = host.snapshot;
   const tool = snapshot?.context.tool;
@@ -41,10 +34,6 @@ function WidgetBody({ host }: { host: WidgetHost }) {
       : null;
   const serp =
     tool === WidgetTool.Serp ? serpSchema.safeParse(snapshot?.data) : null;
-  const rank =
-    tool === WidgetTool.RankTracker
-      ? rankTrackerSchema.safeParse(snapshot?.data)
-      : null;
   return (
     <>
       {host.error && (
@@ -66,8 +55,6 @@ function WidgetBody({ host }: { host: WidgetHost }) {
         <SearchConsoleWidget host={host} data={search.data} />
       ) : serp?.success ? (
         <SerpWidget host={host} data={serp.data} />
-      ) : rank?.success ? (
-        <RankTrackerWidget host={host} data={rank.data} />
       ) : snapshot ? (
         <p role="alert">
           {host.conversation
@@ -109,40 +96,18 @@ function McpWidget() {
   );
 }
 
-function EmbeddedWidget({
-  token,
-  widget,
-}: {
-  token: string;
-  widget: EmbedWidget;
-}) {
-  const host = useEmbedHost(token, EMBED_WIDGET_CONTEXTS[widget]);
-  return (
-    <div className="space-y-4">
-      <WidgetBody host={host} />
-    </div>
-  );
-}
-
-/** An embed link's page, framed by another dashboard. */
-function EmbedWidgets({ page }: { page: EmbedPage }) {
-  return (
-    <main className="space-y-8 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <span className="font-medium">OpenSEO</span>
-        <Button variant="ghost" onClick={() => window.location.reload()}>
-          <ArrowClockwiseIcon />
-          Refresh
-        </Button>
-      </header>
-      {page.widgets.map((widget) => (
-        <EmbeddedWidget key={widget} token={page.token} widget={widget} />
-      ))}
-    </main>
-  );
-}
-
 const embed = document.getElementById(EMBED_PAGE_ELEMENT_ID)?.textContent;
+
+if (embed) {
+  const root = document.documentElement;
+  root.dataset.finish = "optic";
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = () => {
+    root.dataset.theme = media.matches ? "openseo-dark" : "openseo";
+  };
+  applyTheme();
+  media.addEventListener("change", applyTheme);
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
@@ -155,7 +120,9 @@ createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
     <IconContext.Provider value={ICON_DEFAULTS}>
       {embed ? (
-        <EmbedWidgets page={embedPageSchema.parse(JSON.parse(embed))} />
+        <TooltipProvider>
+          <EmbedDashboard page={embedPageSchema.parse(JSON.parse(embed))} />
+        </TooltipProvider>
       ) : (
         <McpWidget />
       )}

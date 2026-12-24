@@ -17,7 +17,7 @@ const PROMPT_RESEARCH_FEATURES = [
   {
     icon: ChatsIcon,
     title: "Questions about your market",
-    body: "See the questions people ask about a keyword, most common first, with ChatGPT's answer to each.",
+    body: "Generate relevant questions about your topic and check them in ChatGPT.",
   },
   {
     icon: LinkIcon,
@@ -38,7 +38,7 @@ function AiResearchRoute() {
     <PlanGate
       projectId={projectId}
       feature="Prompt Research"
-      description="Find questions people ask about your market, see how ChatGPT answers them, and check which sites the answers cite."
+      description="Generate prompts about your market and see which sites ChatGPT cites."
       features={PROMPT_RESEARCH_FEATURES}
     >
       <PromptResearchPage key={projectId} projectId={projectId} keyword={q} />

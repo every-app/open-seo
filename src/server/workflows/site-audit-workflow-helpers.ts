@@ -3,7 +3,7 @@ import { classifyFetch } from "@/server/lib/audit/classify-fetch";
 import type { CrawledPageResult } from "@/server/lib/audit/types";
 import type { RenderedPage } from "@/server/lib/audit/rendered-page";
 import type { PageFetchClass } from "@/shared/audit-fetch-class";
-import { sha256Hex } from "@/server/lib/audit/ids";
+import { deterministicAuditRowId, sha256Hex } from "@/server/lib/audit/ids";
 import { normalizeUrl } from "@/server/lib/audit/url-utils";
 import type { CrawlThrottle } from "@/server/lib/audit/crawl-throttle";
 import { publicFetch } from "@/server/lib/public-fetch";
@@ -64,6 +64,38 @@ async function logRateLimited(input: {
   });
 }
 
+async function logPage525(input: {
+  auditId: string;
+  url: string;
+  attempt: number;
+  startedAt: number;
+  endedAt: number;
+  headers: Headers;
+}) {
+  const { auditId, url, attempt, startedAt, endedAt, headers } = input;
+  try {
+    // Any site can supply these headers. cf-error-origin has no documented
+    // list of safe values, so leave it out entirely.
+    const cfRay = headers.get("cf-ray");
+    const cfErrorType = headers.get("cf-error-type");
+    console.warn("site_audit:page_525", {
+      auditId,
+      pageId: await deterministicAuditRowId(auditId, url),
+      phase: "crawl",
+      method: "GET",
+      attempt,
+      startedAt: new Date(startedAt).toISOString(),
+      endedAt: new Date(endedAt).toISOString(),
+      durationMs: endedAt - startedAt,
+      status: 525,
+      ...(cfRay && /^[0-9a-fA-F]{16}-[A-Z]{3}$/.test(cfRay) && { cfRay }),
+      ...((cfErrorType === "525" || cfErrorType === "52x") && { cfErrorType }),
+    });
+  } catch {
+    // A diagnostic failure must never turn the response into a crawl error.
+  }
+}
+
 /**
  * Fetch one URL, pausing the whole chunk and retrying once while the site
  * 429s (see crawl-throttle.ts). `responseTimeMs` is measured from the last
@@ -75,10 +107,13 @@ async function fetchPage(
   access: CrawlerAccess | null | undefined,
   /** Hand a 429 straight back instead of backing off. */
   skipBackoff: boolean,
+  hostedAuditId: string | undefined,
 ) {
   for (let attempt = 1; ; attempt++) {
     if (!(await throttle.ready())) return null;
     const startedAt = Date.now();
+    const headers = await auditRequestHeaders(url, access);
+    const fetchStartedAt = Date.now();
     // Manual redirect handling: each hop is recorded as its own page row and
     // its target is enqueued by the frontier, so redirect chains and loops are
     // detectable from the recorded rows. Trailing-slash redirects (/docs ->
@@ -88,18 +123,29 @@ async function fetchPage(
     const response = await publicFetch(url, {
       headers: {
         Accept: "text/html,application/xhtml+xml",
-        ...(await auditRequestHeaders(url, access)),
+        ...headers,
       },
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });
+    const endedAt = Date.now();
     const result = {
       response,
-      responseTimeMs: Date.now() - startedAt,
+      responseTimeMs: endedAt - startedAt,
       // A retry means an earlier attempt was 429'd; a 429 handed back after
       // the last retry is already classified rate_limited and needs no flag.
       rateLimited: attempt > 1,
     };
+    if (response.status === 525 && hostedAuditId) {
+      await logPage525({
+        auditId: hostedAuditId,
+        url,
+        attempt,
+        startedAt: fetchStartedAt,
+        endedAt,
+        headers: response.headers,
+      });
+    }
     if (response.status !== 429) {
       await throttle.recovered(url);
       return result;
@@ -130,6 +176,8 @@ export async function crawlPage(
   inSitemap: boolean,
   throttle: CrawlThrottle,
   options: {
+    /** Correlate hosted page fetch diagnostics with the persisted audit. */
+    hostedAuditId?: string;
     /** Crawler-access headers for the audited host, when the org has one. */
     access?: CrawlerAccess | null;
     render?: (url: string) => Promise<RenderedPage>;
@@ -146,7 +194,13 @@ export async function crawlPage(
   const startTime = Date.now();
 
   try {
-    const fetched = await fetchPage(url, throttle, access, renderThrottled);
+    const fetched = await fetchPage(
+      url,
+      throttle,
+      access,
+      renderThrottled,
+      options.hostedAuditId,
+    );
     if (!fetched) return null;
     const { response, responseTimeMs, rateLimited } = fetched;
     let statusCode = response.status;

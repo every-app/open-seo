@@ -270,6 +270,7 @@ export function useKeywordResearchController(
     researchMutationError,
     // `isLoading` stays false while a failed query refetches.
     researchRetrying: researchQuery.isFetching,
+    partialResults: researchQuery.data?.partial,
     retrySearch,
     resetFilters,
     retrySerp,

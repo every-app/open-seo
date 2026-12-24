@@ -85,20 +85,20 @@ Every shortlist row ends in one of two places: a recommendation, or a row in the
 
 ### 6. Review, then write
 
-Call `get_report_format` in the same turn as your last research calls; you need it before drafting. Draft the report body (markdown or HTML, not yet saved). Give the reviewer (a second agent or model if your environment can run one, otherwise a fresh self-review) that draft and the shortlist. The reviewer must: argue the case for the strongest rejected row and say whether the draft answers it; confirm the leading recommendation's evidence is in the draft; confirm every material diagnosis from step 2 survived as a recommendation or a table row; check dates, geography, and rank conventions; and flag jargon and any Do this step that names a kind of content without saying what goes in it. The reviewer argues the substance and leaves the wording alone. Fix what it finds and verify any new factual claim against the evidence. Then write the report through `seo-report` and run its "Clean the copy" pass on the result before saving: that pass cuts words, and it may not cut the leading recommendation's evidence or the answer to the strongest rejected row.
+Call `get_report_format` in the same turn as your last research calls. Draft the report body (markdown or HTML, not yet saved). Give the reviewer (a second agent or model if your environment can run one, otherwise a fresh self-review) that draft and the shortlist. The reviewer must: argue the case for the strongest rejected row and say whether the draft answers it; confirm the leading recommendation's evidence is in the draft; confirm every material diagnosis from step 2 survived as a recommendation or a table row; check dates, geography, and rank conventions; and flag jargon and any Do this step that names a kind of content without saying what goes in it. The reviewer argues the substance and leaves the wording alone. Fix what it finds and verify any new factual claim against the evidence. Finish through `seo-report`. Follow the report format's editing instructions before saving. Preserve the evidence for the leading recommendation and the answer to the strongest rejected row.
 
 ## Output format
 
 Title: "SEO audit", with the site's hostname after a colon only when it is not the project's own site. Use the report shape from `get_report_format`: the verdict, "What to do", one move per recommendation, then the data. For an audit:
 
-1. **Verdict**: one sentence naming the leading move and the observation or number that decides it.
+1. **Verdict**: name the leading move. Give the observation that decides it separately.
 2. **What to do**: one to three moves in priority order. A page that already works is not a move; it is a "Leave alone" row in the checked table.
 3. **The moves**, each naming the page or small group in its heading:
-   - **Facts**: the estimated demand of the query cluster, where the page stands today ("#10 (page 1)", "Not in top 20"), and the size of the work ("One page", "New page"). A hypothetical visit scenario goes in Why, labeled as one.
-   - **Do this**: two to four steps. Start with a verb, link the page, and nest what changes under the step: the draft title, the sections to add, the pages to link from.
-   - **Why**: two or three bullets. The observed gap, who searches and why they matter, the plausible benefit and its main uncertainty together.
+   - **Facts**: the estimated demand of the query cluster, where the page stands today ("#10 (page 1)", "Not in top 20"), and the size of the work ("One page", "New page"). If you model visits, give the hypothetical outcome in Why. Put the arithmetic and assumptions together in the scenario table.
+   - **Do this**: link the page. Put the draft title, sections to add or pages to link from under the relevant step.
+   - **Why**: explain the gap, who searches and why they matter, the plausible benefit and the main uncertainty.
    - A small evidence table when it shows what the facts cannot (the rest of the query cluster, a stronger-versus-weaker sibling, observed content versus proposed). When every row would show the same position, leave the table out: the facts already say it. Make the table explain itself: put geography and date in the column header, write positions as "#10 (page 1)" or "not in the first 20 results" (never "10/17", arrows, or listing counts), and say "est." in the volume header. Optionally a two-row scenario table labeled hypothetical.
-4. **What else we checked**: one table: Opportunity | What we found | Decision. One row per shortlist row that did not become a move, starting with the runner-up and its sentence from step 4, then pages to leave alone, then one row grouping maintenance. Keep cells to a line. Open with one line saying nothing here needs work now, and show the whole table: the runner-up is part of the answer, so this section is never a closed block.
+4. **What else we checked**: one table: Opportunity | What we found | Decision. One row per shortlist row that did not become a move, starting with the runner-up and its sentence from step 4, then pages to leave alone, then one row grouping maintenance. Open with one line saying nothing here needs work now, and show the whole table: the runner-up is part of the answer, so this section is never a closed block.
 5. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/seo-audit`, text "OpenSEO SEO Audit skill"), the Tools, Verified and Not established bullets, then the closed "Evidence and methodology" block holding the crawl sample, page families read, the full live-check table (query, volume, position, organic listings returned, time), calculations, and sources. Keep it self-contained; local file paths are not evidence.
 
 There is no word target. If the moves and the checked table outgrow about two screens, move supporting detail into the evidence block instead of deleting it. If the research establishes no worthwhile action, say what is working and what the audit could not establish rather than filling the format.
@@ -106,15 +106,15 @@ There is no word target. If the moves and the checked table outgrow about two sc
 Skeleton for one move and the checked table (keep the report format's CSS unchanged; every `h2` needs an id and a contents-rail entry):
 
 ```html
-<p class="verdict">The Northwind comparison page repeats its siblings word for word and sits at #9 for a search buyers make just before switching; rewrite it first.</p>
+<p class="verdict">Show how Acme compares with Northwind on price and features. The current page repeats two other comparisons word for word.</p>
 
 <h2 id="what-to-do">What to do</h2>
 <ol class="plan">
-  <li><a href="#move-1">Make the Northwind comparison answer a switching decision</a><span>50 est. US searches a month from people already evaluating a switch; #9 today.</span></li>
+  <li><a href="#move-1">Compare Acme and Northwind on price and features</a><span>50 estimated US searches a month for “northwind alternative”</span></li>
 </ol>
 
 <section class="move" id="move-1">
-  <h3>Make the Northwind comparison answer a switching decision</h3>
+  <h3>Compare Acme and Northwind on price and features</h3>
   <div class="facts">
     <p><b>50</b> est. US searches a month</p>
     <p><b>#9 (page 1)</b> Acme today, US, Sep 18</p>
@@ -123,20 +123,19 @@ Skeleton for one move and the checked table (keep the report format's CSS unchan
   <div class="do">
     <p class="label">Do this</p>
     <ol>
-      <li>Replace the shared table on <a href="URL" target="_blank" rel="noopener">/northwind-alternative</a> with Northwind-specific tradeoffs.
+      <li>On the <a href="URL" target="_blank" rel="noopener">Northwind comparison page</a>, put the two products side by side in the table.
         <ul>
-          <li>Pricing at 10 and 50 seats, with the source for each figure</li>
-          <li>What Northwind does that Acme does not</li>
+          <li>Monthly price for 10 users and for 50 users, with a link to each price</li>
+          <li>Features customers would lose if they switched to Acme</li>
         </ul>
       </li>
-      <li>Add a section "Moving from Northwind": policies, evidence, audit continuity.</li>
+      <li>Below the table, add a section called “Moving from Northwind”. List which policies and audit records customers can bring with them.</li>
     </ol>
   </div>
   <p class="label">Why</p>
   <ul class="why">
-    <li>Same comparison text as two siblings; only the vendor name changes.</li>
-    <li>Searchers are already evaluating a switch, the closest fit to a demo.</li>
-    <li>Position-one scenario: about 40 to 60 total US visits a month. Hypothetical, not a forecast.</li>
+    <li>People considering a switch can see what they would pay and what they would give up.</li>
+    <li>The page already appears on the first page of Google results. A clearer comparison could help visitors decide whether to book a demo.</li>
   </ul>
   <div class="tw"><table>
     <thead><tr><th>Query</th><th class="n">Est. US searches a month</th><th>Acme position, US, Sep 18, 2026</th></tr></thead>
@@ -151,14 +150,14 @@ Skeleton for one move and the checked table (keep the report format's CSS unchan
 <p>Nothing here needs work now. Each row says why.</p>
 <div class="tw"><table>
   <thead><tr><th>Opportunity</th><th>What we found</th><th>Decision</th></tr></thead>
-  <tbody><tr><td>Software buying guide</td><td>390 est. US searches a month; not in the first 20 results; page explains criteria, compares no vendors</td><td>Runner-up. Larger demand, but a weaker diagnosis and a full rewrite; test the comparison page first.</td></tr></tbody>
+  <tbody><tr><td>Software buying guide</td><td>390 estimated US searches a month. The guide is outside the first 20 results. It lists buying criteria without comparing products.</td><td>Wait. The guide has more search demand, but comparing products would take a full rewrite.</td></tr></tbody>
 </table></div>
 ```
 
 ## Guardrails
 
 - Calm, plain tone. No exclamation points, drama words, or filler; no em dashes. Severity words only where literally true.
-- Gloss each term of art in plain English on first use: canonical, meta description, crawler, 301, structured data.
+- Explain any technical term the reader needs on first use.
 - Observations are not causes. Similar content plus uneven rankings, a crawler warning, or missing provider rows never prove a penalty, an indexing exclusion, or the reason a page ranks where it does.
 - Retrieval date is not observation date. Say when a ranking was observed, or say unknown.
 - Missing backlink or ranking data means "no recorded data", not a problem.

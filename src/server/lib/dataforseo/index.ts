@@ -4,10 +4,6 @@
 // client.ts.
 
 export { createDataforseoClient } from "@/server/lib/dataforseo/client";
-export {
-  AI_TRACKING_HOLD_TTL_MS,
-  type AiTrackingHold,
-} from "@/server/lib/dataforseo/ai-tracking-billing";
 
 export {
   fetchKeywordMetricsForList,
@@ -30,7 +26,7 @@ export {
   fetchRankCheckTaskResult,
   fetchSerpTaskResult,
 } from "@/server/lib/dataforseo/serp";
-export { MAX_GOTO_URLS_PER_REQUEST } from "@/server/lib/dataforseo/appendix";
+export { MAX_GOTO_URLS_PER_REQUEST } from "@/shared/rank-tracking";
 export {
   fetchAiTrackingTaskResult,
   type AiTrackingAnswer,

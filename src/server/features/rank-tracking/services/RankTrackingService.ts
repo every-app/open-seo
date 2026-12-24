@@ -1,9 +1,14 @@
+import { clampSerpDepth } from "@/server/lib/serp-results";
 import { env } from "cloudflare:workers";
 import { sortBy } from "remeda";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { assertSerpLocationNameAccepted } from "@/server/lib/dataforseo/serp-location-validate";
 import { AppError } from "@/server/lib/errors";
+import {
+  resolveRankCheckSerpPlan,
+  type SerpProvider,
+} from "@/server/lib/serp-provider";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,
@@ -14,7 +19,6 @@ import {
   reconcileActiveRankCheckRun,
 } from "./rankCheckRunGuards";
 import {
-  estimateRankCheckCredits,
   isRankCheckDelayed,
   isScheduledCheckQueued,
   MAX_CONFIGS_PER_PROJECT,
@@ -119,30 +123,32 @@ async function saveConfig(
       })
     : { rows: [], overLimit: undefined };
 
+  const settings = {
+    isActive: true,
+    devices: input.devices ?? "both",
+    serpDepth: input.serpDepth,
+    scheduleInterval,
+    nextCheckAt,
+    // Drop any stale skip reason from before it was archived so the
+    // re-added domain doesn't surface an outdated warning.
+    lastSkipReason: null,
+  };
   if (existing) {
-    const updates = {
-      isActive: true,
-      devices: input.devices ?? "both",
-      serpDepth: input.serpDepth,
-      scheduleInterval,
-      nextCheckAt,
-      // Drop any stale skip reason from before it was archived so the
-      // re-added domain doesn't surface an outdated warning.
-      lastSkipReason: null,
-    };
     if (copied.rows.length > 0) {
       await RankTrackingRepository.reactivateConfigWithKeywords(
         existing.id,
         input.projectId,
-        updates,
+        settings,
         copied.rows,
       );
     } else {
-      await RankTrackingRepository.updateConfig(
-        existing.id,
-        input.projectId,
-        updates,
-      );
+      await RankTrackingRepository.updateConfig(existing.id, input.projectId, {
+        ...settings,
+        reactivation: {
+          domain: normalizedDomain,
+          keywordIds: existing.keywordIds,
+        },
+      });
     }
 
     return {
@@ -159,13 +165,8 @@ async function saveConfig(
     locationCode,
     languageCode,
     locationName,
-    devices: input.devices ?? "both",
-    serpDepth: input.serpDepth,
-    scheduleInterval,
-    nextCheckAt,
-    isActive: true,
+    ...settings,
     lastCheckedAt: null,
-    lastSkipReason: null,
     createdAt: toRankTrackingTimestamp(new Date()),
   };
 
@@ -232,7 +233,11 @@ async function updateConfig(
   if (input.domain !== undefined)
     updates.domain = normalizeDomain(input.domain);
   if (input.devices !== undefined) updates.devices = input.devices;
-  if (input.serpDepth !== undefined) updates.serpDepth = input.serpDepth;
+  if (
+    input.serpDepth !== undefined &&
+    input.serpDepth !== clampSerpDepth(existing.serpDepth)
+  )
+    updates.serpDepth = input.serpDepth;
   if (input.isActive !== undefined) updates.isActive = input.isActive;
 
   const scheduleInterval = input.scheduleInterval ?? existing.scheduleInterval;
@@ -248,6 +253,7 @@ async function updateConfig(
     updates.nextCheckAt = resolveNextCheckAt(scheduleInterval, scheduleTime);
   }
 
+  if (Object.keys(updates).length === 0) return;
   await RankTrackingRepository.updateConfig(configId, projectId, updates);
 }
 
@@ -274,18 +280,20 @@ async function triggerCheck(input: {
     );
   }
 
+  let serpProvider: SerpProvider | undefined;
   if (input.maxCostCredits != null) {
-    const { costCredits } = estimateRankCheckCredits(
+    const plan = await resolveRankCheckSerpPlan(
+      config,
       keywords.map((kw) => kw.keyword),
-      config.devices,
-      config.serpDepth,
+      input.maxCostCredits,
     );
-    if (costCredits > input.maxCostCredits) {
+    if (plan.costCredits > input.maxCostCredits) {
       throw new AppError(
         "VALIDATION_ERROR",
-        rankCheckCostApprovalError(costCredits, input.maxCostCredits),
+        rankCheckCostApprovalError(plan.costCredits, input.maxCostCredits),
       );
     }
+    serpProvider = plan.serpProvider;
   }
 
   return beginRankCheckRun({
@@ -300,6 +308,7 @@ async function triggerCheck(input: {
     },
     keywordsTotal: input.keywordIds ? input.keywordIds.length : keywords.length,
     keywordIds: input.keywordIds,
+    serpProvider,
     maxCostCredits: input.maxCostCredits,
     trigger: "manual",
     workflowStartErrorMessage: "Failed to start rank check workflow",
@@ -385,7 +394,10 @@ async function getConfigs(projectId: string, projectDomain: string | null) {
 async function getTracker(configId: string, projectId: string) {
   const config = await getValidatedConfig(configId, projectId);
   const results = await getLatestResults(configId, projectId);
-  return { config, results };
+  return {
+    config: { ...config, serpDepth: clampSerpDepth(config.serpDepth) },
+    results,
+  };
 }
 
 /**

@@ -23,6 +23,7 @@ import {
   aiAnswerSchema,
   aiExportSchema,
   aiTrendSchema,
+  aiTrendBreakdownSchema,
   startAiResearchSetupSchema,
 } from "@/types/schemas/ai-visibility";
 
@@ -171,6 +172,16 @@ export const getAiVisibilityTrend = createServerFn({ method: "POST" })
   .validator(aiTrendSchema)
   .handler(({ data, context }) =>
     AiVisibilityService.getTrend({ ...data, projectId: context.projectId }),
+  );
+
+export const getAiVisibilityTrendBreakdown = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(aiTrendBreakdownSchema)
+  .handler(({ data, context }) =>
+    AiVisibilityService.getTrendBreakdown({
+      ...data,
+      projectId: context.projectId,
+    }),
   );
 
 export const getAiVisibilityAnswer = createServerFn({ method: "POST" })

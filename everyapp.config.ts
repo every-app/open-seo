@@ -38,6 +38,10 @@ export default {
       { name: "AI_VISIBILITY_WORKFLOW", className: "AiVisibilityWorkflow" },
       { name: "LOCAL_RANK_WORKFLOW", className: "LocalRankWorkflow" },
       {
+        name: "SEARCH_NOTIFICATIONS_WORKFLOW",
+        className: "SearchNotificationsWorkflow",
+      },
+      {
         name: "SITE_AUDIT_WORKFLOW",
         className: "SiteAuditWorkflow",
         worker: "audit",
@@ -222,11 +226,21 @@ export default {
     // Without it the default in src/server/lib/openrouter.ts is used.
     model: {
       name: "OpenRouter model",
-      why: "Picks the OpenRouter model for prompt suggestions and website research instead of the default (openai/gpt-5.6-luna).",
+      why: "Picks the model for AI Visibility prompt suggestions and website research. The agent also uses this model unless you set an agent model.",
       secrets: [
         {
           name: "OPENROUTER_MODEL",
-          how: "An OpenRouter model id, e.g. openai/gpt-5.6-luna: https://openrouter.ai/models",
+          how: "An OpenRouter model id, e.g. ~openai/gpt-luna-latest: https://openrouter.ai/models",
+        },
+      ],
+    },
+    "agent-model": {
+      name: "Agent model",
+      why: "Agent chat and suggested questions use the latest GPT Luna unless you set either model.",
+      secrets: [
+        {
+          name: "AGENT_MODEL",
+          how: "An OpenRouter model ID that supports tools and streaming.",
         },
       ],
     },

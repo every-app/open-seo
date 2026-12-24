@@ -10,8 +10,7 @@ export type FeaturePage = {
   seoDescription?: string;
   primaryKeyword: string;
   secondaryKeywords: string[];
-  imageAlt: string;
-  imageSrc: string;
+  screenshotAlt: string;
   workflows: Array<{
     title: string;
     description: string;
@@ -58,6 +57,11 @@ export type FeaturePage = {
     related?: string;
     faq?: string;
   };
+  /** Optional secondary CTA shown beside the primary hero button above the screenshot. */
+  secondaryCta?: {
+    label: string;
+    href: string;
+  };
   /** Free tools shown as cards under the hero. Takes the place of `featuredLink`. */
   toolCallout?: {
     title: string;
@@ -103,9 +107,8 @@ export const featurePages = {
       "free keyword research tool",
       "keyword research tools",
     ],
-    imageAlt: "OpenSEO keyword research dashboard",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/d77077d0-cdf4-4523-0c41-56a7b4861300/public",
+    screenshotAlt:
+      "Keyword Research showing monthly search volume, difficulty, top Google results and related keyword ideas.",
     workflows: [
       {
         title: "Research seed topics",
@@ -148,23 +151,15 @@ export const featurePages = {
       related: "Where the research goes next",
       faq: "Keyword research questions",
     },
-    toolCallout: {
-      title: "Start with one topic before you sign up",
-      description: "Two free tools from OpenSEO. No signup required.",
-      links: [
-        {
-          title: "Free keyword generator",
-          description:
-            "Type a topic and get up to 20 keyword ideas with search volume and difficulty.",
-          href: "/keyword-generator",
-        },
-        {
-          title: "Free competitor analysis",
-          description:
-            "See a competitor's top 20 keywords and up to 20 they rank for that you don't.",
-          href: "/competitor-analysis",
-        },
-      ],
+    secondaryCta: {
+      label: "Try the free keyword research tool",
+      href: "/keyword-generator",
+    },
+    featuredLink: {
+      title: "Free competitor analysis",
+      description:
+        "See a competitor's top 20 keywords and up to 20 they rank for that you don't.",
+      href: "/competitor-analysis",
     },
     contextSections: [
       {
@@ -173,7 +168,7 @@ export const featurePages = {
       },
       {
         title: "How it compares with Google Keyword Planner and free tools",
-        body: "Google Keyword Planner is the free option most guides point to, and it sits inside Google Ads. OpenSEO's free keyword generator is the quick version of this tool: one topic in, up to 20 ideas out, with volume and difficulty and no account. The full tool returns up to 500 ideas per search and adds CPC, search intent and the live results page for each keyword. Keyword data covers 211 countries. 94 of them have full metrics. In the other 117 the data comes from Google Ads, which has volume and CPC but no difficulty or intent.",
+        body: "Google Keyword Planner is the free option most guides point to, and it sits inside Google Ads. OpenSEO’s free keyword research tool shows estimated search volume and difficulty for your keyword and up to 20 related ideas. You can try it without an account. The full tool returns up to 500 ideas per search and adds CPC, search intent and the live results page for each keyword. Keyword data covers 211 countries. 94 of them have full metrics. In the other 117 the data comes from Google Ads, which has volume and CPC but no difficulty or intent.",
       },
       {
         title: "Keyword research MCP for Claude and ChatGPT",
@@ -228,7 +223,7 @@ export const featurePages = {
       {
         question: "How many keyword ideas does one search return?",
         answer:
-          "Up to 500. You pick 150, 300 or 500 before you run the search. The free keyword generator returns up to 20 without signup.",
+          "Up to 500. You pick 150, 300 or 500 before you run the search. The free keyword research tool shows your keyword and up to 20 related ideas without signup.",
       },
       {
         question: "Which countries have keyword data?",
@@ -287,9 +282,8 @@ export const featurePages = {
       "free seo audit tool",
       "seo audit tools",
     ],
-    imageAlt: "OpenSEO site audit report",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/53149e87-0027-4fa8-5d13-bcaab60c7100/public",
+    screenshotAlt:
+      "Site Audit grouping issues by severity and showing how to fix a broken internal link on three pages.",
     workflows: [
       {
         title: "Run a site crawl",
@@ -445,9 +439,8 @@ export const featurePages = {
       "referring domains",
       "link profile",
     ],
-    imageAlt: "OpenSEO backlinks report",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/d97206ed-bd64-447c-2b9e-1b9f07c5ec00/public",
+    screenshotAlt:
+      "Backlinks showing growth in referring domains, links won and lost, and the sites linking to openseo.so.",
     workflows: [
       {
         title: "Look up any domain, folder or page",
@@ -614,9 +607,8 @@ export const featurePages = {
       "competitor keyword analysis tool",
       "website traffic checker",
     ],
-    imageAlt: "OpenSEO domain overview",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/189e22b8-fdf8-46b4-198c-e912beef2300/public",
+    screenshotAlt:
+      "Domain Overview showing estimated organic traffic for openseo.so and the keywords and pages driving it.",
     workflows: [
       {
         title: "Analyze a domain",
@@ -798,9 +790,8 @@ export const featurePages = {
       "keyword rank tracker",
       "google rank tracker",
     ],
-    imageAlt: "OpenSEO rank tracking table",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/4a0f8508-1527-46a8-c91c-086456f21c00/public",
+    screenshotAlt:
+      "Rank Tracking showing weekly Google positions, the biggest gains and losses, and the ranking page for each keyword.",
     workflows: [
       {
         title: "Add tracked domains",
@@ -975,9 +966,8 @@ export const featurePages = {
       "keyword list tool",
       "keyword planning",
     ],
-    imageAlt: "OpenSEO saved keywords list",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/8938a529-b443-4d4f-9869-c972f3cef900/public",
+    screenshotAlt:
+      "Saved Keywords with search volume, difficulty, intent and color-coded tags for the pages each keyword belongs on.",
     workflows: [
       {
         title: "Save promising keywords",
@@ -1107,9 +1097,8 @@ export const featurePages = {
       "ai search visibility",
       "answer engine optimization",
     ],
-    imageAlt: "OpenSEO AI brand visibility report",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/cde3e4f8-079f-4890-cb17-371087107400/public",
+    screenshotAlt:
+      "Prompt Tracking comparing brand mentions and citations over time across ChatGPT, Gemini, Google AI Overviews and Perplexity.",
     workflows: [
       {
         title: "Research prompts",
@@ -1228,9 +1217,8 @@ export const featurePages = {
       "ai search prompts",
       "answer engine optimization tool",
     ],
-    imageAlt: "OpenSEO prompt explorer",
-    imageSrc:
-      "https://imagedelivery.net/ysLOa6bzFaM49Jxok-TAlw/9f3d38f2-aa97-417c-ca74-ae378654d700/public",
+    screenshotAlt:
+      "Prompt Explorer comparing four AI answers, with brand mentions, sources and the searches behind the selected answer.",
     workflows: [
       {
         title: "Test category prompts",

@@ -1,6 +1,6 @@
 ---
 title: "AI Prompt Research Agent Skill"
-description: "Find the questions people ask about your market, how ChatGPT answers them, and which sites get cited."
+description: "Explore possible buyer questions about your market, how ChatGPT answers them, and which sites get cited."
 ---
 
 <AddToAgentButtons copySetupPrompt />
@@ -9,7 +9,7 @@ description: "Find the questions people ask about your market, how ChatGPT answe
 
 Ask your assistant which questions come up in your market. It researches them, groups them by what the person wants, and shows where your brand already appears and which sites get cited instead.
 
-Prompt research does not save tracking or collect new answers. When you find prompts worth watching, add them in the app with **Track selected** on the Prompt Research page.
+Prompt research does not start tracking. When you find prompts worth watching, add them in the app with **Track selected** on the Prompt Research page.
 
 ## When to use it
 
@@ -31,17 +31,17 @@ A short report with:
 
 ## How to read the results
 
-The questions come from DataForSEO's dataset, built mostly from Google "People also ask" questions. They are not logged ChatGPT prompts, and no one can see how often a question is asked in AI, so the report shows no AI search volume. Prompt data covers US English only.
+OpenSEO generates US English questions from your topic and project context. It checks each question in ChatGPT and returns up to 20 prompts with cited sources. These examples do not measure search volume.
 
-The prompts and citations come from DataForSEO's dataset, not from answers OpenSEO collected for you. To see dated answers from ChatGPT, Gemini and Google AI Overviews, track the prompts in Prompt Tracking, then use [AI Visibility Audit](/docs/skills/ai-visibility-audit) to act on them.
+To see dated answers from ChatGPT, Gemini and Google AI Overviews, track the prompts in Prompt Tracking, then use [AI Visibility Audit](/docs/skills/ai-visibility-audit) to act on them.
 
 ## How to get the best result
 
 - Name the product categories or problems you want covered.
-- Use short terms such as "crm" rather than long phrases. Long phrases return few prompts.
+- Include specific workflows or constraints, such as “SPIFF management software for channel partners.”
 - Mention competitors you want to watch for in the citations.
 
-Each research call uses usage credits. Results are cached for 24 hours. If you agree, the assistant can also ask ChatGPT the leading prompt directly to check today's answer and the searches behind it, which uses a small amount of credit.
+Each research call uses usage credits. Complete results are cached for 24 hours and partial results for 15 minutes. If you agree, the assistant can also ask ChatGPT the leading prompt directly to check today's answer and the searches behind it, which uses a small amount of credit.
 
 ## Use it with OpenSEO
 

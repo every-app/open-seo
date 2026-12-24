@@ -1,8 +1,11 @@
+import type { z } from "zod";
+import { comparablePreviousPosition } from "@/shared/rank-tracking";
 import { RankTrackingRepository } from "@/server/features/rank-tracking/repositories/RankTrackingRepository";
 import { toRankTrackingTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
 import { AppError } from "@/server/lib/errors";
 import type { ComparePeriod } from "@/types/schemas/rank-tracking-search";
 import type {
+  getConfigTrendSchema,
   RankTrackingDeviceResult,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
@@ -22,6 +25,7 @@ export async function getLatestResults(
   configId: string,
   projectId: string,
   comparePeriod: ComparePeriod = "7d",
+  { activeOnly = false } = {},
 ): Promise<{
   rows: RankTrackingRow[];
   run: {
@@ -37,30 +41,17 @@ export async function getLatestResults(
     new Date(Date.now() - days * 24 * 60 * 60 * 1000),
   );
 
-  // All four reads key off the inputs alone, so run them in one parallel round
-  // trip instead of four sequential ones — this endpoint is hot and the DB may
-  // be a continent away. The project-scoped config lookup doubles as the
-  // authorization gate for the configId-keyed reads racing alongside it: when
-  // config is null, throw without returning anything from the other reads.
-  const [
-    config,
-    activeKeywords,
-    currentSnapshots,
-    comparisonSnapshots,
-    latestRun,
-  ] = await Promise.all([
-    RankTrackingRepository.getConfigById({ configId, projectId }),
-    RankTrackingRepository.getKeywordsForConfig(configId),
-    // Latest snapshot per keyword per device (across all completed runs)
-    RankTrackingRepository.getLatestSnapshotsForKeywords(configId),
-    // Comparison snapshots from before the target date
-    RankTrackingRepository.getSnapshotsBeforeDate(configId, targetDate),
-    RankTrackingRepository.getLatestRunForConfig(configId),
-  ]);
-  if (!config) {
-    throw new AppError("INTERNAL_ERROR", "Rank tracking config not found");
-  }
-
+  // Check the project before starting any reads keyed only by tracker ID.
+  await requireConfig(configId, projectId, activeOnly);
+  const [activeKeywords, currentSnapshots, comparisonSnapshots, latestRun] =
+    await Promise.all([
+      RankTrackingRepository.getKeywordsForConfig(configId),
+      // Latest snapshot per keyword per device (across all completed runs)
+      RankTrackingRepository.getLatestSnapshotsForKeywords(configId),
+      // Comparison snapshots from before the target date
+      RankTrackingRepository.getSnapshotsBeforeDate(configId, targetDate),
+      RankTrackingRepository.getLatestRunForConfig(configId),
+    ]);
   const previousPositions = new Map<string, number | null>();
   for (const snap of comparisonSnapshots) {
     previousPositions.set(
@@ -187,9 +178,55 @@ function toDeviceResult(
 ): RankTrackingDeviceResult {
   return {
     position: snapshot.position,
-    previousPosition,
+    previousPosition: comparablePreviousPosition(snapshot, previousPosition),
     rankingUrl: snapshot.url,
     serpFeatures: parseSerpFeatures(snapshot.serpFeatures),
     checkedAt: snapshot.checkedAt,
   };
+}
+
+export async function requireConfig(
+  configId: string,
+  projectId: string,
+  activeOnly = false,
+) {
+  const config = await RankTrackingRepository.getConfigById({
+    configId,
+    projectId,
+  });
+  if (!config || (activeOnly && !config.isActive)) {
+    throw new AppError("NOT_FOUND", "Rank tracking config not found");
+  }
+  return config;
+}
+
+export async function loadRankConfigTrend(
+  data: z.infer<typeof getConfigTrendSchema>,
+  { activeOnly = false } = {},
+) {
+  await requireConfig(data.configId, data.projectId, activeOnly);
+  const rows = await RankTrackingRepository.getConfigTrend(
+    data.configId,
+    data.device,
+    data.sinceDays,
+  );
+  // SQLite sum()/count() can return strings; coerce and derive "not ranking"
+  // (position > 20 or null) as the remainder of the checked keywords, and
+  // "not checked" (the check failed, so no row) as the remainder of the
+  // run's keywords, so the buckets cover every tracked keyword.
+  return rows.map((row) => {
+    const top3 = Number(row.top3) || 0;
+    const top4to10 = Number(row.top4to10) || 0;
+    const top11to20 = Number(row.top11to20) || 0;
+    const total = Number(row.total) || 0;
+    return {
+      runId: row.runId,
+      checkedAt: row.checkedAt,
+      top3,
+      top4to10,
+      top11to20,
+      notRanking: Math.max(0, total - top3 - top4to10 - top11to20),
+      notChecked: Math.max(0, row.keywordsTotal - total),
+    };
+  });
 }

@@ -32,6 +32,7 @@ export async function getOrganizationBillingUsage(
     timezone,
   };
   // Without an Autumn customer there's no usage to show.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   const aggregate = (request: Parameters<typeof autumn.events.aggregate>[0]) =>
     autumn.events.aggregate(request).catch((error: unknown) => {
       if (!errorBodyIncludes(error, "customer_not_found")) throw error;

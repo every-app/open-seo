@@ -2,8 +2,11 @@ import { AnalyticsKeyConnectionRepository } from "@/server/features/analytics/re
 import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import { Ga4ReportingService } from "@/server/features/ga4/services/Ga4ReportingService";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PosthogReportingService } from "@/server/features/posthog/services/PosthogReportingService";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PlausibleReportingService } from "@/server/features/plausible/services/PlausibleReportingService";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { UmamiReportingService } from "@/server/features/umami/services/UmamiReportingService";
 import { AnalyticsProvider, DashboardMetricFormat } from "@/shared/analytics";
 
@@ -155,7 +158,7 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
           name: report.source.propertyDisplayName,
         },
         timeZone: report.request.propertyTimeZone,
-        rows: report.rows as Row[],
+        rows: report.rows,
         totalRowCount: report.totalRowCount,
         hasLimitedData: report.reportMetadata.hasLimitedData,
         warnings: report.warnings,

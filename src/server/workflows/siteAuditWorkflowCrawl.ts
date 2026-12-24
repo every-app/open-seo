@@ -362,6 +362,7 @@ async function runCrawlChunk(
       }
     : undefined;
 
+  const hosted = await isHostedServerAuthMode();
   const launch = (entry: ClaimedUrl) => {
     const promise = crawlPage(
       entry.url,
@@ -369,6 +370,7 @@ async function runCrawlChunk(
       entry.inSitemap,
       throttle,
       {
+        hostedAuditId: hosted ? auditId : undefined,
         access: input.access,
         render,
         renderThrottled: input.sitePlatform === "shopify",
@@ -393,7 +395,6 @@ async function runCrawlChunk(
 
   // Hosted logs keep only the path: a query string or user info in a link the
   // audited site controls can carry secrets. Self-hosters read their own logs.
-  const logFullUrls = !(await isHostedServerAuthMode());
   const stuckTimer = setTimeout(
     () => {
       console.warn("site_audit:chunk_stuck", {
@@ -401,7 +402,7 @@ async function runCrawlChunk(
         chunkNo,
         queuedPersists,
         inFlight: [...inFlightSince].map(([url, since]) => ({
-          url: logFullUrls ? url : new URL(url).pathname,
+          url: hosted ? new URL(url).pathname : url,
           seconds: Math.round((Date.now() - since) / 1000),
         })),
       });

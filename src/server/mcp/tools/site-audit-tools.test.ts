@@ -304,6 +304,7 @@ function refusedAudit(config: Record<string, unknown>) {
 describe("an audit the site refused", () => {
   const PAGES = { ok: 0, blocked: 0, rate_limited: 1, error: 0 };
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   async function statusText(config: Record<string, unknown>) {
     auditMock.mockResolvedValue(refusedAudit(config));
     return textContent(

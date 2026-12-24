@@ -156,9 +156,16 @@ function KeywordResearchLibraryPage() {
           Free sources for keyword discovery
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--color-brand-muted)]">
-          Google's free surfaces (autocomplete, People Also Ask) plus your own
-          Search Console support the discovery. You can run the data-backed
-          parts of these workflows with{" "}
+          Find phrases in Google’s autocomplete suggestions, People Also Ask, or
+          your Search Console queries. Use the{" "}
+          <a
+            href="/keyword-generator"
+            className="font-medium text-neutral-950 underline decoration-[var(--color-brand-accent)] underline-offset-4"
+          >
+            free keyword research tool
+          </a>{" "}
+          to check how often people search for a phrase in your country. To work
+          through a longer list, use{" "}
           <a
             href="/features/keyword-research"
             className="font-medium text-neutral-950 underline decoration-[var(--color-brand-accent)] underline-offset-4"

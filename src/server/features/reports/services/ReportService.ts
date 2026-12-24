@@ -174,6 +174,7 @@ async function saveReport(params: SaveReportParams): Promise<{
     await ReportRepository.updateReportContent({
       reportId: existing.id,
       projectId,
+      expectedShareToken: existing.shareToken,
       title,
       summary,
       html,

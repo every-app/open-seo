@@ -1,3 +1,4 @@
+import { ProjectSettingsPage } from "@/client/features/projects/ProjectPage";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ProjectGeneralSettings } from "@/client/features/projects/ProjectGeneralSettings";
 
@@ -28,5 +29,9 @@ export const Route = createFileRoute("/_app/p/$projectId/settings/")({
 
 function ProjectGeneralSettingsRoute() {
   const { projectId } = Route.useParams();
-  return <ProjectGeneralSettings projectId={projectId} />;
+  return (
+    <ProjectSettingsPage projectId={projectId}>
+      <ProjectGeneralSettings projectId={projectId} />
+    </ProjectSettingsPage>
+  );
 }

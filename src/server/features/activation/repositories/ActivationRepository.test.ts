@@ -63,6 +63,7 @@ it("only includes agent signups that have not finished onboarding", async () => 
 
 describe("checklist persistence", () => {
   it("applies a person's skip and restore to every project in that workspace only", async () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const skip = (projectId: string, dismissed: boolean) =>
       ActivationRepository.setStepDismissed({
         userId: "alice",

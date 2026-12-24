@@ -22,8 +22,12 @@ import {
   type RunRow,
 } from "../repositories/AiVisibilityRepository";
 import type { ObservationWithPrompt } from "../repositories/AiVisibilityRepository";
-import { markdownToText } from "../providers/dataforseoEvidence";
-import { AiVisibilityError, publicAiAnswerError } from "./aiVisibilityErrors";
+import { markdownToText } from "../providers/aiEvidence";
+import {
+  AiVisibilityError,
+  publicAiAnswerError,
+  aiRunFailureNotice,
+} from "./aiVisibilityErrors";
 import {
   aiBrandNames,
   aiMentionSpans,
@@ -32,12 +36,18 @@ import {
 
 export function aiRunView(
   run: RunRow,
-  observations: Pick<ObservationRow, "status">[],
+  observations: Pick<ObservationRow, "status" | "error">[],
 ): AiRun {
   const completed = observations.filter((o) => o.status === "completed").length;
-  const failed = observations.filter((o) => o.status === "failed").length;
+  const failures = observations.filter((o) => o.status === "failed");
+  const failed = failures.length;
   return {
     id: run.id,
+    failureNotice: aiRunFailureNotice(
+      run.status,
+      observations.length,
+      failures.map((row) => row.error),
+    ),
     status: run.status,
     trigger: run.trigger,
     expected: observations.length,

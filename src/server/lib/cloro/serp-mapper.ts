@@ -74,7 +74,7 @@ const cloroTitledLinkSchema = z
   })
   .passthrough();
 
-const cloroGoogleResultSchema = z
+export const cloroGoogleResultSchema = z
   .object({
     organicResults: z.array(cloroOrganicResultSchema).nullish(),
     peopleAlsoAsk: z.array(cloroPeopleAlsoAskItemSchema).nullish(),

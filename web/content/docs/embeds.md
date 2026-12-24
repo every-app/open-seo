@@ -1,6 +1,6 @@
 ---
 title: "Embed in another dashboard"
-description: "Show a project's live rankings and Search Console data inside GoHighLevel or any dashboard that can embed a web page."
+description: "Show live OpenSEO reports inside GoHighLevel or any dashboard that can embed a web page."
 ---
 
 An embed link shows a page of your project, live and read-only, on another site, such as a client's GoHighLevel sub-account. Viewers don't need an OpenSEO account, and they can't change the project or spend credits.
@@ -9,17 +9,24 @@ An embed link shows a page of your project, live and read-only, on another site,
 
 1. Open **Project settings**, then **Integrations**.
 2. In **Embed links**, turn on **Show this project in another dashboard**.
-3. Pick a view and copy its link.
+3. Choose a report from the **Embed link** dropdown. Preview it or copy the link below the dropdown.
 
 | View | What the link shows |
 | --- | --- |
-| Overview | Rankings and Search Console together |
-| Rank Tracking | The rank tracking table, with a tracker picker |
-| Search Console | Search Console queries and pages, once [Search Console is connected](/docs/google-integrations) |
+| Overview | All shared reports |
+| Rank Tracking | Positions, changes and keywords by tracker and device |
+| Search Console · All search | Clicks, impressions, click-through rate, average position, queries and pages |
+| Search Console · AI search | Clicks, impressions, click-through rate and pages for AI search |
+| Saved Keywords | Saved keywords, metrics and tags |
+| Prompt Tracking | Tracked prompts, brand mentions and citations from existing checks |
 
-Only workspace owners and admins can turn on embed links.
+[Connect Search Console](/docs/google-integrations) to show Google data. Both Search Console links start at 28 days. Viewers can switch between All search and AI search in either report.
 
-The switch covers every embed link in the project. Turning it off stops them all, and turning it on again makes new links. Links also stop working if the person who turned them on leaves your workspace.
+Only workspace owners and admins can manage embed links. The dropdown chooses what opens first. Anyone with a link can view every report shared by the project.
+
+Older links still share only Rank Tracking and Search Console. To include Saved Keywords and Prompt Tracking, turn sharing off and back on, then replace the old links in your dashboard.
+
+Turning off **Show this project in another dashboard** revokes every link in the project. Turning it on again creates new links. Links also stop working if the person who turned them on leaves your workspace.
 
 Each project has its own links, so give each client their own project.
 

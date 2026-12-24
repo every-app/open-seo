@@ -793,7 +793,7 @@ const getLocalRankGridInputSchema = {
     .max(18)
     .optional()
     .describe(
-      "Map zoom every point is searched at. Defaults to a zoom derived from spacingKm and latitude so each point's viewport spans the grid spacing; override only when you need a specific viewport.",
+      "Map zoom every point is searched at. Defaults to a zoom derived from gridSize, spacingKm and latitude so every point's viewport reaches the grid's center; override only when you need a specific viewport.",
     ),
   languageCode: languageCodeSchema.optional(),
 } as const;
@@ -994,7 +994,8 @@ export const getLocalRankGridTool = {
     const deadline = Date.now() + RANK_GRID_COLLECT_MS;
     const gridSize = args.gridSize ?? 3;
     const spacingKm = args.spacingKm ?? 2;
-    const zoom = args.zoom ?? localGridZoom(spacingKm, args.center.latitude);
+    const zoom =
+      args.zoom ?? localGridZoom({ gridSize, spacingKm }, args.center.latitude);
     const device = args.device ?? "mobile";
     const languageCode = args.languageCode ?? context.project.languageCode;
     const points = buildLocalGrid(args.center, gridSize, spacingKm);

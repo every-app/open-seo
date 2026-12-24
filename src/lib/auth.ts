@@ -29,6 +29,7 @@ import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-or
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { initializeOrganizationBilling } from "@/server/billing/billing-account";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
 import { assertStandaloneSignUpOpen } from "@/server/standalone/sign-up";
 import {
@@ -115,7 +116,18 @@ function createAuth() {
             // invitation but emails nobody.
             organizationHooks: {
               afterCreateOrganization: isHostedAuthMode(env.AUTH_MODE)
-                ? initializeOrganizationBilling
+                ? async ({ organization, user }) => {
+                    // Only the creator gets this customer, never an invitee
+                    // or someone who takes over billing later.
+                    await Promise.all([
+                      initializeOrganizationBilling({ organization, user }),
+                      AuthRepository.saveSignupCampaign(user.id, {
+                        organizationId: organization.id,
+                      }).catch((error) =>
+                        console.error("signup workspace link failed", error),
+                      ),
+                    ]);
+                  }
                 : undefined,
               // The invite UI offers "admin" (every project) or "member"
               // (picked projects), but the endpoint accepts any role string;

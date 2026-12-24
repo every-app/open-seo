@@ -78,7 +78,15 @@ export type SearchPerformanceDevice = (typeof GSC_DEVICES)[number];
 
 // Shared report/table filters. Spread into each request schema so the overview
 // and the paginated table calls always accept the exact same filter surface.
+const reportEndDate = z.iso
+  .date()
+  .refine(
+    (day) =>
+      day >= "2015-01-01" && day <= new Date().toISOString().slice(0, 10),
+  );
+
 const searchPerformanceFilterShape = {
+  through: reportEndDate.optional(),
   pageFilter: z
     .object({
       operator: z.enum(["contains", "equals"]),
@@ -238,6 +246,7 @@ export const searchPerformanceSearchSchema = z.object({
   type: z.enum(SEARCH_PERFORMANCE_TYPES).optional().catch(undefined),
   scope: z.enum(SEARCH_PERFORMANCE_SCOPES).optional().catch(undefined),
   range: z.enum(SEARCH_PERFORMANCE_RANGES).optional().catch(undefined),
+  through: reportEndDate.optional().catch(undefined),
   device: z.enum(GSC_DEVICES).optional().catch(undefined),
   brand: z.enum(GSC_BRANDED_CLASSIFICATIONS).optional().catch(undefined),
   country: z.string().length(3).optional().catch(undefined),

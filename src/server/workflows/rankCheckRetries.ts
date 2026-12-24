@@ -236,7 +236,7 @@ export async function retryRankChecks(
     () => loadRankedEarlier(configId, tasks),
   );
 
-  for (let read = 2; ; ) {
+  for (let read = 2; ;) {
     const readPairs = pairs;
     const carried = stragglers;
     const waiting = new Set(carried.map(key));

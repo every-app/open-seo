@@ -5,7 +5,7 @@ import {
   sharesEnabled,
 } from "@/server/features/reports/shareAccess";
 import { AppError } from "@/server/lib/errors";
-import type { ToolAuthContext } from "@/server/mcp/context";
+import { EMBED_TOKEN_PREFIX } from "@/shared/embeds";
 import { mintShareToken } from "@/shared/report-share";
 
 // Embed links need what report share links need: accounts and a public origin.
@@ -27,7 +27,7 @@ async function enableLink(projectId: string, userId: string) {
   await requireEmbedsEnabled();
   await EmbedRepository.insertLink({
     projectId,
-    token: mintShareToken(),
+    token: EMBED_TOKEN_PREFIX + mintShareToken(),
     userId,
   });
   return getLink(projectId);
@@ -45,8 +45,13 @@ async function disableLink(projectId: string) {
  * archived project, creator gone from the organization or no longer allowed to
  * manage integrations, embeds off), so the routes answer them all the same way.
  */
-async function resolveToken(token: string, baseUrl: string) {
-  if (!SHARE_TOKEN_PATTERN.test(token) || !(await sharesEnabled())) return null;
+async function resolveToken(token: string) {
+  // Only strip the prefix for shape validation. The database must match the entire token.
+  const secret = token.startsWith(EMBED_TOKEN_PREFIX)
+    ? token.slice(EMBED_TOKEN_PREFIX.length)
+    : token;
+  if (!SHARE_TOKEN_PATTERN.test(secret) || !(await sharesEnabled()))
+    return null;
   const link = await EmbedRepository.getLinkByToken(token);
   if (
     !link ||
@@ -55,17 +60,7 @@ async function resolveToken(token: string, baseUrl: string) {
     !hasOrgPermission(link.role, { integration: ["manage"] })
   )
     return null;
-  const auth: ToolAuthContext = {
-    userId: link.userId,
-    userEmail: link.userEmail,
-    organizationId: link.organizationId,
-    role: link.role,
-    // An embed runs without an OAuth client.
-    clientId: null,
-    scopes: [],
-    baseUrl,
-  };
-  return { projectId: link.projectId, auth };
+  return link;
 }
 
 export const EmbedService = {

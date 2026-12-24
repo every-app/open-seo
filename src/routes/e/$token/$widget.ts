@@ -7,12 +7,11 @@ import { EmbedWidget } from "@/shared/embeds";
 export const Route = createFileRoute("/e/$token/$widget")({
   server: {
     handlers: {
-      GET: ({ params, request }) => {
+      GET: ({ params }) => {
         const widget = z.enum(EmbedWidget).safeParse(params.widget);
         return renderEmbedPage(
           params.token,
           widget.success ? [widget.data] : [],
-          request,
         );
       },
     },

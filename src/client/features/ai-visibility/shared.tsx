@@ -18,7 +18,13 @@ import {
   getAiVisibilityResults,
   listAiResearchKeywords,
 } from "@/serverFunctions/ai-visibility";
-import type { AiRun, AiTrackerState } from "@/shared/ai-visibility";
+import {
+  aiMoney,
+  type AiCostEstimate,
+  type AiRun,
+  type AiTrackerState,
+  type AiTrend,
+} from "@/shared/ai-visibility";
 
 export const aiVisibilityKey = (projectId: string) => [
   "aiVisibility",
@@ -36,12 +42,14 @@ export const aiTrackerQueryOptions = (projectId: string) =>
       const state = await getAiVisibilityTracker({ data: { projectId } });
       // Answers, trend and sources read while a run was collecting are
       // incomplete, wherever they were read (a hover preload, another tab), so
-      // the read that first sees the run finish refreshes them.
+      // refresh them at completion and when late answers arrive.
       const finished = state.recentRuns.some(
         (run) =>
           !isRunPending(run) &&
           before?.recentRuns.some(
-            (prior) => prior.id === run.id && isRunPending(prior),
+            (prior) =>
+              prior.id === run.id &&
+              (isRunPending(prior) || prior.completed !== run.completed),
           ),
       );
       if (finished) {
@@ -73,12 +81,10 @@ export const aiResearchKeywordsQueryOptions = (projectId: string) =>
     queryFn: () => listAiResearchKeywords({ data: { projectId } }),
   });
 
-type AiTrendDays = 7 | 28 | 90;
-
 /** Long enough to show a trend on a weekly schedule. */
-export const DEFAULT_AI_TREND_DAYS: AiTrendDays = 28;
+export { DEFAULT_AI_TREND_DAYS } from "./TrackingOverview";
 
-export const aiTrendQueryOptions = (projectId: string, days: AiTrendDays) =>
+export const aiTrendQueryOptions = (projectId: string, days: AiTrend["days"]) =>
   queryOptions({
     queryKey: [...aiVisibilityKey(projectId), "results", "trend", days],
     queryFn: () => getAiVisibilityTrend({ data: { projectId, days } }),
@@ -126,7 +132,7 @@ export function useAiRunProgress(projectId: string, initialRun: AiRun | null) {
     queryFn: () => getAiVisibilityRun({ data: { projectId, runId: runId! } }),
     enabled: Boolean(runId),
     initialData: initialRun ?? undefined,
-    // A finished run never changes, so only an unfinished one is read again.
+    // Late answers can change a partial or failed run after the tracker refreshes.
     staleTime: (current) => (isRunPending(current.state.data) ? 0 : Infinity),
     refetchInterval: (current) => {
       const run = current.state.data;
@@ -135,7 +141,10 @@ export function useAiRunProgress(projectId: string, initialRun: AiRun | null) {
         : false;
     },
   });
-  const run = query.data ?? initialRun;
+  const run =
+    initialRun && !isRunPending(initialRun)
+      ? initialRun
+      : (query.data ?? initialRun);
   const previous = useRef(run);
   // Refresh what an unfinished run writes as its answers arrive. Once it
   // finishes, re-read the tracker, which sees the finish and refreshes the
@@ -268,44 +277,33 @@ export function AiLoading({ label = "Loading" }: { label?: string }) {
   return <SkeletonRows label={label} rows={3} />;
 }
 
-const dateTime = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-const dateTimeYear = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-const day = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-});
-
-/** "Nov 29, 9:22 AM", with the year when it isn't this year. */
-export function aiDate(value: string | null) {
-  if (!value) return "–";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unavailable";
-  return date.getFullYear() === new Date().getFullYear()
-    ? dateTime.format(date)
-    : dateTimeYear.format(date);
-}
-
-/** "Nov 29" */
-export function aiDay(value: string | number) {
-  return day.format(new Date(value));
-}
-
-export function aiMoney(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
-  }).format(value);
+export { aiDate, aiDay } from "./dates";
+export function ScheduledCheckCost({
+  estimate,
+  startWeekly,
+}: {
+  estimate: AiCostEstimate;
+  startWeekly?: boolean;
+}) {
+  return (
+    <div className="av-review-box space-y-1">
+      <p>
+        Each scheduled check collects <strong>{estimate.observations}</strong>{" "}
+        {estimate.observations === 1 ? "answer" : "answers"} for up to{" "}
+        <strong>{aiMoney(estimate.costUsd)}</strong>.
+      </p>
+      <p>
+        The monthly estimate of{" "}
+        <strong>{aiMoney(estimate.monthlyCostUsd)}</strong> assumes{" "}
+        {estimate.checksPerMonth} {estimate.scheduleInterval}{" "}
+        {estimate.checksPerMonth === 1 ? "check" : "checks"}.
+      </p>
+      {startWeekly && estimate.baselineCostUsd != null && (
+        <p>
+          Starting weekly tracking also runs a live check now for{" "}
+          <strong>{aiMoney(estimate.baselineCostUsd)}</strong>.
+        </p>
+      )}
+    </div>
+  );
 }

@@ -19,7 +19,6 @@
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",
-    "react/jsx-uses-react": "off",
     // Flags mutating .sort(); its suggested .toSorted() fix doesn't compile
     // here (lib is ES2022) — fix with Remeda's sort/sortBy instead.
     "unicorn/no-array-sort": "error",
@@ -51,7 +50,24 @@
     "eslint/max-depth": ["error", 4],
     "eslint/max-params": ["error", 5],
     "import/no-cycle": "error",
-    "openseo/database-imports": "error"
+    "openseo/database-imports": "error",
+    // Rules the categories above gained when Oxlint went from 1.50 to 1.97.
+    // Off because the code was never held to them; turn one on when its
+    // findings are fixed.
+    "eslint/no-underscore-dangle": "off",
+    "react/capitalized-calls": "off",
+    "react/error-boundaries": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/immutability": "off",
+    "react/incompatible-library": "off",
+    "react/no-unstable-nested-components": "off",
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "typescript/consistent-return": "off",
+    "typescript/no-unnecessary-type-conversion": "off",
+    "typescript/no-unnecessary-type-parameters": "off",
+    "typescript/no-unsafe-class-instance-assignment": "off"
   },
   "overrides": [
     {
@@ -131,7 +147,18 @@
         "vitest/no-focused-tests": "error",
         "vitest/no-disabled-tests": "error",
         "vitest/no-identical-title": "error",
-        "vitest/expect-expect": "error",
+        "vitest/expect-expect": [
+          "error",
+          {
+            // Helpers that assert on the caller's behalf.
+            "assertFunctionNames": [
+              "expect",
+              "expectParity",
+              "expectLanguageCode",
+              "expectValidationError"
+            ]
+          }
+        ],
         "vitest/no-standalone-expect": "error",
         "vitest/valid-describe-callback": "error",
         "vitest/hoisted-apis-on-top": "off"

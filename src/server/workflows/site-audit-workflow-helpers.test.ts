@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCrawlThrottle } from "@/server/lib/audit/crawl-throttle";
+import { deterministicAuditRowId } from "@/server/lib/audit/ids";
 import { crawlPage } from "@/server/workflows/site-audit-workflow-helpers";
 
 // No crawl gateway and no signing key configured: publicFetch is plain fetch
@@ -54,20 +55,102 @@ afterEach(() => {
 });
 
 describe("crawlPage", () => {
+  it.each([
+    [
+      "valid",
+      { "cf-ray": "0123456789abcdef-SJC", "cf-error-type": "525" },
+      { cfRay: "0123456789abcdef-SJC", cfErrorType: "525" },
+    ],
+    ["missing", {}, {}],
+    [
+      "hostile",
+      {
+        "cf-ray": "0123456789abcdef-SJC, private",
+        "cf-error-type": "525".repeat(100),
+        "cf-error-origin": "https://example.com/private?token=secret",
+      },
+      {},
+    ],
+  ] as const)(
+    "logs only safe hosted 525 details with %s headers",
+    async (_, headers, expected) => {
+      vi.useFakeTimers({ now: 0 });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => {
+          vi.setSystemTime(330);
+          return new Response("private body", { status: 525, headers });
+        });
+
+      const page = await crawl({ hostedAuditId: "audit" });
+
+      expect(page?.statusCode).toBe(525);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls).toStrictEqual([
+        [
+          "site_audit:page_525",
+          {
+            auditId: "audit",
+            pageId: await deterministicAuditRowId("audit", PAGE_URL),
+            phase: "crawl",
+            method: "GET",
+            attempt: 1,
+            startedAt: "1970-01-01T00:00:00.000Z",
+            endedAt: "1970-01-01T00:00:00.330Z",
+            durationMs: 330,
+            status: 525,
+            ...expected,
+          },
+        ],
+      ]);
+    },
+  );
+
+  it("keeps the 525 response even if logging fails", async () => {
+    stubFetch({ status: 525 });
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      throw new Error("logging failed");
+    });
+
+    const page = await crawl({ hostedAuditId: "audit" });
+
+    expect(page?.statusCode).toBe(525);
+  });
+
+  it("keeps the existing crawl error when the hosted GET throws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = new Error("connection failed");
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(error);
+
+    const page = await crawl({ hostedAuditId: "audit" });
+
+    expect(page).toMatchObject({ statusCode: 0, fetchClass: "error" });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `Failed to crawl ${PAGE_URL}:`,
+      error,
+    );
+  });
+
   it("waits out the server's Retry-After and keeps the retried page", async () => {
     vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetchMock = stubFetch(
       { status: 429, retryAfter: "5" },
       { status: 200 },
     );
 
-    const crawled = crawl();
+    const crawled = crawl({ hostedAuditId: "audit" });
     await vi.advanceTimersByTimeAsync(4_000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(2_000);
     const page = await crawled;
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "site_audit:rate_limited",
+      expect.objectContaining({ attempt: 1 }),
+    );
     expect(page?.fetchClass).toBe("ok");
     expect(page?.title).toBe("A page");
     // Recovered, but the crawl window should still slow down after it.

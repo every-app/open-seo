@@ -25,6 +25,11 @@
       "class_name": "LocalRankWorkflow"
     },
     {
+      "binding": "SEARCH_NOTIFICATIONS_WORKFLOW",
+      "name": "search-notifications-workflow",
+      "class_name": "SearchNotificationsWorkflow"
+    },
+    {
       "binding": "WEEKLY_REPORT_WORKFLOW",
       "name": "weekly-report-workflow",
       "class_name": "WeeklyReportWorkflow"
@@ -32,6 +37,10 @@
   ],
   "durable_objects": {
     "bindings": [
+      {
+        "name": "AGENT_TURN",
+        "class_name": "AgentTurn"
+      },
       {
         "name": "SAM_CHAT",
         "class_name": "SamChatAgent"
@@ -53,6 +62,10 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["SamChatAgent", "AuditScratchpad"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["AgentTurn"]
     }
   ],
   "triggers": {

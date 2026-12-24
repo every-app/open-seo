@@ -286,8 +286,13 @@ describe("keyword discovery provider contracts", () => {
       input: {
         keyword: "email marketing",
         include_clickstream_data: false,
-        include_seed_keyword: false,
+        include_seed_keyword: true,
         ignore_synonyms: true,
+      },
+      seed: {
+        keyword: "email marketing",
+        keyword_info: { search_volume: 5400 },
+        keyword_properties: { keyword_difficulty: 57 },
       },
       item: {
         keyword: "email marketing tools",
@@ -303,7 +308,7 @@ describe("keyword discovery provider contracts", () => {
   ];
   it.each(cases)(
     "$slug caps provider work and maps actual result fields",
-    async ({ slug, body, input, item, expected }) => {
+    async ({ slug, body, input, seed, item, expected }) => {
       bindings.value.DATAFORSEO_API_KEY = "test-key";
       const reserve = vi.fn().mockResolvedValue("allowed");
       bindings.value.FREE_TOOL_BUDGET = { getByName: () => ({ reserve }) };
@@ -323,7 +328,12 @@ describe("keyword discovery provider contracts", () => {
         )
         .mockResolvedValueOnce(
           Response.json({
-            tasks: [{ status_code: 20000, result: [{ items: [item] }] }],
+            tasks: [
+              {
+                status_code: 20000,
+                result: [{ seed_keyword_data: seed, items: [item] }],
+              },
+            ],
           }),
         );
       const { Route } = await import(`../src/routes/api/${slug}.ts`);
@@ -344,6 +354,13 @@ describe("keyword discovery provider contracts", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({
         locationCode: 2840,
+        ...(seed && {
+          seed: {
+            keyword: "email marketing",
+            searchVolume: 5400,
+            difficulty: 57,
+          },
+        }),
         keywords: [expected],
       });
       expect(reserve.mock.calls[0][0]).toMatchObject({ tool: slug, calls: 1 });

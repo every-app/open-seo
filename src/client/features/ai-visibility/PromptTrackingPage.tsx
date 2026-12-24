@@ -1,3 +1,5 @@
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -6,12 +8,7 @@ import {
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import {
-  PageFrame,
-  PageHead,
-  Panel,
-  SectionMessage,
-} from "@/client/components/optic";
+import { PageFrame, Panel, SectionMessage } from "@/client/components/optic";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import {
   saveAiVisibilityTracker,
@@ -33,12 +30,13 @@ import { PromptsView } from "./PromptsView";
 import { ViewSwitch, type PromptTrackingTab } from "./PromptTrackingTabs";
 import { TrackerEditor, TrackerEditorMode } from "./TrackerEditor";
 import { prefetchRunNowCost, TrackingCostReview } from "./TrackingCostReview";
+import { shareOfVoice } from "@/shared/ai-visibility-results";
 import { TrackingOverview } from "./TrackingOverview";
+import { VisibilityExport } from "./VisibilityExport";
 import {
   DESCRIPTION,
   engineList,
   RunNotices,
-  shareOfVoice,
   RunNowAction,
   StatusLine,
   TrackingSkeleton,
@@ -48,6 +46,7 @@ import { PromptEditor, TrackerPatchReview } from "./TrackerPatchReview";
 import {
   AiLoadFailed,
   aiRunResultsQueryOptions,
+  aiTrendQueryOptions,
   aiVisibilityKey,
   isRunPending,
   useAiRunProgress,
@@ -69,7 +68,9 @@ export function PromptTrackingPage({
   if (failed)
     return (
       <PageFrame
-        head={<PageHead title="Prompt Tracking" description={DESCRIPTION} />}
+        head={
+          <ToolPageHead tool={Tool.AiVisibility} description={DESCRIPTION} />
+        }
       >
         <Panel>
           <AiLoadFailed
@@ -194,20 +195,13 @@ function PromptTrackingContent({
       }}
     />
   );
-  const resultsState = {
-    data: results.data,
-    isLoading: results.isLoading,
-    isFetching: results.isFetching,
-    error: results.error,
-    refetch: () => void results.refetch(),
-  };
 
   return (
     <>
       <PageFrame
         head={
-          <PageHead
-            title="Prompt Tracking"
+          <ToolPageHead
+            tool={Tool.AiVisibility}
             description={
               state.configured ? (
                 <StatusLine run={liveRun} tracker={tracker} />
@@ -260,7 +254,12 @@ function PromptTrackingContent({
           </Panel>
         ) : (
           <>
-            {!liveRun ? (
+            <RunNotices
+              run={liveRun}
+              error={progress.error}
+              skipReason={busy ? null : (tracker?.lastSkipReason ?? null)}
+            />
+            {!liveRun && !tracker?.lastSkipReason && (
               <Panel>
                 <SectionMessage
                   icon={ChatCenteredTextIcon}
@@ -273,18 +272,20 @@ function PromptTrackingContent({
                   on a schedule.
                 </SectionMessage>
               </Panel>
-            ) : (
+            )}
+            {liveRun && (
               <TrackingOverview
-                projectId={projectId}
+                trendOptions={(days) => aiTrendQueryOptions(projectId, days)}
                 brand={ownBrand ? aiBrandLabel(ownBrand) : "Your brand"}
                 collecting={busy}
                 share={share}
-                notices={
-                  <RunNotices
-                    error={progress.error}
-                    skipReason={busy ? null : (tracker?.lastSkipReason ?? null)}
+                renderExport={(trend) => (
+                  <VisibilityExport
+                    projectId={projectId}
+                    brand={ownBrand}
+                    trend={trend}
                   />
-                }
+                )}
               />
             )}
             {tab === "prompts" && (
@@ -293,7 +294,7 @@ function PromptTrackingContent({
                 projectId={projectId}
                 state={state}
                 currentRun={currentRun}
-                results={resultsState}
+                results={results}
                 collecting={busy}
                 views={views}
                 onSetup={() => setEditorMode(TrackerEditorMode.Prompts)}

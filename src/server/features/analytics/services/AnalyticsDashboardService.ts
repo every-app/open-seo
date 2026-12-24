@@ -54,14 +54,12 @@ async function getDashboardReport(projectId: string) {
     siteName: overview.siteName,
     // The first headline number, which the card's empty state checks.
     headline: metricValue(overview.current, adapter.dashboardMetrics[0].key),
-    metrics: adapter.dashboardMetrics.map(
-      (metric): DashboardMetric => ({
-        label: metric.label,
-        format: metric.format,
-        current: metricValue(overview.current, metric.key),
-        previous: metricValue(overview.previous, metric.key),
-      }),
-    ),
+    metrics: adapter.dashboardMetrics.map((metric): DashboardMetric => ({
+      label: metric.label,
+      format: metric.format,
+      current: metricValue(overview.current, metric.key),
+      previous: metricValue(overview.previous, metric.key),
+    })),
     trendLabel: adapter.trendLabel,
     trend: fillDailyTrend(overview.dailyTrend, overview.range),
   };

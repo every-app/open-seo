@@ -15,9 +15,11 @@ import {
   isUnsupportedLocationRunError,
   QUEUED_CHECK_COPY,
   RANK_CHECK_DELAYED_ERROR,
+  RANK_CHECK_PROVIDER_ERROR,
 } from "@/shared/rank-tracking";
 import type { useRankRunPolling } from "../useRankRunPolling";
-import { ExternalTextLink, Notice, WHAT_CHANGED_URL } from "./cells";
+import { Notice } from "@/client/components/optic";
+import { ExternalTextLink, WHAT_CHANGED_URL } from "./cells";
 
 /**
  * Why scheduled checks haven't started: paused by ops during a provider
@@ -158,6 +160,27 @@ export function RunNotice({
       >
         Our search data provider didn't return Google's results within 6 hours.
         Please try again later.
+      </Notice>
+    );
+  }
+  if (run.errorMessage?.startsWith(RANK_CHECK_PROVIDER_ERROR)) {
+    return run.status === "failed" ? (
+      <Notice
+        tone="warn"
+        icon={WarningIcon}
+        title="We couldn't update your rankings."
+      >
+        Our search data provider couldn't return results. Please try again
+        later.
+      </Notice>
+    ) : (
+      <Notice
+        tone="warn"
+        icon={WarningIcon}
+        title="Some rankings couldn't be updated."
+      >
+        Our search data provider didn't return all results. We show the last
+        known positions where available.
       </Notice>
     );
   }

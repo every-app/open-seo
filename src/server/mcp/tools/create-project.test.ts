@@ -91,6 +91,7 @@ describe("create_project MCP tool", () => {
   });
 
   it("rejects an unsupported location as a readable validation error", async () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const call = () =>
       createProjectTool.handler(
         { name: "Bad location", locationCode: 999999 },

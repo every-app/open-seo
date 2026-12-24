@@ -66,8 +66,11 @@ type Metric = {
 
 /** Stack on narrow phones, then use two or four columns as space allows. */
 export function MetricGrid({ metrics }: { metrics: Metric[] }) {
+  const desktopCols = metrics.length > 2 ? "md:grid-cols-4" : "";
   return (
-    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-border-subtle)] min-[360px]:grid-cols-2 md:grid-cols-4">
+    <dl
+      className={`grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-border-subtle)] min-[360px]:grid-cols-2 ${desktopCols}`}
+    >
       {metrics.map((metric) => (
         <div
           key={metric.label}

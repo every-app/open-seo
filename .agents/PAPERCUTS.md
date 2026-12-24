@@ -10,7 +10,11 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-15T15:49:51-08:00` — `codex` — Drizzle's SQLite ADD COLUMN drops ON DELETE SET NULL from an inline reference even when the snapshot includes it. Check the applied foreign key with PRAGMA foreign_key_list when adding nullable references.
+
 - [ ] `2026-12-15T08:39:31-08:00` — `codex` — The design-pass hosted setup omits the Google client settings that even local email signup requires. Document those prerequisites so `signup.mjs` doesn't time out after the signup endpoint returns 500.
+
+- [ ] `2026-12-14T13:49:05-08:00` — `codex` — Pinning the latest patch in `pnpm add` can hit `ERR_PNPM_NO_MATURE_MATCHING_VERSION` during the eight-day release hold. Document using a major range such as `pnpm add ai@^7` to select the newest eligible patch.
 
 - [ ] `2026-12-13T00:58:00Z` — `codex` — The design-pass keyword and domain fixtures still let the dashboard request live DataForSEO backlinks for a project with a website. Document that scope in the local setup step and use a fixture for dashboard backlinks before running a survey with real keys.
 
@@ -27,7 +31,7 @@ data, or sensitive paths.
 - [ ] `2026-09-30T07:08:59Z` — `claude` — openseo-release-notes says to look up `(#NN)` on `bensenescu/open-seo` first and fall back to `every-app/open-seo`, but PR numbers collide across the two repos: the commit "Rank Tracking strategy library (#340)" is `every-app/open-seo#340`, while `bensenescu/open-seo#340` is an unrelated merged PR, so the origin-first lookup silently returns the wrong one. Tell the skill to compare the fetched PR title with the commit subject and retry on the public repo when they differ.
 
 - [ ] `2026-09-27T19:32:00Z` — `claude` — Through the `pnpm dev:agents` portless `.localhost` URL, SAM chat opens then fails with "Failed to fetch": the agents client loads history over a URL that ends in `ERR_SSL_PROTOCOL_ERROR`. The same chat works at `http://127.0.0.1:<port>` from `.logs/dev-server.log`. Document that SAM QA needs the direct origin, or make the portless proxy carry the agents HTTP and WebSocket routes.
-- [ ] `2026-09-24T21:20:00Z` — `claude` — `pnpm format:write` is `prettier . --write`, so passing file paths (`pnpm format:write src/foo.ts`) silently formats the whole repository instead of the named files, which surprises agents working in parallel on one checkout. Use `pnpm exec prettier --write <files>` for targeted runs, or make the script forward arguments.
+- [x] `2026-09-24T21:20:00Z` — `claude` — `pnpm format:write` is `prettier . --write`, so passing file paths (`pnpm format:write src/foo.ts`) silently formats the whole repository instead of the named files, which surprises agents working in parallel on one checkout. Use `pnpm exec prettier --write <files>` for targeted runs, or make the script forward arguments. Resolved 2026-12-17: the script is now `oxfmt`, which formats only the paths it is given.
 - [ ] `2026-09-23T05:50:00Z` — `claude` — `pnpm install --frozen-lockfile` in `web/` rewrites the tracked `web/pnpm-workspace.yaml`, adding an `allowBuilds` block with `esbuild`/`workerd` set to the placeholder "set this to true or false". This leaves a dirty tree that is easy to commit by accident. Commit explicit `allowBuilds` values for those two packages.
 - [ ] `2026-09-23T04:52:00Z` — `claude` — `pnpm dev:agents` names the portless host after the git branch, and Linear branch names like `carter/eve-125-keyword-research-city-and-county-volume-not-just-country` make a 64-character DNS label (limit 63), so browsers show `chrome-error` for the `.localhost` URL. Workaround: open `http://127.0.0.1:<port>` from `.logs/dev-server.log`; fix: pass a truncated `--name` to portless in the script.
 - [ ] `2026-09-22T02:21:38Z` — `codex` — The documented portless `.localhost` development URL produces a Google OAuth `invalid_request` because Google rejects that callback hostname. Document registering `http://localhost:<assigned-port>/api/gsc/oauth/callback` and starting the connection from that direct origin while the server remains managed by portless.

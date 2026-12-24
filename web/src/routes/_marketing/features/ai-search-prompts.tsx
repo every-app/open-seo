@@ -13,7 +13,6 @@ export const Route = createFileRoute("/_marketing/features/ai-search-prompts")({
       description: page.seoDescription ?? page.description,
       path: "/features/ai-search-prompts",
       titleSuffix: "OpenSEO",
-      imageAlt: page.imageAlt,
     }),
   component: () => <FeaturePageTemplate page={page} />,
 });

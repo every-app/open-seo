@@ -175,7 +175,9 @@ export function ScopeBar({
       <Seg
         label="Date range"
         value={search.range ?? "last_28_days"}
-        onChange={(range) => onSearchChange({ range, page: undefined })}
+        onChange={(range) =>
+          onSearchChange({ range, through: undefined, page: undefined })
+        }
         options={SEARCH_PERFORMANCE_RANGES.map((range) => ({
           value: range,
           label: RANGE_LABELS[range],
@@ -183,6 +185,21 @@ export function ScopeBar({
       />
       <span className="o-vsep" aria-hidden />
       <div className="sp-chips">
+        {search.range === "last_7_days" && search.through && (
+          <span className="o-chip">
+            Through {search.through}
+            <button
+              type="button"
+              className="o-x"
+              aria-label="Show latest seven days"
+              onClick={() =>
+                onSearchChange({ through: undefined, page: undefined })
+              }
+            >
+              <XIcon aria-hidden />
+            </button>
+          </span>
+        )}
         {chips.map((chip) => (
           <span key={chip.id} className="o-chip">
             <button type="button" onClick={openSheet} title="Edit filters">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowsConversions,
   effectivePrivacyChoices,
   productUpdatesOnByDefault,
   readPrivacyCookie,
@@ -7,6 +8,15 @@ import {
 } from "./privacy-choices";
 
 describe("privacy choices", () => {
+  it("requires a separate conversion opt-in and honors Global Privacy Control", () => {
+    const old = "openseo_privacy=a1.d1.m2";
+    expect(allowsConversions(old, true, false)).toBe(false);
+    expect(allowsConversions(old, false, false)).toBe(true);
+    const consent = "openseo_privacy=a0.d0.m0; openseo_conversion_choice=1";
+    expect(allowsConversions(consent, true, false)).toBe(true);
+    expect(allowsConversions(consent, false, true)).toBe(false);
+  });
+
   it("needs opt-in for EEA/UK/Swiss and unknown locations only", () => {
     expect(requiresOptIn("DE")).toBe(true);
     expect(requiresOptIn("GB")).toBe(true);
@@ -45,6 +55,7 @@ describe("privacy choices", () => {
   });
 
   it("asks again for a Meta yes given under the old wording, but keeps a no", () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
     const choices = (cookie: string) =>
       effectivePrivacyChoices({
         saved: readPrivacyCookie(cookie),

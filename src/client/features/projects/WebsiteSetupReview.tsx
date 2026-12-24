@@ -76,7 +76,7 @@ export function WebsiteSetupReview({
           </h1>
           <p className="o-setup-lede">
             You can edit your{" "}
-            <Link to="/p/$projectId/context" params={{ projectId }}>
+            <Link to="/p/$projectId/settings/context" params={{ projectId }}>
               project context
             </Link>{" "}
             at any time.

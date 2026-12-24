@@ -34,8 +34,11 @@ function AppRouteLayout() {
   const { pathname } = useLocation();
   // The path, not just the params: mid-redirect the location is already
   // /p/... while the params are still empty, and the banner must not blink.
-  const projectPage =
-    Boolean(projectId) || pathname === "/" || pathname.startsWith("/p/");
+  const showPlanBanner =
+    Boolean(projectId) ||
+    pathname === "/" ||
+    pathname === "/agent" ||
+    pathname.startsWith("/p/");
   // The page and banners render while the session check runs, so a page shows
   // its own skeleton from the first frame and loads its data alongside the
   // check. The check only redirects (signed out, unverified email): every
@@ -49,7 +52,7 @@ function AppRouteLayout() {
   useEffect(() => {
     prefetchBillingAccount();
   }, []);
-  const holdPage = usePlanBannerHold(authGate.isHostedMode && projectPage);
+  const holdPage = usePlanBannerHold(authGate.isHostedMode && showPlanBanner);
 
   // Until onboarding is known to be done, show a plain spinner, so a user on
   // their way to /onboarding never sees the dashboard flash first. A browser
@@ -67,7 +70,7 @@ function AppRouteLayout() {
         authGate.isHostedMode ? (
           <>
             <TermsUpdateBanner />
-            {projectPage ? <FreePlanBanner /> : null}
+            {showPlanBanner ? <FreePlanBanner /> : null}
           </>
         ) : undefined
       }

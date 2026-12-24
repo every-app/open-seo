@@ -19,12 +19,45 @@ vi.mock(
 
 describe("getLatestResults", () => {
   beforeEach(() => {
-    mocks.getConfigById.mockResolvedValue({ id: "config_1" });
+    mocks.getConfigById.mockResolvedValue({ id: "config_1", isActive: true });
     mocks.getKeywordsForConfig.mockResolvedValue([]);
     mocks.getLatestSnapshotsForKeywords.mockResolvedValue([]);
     mocks.getSnapshotsBeforeDate.mockResolvedValue([]);
     mocks.getEarliestSnapshotsForKeywords.mockResolvedValue([]);
   });
+
+  it.each([null, { isActive: false }])(
+    "checks project access and activity before any public results lookup (%j)",
+    async (config) => {
+      mocks.getConfigById.mockResolvedValue(config);
+      await expect(
+        getLatestResults("config_1", "project_1", "7d", { activeOnly: true }),
+      ).rejects.toThrow("Rank tracking config not found");
+      expect(mocks.getKeywordsForConfig).not.toHaveBeenCalled();
+      expect(mocks.getLatestSnapshotsForKeywords).not.toHaveBeenCalled();
+      expect(mocks.getSnapshotsBeforeDate).not.toHaveBeenCalled();
+      expect(mocks.getLatestRunForConfig).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [45, "2026-12-15 23:59:59", 45],
+    [45, "2026-12-16 00:00:00", null],
+    [45, "2026-12-16T00:00:00.000Z", null],
+    [30, "2026-12-16 09:00:00", 30],
+  ])(
+    "compares a miss only with a visible former rank (%i at %s)",
+    async (position, checkedAt, expected) => {
+      const key = { trackingKeywordId: "kw", device: "desktop" };
+      mocks.getKeywordsForConfig.mockResolvedValue([{ id: "kw" }]);
+      mocks.getSnapshotsBeforeDate.mockResolvedValue([{ ...key, position }]);
+      mocks.getLatestSnapshotsForKeywords.mockResolvedValue([
+        { ...key, position: null, checkedAt },
+      ]);
+      const result = await getLatestResults("config_1", "project_1");
+      expect(result.rows[0]?.desktop.previousPosition).toBe(expected);
+    },
+  );
 
   it("keeps snapshot freshness when a newer run fails before writing snapshots", async () => {
     mocks.getKeywordsForConfig.mockResolvedValue([

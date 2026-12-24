@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+export { useWidth } from "@/client/hooks/useWidth";
 import { XIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
@@ -164,19 +164,4 @@ export function Delta({
       {short ? null : <small> pts</small>}
     </span>
   );
-}
-
-/** The element's width, kept current, so a table can drop columns it can't fit. */
-export function useWidth(ref: RefObject<HTMLElement | null>, initial = 1200) {
-  const [width, setWidth] = useState(initial);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const resize = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
-    );
-    resize.observe(el);
-    return () => resize.disconnect();
-  }, [ref]);
-  return width;
 }

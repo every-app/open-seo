@@ -1,6 +1,8 @@
 import { sort } from "remeda";
 import type {
   AiBrandSummary,
+  AiEngine,
+  AiTrackerState,
   AiObservationRow,
   AiResults,
 } from "./ai-visibility";
@@ -52,5 +54,38 @@ export function aiAnswerCoverage(
     noAnswer: rows.filter((o) => o.answerStatus === "no_answer").length,
     failed: rows.filter((o) => o.status === "failed").length,
     pending: rows.filter((o) => o.status === "pending").length,
+  };
+}
+
+/**
+ * Brands ranked by how often the latest run's answers name them, like the
+ * server's competitor summary: non-branded prompts only, so prompts that name
+ * you don't inflate your share.
+ */
+export function brandShares(rows: AiObservationRow[], engines: AiEngine[]) {
+  const scoped = rows.filter(
+    (row) => !row.branded && engines.includes(row.engine),
+  );
+  const summaries = sort(
+    summarizeAiBrands(scoped),
+    (a, b) => b.mentions - a.mentions || Number(b.own) - Number(a.own),
+  );
+  const total = summaries.reduce((sum, brand) => sum + brand.mentions, 0);
+  return { scoped, summaries, total };
+}
+
+export function shareOfVoice(
+  rows: AiObservationRow[] | undefined,
+  state: Pick<AiTrackerState, "engines">,
+) {
+  if (!rows?.length) return null;
+  const { summaries, total } = brandShares(rows, state.engines);
+  const index = summaries.findIndex((brand) => brand.own);
+  const own = summaries[index];
+  if (!own || !total) return null;
+  return {
+    share: Math.round((own.mentions / total) * 100),
+    rank: index + 1,
+    brands: summaries.length,
   };
 }

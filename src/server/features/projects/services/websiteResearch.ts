@@ -11,11 +11,7 @@ import {
   billResearchSpend,
   type ResearchSpend,
 } from "@/server/billing/researchSpend";
-import { fetchCloroLiveSerp } from "@/server/lib/cloro/serp";
-// oxlint-disable-next-line openseo/billing-imports -- billResearchSpend settles all searches together in finally
-import { fetchLiveSerp } from "@/server/lib/dataforseo/serp";
-import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
-import { chooseSerpProvider } from "@/server/lib/serp-provider";
+import { researchSerp } from "@/server/lib/organic-serps";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseoBacklinksTarget";
 import { AppError } from "@/server/lib/errors";
 import {
@@ -45,7 +41,6 @@ import { ownBrandName } from "@/shared/ai-visibility";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
 
-const SEARCH_RETRIES = 3;
 const OUTPUT_RETRIES = 2;
 
 // Research can finish without competitors during a search outage.
@@ -260,50 +255,21 @@ export async function researchWebsite(
                   searched = true;
                   const results = await Promise.allSettled(
                     queries.map(async (keyword) => {
-                      const provider = await chooseSerpProvider(market);
-                      const search =
-                        provider === "cloro"
-                          ? fetchCloroLiveSerp
-                          : fetchLiveSerp;
-                      const recordSpend = (costUsd: number) => {
-                        if (costUsd > 0)
-                          spend.push({
-                            provider,
-                            creditFeature: "keyword_research",
-                            operation: "project_website_research",
-                            costUsd,
-                          });
-                      };
-                      let response;
-                      for (let attempt = 0; ; attempt++) {
-                        try {
-                          response = await search({
-                            keyword,
-                            ...market,
-                            depth: 10,
-                          });
-                          recordSpend(response.billing.costUsd);
-                          break;
-                        } catch (error) {
-                          if (error instanceof DataforseoChargedTaskError)
-                            recordSpend(error.billing.costUsd);
-                          // Retry transient DataForSEO outages. Replaying a Cloro
-                          // monitor POST could charge for the same search twice.
-                          if (
-                            provider === "cloro" ||
-                            attempt === SEARCH_RETRIES ||
-                            !isSearchOutage(error) ||
-                            error.name === "DataForSEOTimeoutError"
-                          )
-                            throw error;
-                        }
-                        await new Promise((resolve) =>
-                          setTimeout(resolve, 1000 * 2 ** attempt),
-                        );
-                      }
+                      const items = await researchSerp(
+                        { keyword, ...market, depth: 10 },
+                        (provider, costUsd) => {
+                          if (costUsd > 0)
+                            spend.push({
+                              provider,
+                              creditFeature: "keyword_research",
+                              operation: "project_website_research",
+                              costUsd,
+                            });
+                        },
+                      );
                       return {
                         keyword,
-                        items: response.data
+                        items: items
                           .filter((item) => item.type === "organic")
                           .map((item) => ({
                             title: item.title,

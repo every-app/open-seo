@@ -1,13 +1,14 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { ContextPage } from "@/client/features/reports/context/ContextPage";
+import { pageHead } from "@/client/lib/pageHead";
 
-// Context moved out of settings to the project's AI group. Agents have already
-// pasted this URL into transcripts, so it redirects rather than 404s.
 export const Route = createFileRoute("/_app/p/$projectId/settings/context")({
-  beforeLoad: ({ params }) => {
-    throw redirect({
-      to: "/p/$projectId/context",
-      params: { projectId: params.projectId },
-      replace: true,
-    });
-  },
+  head: () => pageHead("Context"),
+  remountDeps: ({ params }) => params.projectId,
+  component: ProjectContextRoute,
 });
+
+function ProjectContextRoute() {
+  const { projectId } = Route.useParams();
+  return <ContextPage projectId={projectId} />;
+}

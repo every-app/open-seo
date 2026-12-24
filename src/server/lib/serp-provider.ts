@@ -1,3 +1,4 @@
+import { clampSerpDepth, supportsCloroSerp } from "./serp-results";
 import {
   getFeatureFlagNumber,
   hasFlagshipBinding,
@@ -6,90 +7,128 @@ import {
 import { estimateCloroRankCheckCredits } from "@/server/lib/cloro/serp";
 import { hasCloroAccess } from "@/server/lib/provider-access";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
-import { isSupportedLocationCode } from "@/shared/keyword-locations";
 import { estimateRankCheckCredits } from "@/shared/rank-tracking";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 
 export type SerpProvider = "dataforseo" | "cloro";
 
+export enum SerpPricing {
+  DataForSEO = "dataforseo",
+  Cloro = "cloro",
+  Both = "both",
+}
+
 /**
  * Picks which provider serves an organic SERP lookup or rank check.
  *
- * - Always DataForSEO when `CLORO_API_KEY` is unset, or when `locationCode` is
- *   a legacy numeric sub-country code (Cloro requires an ISO country code).
+ * - Always DataForSEO when Cloro lacks a key or cannot serve the location or depth.
  * - In hosted production (where Flagship `FLAGS` is bound), routes the
  *   configured percentage (`cloro-serp-traffic-percent`, 0-100, default 0) of
  *   requests to Cloro.
  * - Outside hosted production (self-hosted, previews, local dev), uses Cloro
  *   only when `SERP_PROVIDER=cloro` is explicitly set alongside `CLORO_API_KEY`.
  */
-export async function chooseSerpProvider(options?: {
-  locationCode?: number;
-}): Promise<SerpProvider> {
-  if (
-    options?.locationCode !== undefined &&
-    !isSupportedLocationCode(options.locationCode)
-  ) {
-    return "dataforseo";
-  }
-  if (!(await hasCloroAccess())) {
-    return "dataforseo";
-  }
+async function cloroTrafficPercent(locationCode?: number, depth?: number) {
+  if (!supportsCloroSerp(locationCode, depth)) return 0;
+  if (!(await hasCloroAccess())) return 0;
   if (await hasFlagshipBinding()) {
     const rawPercent = await getFeatureFlagNumber(
       NumericFeatureFlag.CloroSerpTrafficPercent,
       0,
     );
-    const percent = Math.min(100, Math.max(0, rawPercent));
-    if (percent <= 0) return "dataforseo";
-    if (percent >= 100) return "cloro";
-    return Math.random() * 100 < percent ? "cloro" : "dataforseo";
+    return Math.min(100, Math.max(0, rawPercent));
   }
   const configured = await getOptionalEnvValue("SERP_PROVIDER");
-  return configured?.trim().toLowerCase() === "cloro" ? "cloro" : "dataforseo";
+  return configured?.trim().toLowerCase() === "cloro" ? 100 : 0;
 }
 
-/**
- * Resolves the SERP provider and worst-case credit estimate for a rank check.
- * If the caller approved a DataForSEO-based `maxCostCredits` that Cloro's
- * deeper-page pricing would exceed, falls back to DataForSEO so the rollout
- * never rejects or overcharges an approved check.
- */
-export async function resolveRankCheckSerpPlan(input: {
-  keywords: readonly string[];
-  locationCode: number;
-  devices: RankTrackingConfig["devices"];
-  serpDepth: number;
-  maxCostCredits?: number;
-}): Promise<{ serpProvider: SerpProvider; costCredits: number }> {
-  const dataforseoEstimate = estimateRankCheckCredits(
-    input.keywords,
-    input.devices,
-    input.serpDepth,
+export async function chooseSerpProvider(options?: {
+  locationCode?: number;
+  depth?: number;
+}): Promise<SerpProvider> {
+  const percent = await cloroTrafficPercent(
+    options?.locationCode,
+    options?.depth,
   );
-  const candidate = await chooseSerpProvider({
-    locationCode: input.locationCode,
-  });
-  if (candidate !== "cloro") {
-    return {
-      serpProvider: "dataforseo",
-      costCredits: dataforseoEstimate.costCredits,
-    };
+  if (percent === 0) return "dataforseo";
+  if (percent === 100) return "cloro";
+  return Math.random() * 100 < percent ? "cloro" : "dataforseo";
+}
+
+/** Only a future check with multiple eligible providers needs both prices. */
+export async function getSerpPricing({
+  locationCode,
+  serpDepth,
+}: RankSettings) {
+  return pricingForTraffic(await cloroTrafficPercent(locationCode, serpDepth));
+}
+
+function pricingForTraffic(percent: number) {
+  if (percent === 0) return SerpPricing.DataForSEO;
+  if (percent === 100) return SerpPricing.Cloro;
+  return SerpPricing.Both;
+}
+
+type RankSettings = Pick<
+  RankTrackingConfig,
+  "locationCode" | "devices" | "serpDepth"
+>;
+
+export function quoteRankCheck(
+  pricing: SerpPricing | SerpProvider,
+  keywords: readonly string[],
+  { devices, serpDepth: requestedDepth }: RankSettings,
+) {
+  const serpDepth = clampSerpDepth(requestedDepth);
+  if (pricing === SerpPricing.Cloro)
+    return estimateCloroRankCheckCredits(keywords.length, devices, serpDepth);
+  const dataforseo = estimateRankCheckCredits(keywords, devices, serpDepth);
+  if (pricing === SerpPricing.DataForSEO) return dataforseo;
+  const cloro = estimateCloroRankCheckCredits(
+    keywords.length,
+    devices,
+    serpDepth,
+  );
+  return cloro.costCredits > dataforseo.costCredits ? cloro : dataforseo;
+}
+
+/** The next manual check and its preview share one draw. Finishing the
+ * check changes lastCheckedAt, so the next check gets a fresh draw. */
+export async function resolveRankCheckSerpPlan(
+  config: RankSettings & Pick<RankTrackingConfig, "id" | "lastCheckedAt">,
+  keywords: readonly string[],
+  maxCostCredits?: number,
+) {
+  const percent = await cloroTrafficPercent(
+    config.locationCode,
+    config.serpDepth,
+  );
+  const pricing = pricingForTraffic(percent);
+  let serpProvider: SerpPricing.Cloro | SerpPricing.DataForSEO =
+    percent === 100 ? SerpPricing.Cloro : SerpPricing.DataForSEO;
+  if (percent > 0 && percent < 100) {
+    const key = new TextEncoder().encode(
+      `${config.id}:${config.lastCheckedAt ?? ""}`,
+    );
+    const hash = await crypto.subtle.digest("SHA-256", key);
+    const draw = new DataView(hash).getUint32(0) / 2 ** 32;
+    if (draw * 100 < percent) serpProvider = SerpPricing.Cloro;
   }
-  const cloroEstimate = estimateCloroRankCheckCredits(
-    input.keywords.length,
-    input.devices,
-    input.serpDepth,
-  );
+  const estimate = quoteRankCheck(serpProvider, keywords, config);
+  // A previously approved DataForSEO quote can still fit if the rollout changed.
   if (
-    input.maxCostCredits != null &&
-    cloroEstimate.costCredits > input.maxCostCredits &&
-    dataforseoEstimate.costCredits <= input.maxCostCredits
+    serpProvider === SerpPricing.Cloro &&
+    percent < 100 &&
+    maxCostCredits != null &&
+    estimate.costCredits > maxCostCredits
   ) {
-    return {
-      serpProvider: "dataforseo",
-      costCredits: dataforseoEstimate.costCredits,
-    };
+    const other = quoteRankCheck(SerpPricing.DataForSEO, keywords, config);
+    if (other.costCredits <= maxCostCredits)
+      return {
+        serpProvider: SerpPricing.DataForSEO as const,
+        pricing,
+        ...other,
+      };
   }
-  return { serpProvider: "cloro", costCredits: cloroEstimate.costCredits };
+  return { serpProvider, pricing, ...estimate };
 }

@@ -197,6 +197,25 @@ describe("getAiResearchSetup", () => {
 });
 
 describe("startAiResearchSetup", () => {
+  it("does not restart setup started by another request during admission", async () => {
+    listResearchKeywords.mockResolvedValue([]);
+    listCompetitors.mockResolvedValue([]);
+    const restart = vi.fn();
+    workflow.get
+      .mockRejectedValueOnce(new Error("not found"))
+      .mockResolvedValueOnce({
+        status: async () => ({ status: "running" }),
+        restart,
+      });
+
+    const setup = await startAiResearchSetup(
+      { projectId: "project" },
+      customer,
+    );
+    expect(restart).not.toHaveBeenCalled();
+    expect(setup).toMatchObject({ status: "running", started: false });
+  });
+
   it("does not start a second paid run while one is running, such as after a reload", async () => {
     listResearchKeywords.mockResolvedValue([]);
     listCompetitors.mockResolvedValue([]);
@@ -207,7 +226,7 @@ describe("startAiResearchSetup", () => {
 
     await expect(
       startAiResearchSetup({ projectId: "project" }, customer),
-    ).resolves.toMatchObject({ status: "running" });
+    ).resolves.toMatchObject({ status: "running", started: false });
     expect(workflow.create).not.toHaveBeenCalled();
   });
 
@@ -216,12 +235,13 @@ describe("startAiResearchSetup", () => {
     listCompetitors.mockResolvedValue([]);
     workflow.get.mockRejectedValue(new Error("not found"));
 
-    await startAiResearchSetup(
+    const setup = await startAiResearchSetup(
       { projectId: "project" },
       // A request context also carries objects a workflow cannot serialize.
       { ...customer, project: { id: "project" } } as typeof customer,
     );
 
+    expect(setup.started).toBe(true);
     expect(workflow.create).toHaveBeenCalledWith({
       id: "ai-research-setup-project",
       params: {

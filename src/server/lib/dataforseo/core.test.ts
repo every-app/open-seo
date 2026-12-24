@@ -14,6 +14,31 @@ afterEach(() => {
 });
 
 describe("DataForSEO transport", () => {
+  it("stops waiting when the original deadline expires", async () => {
+    const request = vi.fn<typeof fetch>(async () =>
+      Response.json({ status_code: 40209 }, { status: 429 }),
+    );
+    vi.stubGlobal("fetch", request);
+    const controller = new AbortController();
+    vi.useFakeTimers();
+    try {
+      const result = dataforseoPost(
+        "/v3/serp/google/organic/live/advanced",
+        [{ keyword: "seo" }],
+        {
+          signal: controller.signal,
+          retryLimits: true,
+        },
+      );
+      await vi.advanceTimersByTimeAsync(500);
+      controller.abort();
+      await expect(result).rejects.toMatchObject({ code: "RATE_LIMITED" });
+      expect(request).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("times failed provider requests without logging task ids or input", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     vi.stubGlobal(

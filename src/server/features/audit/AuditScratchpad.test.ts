@@ -192,6 +192,7 @@ describe("query plans", () => {
    * page_mirror (or the inbound set) being rescanned inside a per-row loop,
    * which is what an unhinted join order or a correlated NOT EXISTS produces.
    */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function plan(sql: string, param: string | number): string[] {
     return db
       .prepare(`EXPLAIN QUERY PLAN ${sql}`)
@@ -236,6 +237,7 @@ describe("query plans", () => {
 
 describe("frontier claim", () => {
   /** A link-found page at `depth`; with no depth, a sitemap seed. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function addUrl(url: string, depth: number | null) {
     db.prepare(
       `INSERT INTO frontier (url, depth, source, in_sitemap) VALUES (?, ?, ?, ?)`,
@@ -247,6 +249,7 @@ describe("frontier claim", () => {
     );
   }
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function claim(pagesLeftAfterChunk: number, limit: number) {
     return db
       .prepare(FRONTIER_CLAIM_SQL)

@@ -278,6 +278,7 @@ describe("get_local_rank_grid", () => {
     vi.useRealTimers();
   });
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- existing nested helper
   function completeTasks(items: unknown[]) {
     mocks.fetchLocalSerpTaskResult.mockResolvedValue({
       status: "completed",
@@ -292,9 +293,9 @@ describe("get_local_rank_grid", () => {
     );
 
     // 2 km spacing at latitude 40: 0.0180874 deg of latitude, 0.0234532 deg of
-    // longitude. Every point carries a zoom derived from the spacing (13z here)
-    // so each point's viewport spans its neighbours instead of hiding
-    // businesses one grid step east or west. Results map back to points by
+    // longitude. Every point carries a zoom derived from the grid (13z here)
+    // so each point's viewport reaches the center instead of hiding a
+    // business one grid step east or west. Results map back to points by
     // position, so the order is part of the contract.
     expect(mocks.localTaskPost).toHaveBeenCalledTimes(1);
     expect(mocks.localTaskPost).toHaveBeenCalledWith(
@@ -314,6 +315,20 @@ describe("get_local_rank_grid", () => {
         depth: 20,
       }),
     );
+  });
+
+  it("zooms a 5x5 grid out far enough for the edge columns to reach the center", async () => {
+    await getLocalRankGridTool.handler(
+      { ...gridArgs, gridSize: 5, spacingKm: 2 },
+      toolContext,
+    );
+
+    // The edge columns are 4 km from the center, past a 13z mobile viewport.
+    const { locationCoordinates } = mocks.localTaskPost.mock.calls[0][0];
+    expect(locationCoordinates).toHaveLength(25);
+    for (const coordinate of locationCoordinates) {
+      expect(coordinate).toMatch(/,12z$/);
+    }
   });
 
   it("ranks by exact cid match and summarizes coverage", async () => {

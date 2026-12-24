@@ -14,12 +14,12 @@ import {
 } from "@/server/billing/subscription";
 import { AppError } from "@/server/lib/errors";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
-import { ownBrandName, type AiRun } from "@/shared/ai-visibility";
+import { aiMoney, ownBrandName, type AiRun } from "@/shared/ai-visibility";
 import type { RunAiCheckInput } from "@/types/schemas/ai-visibility";
 import { requireConfiguration } from "./aiVisibilityMutation";
 import { aiPromptIsBranded } from "./aiVisibilityMatching";
 import { aiRunView } from "./aiVisibilityResults";
-import { aiCostForAnswers } from "./aiVisibilityCost";
+import { aiCostForAnswers, aiProvider } from "./aiVisibilityCost";
 import { hasDataforseoAccess } from "@/server/lib/provider-access";
 import {
   isWorkflowActive,
@@ -77,7 +77,15 @@ export async function startRun(
   config: ConfigurationRows,
   trigger: RunRow["trigger"],
   billing: BillingCustomerContext,
-  promptIds?: string[],
+  {
+    promptIds,
+    maxCostUsd,
+    onApproved,
+  }: {
+    promptIds?: string[];
+    maxCostUsd?: number;
+    onApproved?: () => Promise<void>;
+  } = {},
 ): Promise<AiRun> {
   if (!(await hasDataforseoAccess()))
     throw new AiVisibilityError(
@@ -100,14 +108,26 @@ export async function startRun(
       "NO_ACTIVE_PROMPTS",
       "Add or unpause prompts before starting a check.",
     );
-  // Hosted checks need credits for every answer before they start, like rank
-  // checks. The tracker says why no check ran, whichever path started it.
-  if (await isHostedServerAuthMode()) {
-    const required = aiCostForAnswers(
-      scope.prompts.flatMap(() => scope.engines),
-      true,
-      trigger === "scheduled" ? "queued" : "live",
-    ).costCredits;
+  const mode = trigger === "scheduled" ? "queued" : "live";
+  const provider = await aiProvider(scope.engines, config.tracker, mode);
+  const hosted = await isHostedServerAuthMode();
+  const { costUsd, costCredits: required } = aiCostForAnswers(
+    scope.engines,
+    scope.prompts.length,
+    hosted,
+    mode,
+    provider,
+  );
+  if (
+    maxCostUsd !== undefined &&
+    Math.round(costUsd * 1e6) > Math.round(maxCostUsd * 1e6)
+  )
+    throw new AiVisibilityError(
+      "COST_LIMIT_EXCEEDED",
+      `This check now costs ${aiMoney(costUsd)}, more than the approved maximum. Review the new estimate before running it.`,
+    );
+  await onApproved?.();
+  if (hosted) {
     // getOrCreate: an org's first check can come before its Autumn customer.
     const { id } = await getOrCreateOrganizationCustomer(billing);
     const credits = await getUsageCreditsRemaining(id);
@@ -174,6 +194,7 @@ export async function startRun(
           // Only the billing fields: the request context is not serializable.
           params: {
             runId: id,
+            ...(provider === "cloro" ? { provider } : {}),
             customer: {
               organizationId: billing.organizationId,
               userId: billing.userId,
@@ -201,19 +222,7 @@ export async function runCheck(
   billing: BillingCustomerContext,
 ): Promise<AiRun> {
   const config = await requireConfiguration(input.projectId);
-  const scope = aiScope(config, input.promptIds);
-  // Price the check now and refuse it above what the user approved.
-  const { costUsd } = aiCostForAnswers(
-    scope.prompts.flatMap(() => scope.engines),
-    await isHostedServerAuthMode(),
-    "live",
-  );
-  if (Math.round(costUsd * 1e6) > Math.round(input.maxCostUsd * 1e6))
-    throw new AiVisibilityError(
-      "COST_LIMIT_EXCEEDED",
-      `This check now costs $${costUsd.toFixed(4)}, more than the approved maximum. Review the new estimate before running it.`,
-    );
-  return startRun(config, "manual", billing, input.promptIds);
+  return startRun(config, "manual", billing, input);
 }
 
 export async function getRun(input: {

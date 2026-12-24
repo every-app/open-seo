@@ -88,6 +88,9 @@ describe("saveSignUpSource", () => {
 
     await saveSignUpSource("user_1", {
       path: "/sign-up/email",
+      request: new Request("https://app.openseo.so/api/auth/sign-up/email", {
+        headers: { "cf-ipcountry": "US" },
+      }),
       body: {
         callbackURL: `https://openseo.so/verify-email?redirect=${encodeURIComponent(onboarding)}`,
       },
@@ -95,6 +98,9 @@ describe("saveSignUpSource", () => {
 
     expect(mocks.saveSignupCampaign).toHaveBeenCalledWith("user_1", {
       entry: "app",
+      landingPage: null,
+      lastPage: null,
+      referrerDomain: null,
       wasGuest: false,
       agent: null,
       utmMedium: "referral",
@@ -102,6 +108,37 @@ describe("saveSignUpSource", () => {
       utmCampaign: null,
       utmContent: null,
     });
+  });
+
+  it("attributes a checkout signup to the original sponsored tool even after OAuth", async () => {
+    mocks.getOAuthState.mockResolvedValue({
+      newUserURL: "/subscribe?plan=pro",
+      signupSource: {
+        landing_page: "/backlink-checker",
+        last_page: "/pricing",
+        referrer_domain: "links.weekly.co.uk",
+        utm_source: "weekly",
+        utm_content: "header",
+      },
+    });
+    await saveSignUpSource("user_1", {
+      path: "/callback/google",
+      request: new Request("https://app.openseo.so/api/auth/callback/google", {
+        headers: {
+          cookie: "openseo_privacy=a0.d0.m0; openseo_conversion_choice=1",
+        },
+      }),
+    });
+    expect(mocks.saveSignupCampaign).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({
+        landingPage: "/backlink-checker",
+        lastPage: "/pricing",
+        referrerDomain: "weekly.co.uk",
+        utmSource: "weekly",
+        utmContent: "header",
+      }),
+    );
   });
 
   it("names the agent whose connect window sent them to sign up", async () => {
@@ -116,6 +153,30 @@ describe("saveSignUpSource", () => {
         entry: "mcp",
         wasGuest: false,
         agent: "claude.ai",
+      }),
+    );
+  });
+
+  it("ignores signup links and callback tags after a conversion opt-out", async () => {
+    await saveSignUpSource("user_1", {
+      path: "/sign-up/email",
+      body: {
+        callbackURL: "/onboarding?utm_source=direct",
+        signupSource: { landing_page: "/", utm_source: "weekly" },
+      },
+      request: new Request("https://app.openseo.so/api/auth/sign-up/email", {
+        headers: {
+          "cf-ipcountry": "US",
+          cookie: "openseo_privacy=a1.d1.m2; openseo_conversion_choice=0",
+        },
+      }),
+    });
+    expect(mocks.saveSignupCampaign).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({
+        landingPage: null,
+        lastPage: null,
+        utmSource: null,
       }),
     );
   });

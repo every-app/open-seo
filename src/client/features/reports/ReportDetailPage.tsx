@@ -93,9 +93,9 @@ export function ReportDetailPage({
     // document request independently. Never cache the document here.
     placeholderData: () =>
       queryClient
-        .getQueryData<
-          Awaited<ReturnType<typeof listReports>>
-        >(reportsQueryKey(projectId))
+        .getQueryData<Awaited<ReturnType<typeof listReports>>>(
+          reportsQueryKey(projectId),
+        )
         ?.reports.find((item) => item.id === reportId),
     // The report may have been replaced by an agent seconds ago; the app-wide
     // 5-minute staleTime would show the previous metadata as current.

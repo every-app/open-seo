@@ -4,6 +4,7 @@ import type { runAuditPhases } from "./siteAuditWorkflowPhases";
 
 const mocks = vi.hoisted(() => ({
   runAuditPhases: vi.fn<typeof runAuditPhases>(),
+  notify: vi.fn(),
   settle: vi.fn(),
   failAudit: vi.fn(),
 }));
@@ -20,6 +21,9 @@ vi.mock("@/server/workflows/pgStep", () => ({
 }));
 vi.mock("@/server/workflows/siteAuditWorkflowPhases", () => ({
   runAuditPhases: mocks.runAuditPhases,
+}));
+vi.mock("@/server/features/notifications/auditNotifications", () => ({
+  notifyAuditChanges: mocks.notify,
 }));
 vi.mock("@/server/lib/audit/rendering-billing", () => ({
   settleRenderingLocks: mocks.settle,
@@ -55,9 +59,9 @@ const locks = [
     callIndexes: [],
   },
 ];
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only step.do is reached; pgStep is mocked
 const step = {
   do: (_name: string, _config: unknown, fn: () => unknown) => fn(),
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only step.do is reached; pgStep is mocked
 } as unknown as WorkflowStep;
 
 function run() {
@@ -86,6 +90,7 @@ function run() {
 
 describe("rendered audit settlement", () => {
   beforeEach(() => {
+    mocks.notify.mockResolvedValue(undefined);
     mocks.runAuditPhases.mockImplementation(async (_step, params) => {
       params.renderUsage.cloudflareAttempts += 3;
       params.renderUsage.contextCredits += 1;
@@ -101,6 +106,14 @@ describe("rendered audit settlement", () => {
         usage: { cloudflareAttempts: 3, contextCredits: 1 },
       }),
     );
+  });
+
+  it("keeps a completed audit and settles rendering if its notification fails", async () => {
+    mocks.notify.mockRejectedValueOnce(new Error("notification failed"));
+    await run();
+    expect(mocks.notify).toHaveBeenCalledWith("project", "audit");
+    expect(mocks.failAudit).not.toHaveBeenCalled();
+    expect(mocks.settle).toHaveBeenCalledTimes(1);
   });
 
   it("settles what a failed audit rendered before it failed", async () => {

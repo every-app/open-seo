@@ -45,6 +45,7 @@ import {
 type Props = {
   projectId: string;
   existingConfig?: RankTrackingConfig | null;
+  existingKeywordCount?: number;
   /** Source tracker when adding another location for the same domain. */
   addLocationFrom?: {
     config: RankTrackingConfig;
@@ -110,6 +111,7 @@ export function TrackerFormDialog(props: Props) {
 function TrackerForm({
   projectId,
   existingConfig,
+  existingKeywordCount,
   addLocationFrom,
   initialMarket,
   onClose,
@@ -365,7 +367,6 @@ function TrackerForm({
                       items={DEPTH_ITEMS}
                       value={field.state.value}
                       onChange={field.handleChange}
-                      hint="Ten pages cost about 8× as much as one."
                     />
                   )}
                 </form.Field>
@@ -380,14 +381,19 @@ function TrackerForm({
                 ) : null}
 
                 <CostEstimate
+                  projectId={projectId}
+                  knownCount={
+                    existingKeywordCount ??
+                    (copyKeywords ? sourceKeywordCount : 0)
+                  }
+                  configId={
+                    existingConfig?.id ??
+                    (copyKeywords ? sourceConfig?.id : undefined)
+                  }
+                  locationCode={values.locationCode}
                   devices={values.devices}
                   serpDepth={values.serpDepth}
                   schedule={values.schedule}
-                  keywordCount={
-                    isAddLocation && copyKeywords
-                      ? sourceKeywordCount
-                      : undefined
-                  }
                 />
               </div>
 

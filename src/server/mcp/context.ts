@@ -27,6 +27,7 @@ export type ToolAuthContext = {
   // into `created_by`; nothing authorizes, filters or bills on it. Always set
   // on the MCP path.
   clientLabel?: string;
+  source?: "agent";
 };
 
 export type ToolContext = {

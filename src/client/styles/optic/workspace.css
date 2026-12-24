@@ -865,14 +865,14 @@ a.o-btn {
   align-content: start;
   padding: 4px 0 0;
 }
-/* A page's start (GSC Insights before Search Console is connected): the
+/* A page's start (before Search Console is connected): the
    logo and a larger title on the left, the button under them, the same
    shape as Rank Tracking's first visit. */
 .o-ws-gcard-start .o-ws-gcard-head {
   padding: 24px var(--o-pad) 8px;
 }
 .o-ws-gcard-start .o-ws-gcard-head h2 {
-  flex: none;
+  flex: 0 1 auto;
   font-size: var(--o-t-md);
   line-height: 22px;
 }
@@ -1029,6 +1029,12 @@ a.o-btn {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+@media (pointer: coarse) {
+  .o-ws-embed .o-ws-copy-field .o-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
 }
 .o-ws-copy-field {
   display: flex;
