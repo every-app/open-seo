@@ -39,6 +39,7 @@ const STATIC_PATHS = [
   "/ahrefs-pricing",
   "/ahrefs-free-trial",
   "/openseo-vs-dataforseo",
+  "/se-ranking-alternative",
   "/roadmap",
   "/support",
   ...Object.values(FEATURE_PAGE_SLUGS).map((slug) => `/features/${slug}`),
