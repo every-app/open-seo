@@ -52,6 +52,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/openseo-vs-dataforseo">OpenSEO vs DataForSEO</Link>
               <Link to="/semrush-alternative">Semrush alternative</Link>
               <Link to="/semrush-pricing">Semrush pricing</Link>
+              <Link to="/moz-alternative">Moz alternative</Link>
               <Link to="/ahrefs-alternative">Ahrefs alternative</Link>
               <Link to="/ahrefs-pricing">Ahrefs pricing</Link>
               <Link to="/ahrefs-free-trial">Ahrefs free trial</Link>
