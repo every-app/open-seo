@@ -24,6 +24,43 @@ const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash-1214";
 const GATEWAY_BASE_URL =
   "https://every-app-gateway.invalid/api/ai/openrouter/api/v1";
 
+const chatCompletion = z.looseObject({
+  choices: z.array(z.looseObject({ message: z.looseObject({}) })),
+});
+
+// Some compatible endpoints send null where the provider expects an omitted field.
+const customEndpointFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (!response.ok) return response;
+  const contentType = response.headers.get("content-type")?.split(";")[0];
+  if (contentType?.trim().toLowerCase() !== "application/json") return response;
+
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const completion = chatCompletion.safeParse(body);
+  if (!completion.success) return response;
+
+  let changed = false;
+  for (const { message } of completion.data.choices) {
+    if (message.tool_calls === null) {
+      delete message.tool_calls;
+      changed = true;
+    }
+  }
+  if (!changed) return response;
+
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  return Response.json(completion.data, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
 export async function getOpenRouterProvider() {
   if (await isEveryAppServerAuthMode()) {
     try {
@@ -43,9 +80,11 @@ export async function getOpenRouterProvider() {
   }
   const apiKey = await getOptionalEnvValue("OPENROUTER_API_KEY");
   if (!apiKey) return null;
+  const baseURL = await getOptionalEnvValue("OPENROUTER_BASE_URL");
   return createOpenRouter({
     apiKey,
-    baseURL: await getOptionalEnvValue("OPENROUTER_BASE_URL"),
+    baseURL,
+    fetch: baseURL ? customEndpointFetch : undefined,
   });
 }
 
