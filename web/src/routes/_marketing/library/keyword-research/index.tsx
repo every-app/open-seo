@@ -52,7 +52,7 @@ export const Route = createFileRoute("/_marketing/library/keyword-research/")({
     buildPageSeo({
       title: "How to Do Keyword Research: The Strategy Library",
       description:
-        "Eight demand-discovery strategies drawn from interviews with working SEOs, each with a workflow and an OpenSEO MCP prompt for its data-backed steps.",
+        "Nine demand-discovery strategies drawn from interviews with working SEOs, each with a workflow and an OpenSEO MCP prompt for its data-backed steps.",
       path: PATH,
       titleSuffix: "OpenSEO",
     }),
@@ -79,7 +79,7 @@ function KeywordResearchLibraryPage() {
           The Keyword Research Strategy Library
         </h1>
         <p className="mt-5 text-lg leading-8 text-[var(--color-brand-muted)]">
-          Eight demand-discovery strategies drawn from interviews with working
+          Nine demand-discovery strategies drawn from interviews with working
           SEOs, each with a workflow and an OpenSEO MCP prompt for its
           data-backed steps.
         </p>
