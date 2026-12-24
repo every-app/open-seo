@@ -33,6 +33,7 @@ const STATIC_PATHS = [
   "/why-openseo",
   "/google-search-console-mcp",
   "/keyword-research-mcp",
+  "/spyfu-alternative",
   "/semrush-alternative",
   "/semrush-pricing",
   "/ahrefs-alternative",

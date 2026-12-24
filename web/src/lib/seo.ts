@@ -29,6 +29,7 @@ const TITLE_CARD_PATHS = [
   "/blogs/",
   "/careers/",
   "/library/",
+  "/spyfu-alternative",
   "/openseo-vs-dataforseo",
   "/semrush-alternative",
   "/semrush-pricing",
