@@ -55,6 +55,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <Link to="/ahrefs-alternative">Ahrefs alternative</Link>
               <Link to="/ahrefs-pricing">Ahrefs pricing</Link>
               <Link to="/ahrefs-free-trial">Ahrefs free trial</Link>
+              <Link to="/mangools-alternative">Mangools alternative</Link>
             </div>
           </div>
         </div>

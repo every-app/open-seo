@@ -30,6 +30,7 @@ import { Route as MarketingDomainAgeCheckerRouteImport } from './routes/_marketi
 import { Route as MarketingGoogleSearchConsoleMcpRouteImport } from './routes/_marketing/google-search-console-mcp'
 import { Route as MarketingKeywordGeneratorRouteImport } from './routes/_marketing/keyword-generator'
 import { Route as MarketingKeywordResearchMcpRouteImport } from './routes/_marketing/keyword-research-mcp'
+import { Route as MarketingMangoolsAlternativeRouteImport } from './routes/_marketing/mangools-alternative'
 import { Route as MarketingOpenSourceSeoRouteImport } from './routes/_marketing/open-source-seo'
 import { Route as MarketingOpenseoVsDataforseoRouteImport } from './routes/_marketing/openseo-vs-dataforseo'
 import { Route as MarketingPartnerTermsRouteImport } from './routes/_marketing/partner-terms'
@@ -233,6 +234,12 @@ const MarketingKeywordResearchMcpRoute =
   MarketingKeywordResearchMcpRouteImport.update({
     id: '/keyword-research-mcp',
     path: '/keyword-research-mcp',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingMangoolsAlternativeRoute =
+  MarketingMangoolsAlternativeRouteImport.update({
+    id: '/mangools-alternative',
+    path: '/mangools-alternative',
     getParentRoute: () => MarketingRoute,
   } as any)
 const MarketingOpenSourceSeoRoute = MarketingOpenSourceSeoRouteImport.update({
@@ -762,6 +769,7 @@ export interface FileRoutesByFullPath {
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
   '/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
+  '/mangools-alternative': typeof MarketingMangoolsAlternativeRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/partner-terms': typeof MarketingPartnerTermsRoute
@@ -872,6 +880,7 @@ export interface FileRoutesByTo {
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
   '/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
+  '/mangools-alternative': typeof MarketingMangoolsAlternativeRoute
   '/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/partner-terms': typeof MarketingPartnerTermsRoute
@@ -985,6 +994,7 @@ export interface FileRoutesById {
   '/_marketing/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/_marketing/keyword-generator': typeof MarketingKeywordGeneratorRoute
   '/_marketing/keyword-research-mcp': typeof MarketingKeywordResearchMcpRoute
+  '/_marketing/mangools-alternative': typeof MarketingMangoolsAlternativeRoute
   '/_marketing/open-source-seo': typeof MarketingOpenSourceSeoRoute
   '/_marketing/openseo-vs-dataforseo': typeof MarketingOpenseoVsDataforseoRoute
   '/_marketing/partner-terms': typeof MarketingPartnerTermsRoute
@@ -1099,6 +1109,7 @@ export interface FileRouteTypes {
     | '/google-search-console-mcp'
     | '/keyword-generator'
     | '/keyword-research-mcp'
+    | '/mangools-alternative'
     | '/open-source-seo'
     | '/openseo-vs-dataforseo'
     | '/partner-terms'
@@ -1209,6 +1220,7 @@ export interface FileRouteTypes {
     | '/google-search-console-mcp'
     | '/keyword-generator'
     | '/keyword-research-mcp'
+    | '/mangools-alternative'
     | '/open-source-seo'
     | '/openseo-vs-dataforseo'
     | '/partner-terms'
@@ -1321,6 +1333,7 @@ export interface FileRouteTypes {
     | '/_marketing/google-search-console-mcp'
     | '/_marketing/keyword-generator'
     | '/_marketing/keyword-research-mcp'
+    | '/_marketing/mangools-alternative'
     | '/_marketing/open-source-seo'
     | '/_marketing/openseo-vs-dataforseo'
     | '/_marketing/partner-terms'
@@ -1592,6 +1605,13 @@ declare module '@tanstack/react-router' {
       path: '/keyword-research-mcp'
       fullPath: '/keyword-research-mcp'
       preLoaderRoute: typeof MarketingKeywordResearchMcpRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/mangools-alternative': {
+      id: '/_marketing/mangools-alternative'
+      path: '/mangools-alternative'
+      fullPath: '/mangools-alternative'
+      preLoaderRoute: typeof MarketingMangoolsAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/open-source-seo': {
@@ -2256,6 +2276,7 @@ interface MarketingRouteChildren {
   MarketingGoogleSearchConsoleMcpRoute: typeof MarketingGoogleSearchConsoleMcpRoute
   MarketingKeywordGeneratorRoute: typeof MarketingKeywordGeneratorRoute
   MarketingKeywordResearchMcpRoute: typeof MarketingKeywordResearchMcpRoute
+  MarketingMangoolsAlternativeRoute: typeof MarketingMangoolsAlternativeRoute
   MarketingOpenSourceSeoRoute: typeof MarketingOpenSourceSeoRoute
   MarketingOpenseoVsDataforseoRoute: typeof MarketingOpenseoVsDataforseoRoute
   MarketingPartnerTermsRoute: typeof MarketingPartnerTermsRoute
@@ -2337,6 +2358,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingGoogleSearchConsoleMcpRoute: MarketingGoogleSearchConsoleMcpRoute,
   MarketingKeywordGeneratorRoute: MarketingKeywordGeneratorRoute,
   MarketingKeywordResearchMcpRoute: MarketingKeywordResearchMcpRoute,
+  MarketingMangoolsAlternativeRoute: MarketingMangoolsAlternativeRoute,
   MarketingOpenSourceSeoRoute: MarketingOpenSourceSeoRoute,
   MarketingOpenseoVsDataforseoRoute: MarketingOpenseoVsDataforseoRoute,
   MarketingPartnerTermsRoute: MarketingPartnerTermsRoute,
