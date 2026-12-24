@@ -70,10 +70,15 @@ docker compose up -d --force-recreate init web crawl-gateway
 | `CONTEXT_API_KEY`                          | Optional JavaScript rendering for site audits, and the web research MCP tools                                              |
 | `GOOGLE_MAPS_API_KEY`                      | Optional map for Local SEO; see [`GOOGLE_MAPS_SETUP.md`](./GOOGLE_MAPS_SETUP.md)                                           |
 | `CRAWLER_ACCESS_SECRET`                    | Optional, 32+ random characters; encrypts saved Shopify crawler signatures                                                 |
+| `TRUSTED_ANALYTICS_ORIGINS`                | Optional, comma-separated `https://` origins of your own Umami, Plausible or PostHog; see below                            |
 
 For Google, register your own OAuth application with these redirect URLs under your public address: `/api/gsc/oauth/callback` for Search Console and `/api/ga4/oauth/callback` for Analytics. See [`SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md`](./SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md). Signing in with Google is not offered; accounts use email and password.
 
 MCP clients connect to `/mcp` and sign in with your OpenSEO account, or use an API key from Settings. Clients that register with a metadata URL (CIMD) are not supported; use dynamic client registration or an API key.
+
+### Self-hosted analytics
+
+The crawl gateway carries crawler requests only, so this setup connects the analytics providers' cloud services by default. To connect your own Umami, Plausible or PostHog instance, list its origin in `TRUSTED_ANALYTICS_ORIGINS`, for example `TRUSTED_ANALYTICS_ORIGINS=https://stats.example.com`. Requests to a listed origin go out directly with the API key, like requests to the cloud services. List only instances you run: the address is no longer screened as user input.
 
 ## Scheduled site audits
 
