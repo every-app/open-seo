@@ -4,6 +4,7 @@ import {
   cloroPost,
   getCloroTask,
   type CloroMonitor,
+  type CloroPostOptions,
 } from "./client";
 import { CLORO_USD_PER_CREDIT } from "./pricing";
 import {
@@ -25,7 +26,7 @@ export async function monitorCloro<T>(
   monitor: CloroMonitor,
   payload: object,
   parse: (result: unknown) => T,
-  options: { timeoutMs?: number },
+  options: CloroPostOptions,
 ): Promise<DataforseoApiResponse<T>> {
   const response = await cloroPost(`/v1/monitor/${monitor}`, payload, options);
   const path = ["cloro", "v1", "monitor", monitor];

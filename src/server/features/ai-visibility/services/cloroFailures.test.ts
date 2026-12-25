@@ -153,14 +153,16 @@ it("distinguishes failed Cloro tasks from unreadable answers without logging rec
   );
 });
 
-it("reports an ambiguous live Cloro gateway timeout without replaying the search or logging private details", async () => {
+it("reports a repeated live gateway timeout in one workflow step without logging private details", async () => {
   const warn = vi.spyOn(console, "warn");
-  cloroFetch.mockResolvedValueOnce(
-    Response.json(
-      { error: { code: "PRIVATE", message: "sensitive" } },
-      { status: 524 },
-    ),
-  );
+  cloroFetch
+    .mockResolvedValueOnce(new Response(null, { status: 522 }))
+    .mockResolvedValueOnce(
+      Response.json(
+        { error: { code: "PRIVATE", message: "sensitive" } },
+        { status: 524 },
+      ),
+    );
 
   const checkpoints: number[] = [];
   const collecting = collectLiveSteps(
@@ -177,7 +179,7 @@ it("reports an ambiguous live Cloro gateway timeout without replaying the search
   await collecting;
 
   expect(checkpoints).toEqual([1]);
-  expect(cloroFetch).toHaveBeenCalledOnce();
+  expect(cloroFetch).toHaveBeenCalledTimes(2);
   expect(warn).toHaveBeenCalledWith(
     "cloro.ai-visibility.answer-failed",
     expect.objectContaining({
@@ -360,6 +362,7 @@ it.each([
   [429, "CONCURRENCY_LIMIT_EXCEEDED", "6"],
   [429, "CONCURRENCY_LIMIT_EXCEEDED", "invalid"],
   [500, "UPSTREAM_ERROR", "6"],
+  [524, "UPSTREAM_ERROR", "invalid"],
 ] as const)(
   "stops on HTTP %i %s when the reported charge is %s",
   async (status, code, charge) => {
@@ -377,19 +380,6 @@ it.each([
     expect(cloroFetch).toHaveBeenCalledOnce();
   },
 );
-
-it("stops retrying a busy live Cloro search on an ambiguous server error", async () => {
-  const busy = { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } };
-  cloroFetch
-    .mockResolvedValueOnce(Response.json(busy, { status: 429 }))
-    .mockResolvedValueOnce(new Response(null, { status: 500 }));
-  const collecting = collectAiLiveBatch(runId, customer, market, [
-    liveTasks[0],
-  ]);
-  await vi.runAllTimersAsync();
-  await collecting;
-  expect(cloroFetch).toHaveBeenCalledTimes(2);
-});
 
 it("keeps retryable tasks from different holds in separate batches", async () => {
   const failed = {

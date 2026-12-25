@@ -1,3 +1,4 @@
+import { CloroLiveSearch } from "./client";
 import { CLORO_USD_PER_CREDIT } from "./pricing";
 import { fetchCloroTaskResult, monitorCloro, postCloroTasks } from "./tasks";
 import { mapCloroGoogleResultToSerpItems } from "@/server/lib/cloro/serp-mapper";
@@ -90,7 +91,7 @@ export async function fetchCloroLiveSerp(
     "google",
     buildCloroGooglePayload(input),
     mapCloroGoogleResultToSerpItems,
-    { timeoutMs },
+    { timeoutMs, retryFor: CloroLiveSearch.Serp },
   );
 }
 

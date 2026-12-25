@@ -26,7 +26,7 @@ export class ProviderLimitError extends AppError {
   }
 }
 
-async function wait(ms: number, signal: AbortSignal) {
+export async function waitForProviderRetry(ms: number, signal: AbortSignal) {
   if (signal.aborted) return;
   await new Promise<void>((resolve) => {
     const timer = setTimeout(finish, ms);
@@ -69,7 +69,7 @@ export async function withProviderBackoff<T>(
         throw error;
       }
       console.warn("provider.limit-retry", { ...details, delayMs });
-      await wait(delayMs, signal);
+      await waitForProviderRetry(delayMs, signal);
       if (signal.aborted) throw error;
       last = error;
     }

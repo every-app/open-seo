@@ -77,6 +77,23 @@ function citedCloroAnswer() {
   );
 }
 
+it("keeps partial Prompt Research results without replaying a gateway timeout", async () => {
+  using request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(citedCloroAnswer())
+    .mockResolvedValueOnce(new Response(null, { status: 524 }))
+    .mockRejectedValue(new Error("Unexpected retry"));
+  const result = await collectAnswers(
+    questions.slice(0, 2),
+    customer,
+    "cloro-partial",
+    Date.now() + 60_000,
+    "cloro",
+  );
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(result.partial).toBe(true);
+});
+
 it("waits through repeated free Cloro refusals on the original research deadline and settles once", async () => {
   const busy = { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } };
   const request = vi

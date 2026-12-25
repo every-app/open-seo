@@ -250,8 +250,8 @@ export async function searchLive(
     return true;
   };
   async function finish(task: AiLiveTask, result: Answer, attempts: number) {
-    // The Cloro client handles explicit free refusals. Other live failures
-    // can hide a paid search, so don't start another workflow attempt.
+    // Cloro handles retries inside the original deadline and credit hold.
+    // A new workflow attempt would reset both.
     const canRetry = !research && provider !== "cloro";
     if (
       result.status === "failed" &&

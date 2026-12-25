@@ -58,7 +58,7 @@ const providers = {
   },
   cloro: {
     live: (query) => fetchCloroLiveSerp(query),
-    // An ambiguous monitor failure may already have incurred a charge.
+    // Cloro handles retries inside the original search deadline.
     liveRetries: 0,
     keywords: (customer, queries, onBilled) =>
       fetchCloroLiveSerpsBatch(customer, queries, onBilled),

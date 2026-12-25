@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cloroPost, getCloroTask } from "@/server/lib/cloro/client";
+import {
+  CloroLiveSearch,
+  cloroPost,
+  getCloroTask,
+} from "@/server/lib/cloro/client";
 import { AppError } from "@/server/lib/errors";
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +21,34 @@ beforeEach(() => {
 });
 
 describe("cloro HTTP client", () => {
+  it("allows only one server retry even across concurrency refusals", async () => {
+    const request = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 522 }))
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } },
+          { status: 429 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 502 }));
+    vi.stubGlobal("fetch", request);
+    vi.useFakeTimers();
+    try {
+      const failure = cloroPost(
+        "/v1/monitor/google",
+        {},
+        { retryFor: CloroLiveSearch.Serp },
+      ).catch((error: unknown) => error);
+      await vi.runAllTimersAsync();
+      expect(await failure).toMatchObject({ details: { httpStatus: "502" } });
+      expect(request).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("stops during backoff at the live deadline without another POST", async () => {
     vi.useFakeTimers();
     const controller = new AbortController();
@@ -45,7 +77,7 @@ describe("cloro HTTP client", () => {
     }
   });
 
-  it("retries GET on transient 5xx but never retries POST on 5xx", async () => {
+  it("retries GET on 5xx and leaves POST server retries off by default", async () => {
     const getMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response("bad gateway", { status: 502 }))

@@ -4,7 +4,7 @@ import { meterProviderCalls, postSearchBatch } from "@/server/billing/search";
 import { terminalSearchCost } from "@/server/billing/searchCharges";
 import { CLORO_INTERACTIVE_TIMEOUT_MS } from "@/server/lib/cloro/metered";
 import { inDataforseoSlot } from "@/server/lib/dataforseo/request-slots";
-import type { CloroMonitor } from "@/server/lib/cloro/client";
+import { CloroLiveSearch, type CloroMonitor } from "@/server/lib/cloro/client";
 import { cloroAiUsd } from "@/server/lib/cloro/pricing";
 import {
   fetchCloroTaskResult,
@@ -97,7 +97,10 @@ export function cloroLiveAnswers(
                   );
                 return { status: "completed", answer } as const;
               },
-              { timeoutMs },
+              {
+                timeoutMs,
+                retryFor: research ? undefined : CloroLiveSearch.AiVisibility,
+              },
             );
           }),
       };

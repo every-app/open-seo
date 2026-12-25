@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseRetryAfterMs } from "@/server/lib/audit/crawl-throttle";
 import { MAX_HTML_BYTES, readTextUpTo } from "@/server/lib/audit/html-response";
 import { withReportedCharge } from "@/server/billing/searchCharges";
 import { AppError } from "@/server/lib/errors";
@@ -6,6 +7,7 @@ import { getCloroFetch } from "@/server/lib/provider-access";
 import {
   ProviderLimit,
   ProviderLimitError,
+  waitForProviderRetry,
   withProviderBackoff,
 } from "@/server/lib/provider-retry";
 import { timeSearch } from "@/server/lib/searchTiming";
@@ -16,9 +18,10 @@ const CLORO_API_BASE = "https://api.cloro.dev";
 const CLORO_REQUEST_TIMEOUT_MS = 60_000;
 // Bounded read before JSON.parse so an unexpected payload can't exhaust memory.
 const MAX_RESPONSE_BYTES = 4 * MAX_HTML_BYTES;
-// Retry idempotent GETs on transient 5xx. Never replay an ambiguous POST.
+// Task reads are idempotent. Live searches opt into a single server-error retry.
 const CLORO_GET_MAX_RETRIES = 2;
 const CLORO_RETRY_BACKOFF_MS = 250;
+const TRANSIENT_LIVE_STATUSES = new Set([500, 502, 503, 504, 522, 524]);
 
 export const cloroErrorCode = z.enum([
   "INTERNAL_SERVER_ERROR",
@@ -45,6 +48,15 @@ export type CloroResponse = {
 type CloroRequestOptions = {
   signal?: AbortSignal;
   timeoutMs?: number;
+};
+
+export enum CloroLiveSearch {
+  Serp = "serp",
+  AiVisibility = "ai-visibility",
+}
+
+export type CloroPostOptions = CloroRequestOptions & {
+  retryFor?: CloroLiveSearch;
 };
 
 function parseCreditsHeader(response: Response): number | null {
@@ -157,7 +169,9 @@ async function requestCloro(
   url: string,
   operation: string,
   body: unknown,
-  options: CloroRequestOptions = {},
+  options: CloroRequestOptions & {
+    retry?: { search: CloroLiveSearch; status?: number };
+  } = {},
 ): Promise<CloroResponse> {
   const cloroFetch = await getCloroFetch();
   if (!cloroFetch) {
@@ -165,6 +179,7 @@ async function requestCloro(
   }
 
   const maxRetries = method === "GET" ? CLORO_GET_MAX_RETRIES : 0;
+  const { retry } = options;
   const signal =
     options.signal ??
     AbortSignal.timeout(options.timeoutMs ?? CLORO_REQUEST_TIMEOUT_MS);
@@ -221,10 +236,35 @@ async function requestCloro(
     }
 
     if (!response.ok) {
-      // Only an uncharged concurrency refusal can reuse the same timeout and hold.
+      const noReportedCharge =
+        creditsCharged === 0 || !response.headers.has("x-credits-charged");
+      // A missing header can hide a charge to the Cloro account. Limit that
+      // risk to one retry per search, even with intervening 429s.
+      if (
+        retry &&
+        !retry.status &&
+        noReportedCharge &&
+        TRANSIENT_LIVE_STATUSES.has(response.status) &&
+        !signal.aborted
+      ) {
+        retry.status = response.status;
+        const retryAfter = parseRetryAfterMs(
+          response.headers.get("retry-after"),
+        );
+        const delayMs =
+          Math.max(1000, retryAfter ?? 0) + Math.floor(Math.random() * 500);
+        console.warn("cloro.live-retry", {
+          ...retry,
+          path: operation,
+          missingChargeHeader: creditsCharged === null,
+          delayMs,
+        });
+        await waitForProviderRetry(delayMs, signal);
+        continue;
+      }
       if (
         response.status === 429 &&
-        (creditsCharged === 0 || !response.headers.has("x-credits-charged")) &&
+        noReportedCharge &&
         cloroErrorSchema.safeParse(json).data?.error?.code ===
           "CONCURRENCY_LIMIT_EXCEEDED" &&
         operation.startsWith("/v1/monitor/")
@@ -246,10 +286,9 @@ async function requestCloro(
       );
     }
 
-    return {
-      json,
-      creditsCharged,
-    };
+    if (retry?.status)
+      console.info("cloro.live-http-recovered", { ...retry, path: operation });
+    return { json, creditsCharged };
   }
 }
 
@@ -258,15 +297,23 @@ export type CloroMonitor = "google" | "chatgpt" | "gemini" | "aimode";
 export function cloroPost(
   path: `/v1/monitor/${CloroMonitor}` | "/v1/async/task/batch",
   body: unknown,
-  options: CloroRequestOptions = {},
+  options: CloroPostOptions = {},
 ): Promise<CloroResponse> {
   const signal =
     options.signal ??
     AbortSignal.timeout(options.timeoutMs ?? CLORO_REQUEST_TIMEOUT_MS);
+  const retry =
+    path.startsWith("/v1/monitor/") && options.retryFor
+      ? { search: options.retryFor }
+      : undefined;
   return timeSearch("provider", path, () =>
     withProviderBackoff(
       signal,
-      () => requestCloro("POST", CLORO_API_BASE + path, path, body, { signal }),
+      () =>
+        requestCloro("POST", CLORO_API_BASE + path, path, body, {
+          signal,
+          retry,
+        }),
       { untilDeadline: true },
     ),
   );

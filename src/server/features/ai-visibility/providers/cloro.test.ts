@@ -140,17 +140,16 @@ it("keeps AI Mode shopping titles and stores in the answer", async () => {
   expect(result.answer.answerText).toContain("Headphones · Example Store");
 });
 
-it("backs off only the answer refused for concurrency on its original hold", async () => {
+it("retries only the affected answer after a concurrency refusal and a gateway timeout on one hold", async () => {
   const success = { success: true, result: { text: "OpenSEO" } };
+  const busy = { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } };
   request
     .mockResolvedValueOnce(Response.json(success))
+    .mockResolvedValueOnce(Response.json(busy, { status: 429 }))
+    .mockResolvedValueOnce(new Response(null, { status: 524 }))
     .mockResolvedValueOnce(
-      Response.json(
-        { error: { code: "CONCURRENCY_LIMIT_EXCEEDED" } },
-        { status: 429 },
-      ),
-    )
-    .mockResolvedValueOnce(Response.json(success));
+      Response.json(success, { headers: { "X-Credits-Charged": "6" } }),
+    );
   vi.useFakeTimers();
   try {
     const save = vi.fn();
@@ -168,15 +167,21 @@ it("backs off only the answer refused for concurrency on its original hold", asy
       save,
     );
     await vi.runAllTimersAsync();
-    await batch;
-    expect(save).toHaveBeenCalledTimes(2);
+    expect(await batch).toBeUndefined();
+    expect(save.mock.calls).toMatchObject([
+      [{ tag: "a" }, { status: "completed" }],
+      [{ tag: "b" }, { status: "completed" }],
+    ]);
     expect(request.mock.calls.map(([url]) => url)).toEqual([
       "https://api.cloro.dev/v1/monitor/chatgpt",
       "https://api.cloro.dev/v1/monitor/gemini",
       "https://api.cloro.dev/v1/monitor/gemini",
+      "https://api.cloro.dev/v1/monitor/gemini",
     ]);
     expect(billing.reserveUsageCredits).toHaveBeenCalledOnce();
-    expect(billing.settleUsageCredits).toHaveBeenCalledOnce();
+    expect(billing.settleUsageCredits.mock.calls).toMatchObject([
+      [{ costs: [{ costUsd: 6 * 0.00031 }] }],
+    ]);
   } finally {
     vi.useRealTimers();
   }
