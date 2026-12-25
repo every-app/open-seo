@@ -22,7 +22,7 @@ Install OpenSEO from the Grok Bot or Cursor marketplace. The first time your age
 
 To check the connection without using credits, ask: "Use OpenSEO to check my connection and list my projects."
 
-You need an OpenSEO account. The plugin package is free and open source. Hosted OpenSEO plans and usage credits are described at [openseo.so/pricing](https://openseo.so/pricing), and OpenSEO can also be [self-hosted](https://github.com/every-app/open-seo#self-hosting).
+You need an OpenSEO account. The plugin package is free and open source. Hosted OpenSEO plans and usage credits are described at [openseo.so/pricing](https://openseo.so/pricing), and OpenSEO can also be [self-hosted](https://github.com/every-app/open-seo#self-hosting). In Claude Code, point the plugin at a self-hosted instance by setting its **OpenSEO MCP server URL** option to your instance's `/mcp` URL, in `/config` or when enabling the plugin.
 
 ## Try it
 

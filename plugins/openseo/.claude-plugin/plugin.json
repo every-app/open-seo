@@ -22,5 +22,19 @@
     "rank-tracking",
     "local-seo",
     "ai-visibility"
-  ]
+  ],
+  "userConfig": {
+    "server_url": {
+      "type": "string",
+      "title": "OpenSEO MCP server URL",
+      "description": "Leave the default for hosted OpenSEO. Self-hosted: your instance's /mcp URL.",
+      "default": "https://app.openseo.so/mcp"
+    }
+  },
+  "mcpServers": {
+    "openseo": {
+      "type": "http",
+      "url": "${user_config.server_url}"
+    }
+  }
 }
