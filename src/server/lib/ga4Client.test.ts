@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { normalizeGa4Response } from "@/server/features/ga4/services/Ga4ReportNormalization";
 import { createGa4AdminClient, createGa4DataClient } from "./ga4Client";
 import {
   Ga4AdminApiError,
@@ -234,6 +235,12 @@ describe("ga4Client admin API", () => {
   });
 });
 
+const dataClientConfig = {
+  userId: "user_1",
+  ga4AccountId: "account_1",
+  propertyId: "properties/123",
+};
+
 const reportRequest = {
   dateRanges: [{ startDate: "2026-07-01", endDate: "2026-07-28" }],
   dimensions: [{ name: "hostName" }],
@@ -243,6 +250,18 @@ const reportRequest = {
   orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
   keepEmptyRows: false as const,
   returnPropertyQuota: true as const,
+};
+
+const reportResponse = {
+  dimensionHeaders: [{ name: "hostName" }],
+  metricHeaders: [{ name: "sessions", type: "TYPE_INTEGER" }],
+  rows: [
+    {
+      dimensionValues: [{ value: "example.com" }],
+      metricValues: [{ value: "12" }],
+    },
+  ],
+  rowCount: 1,
 };
 
 describe("ga4Client data API", () => {
@@ -257,24 +276,9 @@ describe("ga4Client data API", () => {
   });
 
   it("posts a fixed report to the selected property with its dedicated grant", async () => {
-    mocks.fetch.mockResolvedValue(
-      Response.json({
-        dimensionHeaders: [{ name: "hostName" }],
-        metricHeaders: [{ name: "sessions", type: "TYPE_INTEGER" }],
-        rows: [
-          {
-            dimensionValues: [{ value: "example.com" }],
-            metricValues: [{ value: "12" }],
-          },
-        ],
-        rowCount: 1,
-      }),
-    );
-    const result = await createGa4DataClient({
-      userId: "user_1",
-      ga4AccountId: "account_1",
-      propertyId: "properties/123",
-    }).runReport(reportRequest);
+    mocks.fetch.mockResolvedValue(jsonResponse(reportResponse));
+    const result =
+      await createGa4DataClient(dataClientConfig).runReport(reportRequest);
 
     expect(result.rowCount).toBe(1);
     expect(mocks.getAccessToken).toHaveBeenCalledWith({
@@ -291,6 +295,33 @@ describe("ga4Client data API", () => {
     );
   });
 
+  it("flags a report missing dates and preserves Google's explanation", async () => {
+    const dataTruncationReasons = [
+      {
+        dataTruncationType: "DATA_TRUNCATION_TYPE_PROPERTY",
+        dataTruncationMessage:
+          "Earlier events fell outside the retention period.",
+        dataTruncationDate: "2026-07-08",
+        dataTruncationDateRanges: [
+          { startDate: "2026-07-01", endDate: "2026-07-07" },
+        ],
+      },
+      { dataTruncationType: "DATA_TRUNCATION_TYPE_DATE_RANGE" },
+    ];
+    mocks.fetch.mockResolvedValueOnce(
+      jsonResponse({ ...reportResponse, metadata: { dataTruncationReasons } }),
+    );
+    const response =
+      await createGa4DataClient(dataClientConfig).runReport(reportRequest);
+
+    const report = normalizeGa4Response(response, reportRequest);
+    expect(report.rows[0]?.sessions).toBe(12);
+    expect(report.reportMetadata).toMatchObject({
+      hasLimitedData: true,
+      dataTruncationReasons,
+    });
+  });
+
   it("reuses one token promise for concurrent reports on the same client", async () => {
     mocks.fetch.mockImplementation(async () =>
       Response.json({
@@ -299,11 +330,7 @@ describe("ga4Client data API", () => {
         rowCount: 0,
       }),
     );
-    const client = createGa4DataClient({
-      userId: "user_1",
-      ga4AccountId: "account_1",
-      propertyId: "properties/123",
-    });
+    const client = createGa4DataClient(dataClientConfig);
 
     await Promise.all([
       client.runReport(reportRequest),
@@ -319,11 +346,8 @@ describe("ga4Client data API", () => {
     mocks.fetch
       .mockResolvedValueOnce(new Response("{}", { status: 429 }))
       .mockResolvedValueOnce(Response.json({ rowCount: 0 }));
-    const promise = createGa4DataClient({
-      userId: "user_1",
-      ga4AccountId: "account_1",
-      propertyId: "properties/123",
-    }).runReport(reportRequest);
+    const promise =
+      createGa4DataClient(dataClientConfig).runReport(reportRequest);
 
     await vi.runAllTimersAsync();
 
@@ -340,11 +364,8 @@ describe("ga4Client data API", () => {
           headers: { "retry-after": "120" },
         }),
     );
-    const promise = createGa4DataClient({
-      userId: "user_1",
-      ga4AccountId: "account_1",
-      propertyId: "properties/123",
-    }).runReport(reportRequest);
+    const promise =
+      createGa4DataClient(dataClientConfig).runReport(reportRequest);
     const rejection = expect(promise).rejects.toMatchObject({
       status: 429,
       retryAfterSeconds: 120,
@@ -376,11 +397,7 @@ describe("ga4Client data API", () => {
       ),
     );
     await expect(
-      createGa4DataClient({
-        userId: "user_1",
-        ga4AccountId: "account_1",
-        propertyId: "properties/123",
-      }).runReport(reportRequest),
+      createGa4DataClient(dataClientConfig).runReport(reportRequest),
     ).rejects.toMatchObject({
       status: 403,
       upstreamReason: "SERVICE_DISABLED",
@@ -390,19 +407,14 @@ describe("ga4Client data API", () => {
   it("rejects malformed successful responses", async () => {
     mocks.fetch.mockResolvedValue(Response.json({ rows: "not-an-array" }));
     await expect(
-      createGa4DataClient({
-        userId: "user_1",
-        ga4AccountId: "account_1",
-        propertyId: "properties/123",
-      }).runReport(reportRequest),
+      createGa4DataClient(dataClientConfig).runReport(reportRequest),
     ).rejects.toBeInstanceOf(Ga4MalformedResponseError);
   });
 
   it("rejects a non-canonical property identifier before fetching", async () => {
     expect(() =>
       createGa4DataClient({
-        userId: "user_1",
-        ga4AccountId: "account_1",
+        ...dataClientConfig,
         propertyId: "123",
       }),
     ).toThrow();
@@ -412,11 +424,7 @@ describe("ga4Client data API", () => {
   it("converts transport failures to a typed upstream error", async () => {
     mocks.fetch.mockRejectedValue(new TypeError("DNS failure"));
     await expect(
-      createGa4DataClient({
-        userId: "user_1",
-        ga4AccountId: "account_1",
-        propertyId: "properties/123",
-      }).runReport(reportRequest),
+      createGa4DataClient(dataClientConfig).runReport(reportRequest),
     ).rejects.toMatchObject({ status: 0 });
   });
 });
