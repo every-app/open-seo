@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { unpaidMapListings } from "@/server/features/local-seo/mapListings";
 import {
   createDataforseoClient,
   fetchLocalSerpTaskResult,
@@ -27,8 +28,6 @@ const resultSchema = z.object({
   cid: z.string().nullish(),
   place_id: z.string().nullish(),
   address: z.string().nullish(),
-  rank_absolute: z.number().int().positive().nullish(),
-  rank_group: z.number().int().positive().nullish(),
   rating: z
     .object({
       value: z.number().nullish(),
@@ -317,9 +316,8 @@ async function savePointResults(
   point: Pick<LocalPointRow, "id" | "scanId">,
   items: Record<string, unknown>[],
 ) {
-  const parsedRows = items.map((item, index) => {
+  const parsedRows = unpaidMapListings(items).map(({ item, rank }) => {
     const row = resultSchema.parse(item);
-    const rank = row.rank_absolute ?? row.rank_group ?? index + 1;
     const identity = row.cid
       ? `cid:${row.cid}`
       : row.place_id
@@ -353,7 +351,7 @@ async function savePointResults(
     rows,
     rows.map((row) => ({ businessId: row.id, rank: row.rank })),
     target?.rank ?? null,
-    items.length,
+    parsedRows.length,
   );
 }
 

@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 import { firstBy, sort } from "remeda";
 import { z } from "zod";
+import { isSponsoredLocalListing } from "@/server/features/local-seo/mapListings";
 import {
   createDataforseoClient,
   fetchKeywordMetricsForList,
@@ -758,12 +759,10 @@ const LOCAL_BUSINESS_COLUMNS: McpTableColumn<unknown>[] = [
 /** Maps marks an ad with type maps_paid_item; Local Finder gives ads the same
  *  type as unpaid listings and sets is_paid, so its rank_group counts the ads.
  *  `rank` counts unpaid listings only, in the provider's order. */
-function toLocalSerpResults(rows: unknown[]) {
+function toLocalSerpResults(rows: Record<string, unknown>[]) {
   let unpaidRank = 0;
   return rows.map((row) => {
-    const sponsored =
-      readPath(row, "type") === "maps_paid_item" ||
-      readPath(row, "is_paid") === true;
+    const sponsored = isSponsoredLocalListing(row);
     return {
       rank: sponsored ? null : ++unpaidRank,
       sponsored,

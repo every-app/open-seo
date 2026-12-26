@@ -310,16 +310,19 @@ describe("saved local SEO scans", () => {
     expect(mocks.createWorkflow).not.toHaveBeenCalled();
   });
 
-  it("matches the exact listing and stores competitors once", async () => {
+  it("ranks the exact listing among unpaid results and stores each competitor once", async () => {
     const items = [
-      { title: business.title, cid: "other-branch", rank_absolute: 1 },
+      { type: "maps_paid_item", title: "Sponsor", rank_absolute: 1 },
+      { title: business.title, cid: "other-branch", rank_absolute: 2 },
+      { title: "Second", cid: "second", rank_absolute: 3 },
       {
         title: business.title,
         cid: business.cid,
-        rank_absolute: 7,
+        rank_absolute: 4,
+        rank_group: 3,
         rating: { value: 4.8, votes_count: 50 },
       },
-      { title: business.title, cid: business.cid, rank_absolute: 8 },
+      { title: business.title, cid: business.cid, rank_absolute: 5 },
     ];
     mocks.search.mockImplementation(async (searches: unknown[]) =>
       searches.map(() => ({ status: "fulfilled", value: items })),
@@ -330,14 +333,16 @@ describe("saved local SEO scans", () => {
     expect(saved.scan.status).toBe(LocalScanStatus.Completed);
     const state = await LocalSeoService.getTracker(customer, scan.trackerId);
     expect(state.scans.find((row) => row.id === scan.id)).toMatchObject({
-      summary: { completed: 9, found: 9, averageRank: 7, top3Percent: 0 },
+      summary: { completed: 9, found: 9, averageRank: 3, top3Percent: 100 },
     });
     const point = saved.points[0];
+    expect(point.resultsCount).toBe(4);
     expect(
       saved.results.filter((result) => result.pointId === point.id),
     ).toMatchObject([
       { cid: "other-branch", rank: 1 },
-      { cid: business.cid, rank: 7, rating: 4.8, reviews: 50 },
+      { cid: "second", rank: 2 },
+      { cid: business.cid, rank: 3, rating: 4.8, reviews: 50 },
     ]);
     expect(
       (
@@ -345,7 +350,7 @@ describe("saved local SEO scans", () => {
           "SELECT count(*) AS count FROM local_rank_businesses",
         )
       ).rows[0]?.count,
-    ).toBe(2);
+    ).toBe(3);
   });
 
   it("distinguishes sparse results from failed searches and excludes failures from coverage", async () => {
@@ -360,6 +365,7 @@ describe("saved local SEO scans", () => {
       ],
       // An unusable result fails only its own point.
       [{ cid: "untitled" }],
+      [{ type: "maps_paid_item", title: "Ad" }],
     ];
     mocks.search.mockImplementation(async (searches: unknown[]) =>
       searches.map((_, index) =>
