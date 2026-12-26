@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
 import { z } from "zod";
+import { unpaidMapListings } from "@/server/features/local-seo/mapListings";
 import {
   DistanceUnit,
   distanceUnitForMarket,
@@ -826,7 +827,7 @@ type GridPointResult = GridPoint & {
 };
 
 function matchGridItem(
-  items: unknown[],
+  items: ReturnType<typeof unpaidMapListings>,
   target: { cid?: string; placeId?: string; name?: string },
 ) {
   // A name only identifies the business when no id was given: with an id, a
@@ -835,7 +836,7 @@ function matchGridItem(
     target.cid == null && target.placeId == null
       ? target.name?.toLowerCase()
       : undefined;
-  return items.find((item) => {
+  return items.find(({ item }) => {
     if (target.cid != null && readPath(item, "cid") === target.cid) return true;
     if (target.placeId != null && readPath(item, "place_id") === target.placeId)
       return true;
@@ -921,7 +922,7 @@ export const getLocalRankGridTool = {
   config: {
     title: "Get local rank grid",
     description:
-      "Map how far a business's Google Maps visibility reaches: runs one Maps search per point of a square grid around a coordinate and reports where the target business ranks at each point, plus each point's result count and #1 business. Uses credits per grid point: 3x3 = 9 searches (the sensible default), 5x5 = 25. It usually finishes within the call; if you get status 'processing' or lose the response, repeat the call with the same arguments in about a minute: within an hour it collects the same searches at no extra charge. For one Maps result list from a single point, use get_local_serp_results. To read a tracked business's saved checks at no cost, use get_local_rank_tracker first.",
+      "Map how far a business's Google Maps visibility reaches: runs one Maps search per point of a square grid around a coordinate and reports where the target business ranks at each point, plus each point's result count and #1 business. Ranks, counts and leaders exclude sponsored listings. Uses credits per grid point: 3x3 = 9 searches (the sensible default), 5x5 = 25. It usually finishes within the call; if you get status 'processing' or lose the response, repeat the call with the same arguments in about a minute: within an hour it collects the same searches at no extra charge. For one Maps result list from a single point, use get_local_serp_results. To read a tracked business's saved checks at no cost, use get_local_rank_tracker first.",
     inputSchema: getLocalRankGridInputSchema,
     outputSchema: z.looseObject({
       status: z.enum(["completed", "processing"]),
@@ -1085,21 +1086,19 @@ export const getLocalRankGridTool = {
       if (outcome.status !== "completed") {
         return { ...point, rank: null, error: true };
       }
-      const { items } = outcome;
+      const items = unpaidMapListings(outcome.items);
       const match = matchGridItem(items, args.target);
       if (match && !matchedBusiness) {
         matchedBusiness = {
-          title: readString(match, "title"),
-          cid: readString(match, "cid"),
-          placeId: readString(match, "place_id"),
+          title: readString(match.item, "title"),
+          cid: readString(match.item, "cid"),
+          placeId: readString(match.item, "place_id"),
         };
       }
-      const rank =
-        readPath(match, "rank_absolute") ?? readPath(match, "rank_group");
-      const first = items[0];
+      const first = items[0]?.item;
       return {
         ...point,
-        rank: typeof rank === "number" ? rank : null,
+        rank: match?.rank ?? null,
         resultsCount: items.length,
         topResult:
           first == null

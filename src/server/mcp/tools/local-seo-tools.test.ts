@@ -331,6 +331,44 @@ describe("get_local_rank_grid", () => {
     }
   });
 
+  it("reports a completed point with no leader when every listing is paid", async () => {
+    completeTasks([{ type: "maps_paid_item", title: "Ad" }]);
+    const result = await getLocalRankGridTool.handler(gridArgs, toolContext);
+
+    expect(result.structuredContent).toMatchObject({
+      status: "completed",
+      summary: { pointsFound: 0, averageRank: null },
+    });
+    expect(result.structuredContent).toHaveProperty(
+      "grid.0",
+      expect.objectContaining({ rank: null, resultsCount: 0, topResult: null }),
+    );
+  });
+
+  it("subtracts only preceding ads when only absolute ranks are available", async () => {
+    completeTasks([
+      { type: "maps_paid_item", rank_absolute: 1 },
+      { rank_absolute: 2, cid: "999" },
+      { type: "maps_paid_item", rank_absolute: 3 },
+      { rank_absolute: 6, cid: "123" },
+      { type: "maps_paid_item", rank_absolute: 7 },
+    ]);
+    const result = await getLocalRankGridTool.handler(gridArgs, toolContext);
+
+    expect(result.structuredContent).toMatchObject({
+      summary: { averageRank: 4, top3Count: 0 },
+    });
+  });
+
+  it("uses unpaid order when neither rank is available", async () => {
+    completeTasks([{ type: "maps_paid_item" }, { cid: "999" }, { cid: "123" }]);
+    const result = await getLocalRankGridTool.handler(gridArgs, toolContext);
+
+    expect(result.structuredContent).toMatchObject({
+      summary: { averageRank: 2, pointsFound: 9 },
+    });
+  });
+
   it("ranks by exact cid match and summarizes coverage", async () => {
     completeTasks([
       { rank_absolute: 1, title: "Other Cafe", cid: "999" },
@@ -372,12 +410,19 @@ describe("get_local_rank_grid", () => {
     expect(textContent(result)).toContain("2 km between points");
   });
 
-  it("records each point's result count and top business so nulls are interpretable", async () => {
-    completeTasks([{ rank_absolute: 1, title: "Other Cafe", cid: "999" }]);
-
-    const result = await getLocalRankGridTool.handler(gridArgs, toolContext);
-
-    // The target is absent, but the point still says how contested it was.
+  it("does not give a shop credit for an ad-only appearance on a grid", async () => {
+    completeTasks([
+      { type: "maps_paid_item", title: "Acme Cafe", rank_absolute: 1 },
+      { title: "Other Cafe", cid: "999", rank_absolute: 2, rank_group: 1 },
+    ]);
+    const result = await getLocalRankGridTool.handler(
+      { ...gridArgs, target: { name: "Acme Cafe" } },
+      toolContext,
+    );
+    expect(result.structuredContent).toMatchObject({
+      matchedBusiness: null,
+      summary: { pointsFound: 0 },
+    });
     expect(result.structuredContent).toHaveProperty(
       "grid.0",
       expect.objectContaining({
@@ -397,8 +442,11 @@ describe("get_local_rank_grid", () => {
     );
   });
 
-  it("falls back to a case-insensitive title match", async () => {
-    completeTasks([{ rank_absolute: 4, title: "ACME Cafe Downtown" }]);
+  it("matches a name case-insensitively and uses the unpaid listing's group rank", async () => {
+    completeTasks([
+      { type: "maps_paid_item", title: "Acme Cafe", rank_absolute: 1 },
+      { title: "ACME Cafe Downtown", rank_absolute: 6, rank_group: 4 },
+    ]);
 
     const result = await getLocalRankGridTool.handler(
       { ...gridArgs, target: { name: "acme cafe" } },
