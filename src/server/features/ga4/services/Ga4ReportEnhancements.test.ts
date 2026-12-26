@@ -7,6 +7,7 @@ import {
 import type { NormalizedGa4Report } from "./Ga4ReportNormalization";
 
 const metadata = {
+  dataTruncationReasons: [],
   dataLossFromOtherRow: false,
   subjectToThresholding: false,
   sampling: [],

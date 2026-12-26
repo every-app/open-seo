@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Ga4DataTruncationReason } from "@/server/lib/ga4Client";
 import { makeGa4Connection } from "./ga4-test-fixtures";
 import { Ga4OrganicOverviewService } from "./Ga4OrganicOverviewService";
 
@@ -41,6 +42,43 @@ const overviewRow = [
   { value: "4" },
   { value: "500" },
 ];
+
+function overviewWithDecline(previousReasons: Ga4DataTruncationReason[]) {
+  const report = (keyEvents: string) => ({
+    dimensionHeaders: [],
+    metricHeaders,
+    rows: [
+      {
+        dimensionValues: [],
+        metricValues: metricValues([
+          "100",
+          "80",
+          "70",
+          "0.7",
+          keyEvents,
+          "0",
+          "0",
+        ]),
+      },
+    ],
+    rowCount: 1,
+  });
+  mocks.runReport
+    .mockResolvedValueOnce(report("3"))
+    .mockResolvedValueOnce({
+      ...report("10"),
+      metadata: { dataTruncationReasons: previousReasons },
+    })
+    .mockResolvedValueOnce({
+      dimensionHeaders: [{ name: "date" }],
+      metricHeaders,
+      rowCount: 0,
+    });
+  return Ga4OrganicOverviewService.getOrganicOverview(
+    { projectId: "project_1", trend: "daily" },
+    { now: new Date("2026-08-06T15:00:00Z") },
+  );
+}
 
 describe("Ga4OrganicOverviewService", () => {
   beforeEach(() => {
@@ -111,38 +149,17 @@ describe("Ga4OrganicOverviewService", () => {
     expect(mocks.runReport).toHaveBeenCalledTimes(3);
   });
 
+  it("withholds a decline diagnosis when only the previous period is incomplete", async () => {
+    const result = await overviewWithDecline([
+      { dataTruncationType: "DATA_TRUNCATION_TYPE_PROPERTY" },
+    ]);
+
+    expect(result.reportMetadata.hasLimitedData).toBe(true);
+    expect(result.diagnostics).toEqual([]);
+  });
+
   it("flags a material key-event decline with explicit evidence", async () => {
-    const report = (keyEvents: string) => ({
-      dimensionHeaders: [],
-      metricHeaders,
-      rows: [
-        {
-          dimensionValues: [],
-          metricValues: metricValues([
-            "100",
-            "80",
-            "70",
-            "0.7",
-            keyEvents,
-            "0",
-            "0",
-          ]),
-        },
-      ],
-      rowCount: 1,
-    });
-    mocks.runReport
-      .mockResolvedValueOnce(report("3"))
-      .mockResolvedValueOnce(report("10"))
-      .mockResolvedValueOnce({
-        dimensionHeaders: [{ name: "date" }],
-        metricHeaders,
-        rowCount: 0,
-      });
-    const result = await Ga4OrganicOverviewService.getOrganicOverview(
-      { projectId: "project_1", trend: "daily" },
-      { now: new Date("2026-08-06T15:00:00Z") },
-    );
+    const result = await overviewWithDecline([]);
     expect(result.diagnostics).toHaveLength(1);
     expect(result.diagnostics[0]?.code).toBe("key_events_sharp_decline");
     expect(result.diagnostics[0]?.evidence).toEqual({
