@@ -63,6 +63,7 @@ export function makeGa4ReportResult(
     pageInfo: { offset: 0, limit: 100, hasMore: false, nextOffset: null },
     reportMetadata: {
       dataLossFromOtherRow: false,
+      dataTruncationReasons: [],
       subjectToThresholding: false,
       sampling: [],
       restrictedMetrics: [],

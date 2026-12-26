@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
 import { OVERVIEW_METRICS } from "@/server/features/ga4/services/Ga4ReportDefinitions";
+import type { Ga4DataTruncationReason } from "@/server/lib/ga4Client";
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import {
   GSC_API_DISABLED_MESSAGE,
@@ -384,11 +385,39 @@ function endDateClampNote(result: {
     : "";
 }
 
+function truncationNote(reasons: Ga4DataTruncationReason[]) {
+  // The overview's totals and trend can carry the same warning.
+  const notes = new Set<string>();
+  for (const reason of reasons) {
+    const ranges = reason.dataTruncationDateRanges
+      ?.map(({ startDate, endDate }) => `${startDate} through ${endDate}`)
+      .join(", ");
+    const dates = ranges
+      ? ` for ${ranges}`
+      : reason.dataTruncationDate
+        ? ` before ${reason.dataTruncationDate}`
+        : "";
+    const explanation = reason.dataTruncationMessage
+      ? `. ${formatMcpCell(reason.dataTruncationMessage)}`
+      : reason.dataTruncationType
+        ? ` (${formatMcpCell(reason.dataTruncationType)}).`
+        : ".";
+    notes.add(` Google omitted data${dates}${explanation}`);
+  }
+  return [...notes].join("");
+}
+
 function reportText(label: string, result: Ga4ReportResult) {
   const range = result.request.resolvedDateRange;
-  const limited = result.reportMetadata.hasLimitedData
-    ? " Google marked this report as limited; inspect reportMetadata."
-    : "";
+  const omitted = truncationNote([
+    ...result.reportMetadata.dataTruncationReasons,
+    ...(result.comparison?.reportMetadata.previous.dataTruncationReasons ?? []),
+  ]);
+  const limited =
+    omitted ||
+    (result.reportMetadata.hasLimitedData
+      ? " Google marked this report as limited; inspect reportMetadata."
+      : "");
   const paginate = result.pageInfo.hasMore
     ? " More rows are available; call again with offset to page through them."
     : "";
@@ -425,7 +454,10 @@ function overviewText(result: Ga4OverviewResult) {
   const trendTruncated = result.warnings.includes("trend_truncated")
     ? ` The trend was cut at ${result.trend.length} rows; use trend=weekly or a shorter date range for the full series.`
     : "";
-  const summary = `Organic overview for ${range.startDate} through ${range.endDate}, compared with ${previousRange.startDate} through ${previousRange.endDate}.${endDateClampNote(result)}${trendTruncated}`;
+  const reasons = result.reportMetadata.reports.flatMap(
+    (report) => report.dataTruncationReasons,
+  );
+  const summary = `Organic overview for ${range.startDate} through ${range.endDate}, compared with ${previousRange.startDate} through ${previousRange.endDate}.${endDateClampNote(result)}${truncationNote(reasons)}${trendTruncated}`;
   if (!result.current) {
     return `${summary} No Organic Search rows for this date range.`;
   }
@@ -448,7 +480,7 @@ function overviewText(result: Ga4OverviewResult) {
       ? (previousSessions - sessions) / previousSessions
       : 0;
   const dropHint =
-    sessionDrop >= 0.2
+    reasons.length === 0 && sessionDrop >= 0.2
       ? `\nOrganic sessions fell ${Math.round(sessionDrop * 100)}% from the previous period. Call get_analytics_organic_landing_pages with each period's startDate and endDate to find the pages that lost them.`
       : "";
   return `${summary}\n${totals}${dropHint}${diagnosticsSection(result.diagnostics)}${trendSection(result)}`;

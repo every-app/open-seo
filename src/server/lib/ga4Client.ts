@@ -387,8 +387,22 @@ const propertyQuotaSchema = z.object({
   tokensPerProjectPerHour: quotaStatusSchema.optional(),
 });
 
+const dataTruncationReasonSchema = z.object({
+  dataTruncationDateRanges: z
+    .array(z.object({ startDate: z.iso.date(), endDate: z.iso.date() }))
+    .optional(),
+  dataTruncationType: z.string().optional(),
+  dataTruncationMessage: z.string().optional(),
+  dataTruncationDate: z.iso.date().optional(),
+});
+
+export type Ga4DataTruncationReason = z.infer<
+  typeof dataTruncationReasonSchema
+>;
+
 const responseMetadataSchema = z.object({
   dataLossFromOtherRow: z.boolean().optional(),
+  dataTruncationReasons: z.array(dataTruncationReasonSchema).optional(),
   samplingMetadatas: z
     .array(
       z.object({

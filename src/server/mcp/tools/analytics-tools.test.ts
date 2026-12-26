@@ -470,6 +470,7 @@ describe("Analytics MCP tools on a Google Analytics project", () => {
       warnings: [],
       current: { sessions: 120, keyEvents: 2 },
       previous: { sessions: 100, keyEvents: 9 },
+      reportMetadata: { hasLimitedData: false, reports: [] },
       comparison: {},
       trend: [
         { yearWeek: "202628", sessions: 60, keyEvents: 1 },

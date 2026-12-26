@@ -1,4 +1,5 @@
 import {
+  type Ga4DataTruncationReason,
   type Ga4RunReportRequest,
   type Ga4RunReportResponse,
 } from "@/server/lib/ga4Client";
@@ -16,6 +17,7 @@ export type Ga4Quota = {
 
 export type Ga4ReportMetadata = {
   dataLossFromOtherRow: boolean;
+  dataTruncationReasons: Ga4DataTruncationReason[];
   subjectToThresholding: boolean;
   sampling: Array<{
     samplesReadCount: string;
@@ -98,8 +100,10 @@ export function normalizeGa4Response(
     return normalized;
   });
   const sampling = response.metadata?.samplingMetadatas ?? [];
+  const dataTruncationReasons = response.metadata?.dataTruncationReasons ?? [];
   const reportMetadata = {
     dataLossFromOtherRow: response.metadata?.dataLossFromOtherRow ?? false,
+    dataTruncationReasons,
     subjectToThresholding: response.metadata?.subjectToThresholding ?? false,
     sampling,
     restrictedMetrics,
@@ -107,6 +111,7 @@ export function normalizeGa4Response(
     hasLimitedData:
       (response.metadata?.dataLossFromOtherRow ?? false) ||
       (response.metadata?.subjectToThresholding ?? false) ||
+      dataTruncationReasons.length > 0 ||
       sampling.length > 0 ||
       restrictedMetrics.length > 0,
   };

@@ -548,6 +548,7 @@ describe("MCP tool text output (service-backed tools)", () => {
         previousDateRange: { startDate: "2026-06-11", endDate: "2026-07-08" },
       },
       warnings: ["trend_truncated"],
+      reportMetadata: { hasLimitedData: false, reports: [] },
       current: null,
       previous: null,
       comparison: {},
