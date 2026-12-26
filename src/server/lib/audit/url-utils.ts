@@ -196,6 +196,10 @@ export function getOrigin(url: string): string {
   return new URL(url).origin;
 }
 
+// Postgres indexes (audit_id, url) together. Keep the encoded page URL
+// below the 2,704-byte index limit so one long URL can't fail a whole batch.
+const MAX_AUDIT_URL_LENGTH = 2_048;
+
 /** Files a crawl can follow a link to but cannot audit as a page. */
 const NON_DOCUMENT_EXTENSIONS =
   /\.(?:jpe?g|png|gif|webp|avif|svg|ico|bmp|tiff?|heic|woff2?|ttf|otf|eot|mp4|webm|m4v|mov|avi|mp3|wav|ogg|m4a|flac|css|js|mjs|json|xml|txt|map|zip|gz|tgz|tar|rar|7z|dmg|exe)$/i;
@@ -231,6 +235,7 @@ export function isAuditablePageUrl(
   } catch {
     return false;
   }
+  if (parsed.href.length > MAX_AUDIT_URL_LENGTH) return false;
   if (NON_DOCUMENT_EXTENSIONS.test(parsed.pathname)) return false;
   if (parsed.pathname.startsWith("/cdn-cgi/")) return false;
   return !(

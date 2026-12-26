@@ -76,6 +76,15 @@ describe("detectUrlTemplate", () => {
 });
 
 describe("isAuditablePageUrl", () => {
+  it("limits the encoded page URL to 2,048 bytes", () => {
+    const atLimit = "https://example.com/".padEnd(2_048, "a");
+    expect(isAuditablePageUrl(atLimit)).toBe(true);
+    expect(isAuditablePageUrl(atLimit + "a")).toBe(false);
+    expect(isAuditablePageUrl("https://example.com/" + "م".repeat(500))).toBe(
+      false,
+    );
+  });
+
   it.each([
     ["https://example.com/products/hat", undefined, true],
     [
