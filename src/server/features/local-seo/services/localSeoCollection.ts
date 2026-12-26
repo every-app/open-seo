@@ -5,6 +5,7 @@ import {
 } from "@/server/lib/dataforseo";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AppError, describeError } from "@/server/lib/errors";
+import { unpaidMapsListings } from "@/server/lib/local-serp-results";
 import {
   buildLocalGrid,
   isLocalScanActive,
@@ -27,8 +28,7 @@ const resultSchema = z.object({
   cid: z.string().nullish(),
   place_id: z.string().nullish(),
   address: z.string().nullish(),
-  rank_absolute: z.number().int().positive().nullish(),
-  rank_group: z.number().int().positive().nullish(),
+  rank: z.number().int().positive(),
   rating: z
     .object({
       value: z.number().nullish(),
@@ -317,9 +317,9 @@ async function savePointResults(
   point: Pick<LocalPointRow, "id" | "scanId">,
   items: Record<string, unknown>[],
 ) {
-  const parsedRows = items.map((item, index) => {
+  const parsedRows = unpaidMapsListings(items).map((item) => {
     const row = resultSchema.parse(item);
-    const rank = row.rank_absolute ?? row.rank_group ?? index + 1;
+    const { rank } = row;
     const identity = row.cid
       ? `cid:${row.cid}`
       : row.place_id
@@ -353,7 +353,7 @@ async function savePointResults(
     rows,
     rows.map((row) => ({ businessId: row.id, rank: row.rank })),
     target?.rank ?? null,
-    items.length,
+    parsedRows.length,
   );
 }
 

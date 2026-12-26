@@ -331,10 +331,11 @@ describe("get_local_rank_grid", () => {
     }
   });
 
-  it("ranks by exact cid match and summarizes coverage", async () => {
+  it("ranks by exact cid match and summarizes unpaid coverage", async () => {
     completeTasks([
-      { rank_absolute: 1, title: "Other Cafe", cid: "999" },
-      { rank_absolute: 2, title: "Acme Cafe", cid: "123", place_id: "p1" },
+      { is_paid: true, rank_absolute: 1, title: "Sponsor" },
+      { rank_absolute: 2, title: "Other Cafe", cid: "999" },
+      { rank_absolute: 3, title: "Acme Cafe", cid: "123", place_id: "p1" },
     ]);
 
     const result = await getLocalRankGridTool.handler(gridArgs, toolContext);
@@ -372,12 +373,21 @@ describe("get_local_rank_grid", () => {
     expect(textContent(result)).toContain("2 km between points");
   });
 
-  it("records each point's result count and top business so nulls are interpretable", async () => {
-    completeTasks([{ rank_absolute: 1, title: "Other Cafe", cid: "999" }]);
+  it("ignores an ad-only name match in the rank, result count and top business", async () => {
+    completeTasks([
+      { type: "maps_paid_item", title: "Acme Cafe", rank_absolute: 1 },
+      { rank_absolute: 2, title: "Other Cafe", cid: "999" },
+    ]);
 
-    const result = await getLocalRankGridTool.handler(gridArgs, toolContext);
+    const result = await getLocalRankGridTool.handler(
+      { ...gridArgs, target: { name: "acme cafe" } },
+      toolContext,
+    );
 
-    // The target is absent, but the point still says how contested it was.
+    expect(result.structuredContent).toMatchObject({
+      summary: { pointsFound: 0, averageRank: null },
+      matchedBusiness: null,
+    });
     expect(result.structuredContent).toHaveProperty(
       "grid.0",
       expect.objectContaining({

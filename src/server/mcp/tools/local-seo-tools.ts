@@ -21,6 +21,7 @@ import {
 } from "@/server/lib/dataforseo";
 import { DistanceUnitService } from "@/server/auth/distance-unit";
 import { AppError } from "@/server/lib/errors";
+import { unpaidMapsListings } from "@/server/lib/local-serp-results";
 import {
   buildCacheKey,
   getCached,
@@ -921,7 +922,7 @@ export const getLocalRankGridTool = {
   config: {
     title: "Get local rank grid",
     description:
-      "Map how far a business's Google Maps visibility reaches: runs one Maps search per point of a square grid around a coordinate and reports where the target business ranks at each point, plus each point's result count and #1 business. Uses credits per grid point: 3x3 = 9 searches (the sensible default), 5x5 = 25. It usually finishes within the call; if you get status 'processing' or lose the response, repeat the call with the same arguments in about a minute: within an hour it collects the same searches at no extra charge. For one Maps result list from a single point, use get_local_serp_results. To read a tracked business's saved checks at no cost, use get_local_rank_tracker first.",
+      "Map how far a business's Google Maps visibility reaches. Runs one Maps search per point of a square grid around a coordinate and reports the target's rank, result count and #1 business at each point. All three exclude ads. Uses credits per grid point: 3x3 = 9 searches (the sensible default), 5x5 = 25. It usually finishes within the call; if you get status 'processing' or lose the response, repeat the call with the same arguments in about a minute: within an hour it collects the same searches at no extra charge. For one Maps result list from a single point, use get_local_serp_results. To read a tracked business's saved checks at no cost, use get_local_rank_tracker first.",
     inputSchema: getLocalRankGridInputSchema,
     outputSchema: z.looseObject({
       status: z.enum(["completed", "processing"]),
@@ -1085,7 +1086,7 @@ export const getLocalRankGridTool = {
       if (outcome.status !== "completed") {
         return { ...point, rank: null, error: true };
       }
-      const { items } = outcome;
+      const items = unpaidMapsListings(outcome.items);
       const match = matchGridItem(items, args.target);
       if (match && !matchedBusiness) {
         matchedBusiness = {
@@ -1094,8 +1095,7 @@ export const getLocalRankGridTool = {
           placeId: readString(match, "place_id"),
         };
       }
-      const rank =
-        readPath(match, "rank_absolute") ?? readPath(match, "rank_group");
+      const rank = readPath(match, "rank");
       const first = items[0];
       return {
         ...point,

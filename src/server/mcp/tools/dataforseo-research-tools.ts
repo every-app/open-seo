@@ -6,6 +6,7 @@ import {
   fetchKeywordMetricsForList,
   type KeywordMetricRow,
 } from "@/server/lib/dataforseo";
+import { isSponsoredLocalResult } from "@/server/lib/local-serp-results";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import {
@@ -758,12 +759,10 @@ const LOCAL_BUSINESS_COLUMNS: McpTableColumn<unknown>[] = [
 /** Maps marks an ad with type maps_paid_item; Local Finder gives ads the same
  *  type as unpaid listings and sets is_paid, so its rank_group counts the ads.
  *  `rank` counts unpaid listings only, in the provider's order. */
-function toLocalSerpResults(rows: unknown[]) {
+function toLocalSerpResults(rows: Record<string, unknown>[]) {
   let unpaidRank = 0;
   return rows.map((row) => {
-    const sponsored =
-      readPath(row, "type") === "maps_paid_item" ||
-      readPath(row, "is_paid") === true;
+    const sponsored = isSponsoredLocalResult(row);
     return {
       rank: sponsored ? null : ++unpaidRank,
       sponsored,
