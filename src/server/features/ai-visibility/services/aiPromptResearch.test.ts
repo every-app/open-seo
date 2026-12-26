@@ -118,7 +118,9 @@ const running = { status: async () => ({ status: "running" }) };
 describe("researchAiPrompts", () => {
   beforeEach(() => {
     getProjectForOrganization.mockResolvedValue({ id: input.projectId });
-    getWorkflow.mockRejectedValue(new Error("Workflow not found"));
+    getWorkflow.mockRejectedValue(
+      new Error("WORKFLOW_ERROR: instance does not exist"),
+    );
     assertPaidPlan.mockResolvedValue(undefined);
     isHosted.mockResolvedValue(true);
     creditsDepleted.mockResolvedValue({ depleted: false });

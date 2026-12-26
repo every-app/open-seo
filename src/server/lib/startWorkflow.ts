@@ -66,7 +66,11 @@ export async function readWorkflowStatus<P>(
     return await (await workflow.get(id)).status();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return /not[ _]?found/i.test(message) ? "missing" : null;
+    // Cloudflare reports instance.not_found. Docker's celld uses WORKFLOW_ERROR.
+    return /not[ _]?found/i.test(message) ||
+      message.includes("WORKFLOW_ERROR: instance does not exist")
+      ? "missing"
+      : null;
   }
 }
 
