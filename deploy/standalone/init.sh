@@ -12,6 +12,11 @@ EMPTY_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 node /opt/standalone/configure.mjs
 # Nginx's site config ships in this image, so the Compose file needs no files
 # beside it (platforms such as Coolify and Portainer take the file alone).
+# Use the network's DNS server for service names. Docker and Podman use
+# different addresses, and nginx requires brackets around IPv6 addresses.
+resolver=$(awk '$1 == "nameserver" { print ($2 ~ /:/ ? "[" $2 "]" : $2); exit }' /etc/resolv.conf)
+[ -n "$resolver" ] || { echo 'No DNS resolver found for nginx' >&2; exit 1; }
+printf 'resolver %s valid=5s;\n' "$resolver" | install -m 0644 /dev/stdin /web-config/resolver.inc
 install -m 0644 /opt/standalone/nginx.conf /web-config/default.conf
 ready=0
 for attempt in $(seq 1 90); do
