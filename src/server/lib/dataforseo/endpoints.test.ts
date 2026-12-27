@@ -73,7 +73,7 @@ describe("DataForSEO SDK-backed endpoints", () => {
     }
   });
 
-  it("backs off on the Google Ads minute limit and stops after four attempts", async () => {
+  it("retries Google Ads at the next minute only while there is time for a response", async () => {
     const request = vi.fn<typeof fetch>(async () =>
       Response.json({
         status_code: 40202,
@@ -83,22 +83,22 @@ describe("DataForSEO SDK-backed endpoints", () => {
       }),
     );
     vi.stubGlobal("fetch", request);
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: 20_000 });
     try {
       const result = fetchAdsSearchVolume({
         keywords: ["seo"],
         locationCode: 2840,
         languageCode: "en",
       }).catch((error: unknown) => error);
-      await vi.advanceTimersByTimeAsync(4999);
+      await vi.advanceTimersByTimeAsync(39_999);
       expect(request).toHaveBeenCalledOnce();
-      await vi.runAllTimersAsync();
+      await vi.advanceTimersByTimeAsync(501);
       expect(await result).toMatchObject({
         code: "RATE_LIMITED",
         message: "The search provider is busy. Try again shortly.",
       });
-      expect(request).toHaveBeenCalledTimes(4);
-      expect(request.mock.calls[3][1]?.signal).toBe(
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(request.mock.calls[1][1]?.signal).toBe(
         request.mock.calls[0][1]?.signal,
       );
     } finally {

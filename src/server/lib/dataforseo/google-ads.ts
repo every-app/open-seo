@@ -121,6 +121,7 @@ export async function fetchAdsKeywordIdeas(input: {
         sort_by: "search_volume",
       },
     ],
+    { retryLimits: true },
   );
   const task = assertOk(response);
   // The endpoint has no limit parameter (it can return thousands of

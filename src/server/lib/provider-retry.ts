@@ -7,6 +7,7 @@ export enum ProviderLimit {
 }
 
 const MAX_ATTEMPTS = 4;
+const MINUTE_MS = 60_000;
 
 // Only an explicit refusal with no reported charge can be replayed.
 export class ProviderLimitError extends AppError {
@@ -43,7 +44,9 @@ export async function waitForProviderRetry(ms: number, signal: AbortSignal) {
 export async function withProviderBackoff<T>(
   signal: AbortSignal,
   run: () => Promise<T>,
-  budget: { untilDeadline: true } | { takeRetry?: () => boolean },
+  budget:
+    | { untilDeadline: true }
+    | { takeRetry?: () => boolean; minuteRetryDeadline?: number },
 ): Promise<T> {
   let last: ProviderLimitError | undefined;
   for (let attempt = 1; ; attempt++) {
@@ -54,14 +57,23 @@ export async function withProviderBackoff<T>(
       return result;
     } catch (error) {
       if (!(error instanceof ProviderLimitError)) throw error;
-      const base = error.limit === ProviderLimit.PerMinute ? 5000 : 1000;
-      // Keep checking for a free slot after the initial 1s, 2s, 4s ramp.
-      const backoff = base * 2 ** Math.min(attempt - 1, 2);
+      const perMinute = error.limit === ProviderLimit.PerMinute;
+      const retryBy =
+        perMinute && "minuteRetryDeadline" in budget
+          ? budget.minuteRetryDeadline
+          : undefined;
+      const now = Date.now();
+      const base = perMinute ? 5000 : 1000;
+      const backoff =
+        retryBy === undefined
+          ? base * 2 ** Math.min(attempt - 1, 2)
+          : MINUTE_MS - (now % MINUTE_MS);
       const delayMs =
         Math.max(error.retryAfterMs, backoff) + Math.floor(Math.random() * 500);
       const details = { ...error.details, attempt, limit: error.limit };
       if (
         signal.aborted ||
+        (retryBy !== undefined && now + delayMs > retryBy) ||
         (!("untilDeadline" in budget) &&
           (attempt >= MAX_ATTEMPTS || budget.takeRetry?.() === false))
       ) {
@@ -70,7 +82,8 @@ export async function withProviderBackoff<T>(
       }
       console.warn("provider.limit-retry", { ...details, delayMs });
       await waitForProviderRetry(delayMs, signal);
-      if (signal.aborted) throw error;
+      if (signal.aborted || (retryBy !== undefined && Date.now() > retryBy))
+        throw error;
       last = error;
     }
   }

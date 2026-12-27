@@ -137,16 +137,24 @@ export async function fetchKeywordMetricsForList(
   for (let i = 0; i < params.keywords.length; i += KEYWORD_METRICS_BATCH_SIZE) {
     const keywords = params.keywords.slice(i, i + KEYWORD_METRICS_BATCH_SIZE);
 
+    const batch = {
+      keywords,
+      locationCode: params.locationCode,
+      languageCode: params.languageCode,
+      creditFeature: params.creditFeature,
+    };
+    // A throttled local lookup must not also spend credits on Labs.
+    const adsItems =
+      useGoogleAds || params.locationName
+        ? await fetchAdsSearchVolumeForKeywords(client, {
+            ...batch,
+            locationName: params.locationName,
+          })
+        : [];
+
     if (useGoogleAds) {
-      const items = await fetchAdsSearchVolumeForKeywords(client, {
-        keywords,
-        locationCode: params.locationCode,
-        locationName: params.locationName,
-        languageCode: params.languageCode,
-        creditFeature: params.creditFeature,
-      });
       const covered = new Set<string>();
-      for (const item of items) {
+      for (const item of adsItems) {
         if (!item.keyword) continue;
         covered.add(item.keyword.toLowerCase());
         rows.push(normalizeAdsKeyword(item, item.keyword));
@@ -165,35 +173,19 @@ export async function fetchKeywordMetricsForList(
           )
           .map(nullMetricRow),
       );
-    } else if (params.locationName) {
-      const [adsItems, labsItems] = await Promise.all([
-        fetchAdsSearchVolumeForKeywords(client, {
-          keywords,
-          locationCode: params.locationCode,
-          locationName: params.locationName,
-          languageCode: params.languageCode,
-          creditFeature: params.creditFeature,
-        }),
-        // Only KD and intent are read from Labs here, so clickstream volume
-        // would be paid for and thrown away.
-        client.labs.keywordOverview({
-          keywords,
-          locationCode: params.locationCode,
-          languageCode: params.languageCode,
-          includeClickstreamData: false,
-          creditFeature: params.creditFeature,
-        }),
-      ]);
+      continue;
+    }
+
+    const labsItems = await client.labs.keywordOverview({
+      ...batch,
+      // Local requests only use KD and intent from Labs.
+      includeClickstreamData:
+        !params.locationName && (params.includeClickstreamData ?? false),
+    });
+    if (params.locationName) {
       rows.push(...mergeLocalAndNationalRows(keywords, adsItems, labsItems));
     } else {
-      const items = await client.labs.keywordOverview({
-        keywords,
-        locationCode: params.locationCode,
-        languageCode: params.languageCode,
-        includeClickstreamData: params.includeClickstreamData ?? false,
-        creditFeature: params.creditFeature,
-      });
-      for (const item of items) {
+      for (const item of labsItems) {
         if (!item.keyword) continue;
         rows.push(normalizeKeywordOverview(item, item.keyword));
       }
