@@ -91,6 +91,8 @@ export async function mozOverview(
         nofollowPages: metrics.nofollowLinks,
         lostPages: metrics.lostLinks,
         nofollowReferringDomains: metrics.nofollowLinkingDomains,
+        referringDomainsNofollow: metrics.nofollowLinkingDomains,
+        referringMainDomainsNofollow: null,
         lostReferringDomains: metrics.lostLinkingDomains,
         lastCrawled: metrics.lastCrawled,
         httpCode: metrics.httpCode,
