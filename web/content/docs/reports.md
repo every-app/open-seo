@@ -1,15 +1,21 @@
 ---
 title: "Reports"
-description: "Find the reports your agent saved, share them with a link, export them to PDF, and set up report templates."
+description: "Generate reports for your site, share them with a link, export them to PDF, and set up report templates."
 ---
 
-A report is one HTML page that your agent writes when it finishes a workflow, such as an audit or a keyword study, and saves to your project. Everyone in your workspace can open it from the project.
+## Create a report
+
+Open **Reports** in your project and choose **SEO audit**, **Keyword research**, or **Competitor gaps**. Click **Generate** to run the analysis for your project's website. The report appears at the top of **Report history**. You can stop it there. On hosted OpenSEO, you can leave the page and come back while it runs. Data lookups and AI usage spend credits.
+
+Each successful run saves a separate report. People with project access can read it. Existing reports and their public links stay unchanged. If generation fails, look below the report options for the reason.
+
+Free workspaces can generate one report at a time. Paid workspaces and self-hosted installations can generate up to five at once. All projects and members in a workspace share the limit. You can keep using chat while reports run.
+
+Direct generation uses the built-in agent. If your workspace shows **Copy prompt**, paste the prompt into your connected agent to create the report. You can also ask your agent to save a report at the end of any skill.
 
 ## Find your reports
 
-Open **Reports** below **Agent** in the project sidebar. It lists the 100 most recent reports, with who made each one (for example "Ben · Claude Code"), the skill or template it followed, and when it was last updated.
-
-There's no button to write a report in the app. Your agent creates reports with the `save_report` tool, usually at the end of a skill such as [SEO Audit](/docs/skills/seo-audit). To get one, ask for a workflow ("audit badseo.dev") or ask the agent to save its findings as a report.
+**Report history** shows 20 saved reports per page, starting with the most recently updated. Use **Search saved reports** to find a title, summary, or report type across all pages. Reports in progress stay at the top while you browse.
 
 Open a report to read it. The buttons above the report open it full screen (leave with **Exit** or Esc) or in its own tab.
 

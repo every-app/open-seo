@@ -7,6 +7,36 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { projects } from "./app.schema";
+import { organization, user } from "./better-auth-schema";
+import type { TurnStatus } from "@/types/schemas/agent";
+import type { ReportSkill } from "@/types/schemas/reportRuns";
+
+// One reusable slot per concurrent report. Its id changes with every claim,
+// so late heartbeats and Stop can only affect the run they came from.
+export const reportRuns = sqliteTable(
+  "report_runs",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    slot: integer("slot").notNull(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    skill: text("skill").$type<ReportSkill>().notNull(),
+    status: text("status").$type<TurnStatus>().notNull(),
+    error: text("error"),
+    startedAt: text("started_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("report_runs_slot_idx").on(table.organizationId, table.slot),
+  ],
+);
 
 // ============================================================================
 // Reports: the HTML documents agents write for a project. One row is one whole

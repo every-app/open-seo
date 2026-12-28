@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const GOAL_INTRO = "How can OpenSEO help me reach my SEO goal?";
 export const CHAT_PAGE_SIZE = 20;
+export const LOOKUP_CREDITS = 2000;
 
 export enum StarterSkill {
   AiPromptResearch = "ai-prompt-research",

@@ -9,5 +9,5 @@ export const Route = createFileRoute("/_app/p/$projectId/reports/")({
 
 function ReportsRoute() {
   const { projectId } = Route.useParams();
-  return <ReportsListPage projectId={projectId} />;
+  return <ReportsListPage key={projectId} projectId={projectId} />;
 }

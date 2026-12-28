@@ -519,6 +519,13 @@
       "when": 1798144162511,
       "tag": "0073_futuristic_black_widow",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798324671750,
+      "tag": "0074_broken_husk",
+      "breakpoints": true
     }
   ]
 }

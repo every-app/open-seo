@@ -360,6 +360,7 @@ function notFound(reportId: string) {
 export const ReportService = {
   saveReport,
   listReports,
+  listReportHistory: ReportRepository.listReportHistory,
   getReport,
   getReportWithHtml,
   deleteReport,

@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { asSchema } from "ai";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { makeToolContext } from "@/server/mcp/tools/tool-test-support";
+import { StarterSkill } from "@/types/schemas/agent";
 import { createAgentTools } from "./tools";
 
 vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: vi.fn() }));
@@ -44,4 +45,34 @@ it("ignores only projectId when the SDK validates a strict project tool", async 
   ).toMatchObject({
     success: false,
   });
+});
+
+it("only lets a report run create a private report, even given a public report ID", async () => {
+  const skill = StarterSkill.SeoAudit;
+  const { tools, actions } = createAgentTools("selected", [], skill, true);
+  const report = {
+    title: "SEO audit",
+    html: "<html></html>",
+    summary: "Fix the missing page",
+  };
+  const save = asSchema(tools.save_report.inputSchema);
+  expect(
+    await save.validate?.({
+      ...report,
+      reportId: "shared",
+      skill: "seo-report",
+    }),
+  ).toEqual({
+    success: true,
+    value: report,
+  });
+  for (const name of [
+    "set_report_sharing",
+    "delete_report",
+    "save_keywords",
+    "run_site_audit",
+    "search_chat_history",
+  ]) {
+    expect(actions.has(name)).toBe(false);
+  }
 });

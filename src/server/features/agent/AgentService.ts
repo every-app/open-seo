@@ -13,6 +13,8 @@ import {
   type Turn,
 } from "@/types/schemas/agent";
 import { AgentRepository } from "./AgentRepository";
+import { ReportRunService } from "@/server/features/reports/services/ReportRunService";
+import { reportPrompt, type ReportSkill } from "@/types/schemas/reportRuns";
 import { requireAgent, type AgentOwner as Owner } from "./access";
 import type { AgentContext } from "./runAgent";
 
@@ -54,13 +56,20 @@ async function history(user: Owner, options: HistoryOptions = {}) {
   return { turns, older, newer };
 }
 
+// Only the Reports entry point can opt into an independent run. The chat
+// validator never accepts this field or a client-provided report prompt.
+type TurnInput = SendInput &
+  ({ reportOnly?: false } | { reportOnly: true; skill: ReportSkill });
+
 export async function streamTurn(
   user: AgentContext,
-  input: SendInput,
+  input: TurnInput,
   request: Request,
 ) {
   const { parentId, id, text } = input;
-  const { latest, turns } = await read(user, { count: 8 });
+  const { latest, turns } = input.reportOnly
+    ? { latest: undefined, turns: [] }
+    : await read(user, { count: 8 });
   if (
     (latest?.id ?? null) !== parentId ||
     latest?.status === TurnStatus.Running
@@ -91,18 +100,26 @@ export async function streamTurn(
     rating: null,
     error: null,
   };
-  const threadId = await AgentRepository.start(user, latest, turn);
+  const threadId = input.reportOnly
+    ? null
+    : await AgentRepository.start(user, latest, turn);
+  if (input.reportOnly) await ReportRunService.start(user, input.skill, id);
+  const persist = () =>
+    threadId === null
+      ? ReportRunService.checkpoint(turn)
+      : AgentRepository.checkpoint(threadId, turn);
   // A terminated Worker may never send its final event or see another visit.
   waitUntil(
     record(user, "agent:turn_started", {
       turn_id: id,
       starter_skill: input.skill,
+      report_only: input.reportOnly,
     }),
   );
   const controller = new AbortController();
   async function checkpoint() {
     turn.updatedAt = new Date().toISOString();
-    if (!(await AgentRepository.checkpoint(threadId, turn))) {
+    if (!(await persist())) {
       controller.abort();
       throw new Error("Turn stopped");
     }
@@ -122,6 +139,11 @@ export async function streamTurn(
             Date.now() - lastSent < 60)
         )
           return;
+        // The Reports page reads status from the workspace, never a transcript.
+        if (input.reportOnly) {
+          stream.enqueue(encoder.encode("\n"));
+          return;
+        }
         const answer = turn.answer.slice(sentLength);
         stream.enqueue(
           encoder.encode(JSON.stringify({ ...turn, answer }) + "\n"),
@@ -152,6 +174,7 @@ export async function streamTurn(
               turn,
               skill: input.skill,
               previous: turns.filter((prior) => prior !== replyTo),
+              reportOnly: input.reportOnly,
               replyTo,
               request,
               signal: controller.signal,
@@ -163,7 +186,11 @@ export async function streamTurn(
             }),
           ]);
           controller.signal.throwIfAborted();
-          turn.status = TurnStatus.Complete;
+          // A text-only answer can explain a failure, but it isn't a report.
+          turn.status =
+            input.reportOnly && !turn.activity.some((item) => item.report)
+              ? TurnStatus.Failed
+              : TurnStatus.Complete;
         } catch (error) {
           if (controller.signal.aborted) turn.status = TurnStatus.Interrupted;
           else {
@@ -179,7 +206,7 @@ export async function streamTurn(
           clearInterval(heartbeat);
         }
         turn.updatedAt = new Date().toISOString();
-        if (!(await AgentRepository.checkpoint(threadId, turn))) {
+        if (!(await persist())) {
           turn.status = TurnStatus.Stopped;
         }
         update();
@@ -187,6 +214,7 @@ export async function streamTurn(
         await record(user, "agent:turn", {
           turn_id: id,
           starter_skill: input.skill,
+          report_only: input.reportOnly,
           skills: [
             ...new Set(
               turn.activity.flatMap((a) => a.starter ?? a.loadedSkill ?? []),
@@ -223,25 +251,43 @@ export async function streamTurn(
   });
 }
 
+async function send(user: AgentContext, input: TurnInput, request: Request) {
+  if (!(await isHostedServerAuthMode()))
+    return streamTurn(user, input, request);
+  // Forward session headers for per-step authorization, never the consumed
+  // server function body or the browser's cancellation signal.
+  const turn = env.AGENT_TURN.get(env.AGENT_TURN.newUniqueId());
+  return turn.start(
+    pick(user, [
+      "userId",
+      "userEmail",
+      "emailVerified",
+      "organizationId",
+      "role",
+      "projectId",
+      "project",
+    ]),
+    input,
+    new Request(request.url, { headers: request.headers }),
+  );
+}
+
 export const AgentService = {
-  async send(user: AgentContext, input: SendInput, request: Request) {
-    if (!(await isHostedServerAuthMode()))
-      return streamTurn(user, input, request);
-    // Forward session headers for per-step authorization, never the consumed
-    // server function body or the browser's cancellation signal.
-    const turn = env.AGENT_TURN.get(env.AGENT_TURN.newUniqueId());
-    return turn.start(
-      pick(user, [
-        "userId",
-        "userEmail",
-        "emailVerified",
-        "organizationId",
-        "role",
-        "projectId",
-        "project",
-      ]),
-      input,
-      new Request(request.url, { headers: request.headers }),
+  send,
+  generateReport(user: AgentContext, skill: ReportSkill, request: Request) {
+    const { domain } = user.project;
+    if (!domain) throw new AppError("VALIDATION_ERROR");
+    return send(
+      user,
+      {
+        projectId: user.projectId,
+        parentId: null,
+        id: crypto.randomUUID(),
+        skill,
+        text: reportPrompt(skill, domain),
+        reportOnly: true,
+      },
+      request,
     );
   },
   history,

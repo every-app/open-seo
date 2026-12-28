@@ -1,8 +1,23 @@
-import { and, count, desc, eq, isNotNull, isNull, ne, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+  sum,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { projects, reports } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
-import type { ReportMetadata } from "@/types/schemas/reports";
+import { StarterSkill } from "@/types/schemas/agent";
+import type {
+  ReportHistoryQuery,
+  ReportMetadata,
+} from "@/types/schemas/reports";
+import { reportHistoryClauses } from "./reportHistoryClauses";
 
 // Backing store for reports. Every query filters on `project_id` as well as
 // `id`: callers authorize the projectId they were given, not the child row, so
@@ -44,6 +59,38 @@ async function listReports(params: {
       .limit(params.limit)
       .offset(params.offset)
   );
+}
+
+async function listReportHistory(
+  params: ReportHistoryQuery & { canViewDetails: boolean },
+) {
+  const project = eq(reports.projectId, params.projectId);
+  const { match, sort } = reportHistoryClauses(params);
+  const [rows, [counts]] = await Promise.all([
+    db
+      .select(metadataColumns)
+      .from(reports)
+      .where(and(project, match))
+      .orderBy(sort, desc(reports.id))
+      .limit(params.limit)
+      .offset(params.offset),
+    db
+      .select({
+        totalCount: count(),
+        matchCount: match ? count(sql`case when ${match} then 1 end`) : count(),
+        audits: count(
+          sql`case when ${reports.skill} = ${StarterSkill.SeoAudit} then 1 end`,
+        ),
+      })
+      .from(reports)
+      .where(project),
+  ]);
+  return {
+    reports: rows,
+    totalCount: counts.totalCount,
+    matchCount: counts.matchCount,
+    hasSeoAudit: counts.audits > 0,
+  };
 }
 
 async function getReport(
@@ -296,6 +343,7 @@ async function hasSkillReportInOrganization(
 
 export const ReportRepository = {
   listReports,
+  listReportHistory,
   getReport,
   getReportProjectId,
   getReportHtml,

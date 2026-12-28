@@ -1,3 +1,4 @@
+import { reportPreview } from "./reportPreview";
 import { renderToStaticMarkup } from "react-dom/server";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
@@ -20,25 +21,6 @@ import { domainField } from "@/types/schemas/domain";
 // from the row is escaped by React, not by hand.
 
 const MARKETING_URL = "https://openseo.so/?utm_source=shared_report";
-
-const MAX_DESCRIPTION_CHARS = 200;
-
-/**
- * The link preview's description: the summary's first non-empty line, capped.
- * The summary is markdown, and no attempt is made to render it — a stray `##`
- * in a preview is a smaller problem than a stripper that eats a leading minus
- * sign off a number.
- */
-function shareDescription(summary: string): string {
-  const line = summary
-    .split("\n")
-    .map((raw) => raw.trim())
-    .find((raw) => raw.length > 0);
-  if (!line) return "";
-  return line.length > MAX_DESCRIPTION_CHARS
-    ? `${line.slice(0, MAX_DESCRIPTION_CHARS - 1).trimEnd()}…`
-    : line;
-}
 
 // The app's own light and dark palettes (app.css), so the bar matches the
 // product without loading its stylesheet. Dark follows the OS: an anonymous
@@ -180,7 +162,7 @@ export async function renderSharePage(
     );
   }
 
-  const description = shareDescription(report.summary);
+  const description = reportPreview(report.summary);
   const canonical = `${new URL(request.url).origin}${sharePath(token)}`;
   const domain = domainField.safeParse(report.projectDomain);
   // These parameters only version the URL; the image route reads its content

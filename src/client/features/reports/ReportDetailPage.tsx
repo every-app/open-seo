@@ -39,11 +39,7 @@ import {
 import { captureClientEvent } from "@/client/lib/posthog";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
-import {
-  getReport,
-  type listReports,
-  type ReportListItem,
-} from "@/serverFunctions/reports";
+import { getReport, type ReportListItem } from "@/serverFunctions/reports";
 import { DeleteReportDialog, ShareReportDialog } from "./dialogs";
 import { fullDate, reportKind } from "./format";
 import { OutdatedSkillsNote } from "./OutdatedSkillsNote";
@@ -93,12 +89,15 @@ export function ReportDetailPage({
     // A report opened from this project's list can start loading its sheet
     // while the metadata refreshes. The sandboxed /r route authorizes every
     // document request independently. Never cache the document here.
-    placeholderData: () =>
-      queryClient
-        .getQueryData<Awaited<ReturnType<typeof listReports>>>(
-          reportsQueryKey(projectId),
-        )
-        ?.reports.find((item) => item.id === reportId),
+    placeholderData: () => {
+      const pages = queryClient.getQueriesData<{ reports: ReportListItem[] }>({
+        queryKey: reportsQueryKey(projectId),
+      });
+      for (const [, page] of pages) {
+        const report = page?.reports.find((item) => item.id === reportId);
+        if (report) return report;
+      }
+    },
     // The report may have been replaced by an agent seconds ago; the app-wide
     // 5-minute staleTime would show the previous metadata as current.
     staleTime: 0,

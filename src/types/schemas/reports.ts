@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Shared vocabulary for reports. The MCP tools, the server functions and the
 // app all import these constants and this type, so the caps and the wire shape
 // of a save are defined once.
@@ -29,12 +31,26 @@ export const REPORT_MAX_BYTES_PER_ORG = 5_000_000_000;
 export const REPORT_DEFAULT_LIST_LIMIT = 20;
 /** Ceiling on a single list page, for the MCP tool's payload budget. */
 export const REPORT_MAX_LIST_LIMIT = 50;
-/** The Reports page shows the most recent 100. */
-export const REPORT_APP_LIST_LIMIT = 100;
+/** Maximum number of saved reports on one page in the app. */
+const REPORT_APP_LIST_LIMIT = 100;
 export const REPORT_MAX_TITLE_CHARS = 120;
 /** A skill slug is a directory name; anything longer is not one. */
 export const REPORT_MAX_SKILL_CHARS = 60;
 export const REPORT_MAX_SUMMARY_CHARS = 2_500;
+
+export const listReportsSchema = z.object({
+  projectId: z.string().min(1),
+  limit: z
+    .int()
+    .positive()
+    .max(REPORT_APP_LIST_LIMIT)
+    .default(REPORT_DEFAULT_LIST_LIMIT),
+  offset: z.int().nonnegative().default(0),
+  search: z.string().trim().max(REPORT_MAX_SUMMARY_CHARS).default(""),
+  sort: z.enum(["title", "kind", "updated"]).default("updated"),
+  dir: z.enum(["asc", "desc"]).default("desc"),
+});
+export type ReportHistoryQuery = z.infer<typeof listReportsSchema>;
 
 /**
  * Everything a list or detail read returns. `html` is deliberately absent: it

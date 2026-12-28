@@ -109,6 +109,7 @@ export function createAgentTools(
   projectId: string,
   activity: Activity[],
   starter?: StarterSkill,
+  reportOnly = false,
 ) {
   const tools: ToolSet = {
     search_tools: toolSearch(),
@@ -129,42 +130,45 @@ export function createAgentTools(
   };
   const actions = new Map<string, AgentTool>();
 
-  const search = z.object({
-    query: z.string().trim().min(2).max(180),
-    before: chatCursorSchema.optional(),
-  });
-  tools.search_chat_history = tool({
-    description:
-      "Find past exchanges in this user's private chat for this project. Use a literal word or phrase. If older is present and the relevant exchange is missing, repeat with the same query and pass older as before, even when matches is empty.",
-    inputSchema: search,
-  });
-  actions.set("search_chat_history", {
-    title: "Chat history",
-    async run(input, context) {
-      const { query, before } = search.parse(input);
-      const { turns, older } = await AgentRepository.read(
-        { userId: context.auth.userId, projectId },
-        { query, page: before ? { before } : undefined },
-      );
-      const past = turns.filter((turn) => turn.status !== TurnStatus.Running);
-      const recent = past.slice(-3);
-      const matches = recent.map(({ question, answer, updatedAt }) => {
-        const start = Math.max(
-          0,
-          answer.toLowerCase().indexOf(query.toLowerCase()) - 1200,
+  if (!reportOnly) {
+    const search = z.object({
+      query: z.string().trim().min(2).max(180),
+      before: chatCursorSchema.optional(),
+    });
+    tools.search_chat_history = tool({
+      description:
+        "Find past exchanges in this user's private chat for this project. Use a literal word or phrase. If older is present and the relevant exchange is missing, repeat with the same query and pass older as before, even when matches is empty.",
+      inputSchema: search,
+    });
+    actions.set("search_chat_history", {
+      title: "Chat history",
+      async run(input, context) {
+        const { query, before } = search.parse(input);
+        const { turns, older } = await AgentRepository.read(
+          { userId: context.auth.userId, projectId },
+          { query, page: before ? { before } : undefined },
         );
-        return {
-          question: question.slice(0, 1000),
-          answer: answer.slice(start, start + 4000),
-          date: updatedAt,
-        };
-      });
-      // Resume before the oldest excerpt, or after the scanned batch when
-      // the Unicode prefix matched rows but the full phrase did not.
-      const next = past.length > recent.length ? chatCursor(recent[0]) : older;
-      return { text: JSON.stringify({ matches, older: next }), images: [] };
-    },
-  });
+        const past = turns.filter((turn) => turn.status !== TurnStatus.Running);
+        const recent = past.slice(-3);
+        const matches = recent.map(({ question, answer, updatedAt }) => {
+          const start = Math.max(
+            0,
+            answer.toLowerCase().indexOf(query.toLowerCase()) - 1200,
+          );
+          return {
+            question: question.slice(0, 1000),
+            answer: answer.slice(start, start + 4000),
+            date: updatedAt,
+          };
+        });
+        // Resume before the oldest excerpt, or after the scanned batch when
+        // the Unicode prefix matched rows but the full phrase did not.
+        const next =
+          past.length > recent.length ? chatCursor(recent[0]) : older;
+        return { text: JSON.stringify({ matches, older: next }), images: [] };
+      },
+    });
+  }
 
   registerOpenSeoTools(
     (def) => {
@@ -175,10 +179,21 @@ export function createAgentTools(
         )
       )
         return;
-      const schema: z.ZodObject =
+      if (
+        reportOnly &&
+        projectWrites.has(def.name) &&
+        def.name !== "save_report"
+      )
+        return;
+      const registered: z.ZodObject =
         def.config.inputSchema instanceof z.ZodObject
           ? def.config.inputSchema
           : z.object(def.config.inputSchema);
+      // An existing report may already be public. Never overwrite it from Reports.
+      const createOnly = reportOnly && def.name === "save_report";
+      const schema = createOnly
+        ? registered.omit({ reportId: true, skill: true })
+        : registered;
       const projectScoped = "projectId" in schema.shape;
       const handler = instrumentMcpToolHandler(
         def.name,
@@ -187,7 +202,9 @@ export function createAgentTools(
       );
       const title = def.config.title ?? def.name.replaceAll("_", " ");
       tools[def.name] = tool({
-        description: def.config.description,
+        description: createOnly
+          ? "Save one new private report using get_report_format. Choose a unique title, adding the date or a more specific subject if needed."
+          : def.config.description,
         // Strip stale IDs before the SDK validates even strict tools. Other
         // unknown fields still follow each tool's own validation rules.
         inputSchema: projectScoped
@@ -209,6 +226,7 @@ export function createAgentTools(
           const parsed = schema.parse(
             projectScoped ? { ...args, projectId } : args,
           );
+          if (createOnly) parsed.skill = starter;
           try {
             const result = await handler(
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- validated against this registration's schema before calling

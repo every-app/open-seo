@@ -1,100 +1,155 @@
 import { useReadOnly } from "@/client/features/team/readOnly";
-import { useMemo, useState } from "react";
-import { sort as sortRows } from "remeda";
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   WarningIcon,
   ArrowSquareOutIcon,
-  FileTextIcon,
-  GlobeIcon,
   LayoutIcon,
-  MagnifyingGlassIcon,
   MagnifyingGlassMinusIcon,
   TrashIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import {
+  Btn,
   DataGrid,
   fmtInt,
   PageFrame,
   PageHead,
+  Pager,
   Panel,
   PanelHead,
   SectionMessage,
   type GridColumn,
-  type GridSort,
 } from "@/client/components/optic";
+import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { listReports, type ReportListItem } from "@/serverFunctions/reports";
-import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
+import {
+  REPORT_DEFAULT_LIST_LIMIT as PAGE_SIZE,
+  type ReportHistoryQuery,
+} from "@/types/schemas/reports";
 import { DeleteReportDialog } from "./dialogs";
 import { fullDate, reportKind } from "./format";
-import { ReportsStart } from "./ListStates";
-import { RetryButton } from "./parts";
+import { ReportGenerator, type ActiveReport } from "./ReportGenerator";
+import { RetryButton, ReportTitle, SearchField } from "./parts";
 import { formatCreatedBy, reportsQueryKey, useDeleteReport } from "./shared";
 
-/** Lists past this many rows get a filter field. */
-const FILTER_FROM = 8;
+const SEARCH_FROM = 8;
+
+function useReportHistory(projectId: string) {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<{
+    field: ReportHistoryQuery["sort"];
+    dir: ReportHistoryQuery["dir"];
+  }>({ field: "updated", dir: "desc" });
+  const [draft, setDraft] = useDebouncedDraft(
+    search,
+    (value) => {
+      setSearch(value);
+      setPage(1);
+    },
+    (value) => value.trim(),
+    200,
+  );
+  const params = {
+    search,
+    sort: sort.field,
+    dir: sort.dir,
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  };
+  const query = useQuery({
+    queryKey: [...reportsQueryKey(projectId), params],
+    // Keep the range and sort indicator with the rows while the next page loads.
+    queryFn: async () => ({
+      ...(await listReports({ data: { projectId, ...params } })),
+      page,
+      search,
+      sort,
+    }),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+  const pageCount = Math.max(
+    1,
+    Math.ceil((query.data?.matchCount ?? 0) / PAGE_SIZE),
+  );
+  // A deletion can remove the last page, even in another tab.
+  if (query.data && !query.isPlaceholderData && page > pageCount) {
+    setPage(pageCount);
+  }
+
+  function onSort(field: string) {
+    if (field !== "title" && field !== "kind" && field !== "updated") return;
+    setPage(1);
+    const descending =
+      field === sort.field ? sort.dir === "asc" : field === "updated";
+    setSort({ field, dir: descending ? "desc" : "asc" });
+  }
+
+  return {
+    query,
+    search: query.data?.search ?? search,
+    draft,
+    setDraft,
+    sort: query.data?.sort ?? sort,
+    onSort,
+    page: query.data?.page ?? page,
+    setPage,
+    pageCount,
+  };
+}
 
 export function ReportsListPage({ projectId }: { projectId: string }) {
   const readOnly = useReadOnly();
   const [pendingDelete, setPendingDelete] = useState<ReportListItem | null>(
     null,
   );
-  const reportsQuery = useQuery({
-    queryKey: reportsQueryKey(projectId),
-    queryFn: () =>
-      listReports({ data: { projectId, limit: REPORT_APP_LIST_LIMIT } }),
-    // This page exists to inspect what an agent just wrote; the app-wide
-    // 5-minute staleTime would show a pre-save list as current.
-    staleTime: 0,
-  });
+  const list = useReportHistory(projectId);
   const deleteMutation = useDeleteReport(projectId, () =>
     setPendingDelete(null),
   );
-  const reports = reportsQuery.data?.reports;
+  const { query } = list;
 
-  let body;
-  if (!reports && !reportsQuery.isPending) {
-    body = (
-      <Panel>
-        <SectionMessage
-          icon={WarningIcon}
-          tone="bad"
-          title="Couldn't load your reports"
-          actions={
-            <RetryButton
-              pending={reportsQuery.isFetching}
-              onClick={() => void reportsQuery.refetch()}
-            />
-          }
-        >
-          {getStandardErrorMessage(reportsQuery.error, "Something went wrong.")}
-        </SectionMessage>
-      </Panel>
-    );
-  } else if (reports?.length === 0) {
-    body = readOnly ? (
-      <Panel>
-        <SectionMessage title="No reports yet" />
-      </Panel>
-    ) : (
-      <ReportsStart projectId={projectId} />
-    );
-  } else {
-    body = (
-      <ReportsPanel
-        projectId={projectId}
-        reports={reports ?? []}
-        loading={reportsQuery.isPending}
-        refetchError={reportsQuery.isError ? reportsQuery.error : null}
-        refetching={reportsQuery.isFetching}
-        onRetry={() => void reportsQuery.refetch()}
-        onDelete={readOnly ? undefined : setPendingDelete}
-      />
-    );
+  function history(active: ActiveReport[] = []) {
+    if (!query.data && query.isError && !active.length) {
+      return (
+        <Panel>
+          <SectionMessage
+            icon={WarningIcon}
+            tone="bad"
+            title="Couldn't load your reports"
+            actions={
+              <RetryButton
+                pending={query.isFetching}
+                onClick={() => void query.refetch()}
+              />
+            }
+          >
+            {getStandardErrorMessage(query.error, "Something went wrong.")}
+          </SectionMessage>
+        </Panel>
+      );
+    } else if (!active.length && query.data?.totalCount === 0) {
+      return (
+        readOnly && (
+          <Panel>
+            <SectionMessage title="No reports yet" />
+          </Panel>
+        )
+      );
+    } else {
+      return (
+        <ReportsPanel
+          projectId={projectId}
+          list={list}
+          active={active}
+          onDelete={readOnly ? undefined : setPendingDelete}
+        />
+      );
+    }
   }
 
   return (
@@ -103,11 +158,7 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
         head={
           <PageHead
             title="Reports"
-            description={
-              readOnly
-                ? "View and export reports saved for this project."
-                : "What your agents found, written up as reports you can read, share and print."
-            }
+            description="Structured SEO findings and recommendations for your site."
             actions={
               !readOnly && (
                 <Link
@@ -123,7 +174,16 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
           />
         }
       >
-        {body}
+        {readOnly ? (
+          history()
+        ) : (
+          <ReportGenerator
+            projectId={projectId}
+            showExample={query.data?.hasSeoAudit === false}
+          >
+            {history}
+          </ReportGenerator>
+        )}
       </PageFrame>
       {!readOnly && pendingDelete ? (
         <DeleteReportDialog
@@ -137,102 +197,48 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
   );
 }
 
-const sorters: Record<
-  string,
-  (a: ReportListItem, b: ReportListItem) => number
-> = {
-  title: (a, b) => a.title.localeCompare(b.title),
-  kind: (a, b) =>
-    (reportKind(a)?.label ?? "￿").localeCompare(reportKind(b)?.label ?? "￿"),
-  updated: (a, b) => a.updatedAt.localeCompare(b.updatedAt),
-};
-
 function ReportsPanel({
   projectId,
-  reports,
-  loading,
-  refetchError,
-  refetching,
-  onRetry,
+  list,
+  active,
   onDelete,
 }: {
   projectId: string;
-  reports: ReportListItem[];
-  loading: boolean;
-  refetchError: unknown;
-  refetching: boolean;
-  onRetry: () => void;
+  list: ReturnType<typeof useReportHistory>;
+  active: ActiveReport[];
   onDelete?: (report: ReportListItem) => void;
 }) {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<GridSort>({
-    field: "updated",
-    dir: "desc",
-  });
-
-  const rows = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const matched = needle
-      ? reports.filter((report) =>
-          [report.title, reportKind(report)?.label ?? ""].some((text) =>
-            text.toLowerCase().includes(needle),
-          ),
-        )
-      : reports;
-    const compare = sorters[sort.field];
-    return sortRows(matched, (a, b) =>
-      sort.dir === "desc" ? compare(b, a) : compare(a, b),
-    );
-  }, [reports, query, sort]);
-
-  const filtered = query.trim() !== "";
-  const open = (report: ReportListItem) =>
+  const { query, page, pageCount, search, draft, setDraft } = list;
+  const { reports = [], totalCount = 0, matchCount = 0 } = query.data ?? {};
+  const loading = query.isPending && !active.length;
+  const rows = [...active, ...reports];
+  const first = (page - 1) * PAGE_SIZE + 1;
+  const open = (report: ReportListItem | ActiveReport) => {
+    if ("stop" in report) return;
     void navigate({
       to: "/p/$projectId/reports/$reportId",
       params: { projectId, reportId: report.id },
     });
+  };
 
-  const columns: GridColumn<ReportListItem>[] = [
+  const columns: GridColumn<ReportListItem | ActiveReport>[] = [
     {
       id: "title",
       header: "Title",
       // Narrow enough that Title, Updated and the actions fit a phone.
       width: "minmax(120px, 1fr)",
       sortable: true,
-      cell: (report) => (
-        <span className="o-rp-title">
-          <FileTextIcon aria-hidden />
-          <Link
-            to="/p/$projectId/reports/$reportId"
-            params={{ projectId, reportId: report.id }}
-            title={report.title}
-            // The row opens the report too; this keeps cmd-click and
-            // middle-click working without opening it twice.
-            onClick={(event) => event.stopPropagation()}
-            tabIndex={-1}
-          >
-            {report.title}
-          </Link>
-          {report.shareToken ? (
-            <span
-              className="o-rp-public"
-              title="Anyone with the link can read it"
-            >
-              <GlobeIcon aria-hidden />
-              Public
-            </span>
-          ) : null}
-        </span>
-      ),
+      cell: (report) => <ReportTitle report={report} projectId={projectId} />,
     },
     {
       id: "kind",
       header: "Type",
-      width: "minmax(150px, 240px)",
+      width: "minmax(140px, 176px)",
       sortable: true,
       hideBelow: 560,
       cell: (report) => {
+        if ("stop" in report) return null;
         const kind = reportKind(report);
         if (!kind) return <span className="o-rp-nil">—</span>;
         return (
@@ -249,10 +255,12 @@ function ReportsPanel({
     {
       id: "by",
       header: "Created by",
-      width: "minmax(130px, 220px)",
+      width: "minmax(130px, 176px)",
       hideBelow: 820,
       cell: (report) => (
-        <span className="o-rp-by">{formatCreatedBy(report)}</span>
+        <span className="o-rp-by">
+          {"stop" in report ? "You" : formatCreatedBy(report)}
+        </span>
       ),
     },
     {
@@ -277,17 +285,17 @@ function ReportsPanel({
     <Panel className="o-results" labelledBy="reports-title">
       <PanelHead
         id="reports-title"
-        title="All reports"
+        title="Report history"
         count={
           loading
             ? undefined
-            : filtered
-              ? `${fmtInt(rows.length)} of ${fmtInt(reports.length)}`
-              : fmtInt(reports.length)
+            : search
+              ? `${fmtInt(matchCount)} of ${fmtInt(totalCount)}`
+              : fmtInt(totalCount + active.length)
         }
       >
-        {reports.length > FILTER_FROM ? (
-          <FilterField value={query} onChange={setQuery} />
+        {loading || totalCount > SEARCH_FROM || draft || search ? (
+          <SearchField value={draft} onChange={setDraft} />
         ) : null}
       </PanelHead>
       {loading ? (
@@ -295,118 +303,101 @@ function ReportsPanel({
           Loading reports
         </p>
       ) : null}
-      {refetchError ? (
+      {query.isError ? (
         <div className="o-error-strip" role="alert">
           <WarningIcon aria-hidden />
           <span>
             Couldn't refresh the list.{" "}
-            {getStandardErrorMessage(refetchError, "Something went wrong.")}
+            {getStandardErrorMessage(query.error, "Something went wrong.")}
           </span>
-          <RetryButton pending={refetching} onClick={onRetry} />
+          <RetryButton
+            pending={query.isFetching}
+            onClick={() => void query.refetch()}
+          />
         </div>
       ) : null}
-      {!loading && rows.length === 0 ? (
-        <SectionMessage
-          icon={MagnifyingGlassMinusIcon}
-          title={`No reports match “${query.trim()}”`}
-          divider
-          actions={
-            <button
-              type="button"
-              className="o-btn o-btn-secondary o-sm"
-              onClick={() => setQuery("")}
-            >
-              Clear filter
-            </button>
-          }
-        />
-      ) : (
+      {loading || rows.length > 0 ? (
         <DataGrid
           loading={loading ? 5 : false}
           label="Reports"
           columns={columns}
           rows={rows}
           getRowId={(report) => report.id}
-          sort={sort}
-          onSort={(field) =>
-            setSort((current) =>
-              current.field === field
-                ? { field, dir: current.dir === "asc" ? "desc" : "asc" }
-                : { field, dir: field === "updated" ? "desc" : "asc" },
+          sort={list.sort}
+          onSort={list.onSort}
+          onRowOpen={open}
+          rowActions={(report) =>
+            "stop" in report ? (
+              <Btn
+                className="o-rp-stop"
+                size="sm"
+                pending={report.stopping}
+                onClick={report.stop}
+              >
+                Stop
+              </Btn>
+            ) : (
+              <>
+                <a
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  href={`/r/${report.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${report.title} in a new tab`}
+                  title="Open in a new tab"
+                >
+                  <ArrowSquareOutIcon aria-hidden />
+                </a>
+                {onDelete && (
+                  <button
+                    type="button"
+                    className="o-btn o-btn-quiet o-sm o-icon-btn"
+                    aria-label={`Delete ${report.title}`}
+                    title="Delete"
+                    onClick={() => onDelete(report)}
+                  >
+                    <TrashIcon aria-hidden />
+                  </button>
+                )}
+              </>
             )
           }
-          onRowOpen={open}
-          rowActions={(report) => (
-            <>
-              <a
-                className="o-btn o-btn-quiet o-sm o-icon-btn"
-                href={`/r/${report.id}`}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`Open ${report.title} in a new tab`}
-                title="Open in a new tab"
-              >
-                <ArrowSquareOutIcon aria-hidden />
-              </a>
-              {onDelete && (
-                <button
-                  type="button"
-                  className="o-btn o-btn-quiet o-sm o-icon-btn"
-                  aria-label={`Delete ${report.title}`}
-                  title="Delete"
-                  onClick={() => onDelete(report)}
-                >
-                  <TrashIcon aria-hidden />
-                </button>
-              )}
-            </>
-          )}
         />
-      )}
-      {reports.length >= REPORT_APP_LIST_LIMIT ? (
+      ) : null}
+      {search && query.data?.matchCount === 0 && !query.isPlaceholderData ? (
+        <SectionMessage
+          icon={MagnifyingGlassMinusIcon}
+          title={`No reports match “${search}”`}
+          divider
+          actions={
+            <Btn variant="secondary" size="sm" onClick={() => setDraft("")}>
+              Clear search
+            </Btn>
+          }
+        />
+      ) : null}
+      {pageCount > 1 ? (
         <footer className="o-res-foot">
           <span>
-            Showing the {fmtInt(REPORT_APP_LIST_LIMIT)} most recent reports.
+            {fmtInt(first)}
+            {reports.length > 1
+              ? `–${fmtInt(first + reports.length - 1)}`
+              : ""}{" "}
+            of {fmtInt(matchCount)} saved reports
           </span>
+          <Pager
+            page={page}
+            pageCount={pageCount}
+            onPage={(next) => {
+              list.setPage(next);
+              document
+                .getElementById("reports-title")
+                ?.closest(".o-panel")
+                ?.scrollIntoView({ block: "start" });
+            }}
+          />
         </footer>
       ) : null}
     </Panel>
-  );
-}
-
-function FilterField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="o-field o-rp-filter">
-      <MagnifyingGlassIcon aria-hidden />
-      <input
-        type="search"
-        value={value}
-        placeholder="Filter by title or type"
-        aria-label="Filter reports"
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && value) {
-            event.preventDefault();
-            onChange("");
-          }
-        }}
-      />
-      {value ? (
-        <button
-          type="button"
-          className="o-rp-clear"
-          aria-label="Clear filter"
-          onClick={() => onChange("")}
-        >
-          <XIcon aria-hidden />
-        </button>
-      ) : null}
-    </div>
   );
 }

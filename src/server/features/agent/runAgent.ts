@@ -31,13 +31,14 @@ import type { ToolContext } from "@/server/mcp/context";
 import { AGENT_LOW_CREDITS } from "@/shared/billing";
 import {
   GOAL_INTRO,
+  LOOKUP_CREDITS,
   type Activity,
   StarterSkill,
   skillLabels,
   type Turn,
 } from "@/types/schemas/agent";
 import { createAgentTools, type AgentTool } from "./tools";
-import { agentInstructions, LOOKUP_CREDITS } from "./instructions";
+import { agentInstructions } from "./instructions";
 import { createConnectionTool } from "./connectionTool";
 import { requireAgent } from "./access";
 
@@ -85,6 +86,7 @@ export async function runAgent({
   request,
   turn,
   skill,
+  reportOnly,
   previous,
   replyTo,
   signal,
@@ -96,6 +98,7 @@ export async function runAgent({
   request: Request;
   turn: Turn;
   skill?: StarterSkill;
+  reportOnly?: boolean;
   previous: Turn[];
   replyTo?: Turn;
   signal: AbortSignal;
@@ -107,12 +110,8 @@ export async function runAgent({
   const { model, exhausted } = await turnModel();
   metrics.model = model.modelId;
   const { project, projectId } = user;
-  const { tools, actions, workflow } = createAgentTools(
-    projectId,
-    turn.activity,
-    skill,
-  );
-  const baseUrl = new URL(request.url).origin;
+  const agent = createAgentTools(projectId, turn.activity, skill, reportOnly);
+  const { tools, actions, workflow } = agent;
   const authorize = async (): Promise<ToolContext> => {
     signal.throwIfAborted();
     await requireAgent(user);
@@ -135,7 +134,7 @@ export async function runAgent({
         role,
         organizationId,
         scopes: [],
-        baseUrl,
+        baseUrl: new URL(request.url).origin,
         clientId: null,
         clientLabel: "OpenSEO Agent",
         source: "agent",
@@ -169,25 +168,28 @@ export async function runAgent({
   const [context, analytics, websites] = await Promise.all([
     contextTool.run({}, toolContext, contextRead),
     AnalyticsConnectionService.getProjectAnalytics(projectId),
-    createWebsiteTools(user, turn.id),
+    reportOnly ? null : createWebsiteTools(user, turn.id),
   ]);
-  Object.assign(tools, websites.tools);
-  for (const [name, action] of websites.actions) actions.set(name, action);
-  const connecting = await createConnectionTool({
-    projectId,
-    role: toolContext.auth.role,
-    hasAnalytics: analytics !== null,
-    canConnectWebsite: websites.enabled && !websites.sites.length,
-  });
-  if (connecting) {
-    tools.suggest_connection = connecting.definition;
-    actions.set("suggest_connection", connecting.action);
+  if (websites) {
+    Object.assign(tools, websites.tools);
+    for (const [name, action] of websites.actions) actions.set(name, action);
+    const connecting = await createConnectionTool({
+      projectId,
+      role: toolContext.auth.role,
+      hasAnalytics: analytics !== null,
+      canConnectWebsite: websites.enabled && !websites.sites.length,
+    });
+    if (connecting) {
+      tools.suggest_connection = connecting.definition;
+      actions.set("suggest_connection", connecting.action);
+    }
   }
   if (contextRead.failed) turn.activity.push(contextRead);
 
   const system = agentInstructions({
     intro,
-    hasWebsite: websites.sites.length > 0,
+    hasWebsite: Boolean(websites?.sites.length),
+    reportOnly,
   });
   const messages: ModelMessage[] = [];
   for (const prior of previous) {
@@ -210,8 +212,8 @@ export async function runAgent({
     locationCode: project.locationCode,
     language: project.languageCode,
     activeAnalytics: analytics?.provider ?? null,
-    connectedWebsites: websites.sites,
-    recentWebsiteChanges: websites.changes,
+    connectedWebsites: websites?.sites,
+    recentWebsiteChanges: websites?.changes,
     context: context.text.slice(0, 24000),
   };
   messages.push({
@@ -311,7 +313,6 @@ export async function runAgent({
           abortSignal: signal,
           onError: () => {},
         });
-        let started = false;
         let generationId: string | undefined;
         let costUsd: number;
         try {
@@ -320,8 +321,8 @@ export async function runAgent({
               generationId = streamHeader.safeParse(part.rawValue).data?.id;
             if (part.type === "error") throw part.error;
             if (!intro && part.type === "text-delta") {
-              if (!started && turn.answer) turn.answer += "\n\n";
-              started = true;
+              if (answerOffset && turn.answer.length === answerOffset)
+                turn.answer += "\n\n";
               turn.answer += part.text;
               update();
             }
@@ -372,6 +373,8 @@ A skill is a guided SEO task. You can run any skill below with one click.`;
       if (!turn.answer.slice(answerOffset).trim()) throw new Error("No answer");
       return;
     }
+    // Only the final explanation belongs on Reports, never tool-step chatter.
+    if (reportOnly) turn.answer = "";
     messages.push(...generated.response.messages);
     // Search state is scoped to a single SDK generation. Carry only the
     // discovered definitions into the next independently billed step.
@@ -394,6 +397,7 @@ A skill is a guided SEO task. You can run any skill below with one click.`;
         output = await toolCreditBudget.run(budget, () =>
           runTool(handler, call.input),
         );
+        if (reportOnly && turn.activity.at(-1)?.report) return;
       }
       messages.push({
         role: "tool",
