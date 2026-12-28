@@ -99,6 +99,7 @@
       "files": ["src/**/*.ts", "src/**/*.tsx"],
       "rules": {
         "openseo/billing-imports": "error",
+        "openseo/staff-imports": "error",
         "openseo/no-direct-batch": "error",
         "openseo/batch-transaction": "error",
         "openseo/server-context": "error",
@@ -112,6 +113,10 @@
         "src/server/billing/autumn.ts"
       ],
       "rules": { "openseo/billing-imports": "off" }
+    },
+    {
+      "files": ["src/server.ts", "src/server/features/staff/**"],
+      "rules": { "openseo/staff-imports": "off" }
     },
     {
       "files": ["src/db/runBatch.ts"],

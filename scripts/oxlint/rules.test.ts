@@ -108,3 +108,12 @@ tester.run("batch-transaction", plugin.rules["batch-transaction"], {
     },
   ],
 });
+
+tester.run("staff-imports", plugin.rules["staff-imports"], {
+  valid: [`import { AccountService } from "@/server/features/account";`],
+  invalid: [
+    `import { StaffAccountService } from "@/server/features/staff/StaffAccountService";`,
+    `const load = () => import("@/server/features/staff/staffMcp");`,
+    `export * from "@/server/features/staff/staffSite";`,
+  ].map((code) => ({ code, errors: [{ message: /staff sign-in/ }] })),
+});

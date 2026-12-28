@@ -176,6 +176,11 @@ const readCustomDomain = (prod: boolean) =>
     return domain;
   });
 
+/** The address of our staff's site (src/server/features/staff). It answers 403
+ *  until its Cloudflare Access settings are in place. */
+const readStaffHost = (prod: boolean) =>
+  prod ? optionalVar("STAFF_HOST") : Effect.succeed("");
+
 const optionalSecret = (name: string) =>
   Config.redacted(name).pipe(
     Config.withDefault(Redacted.make("")),
@@ -403,6 +408,7 @@ const dataEnv = {
     "STRIPE_PROJECTS_SIGNING_SECRET",
   ),
   STRIPE_PROJECTS_API_KEY: optionalSecret("STRIPE_PROJECTS_API_KEY"),
+  STAFF_ACCESS_AUD: optionalVar("STAFF_ACCESS_AUD"),
   META_PIXEL_ID: optionalVar("META_PIXEL_ID"),
   META_CONVERSIONS_API_TOKEN: optionalSecret("META_CONVERSIONS_API_TOKEN"),
   LOOPS_API_KEY: optionalSecret("LOOPS_API_KEY"),
@@ -494,6 +500,7 @@ export default Alchemy.Stack(
     yield* requireDataForSeoCredentials(prod);
     const workersSubdomain = yield* readWorkersSubdomain({ required: false });
     const customDomain = yield* readCustomDomain(prod);
+    const staffHost = yield* readStaffHost(prod);
 
     // Auth needs an absolute BETTER_AUTH_URL. Prod sets it explicitly;
     // previews derive it from the worker name and WORKERS_SUBDOMAIN.
@@ -633,7 +640,7 @@ export default Alchemy.Stack(
       name: workerName(stage),
       // Prod serves the real domains; the zone is inferred from the hostname.
       domain: prod
-        ? ["app.openseo.so", "www.app.openseo.so"]
+        ? ["app.openseo.so", "www.app.openseo.so", staffHost].filter(Boolean)
         : customDomain || undefined,
       // Prebuilt worker from `vite build` (@cloudflare/vite-plugin). The entry
       // exports the DO + WorkflowEntrypoint classes (re-exported by
@@ -680,6 +687,7 @@ export default Alchemy.Stack(
         // The audit worker above always binds BROWSER; the app worker checks
         // this before it offers "Render JavaScript".
         AUDIT_BROWSER_RENDERING: "true",
+        STAFF_HOST: staffHost,
         TEAM_DOMAIN: access.teamDomain,
         POLICY_AUD: access.policyAud,
 

@@ -58,6 +58,14 @@ export const clientImports = restrictImports((module) => {
     return "Keep server code out of the browser. Use a server function, a shared module or import type.";
 });
 
+// src/server.ts is the only way in, and it goes through handleStaffRequest,
+// which checks the Cloudflare Access sign-in before anything else runs. A route
+// or server function that called the staff services would skip that check.
+export const staffImports = restrictImports((module) => {
+  if (/^@\/server\/features\/staff(?:\/|$)/.test(module))
+    return "Staff code can act on any customer's account. Add it to handleStaffRequest or the staff MCP, which check the staff sign-in.";
+});
+
 // Keep new provider sections behind the metered public client by default.
 // Callers can import the helpers below, schemas, types and constants directly.
 const provider = "@/server/lib/dataforseo/";

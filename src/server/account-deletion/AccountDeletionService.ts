@@ -165,11 +165,7 @@ async function getStatus(input: { userId: string; headers: Headers }) {
   };
 }
 
-/**
- * Schedules the account for deletion and signs it out everywhere. Sign-in
- * stays blocked until the cron erases it, the person clicks "Keep my account"
- * (keepAccountPlugin.ts), or support deletes the request row.
- */
+/** The button on the settings page: typed email and a fresh sign-in first. */
 async function requestDeletion(input: {
   userId: string;
   userEmail: string;
@@ -185,6 +181,16 @@ async function requestDeletion(input: {
   if (signedInAt === null || Date.now() - signedInAt >= FRESH_SIGN_IN_MS) {
     throw new AppError("FORBIDDEN", "Account deletion needs a fresh sign-in");
   }
+  return scheduleDeletion(input);
+}
+
+/**
+ * Schedules the account for deletion and signs it out everywhere. Sign-in
+ * stays blocked until the cron erases it, the person clicks "Keep my account"
+ * (keepAccountPlugin.ts), or support restores it. The caller has made sure
+ * that the person wants this.
+ */
+async function scheduleDeletion(input: { userId: string; userEmail: string }) {
   if (await AccountDeletionRepository.getRequest(input.userId)) {
     throw new AppError("CONFLICT", "Account deletion already requested");
   }
@@ -192,11 +198,24 @@ async function requestDeletion(input: {
     input.userId,
   );
   if (findBlockers(organizations).length > 0) {
-    throw new AppError("VALIDATION_ERROR", "Account deletion is blocked");
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "The account owns a workspace that has other members",
+    );
   }
   const soloOrganizations = organizations.filter(isSolo);
-  // Before the request is written: if Autumn refuses, nothing is scheduled.
+  // Before the request is written: if Autumn or KV fails, nothing is scheduled
+  // and the person can try again.
   await stopBilling(input.userId, await findBillingToStop(organizations));
+  // MCP OAuth grants live in KV, outside the batch that ends the sessions and
+  // API keys. Include historical grants from before guest retirement.
+  const grantOwnerIds = [
+    input.userId,
+    ...(await GuestAccountRepository.listClaimedGuestUserIds(input.userId)),
+  ];
+  for (const ownerId of grantOwnerIds) {
+    await deleteOauthGrants(env.OAUTH_KV, ownerId);
+  }
 
   const now = Date.now();
   const deleteAfter = new Date(now + DELETION_DELAY_MS).toISOString();
@@ -206,15 +225,6 @@ async function requestDeletion(input: {
     deleteAfter,
     soloOrganizationIds: soloOrganizations.map((org) => org.id),
   });
-  // MCP OAuth grants live in KV, outside the batch that ended the sessions
-  // and API keys. Include historical grants from before guest retirement.
-  const grantOwnerIds = [
-    input.userId,
-    ...(await GuestAccountRepository.listClaimedGuestUserIds(input.userId)),
-  ];
-  for (const ownerId of grantOwnerIds) {
-    await deleteOauthGrants(env.OAUTH_KV, ownerId);
-  }
 
   // The account is already scheduled; a failed email must not undo that or
   // show the user an error, so it sends after the response and reports errors.
@@ -334,5 +344,6 @@ async function runDueDeletions() {
 export const AccountDeletionService = {
   getStatus,
   requestDeletion,
+  scheduleDeletion,
   runDueDeletions,
 };

@@ -5,6 +5,7 @@ import {
   isLegacyRequest,
   localhostAllowedHostnames,
   localhostAllowedOrigins,
+  type McpServer,
   originValidationResponse,
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
@@ -18,7 +19,6 @@ import {
   isRetiredGrant,
   MCP_AUTH_CONTEXT_PROP,
   MCP_ROUTE,
-  type McpProps,
 } from "@/server/mcp/context";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { createOpenSeoMcpServer } from "@/server/mcp/server";
@@ -82,8 +82,7 @@ function validateLegacyRequest(
 
 async function handleLegacyJsonRequest(
   request: Request,
-  props: McpProps,
-  supportsApps: boolean,
+  createServer: () => McpServer,
 ) {
   if (request.method !== "POST") {
     return withMcpCors(
@@ -106,7 +105,7 @@ async function handleLegacyJsonRequest(
   // before the request completes. JSON mode silently drops server-to-client
   // requests (sampling/elicitation) and would hang the buffered response —
   // no OpenSEO tool issues them.
-  const server = createOpenSeoMcpServer(props, supportsApps);
+  const server = createServer();
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -129,25 +128,21 @@ async function handleLegacyJsonRequest(
 // derived from the request's own Host would accept a DNS-rebinding page
 // trivially. Non-browser MCP clients send no Origin and are unaffected either
 // way.
-function createRequestHandler(
-  props: McpProps,
-  supportsApps: boolean,
+export function createRequestHandler(
+  createServer: () => McpServer,
   allowedOriginHostnames?: string[],
 ) {
-  const modernHandler = createMcpHandler(
-    () => createOpenSeoMcpServer(props, supportsApps),
-    {
-      route: MCP_ROUTE,
-      allowedOriginHostnames,
-      legacy: "reject",
-      // MCP serving is strictly stateless: no notification is ever published,
-      // so refuse subscriptions/listen outright (in-band -32603 before the
-      // ack). The SSE streams it would otherwise hold open pin isolates for
-      // hours and turn every isolate death into a burst of exceededMemory
-      // request outcomes (EVE-95).
-      maxSubscriptions: 0,
-    },
-  );
+  const modernHandler = createMcpHandler(createServer, {
+    route: MCP_ROUTE,
+    allowedOriginHostnames,
+    legacy: "reject",
+    // MCP serving is strictly stateless: no notification is ever published,
+    // so refuse subscriptions/listen outright (in-band -32603 before the
+    // ack). The SSE streams it would otherwise hold open pin isolates for
+    // hours and turn every isolate death into a burst of exceededMemory
+    // request outcomes (EVE-95).
+    maxSubscriptions: 0,
+  });
 
   return async (request: Request, env: unknown, ctx: ExecutionContext) => {
     if (request.method === "OPTIONS") {
@@ -161,7 +156,7 @@ function createRequestHandler(
     }
 
     const rejection = validateLegacyRequest(request, allowedOriginHostnames);
-    return rejection ?? handleLegacyJsonRequest(request, props, supportsApps);
+    return rejection ?? handleLegacyJsonRequest(request, createServer);
   };
 }
 
@@ -231,10 +226,11 @@ export async function handleAuthenticatedOpenSeoMcpRequest(
     // ServerContext.http.req. Display only (report attribution).
     userAgent: request.headers.get("user-agent") ?? undefined,
   });
-  return createRequestHandler(requestProps, await supportsMcpApps(request), [
-    hostedUrl.hostname,
-    SURFMIND_CHROME_EXTENSION_HOSTNAME,
-  ])(request, env, ctx);
+  const supportsApps = await supportsMcpApps(request);
+  return createRequestHandler(
+    () => createOpenSeoMcpServer(requestProps, supportsApps),
+    [hostedUrl.hostname, SURFMIND_CHROME_EXTENSION_HOSTNAME],
+  )(request, env, ctx);
 }
 
 export async function handleSelfHostedOpenSeoMcpRequest(
@@ -260,9 +256,8 @@ export async function handleSelfHostedOpenSeoMcpRequest(
     userAgent: request.headers.get("user-agent") ?? undefined,
   });
 
-  return createRequestHandler(props, await supportsMcpApps(request))(
-    request,
-    env,
-    ctx,
-  );
+  const supportsApps = await supportsMcpApps(request);
+  return createRequestHandler(() =>
+    createOpenSeoMcpServer(props, supportsApps),
+  )(request, env, ctx);
 }

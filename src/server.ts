@@ -1,3 +1,4 @@
+import { isStaffRequest } from "@/server/features/staff/isStaffRequest";
 import {
   createStartHandler,
   defaultStreamHandler,
@@ -143,8 +144,18 @@ async function handleAppRequest(
 ): Promise<Response> {
   const authMode = getAuthMode(env.AUTH_MODE);
   setRuntimeAuthMode(env.AUTH_MODE);
+
+  // Our staff's own address. It serves their tools and nothing else, and no
+  // other address serves them. handleStaffRequest checks who is asking, so
+  // nothing else may import the staff code (openseo/staff-imports).
+  if (isStaffRequest(request, env)) {
+    const { handleStaffRequest } =
+      await import("@/server/features/staff/staffSite");
+    return handleStaffRequest(request, env, ctx);
+  }
+
   const publicRequest = requestWithPublicOrigin(request);
-  const pathname = new URL(publicRequest.url).pathname;
+  const { pathname } = new URL(publicRequest.url);
   ctx.waitUntil(maybeSendSelfHostHeartbeat(pathname));
 
   // Standalone Docker operator tooling (account commands, legacy import).

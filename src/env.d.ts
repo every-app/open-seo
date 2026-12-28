@@ -91,6 +91,11 @@ declare namespace Cloudflare {
     // Where the public keys come from. Only set in local testing; defaults to
     // https://api.stripe.com.
     STRIPE_PROJECTS_API_BASE_URL?: string;
+    // Our staff's site (hosted only; src/server/features/staff). The address,
+    // and the audience tag of the Cloudflare Access application in front of it.
+    // Also needs TEAM_DOMAIN.
+    STAFF_HOST?: string;
+    STAFF_ACCESS_AUD?: string;
     DATABASE_PROVIDER?: "d1" | "postgres";
     HYPERDRIVE?: {
       connectionString: string;

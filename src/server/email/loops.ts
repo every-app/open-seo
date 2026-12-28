@@ -71,12 +71,10 @@ async function sendLoopsTransactionalEmail({
     return;
   }
 
-  const errorPayload = await response.json().catch(() => null);
+  // Not the response: it can repeat the person's address.
   console.error("Loops transactional email error:", {
     status: response.status,
-    email,
     transactionalId,
-    errorPayload,
   });
 
   throw new Error(

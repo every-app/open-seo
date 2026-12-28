@@ -60,6 +60,37 @@ request before touching it. Before the erasure has started, deleting their row
 from `account_deletion_requests` still keeps the account. After a failed
 erasure, part of it is already gone.
 
+## Staff site
+
+Someone who asks by email is handled on our staff's own address
+(`STAFF_HOST`, `src/server/features/staff`). It is the same Worker as the app,
+behind Cloudflare Access. That address serves nothing else, and the staff tools
+answer on no other address.
+
+- **Pages:** find an account by the email it signs in with; see its workspaces,
+  their billing and a pending deletion; then restore or delete it.
+- **Restore** undoes the deletion request on the page, under the same limits as
+  **Keep my account**, and sends the same email. Until that email is set up, or
+  if it fails, the page and the tool say so: tell the person yourself.
+- **Delete** does what the settings page does, without the typed email and fresh
+  sign-in: same refusals, same 14-day wait, same email to the person. Check
+  first that the request came from the account's own address.
+- **`/mcp`:** the same for an AI client: `find_account`, `restore_account` and
+  `delete_account`. Deleting takes the account's id and its email, and both must
+  match.
+
+An AI client acts as the person who connected it. The server tells it to wait
+for that person's yes to each change and marks deleting as destructive, but
+can't check that anyone was asked: that is the AI client's approval prompt. The
+14-day wait and the email to the customer limit a mistake. The pages have no
+JavaScript, and both they and `/mcp` refuse requests from any other origin.
+
+The Worker's logs name the staff member and the account id before and after each
+change: search for `[staff]`.
+
+How to turn it on is in
+[production-deployment.md](production-deployment.md#staff-site).
+
 ## Erasing
 
 The daily cron (`17 3 * * *`, hosted only) erases accounts whose date has
@@ -188,14 +219,16 @@ Body:
 
 > Hi,
 >
-> Your OpenSEO account was scheduled to be deleted. Someone just signed in to
-> it and clicked "Keep my account", so it won't be deleted.
+> Your OpenSEO account was scheduled to be deleted. It won't be deleted now:
+> someone signed in and clicked "Keep my account", or asked our support team to
+> keep it.
 >
-> **If that was you,** you're all set. API keys, AI connections, plan renewal
+> **If that was you,** you can sign in again. API keys, AI connections, plan renewal
 > and auto-reload were turned off when you asked us to delete the account. Set
 > up again any you still want.
 >
-> **If it wasn't you,** someone else can sign in to your account. Do this now:
+> **If it wasn't you,** someone else may be able to sign in to your account. Do
+> this now:
 >
 > 1. Set a new password: https://app.openseo.so/forgot-password. This signs
 >    everyone out of the account.
