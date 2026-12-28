@@ -125,6 +125,9 @@ declare namespace Cloudflare {
     // POSTHOG_API_HOST is PostHog's app host (e.g. https://eu.posthog.com),
     // read only when POSTHOG_HOST is a reverse proxy; unset means US cloud.
     LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
+    // Tells the owner a scheduled deletion was undone. Unset turns "Keep my
+    // account" off.
+    LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID?: string;
     // The weekly Search Console report (hosted only). Unset sends nothing.
     LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
     // Loops webhook signing secret (`whsec_...`, hosted only). Unset rejects

@@ -30,9 +30,35 @@ The user gets a Loops confirmation email (`LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_
 data variable `deletionDate`) and every later sign-in, password or Google,
 fails with a message naming the date.
 
-To cancel a request, delete the user's row from `account_deletion_requests`.
-Sessions and API keys are already gone; the user signs in again and recreates
-keys.
+## Keeping the account
+
+This is on only while `LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID` is set. Without
+it, a refused sign-in says to email support, as before: that email is the
+owner's only warning when someone else signs in and keeps the account.
+
+A person who changes their mind signs in as usual. The refusal, on the sign-in
+page or on `/auth-error` after Google or ChatGPT, shows **Keep my account**.
+
+The refused sign-in has already proved who they are, so it sets a 10-minute
+HttpOnly cookie holding a signed user id and the request's exact
+`requested_at`. The button posts to `/api/auth/keep-account`, which reads the
+cookie and deletes that one request, so an old cookie can't undo a later one.
+It refuses when the erasure is less than an hour away, or was already tried:
+a failed erasure may have removed part of the account.
+
+What the request ended stays ended: API keys, MCP OAuth grants, and, in the
+workspaces that were going to be deleted, pending invitations, plan renewal,
+and auto-reload. The page lists them. While a canceled plan still runs, its
+owner can bring it back in the Stripe portal: **Manage subscription**, the
+plan, **Reactivate plan**.
+
+The owner then gets the email. A failed send is reported to PostHog error
+tracking (`source: account_deletion_email`) and doesn't undo anything.
+
+If someone writes in because the button said it was too late, look at the
+request before touching it. Before the erasure has started, deleting their row
+from `account_deletion_requests` still keeps the account. After a failed
+erasure, part of it is already gone.
 
 ## Erasing
 
@@ -63,16 +89,18 @@ original date reports `ACCOUNT_DELETION_OVERDUE`.
 
 ## Monitoring
 
-PostHog gets `account_deletion:requested` and `account_deletion:completed`
-under the fixed distinct id `account-deletion`: the person's own record is
-deleted with their account, and would take the counts with it. A weekly trend
-of the two events shows how many people asked and whether the queue keeps up.
+PostHog gets `account_deletion:requested`, `account_deletion:kept` and
+`account_deletion:completed` under the fixed distinct id `account-deletion`:
+the person's own record is deleted with their account, and would take the
+counts with it. A weekly trend of the three shows how many people asked, how
+many changed their mind, and whether the queue keeps up.
 
 ## Configuration
 
 | Name                                      | Kind   | Purpose                                     |
 | ----------------------------------------- | ------ | ------------------------------------------- |
 | `LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID` | var    | Confirmation email template                 |
+| `LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID`     | var    | Optional; turns "Keep my account" on        |
 | `POSTHOG_PROJECT_ID`                      | var    | Project the person is deleted from          |
 | `POSTHOG_HOST`                            | var    | Existing ingestion host; now required       |
 | `POSTHOG_ACCOUNT_DELETION_API_KEY`        | secret | Personal API key with person read and write |
@@ -94,7 +122,7 @@ from an account that stays.
 
 ### Setting it up in GitHub
 
-The production deploy workflow refuses to run while any of these is missing,
+The production deploy workflow refuses to run while a required one is missing,
 so set them before merging the change that requires them. Everything lives on
 the `production` environment of the repository.
 
@@ -137,6 +165,45 @@ the `production` environment of the repository.
 6. Merge and run the deploy. Its first step lists any name still missing.
    Afterwards, `account_deletion:*` events in PostHog confirm requests work;
    the first erasure runs on the cron 14 days after the first request.
+
+### Turning on "Keep my account"
+
+1. Create a second transactional email in Loops with the text below. It takes
+   no data variables. Publish it, set its ID, and run the deploy:
+
+   ```sh
+   gh variable set LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID --env production --body '<loops id>'
+   ```
+
+2. After the deploy, change the confirmation email: to keep the account, sign
+   in at https://app.openseo.so/sign-in and click **Keep my account**.
+3. Then publish the website docs that mention the button. They go live as soon
+   as they reach `main`, so not before the deploy.
+
+Subject:
+
+> We kept your OpenSEO account
+
+Body:
+
+> Hi,
+>
+> Your OpenSEO account was scheduled to be deleted. Someone just signed in to
+> it and clicked "Keep my account", so it won't be deleted.
+>
+> **If that was you,** you're all set. API keys, AI connections, plan renewal
+> and auto-reload were turned off when you asked us to delete the account. Set
+> up again any you still want.
+>
+> **If it wasn't you,** someone else can sign in to your account. Do this now:
+>
+> 1. Set a new password: https://app.openseo.so/forgot-password. This signs
+>    everyone out of the account.
+> 2. If you use Google or ChatGPT to sign in, change that password too.
+> 3. Sign in and delete the account again under Settings, Delete account:
+>    https://app.openseo.so/settings
+>
+> Need help? Email support@openseo.so.
 
 ## What is kept
 

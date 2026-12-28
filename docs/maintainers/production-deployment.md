@@ -80,6 +80,7 @@ binding authorization failed".
 | `LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID`   | Password-reset template ID                          |
 | `LOOPS_TRANSACTIONAL_INVITATION_ID`       | Invitation template ID                              |
 | `LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID` | Account deletion confirmation template ID           |
+| `LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID`     | Turns "Keep my account" on; optional                |
 | `POSTHOG_PROJECT_ID`                      | PostHog project, for account deletion               |
 | `POSTHOG_API_HOST`                        | PostHog app host behind a proxy; optional           |
 | `LOOPS_PRODUCT_UPDATES_LIST_ID`           | Product-updates mailing list ID; optional           |

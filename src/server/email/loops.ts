@@ -249,6 +249,22 @@ export async function sendAccountDeletionScheduledEmail({
   });
 }
 
+/** "Keep my account" is only offered once this email can be sent: it is the
+ *  owner's one warning when someone else signs in and keeps the account. */
+export const hasAccountKeptEmail = () =>
+  getOptionalEnv("LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID") !== null;
+
+/** Tells the owner their account was kept, in case the sign-in that kept it
+ *  wasn't theirs. */
+export async function sendAccountKeptEmail(email: string) {
+  await sendLoopsTransactionalEmail({
+    apiKey: getRequiredEnv("LOOPS_API_KEY"),
+    email,
+    transactionalId: getRequiredEnv("LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID"),
+    dataVariables: {},
+  });
+}
+
 /** The weekly Search Console report's Loops workflow settings, or null until
  *  both are set: the cron sends nothing before the Loops workflow is started. */
 export function getWeeklyReportEventConfig() {

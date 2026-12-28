@@ -4,9 +4,16 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { setOrganizationAutoReload } from "@/server/billing/auto-reload";
 import { readAutoReload } from "@/server/billing/auto-reload-status";
 import { autumn } from "@/server/billing/autumn";
-import { sendAccountDeletionScheduledEmail } from "@/server/email/loops";
+import {
+  hasAccountKeptEmail,
+  sendAccountDeletionScheduledEmail,
+} from "@/server/email/loops";
 import { AppError, describeError } from "@/server/lib/errors";
-import { formatDeletionDate } from "@/shared/account-deletion";
+import {
+  ACCOUNT_DELETION_ANALYTICS_ID,
+  DELETION_DELAY_MS,
+  formatDeletionDate,
+} from "@/shared/account-deletion";
 import { AUTUMN_PAID_PLAN_FEATURE_ID } from "@/shared/billing";
 import { runAfterResponse } from "@/server/lib/background";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
@@ -21,9 +28,6 @@ import {
 } from "./vendors";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How long a request waits before the account is erased. GDPR allows one
- *  month to act on an erasure request; this leaves room for failed runs. */
-const DELETION_DELAY_MS = 14 * DAY_MS;
 /** The request needs a sign-in this recent, so a session left open on a
  *  shared or stolen device can't delete the account on its own. */
 const FRESH_SIGN_IN_MS = 15 * 60 * 1000;
@@ -33,11 +37,6 @@ const OVERDUE_AFTER_MS = 3 * DAY_MS;
  *  the rest wait for the next day. */
 const RUN_TIME_BUDGET_MS = 5 * 60 * 1000;
 const RUN_BATCH_LIMIT = 50;
-
-// Analytics events about deletions use one fixed distinct id: the person's
-// own PostHog record and events are deleted with the account, which would
-// take these counts with them.
-const ANALYTICS_DISTINCT_ID = "account-deletion";
 
 /** They own a workspace other people still use. */
 type Blocker = {
@@ -162,13 +161,14 @@ async function getStatus(input: { userId: string; headers: Headers }) {
     signedInRecently:
       signedInAt !== null && Date.now() - signedInAt < FRESH_SIGN_IN_MS,
     deletionDelayDays: DELETION_DELAY_MS / DAY_MS,
+    canKeepAccount: hasAccountKeptEmail(),
   };
 }
 
 /**
  * Schedules the account for deletion and signs it out everywhere. Sign-in
- * stays blocked until the cron erases it; support can cancel by deleting the
- * request row.
+ * stays blocked until the cron erases it, the person clicks "Keep my account"
+ * (keepAccountPlugin.ts), or support deletes the request row.
  */
 async function requestDeletion(input: {
   userId: string;
@@ -229,7 +229,7 @@ async function requestDeletion(input: {
   );
   await runAfterResponse(
     captureServerEvent({
-      distinctId: ANALYTICS_DISTINCT_ID,
+      distinctId: ACCOUNT_DELETION_ANALYTICS_ID,
       event: "account_deletion:requested",
       organizationId: null,
     }),
@@ -298,7 +298,7 @@ async function runDueDeletions() {
       await eraseAccount(userId);
       erased += 1;
       await captureServerEvent({
-        distinctId: ANALYTICS_DISTINCT_ID,
+        distinctId: ACCOUNT_DELETION_ANALYTICS_ID,
         event: "account_deletion:completed",
         organizationId: null,
       });

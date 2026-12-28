@@ -29,6 +29,9 @@ export default [
   p("verify-invalid", "/verify-email?error=invalid_token", { run: settle }),
   p("auth-error", "/auth-error?error=access_denied", { run: settle }),
   p("auth-error-plain", "/auth-error", { run: settle }),
+  p("keep-account", "/auth-error?error=ACCOUNT_DELETION_KEEPABLE", {
+    run: settle,
+  }),
   p("connect", "/sign-in", {
     // The guest request never answers, so the page holds its first state.
     run: async (page) => {

@@ -204,8 +204,10 @@ function DeleteAccountDialog({
       }
     >
       You&apos;ll be signed out now, and any paid plan and auto-reload on the
-      workspaces deleted with your account are canceled. This can&apos;t be
-      undone after the deletion date.
+      workspaces deleted with your account are canceled.{" "}
+      {status.canKeepAccount
+        ? "To undo this before the deletion date, sign in and click Keep my account."
+        : "This can't be undone after the deletion date."}
     </ConfirmAction>
   );
 }

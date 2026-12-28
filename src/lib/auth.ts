@@ -54,6 +54,7 @@ import {
   requestPrivacyChoices,
 } from "@/shared/privacy-choices";
 import { markMcpConnected } from "@/server/features/activation/mcpActivation";
+import { keepAccountPlugin } from "@/server/account-deletion/keepAccountPlugin";
 import { assertNotScheduledForDeletion } from "@/server/account-deletion/signInBlock";
 import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
 import { excludeGuestSessions } from "@/server/auth/retired-guests";
@@ -312,6 +313,7 @@ function createAuth() {
         ? [
             ...chatGptSignInPlugins(env),
             stripeProjectsLoginPlugin(),
+            keepAccountPlugin(),
             lastLoginMethodPlugin,
           ]
         : []),
@@ -458,7 +460,7 @@ function createAuth() {
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, ctx) => {
             // Each sign-in resolves the active organization from memberships.
             // last-active org while still a member → most recently joined → a
             // new default one — except a membership-less user with a pending
@@ -471,7 +473,7 @@ function createAuth() {
             ) {
               throw new APIError("UNAUTHORIZED");
             }
-            await assertNotScheduledForDeletion(session.userId);
+            await assertNotScheduledForDeletion(session.userId, ctx);
             const resolved = await resolveSignInHostedOrganization(
               session.userId,
               (body) => auth.api.createOrganization({ body }),
