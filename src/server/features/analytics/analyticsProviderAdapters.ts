@@ -7,6 +7,8 @@ import { PosthogReportingService } from "@/server/features/posthog/services/Post
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PlausibleReportingService } from "@/server/features/plausible/services/PlausibleReportingService";
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
+import { MatomoReportingService } from "@/server/features/matomo/services/MatomoReportingService";
+// oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { UmamiReportingService } from "@/server/features/umami/services/UmamiReportingService";
 import { AnalyticsProvider, DashboardMetricFormat } from "@/shared/analytics";
 
@@ -338,5 +340,60 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
     // Plausible's landing pages carry no goal conversions.
     businessValueMetric: () => BusinessValueMetric.BounceRate,
     hostnameMatch: HostnameMatch.IgnoreWww,
+  },
+  [AnalyticsProvider.Matomo]: {
+    async getConnection(projectId) {
+      const connection = await AnalyticsKeyConnectionRepository.getByProjectId(
+        projectId,
+        AnalyticsProvider.Matomo,
+      );
+      return connection
+        ? { siteName: connection.siteName, timeZone: connection.timeZone }
+        : null;
+    },
+    dashboardMetrics: [
+      { key: "visits", label: "Visits", format: count },
+      { key: "actions", label: "Actions", format: count },
+      { key: "bounceRate", label: "Bounce rate", format: percent },
+      { key: "visitsConverted", label: "Converted visits", format: count },
+    ],
+    trendLabel: "Visits",
+    async readDashboardOverview(projectId) {
+      const overview = await MatomoReportingService.getOrganicOverview({
+        projectId,
+      });
+      return {
+        siteName: overview.source.name,
+        current: overview.current,
+        previous: overview.previous,
+        dailyTrend: dailyTrend(overview.trend, "visits", isoDate),
+        range: overview.request.resolvedDateRange,
+      };
+    },
+    async readOrganicLandingPages(projectId, dates) {
+      const report = await MatomoReportingService.getOrganicLandingPages({
+        projectId,
+        ...dates,
+        limit: 1_000,
+        offset: 0,
+      });
+      return {
+        source: {
+          provider: AnalyticsProvider.Matomo,
+          id: report.source.id,
+          name: report.source.name,
+        },
+        timeZone: report.request.timeZone,
+        rows: report.rows,
+        totalRowCount: report.totalRowCount,
+        hasLimitedData: false,
+        warnings: report.warnings,
+        reportMetadata: null,
+        quota: null,
+      };
+    },
+    // Goals per organic landing page aren't read yet; Matomo has bounce rate.
+    businessValueMetric: () => BusinessValueMetric.BounceRate,
+    hostnameMatch: HostnameMatch.Exact,
   },
 };

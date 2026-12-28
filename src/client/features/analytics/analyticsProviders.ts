@@ -5,6 +5,8 @@ import { PlausibleLogo } from "@/client/features/analytics/PlausibleLogo";
 import { PosthogLogo } from "@/client/features/analytics/PosthogLogo";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { UmamiLogo } from "@/client/features/analytics/UmamiLogo";
+import { matomoConnectionOptions } from "@/client/features/analytics/MatomoConnectionCard";
+import { MatomoLogo } from "@/client/features/analytics/MatomoLogo";
 import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
 import {
   googleConnectionOptions,
@@ -17,6 +19,7 @@ import {
 import { disconnectPlausible } from "@/serverFunctions/plausible";
 import { disconnectPosthog } from "@/serverFunctions/posthog";
 import { disconnectUmami } from "@/serverFunctions/umami";
+import { disconnectMatomo } from "@/serverFunctions/matomo";
 
 /** How each analytics provider is named, drawn and managed in the app. */
 export const ANALYTICS_PROVIDERS: Record<
@@ -63,5 +66,13 @@ export const ANALYTICS_PROVIDERS: Record<
     disconnect: (projectId) => disconnectPlausible({ data: { projectId } }),
     connectionQueryKey: (projectId) =>
       plausibleConnectionOptions(projectId).queryKey,
+  },
+  [AnalyticsProvider.Matomo]: {
+    name: ANALYTICS_PROVIDER_LABELS[AnalyticsProvider.Matomo].name,
+    Logo: MatomoLogo,
+    changeLabel: "Change site",
+    disconnect: (projectId) => disconnectMatomo({ data: { projectId } }),
+    connectionQueryKey: (projectId) =>
+      matomoConnectionOptions(projectId).queryKey,
   },
 };
