@@ -37,6 +37,9 @@ patchedDependencies:
   '@distilled.cloud/cloudflare@0.28.2':
     hash: a8fbc099fe517a0fd8c7fe2dda6d74f8fbf5fe381e0880f7641586b09f9609ba
     path: patches/@distilled.cloud__cloudflare@0.28.2.patch
+  '@tanstack/start-server-core@1.169.39':
+    hash: 294d35948244b76b24ec17fcf775e161aa9c57cc2bdc34a4ef7e6012fe47de91
+    path: patches/@tanstack__start-server-core@1.169.39.patch
   alchemy@2.0.0-beta.61:
     hash: 0afadf1f3698b6e611c6e55d676c63dae758c8b7e088c00b3b4c582e55fa579b
     path: patches/alchemy@2.0.0-beta.61.patch
@@ -10262,7 +10265,7 @@ snapshots:
     dependencies:
       '@tanstack/react-router': 1.170.41(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@tanstack/router-core': 1.171.34
-      '@tanstack/start-server-core': 1.169.39
+      '@tanstack/start-server-core': 1.169.39(patch_hash=294d35948244b76b24ec17fcf775e161aa9c57cc2bdc34a4ef7e6012fe47de91)
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
     transitivePeerDependencies:
@@ -10277,7 +10280,7 @@ snapshots:
       '@tanstack/router-utils': 1.162.3
       '@tanstack/start-client-core': 1.170.34
       '@tanstack/start-plugin-core': 1.171.49(@tanstack/react-router@1.170.41(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(esbuild@0.28.2)(rolldown@1.2.14)(rollup@4.59.0)(vite@8.3.4(@types/node@22.19.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.1))
-      '@tanstack/start-server-core': 1.169.39
+      '@tanstack/start-server-core': 1.169.39(patch_hash=294d35948244b76b24ec17fcf775e161aa9c57cc2bdc34a4ef7e6012fe47de91)
       pathe: 2.0.3
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
@@ -10401,7 +10404,7 @@ snapshots:
       '@tanstack/router-generator': 1.167.40
       '@tanstack/router-plugin': 1.168.42(@tanstack/react-router@1.170.41(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(esbuild@0.28.2)(rolldown@1.2.14)(rollup@4.59.0)(vite@8.3.4(@types/node@22.19.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.1))
       '@tanstack/router-utils': 1.162.3
-      '@tanstack/start-server-core': 1.169.39
+      '@tanstack/start-server-core': 1.169.39(patch_hash=294d35948244b76b24ec17fcf775e161aa9c57cc2bdc34a4ef7e6012fe47de91)
       exsolve: 1.1.1
       lightningcss: 1.33.0
       pathe: 2.0.3
@@ -10430,7 +10433,7 @@ snapshots:
       - vite-plugin-solid
       - webpack
 
-  '@tanstack/start-server-core@1.169.39':
+  '@tanstack/start-server-core@1.169.39(patch_hash=294d35948244b76b24ec17fcf775e161aa9c57cc2bdc34a4ef7e6012fe47de91)':
     dependencies:
       '@tanstack/history': 1.162.4
       '@tanstack/router-core': 1.171.34

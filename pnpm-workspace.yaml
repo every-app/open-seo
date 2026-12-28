@@ -117,6 +117,10 @@ overrides:
 # that actually succeeded. Fixed upstream in 1.0.0-rc; drop on upgrade.
 patchedDependencies:
   "@distilled.cloud/cloudflare@0.28.2": patches/@distilled.cloud__cloudflare@0.28.2.patch
+  # A cancelled Worker request can strand a pending entry or manifest load
+  # for every later request. Cache completed values only. Drop once we ship
+  # the upstream fix for https://github.com/TanStack/router/issues/8951.
+  "@tanstack/start-server-core@1.169.39": patches/@tanstack__start-server-core@1.169.39.patch
   # Two independent fixes in one file (pnpm allows one patch per version):
   # - Workers/WorkerProvider.js: the custom-domain zone lookup read only the
   #   first page (20 zones), so a CUSTOM_DOMAIN on a larger account failed with
