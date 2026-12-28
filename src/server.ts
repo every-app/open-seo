@@ -210,6 +210,7 @@ export { WeeklyReportWorkflow } from "./server/workflows/WeeklyReportWorkflow";
 export { SearchNotificationsWorkflow } from "./server/workflows/SearchNotificationsWorkflow";
 export { RetiredChatStorage as SamChatAgent } from "./server/account-deletion/RetiredChatStorage";
 export { AgentTurn } from "./server/features/agent/AgentTurn";
+export { CloroSlots } from "./server/lib/cloro/CloroSlots";
 
 // Daily OAuth KV garbage collection; must match a trigger in wrangler.jsonc.
 const MCP_OAUTH_PURGE_CRON = "17 3 * * *";

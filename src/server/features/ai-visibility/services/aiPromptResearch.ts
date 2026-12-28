@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import { generateText, Output } from "ai";
 import { uniqueBy } from "remeda";
+import { canWorkInProjects } from "@/lib/org-permissions";
+import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { getAccessibleProject } from "@/server/features/projects/services/projects";
+import { cloroSlots, releaseCloroSlots } from "@/server/lib/cloro/slots";
+import type { SearchProvider } from "../providers/search";
 import {
   answersSchema,
   collectAnswers,
@@ -42,6 +47,7 @@ import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import {
   AI_DEFAULT_TOPIC,
   PromptResearchStage,
+  trackedPromptTexts,
   type AiPromptResearchResult,
   type AiResearchedPrompt,
 } from "@/shared/ai-visibility";
@@ -57,6 +63,9 @@ import { aiProvider } from "./aiVisibilityCost";
 
 const RESEARCH_TTL_SECONDS = 24 * 60 * 60;
 const RESEARCH_TIMEOUT_MS = 60_000;
+const CREDIT_REFUSAL = "You need usage credits to research prompts.";
+const HOLD_REFUSAL =
+  "No credits are available. Another run may be using them. Wait for it to finish or add credits, then retry without poll=true.";
 const questionsSchema = z.object({
   questions: z
     .array(z.string().trim().min(1).max(300))
@@ -117,49 +126,77 @@ const cachedResearchSchema = z.object({
   partial: z.boolean(),
 });
 
-const runSchema = z.object({ id: z.string(), deadline: z.number() });
+const runSchema = z.object({ id: z.string(), deadline: z.number().nullable() });
+
+// A duplicate start can rewrite the receipt after admission. Keep the actual
+// deadline on the run itself so neither a late start nor recovery resets it.
+const deadlineKey = (id: string) => `prompt-research-deadline:${id}`;
+
+function starting(keyword: string, deadline: number | null) {
+  const stage =
+    deadline === null
+      ? PromptResearchStage.Queued
+      : PromptResearchStage.Researching;
+  const remainingMs =
+    deadline === null ? undefined : Math.max(0, deadline - Date.now());
+  return {
+    keyword,
+    stage,
+    remainingMs,
+    prompts: [],
+    running: true,
+    partial: false,
+  };
+}
 
 // Settlement can outlive the search. A late write must never replace a retry.
-function resultKey(id: string) {
-  return `prompt-research-result:${id}`;
-}
+const resultKey = (id: string) => `prompt-research-result:${id}`;
 
 export async function researchAiPrompts(
   input: ResearchAiPromptsInput,
   customer: BillingCustomerContext,
 ): Promise<AiPromptResearchResult> {
-  const deadline = Date.now() + RESEARCH_TIMEOUT_MS;
-  await assertPaidAiSearchPlan(customer.organizationId, "Prompt Research");
+  const immediateDeadline = Date.now() + RESEARCH_TIMEOUT_MS;
+  const { organizationId, userId, userEmail } = customer;
+  const { projectId } = input;
+  await assertPaidAiSearchPlan(organizationId, "Prompt Research");
 
   const project = await ProjectRepository.getProjectForOrganization(
-    input.projectId,
-    customer.organizationId,
+    projectId,
+    organizationId,
   );
   if (!project) throw new AppError("NOT_FOUND");
   const keyword = normalizeAiSuggestion(input.keyword);
+  const hosted = await isHostedServerAuthMode();
+  const canQueue = hosted && !!(env.CLORO_SLOTS || env.SCHEDULED_CLORO);
 
   const receiptKey = await buildCacheKey("ai-visibility:prompt-runs", {
-    organizationId: customer.organizationId,
-    projectId: input.projectId,
+    organizationId,
+    projectId,
     keyword,
     ...RESEARCH_MARKET,
   });
   // Keep a shared run ID across project edits and teammates. Each new run
   // gets fresh context and billing details instead of restarting an old payload.
   const workflow = env.AI_VISIBILITY_WORKFLOW;
-  const previous = runSchema
-    .nullable()
-    .parse(await getCachedStrict(receiptKey));
-  if (previous) {
-    const cached = await getCachedStrict(resultKey(previous.id));
-    if (cached) return formatAnswers(input, cachedResearchSchema.parse(cached));
-    const status = await readWorkflowStatus(workflow, previous.id);
+  const statusOf = async (id: string) => {
+    const status = await readWorkflowStatus(workflow, id);
     if (!status)
       throw new AppError(
         "UPSTREAM_UNAVAILABLE",
         "Could not read the prompt research status.",
       );
-    if (status !== "missing" && isWorkflowActive(status)) {
+    return status === "missing" ? undefined : status;
+  };
+  const previous = runSchema
+    .nullable()
+    .parse(await getCachedStrict(receiptKey));
+  let previousStatus;
+  if (previous) {
+    const cached = await getCachedStrict(resultKey(previous.id));
+    if (cached) return formatAnswers(input, cachedResearchSchema.parse(cached));
+    previousStatus = await statusOf(previous.id);
+    if (previousStatus && isWorkflowActive(previousStatus)) {
       const progress = await readProgress(input, previous);
       if (progress) return progress;
     }
@@ -175,14 +212,9 @@ export async function researchAiPrompts(
       await buildCacheKey("prompt-research", { receiptKey, previous: prior })
     ).replace(":", "-");
   let id = await nextId(previous?.id ?? null);
-  const existing = await readWorkflowStatus(workflow, id);
-  if (!existing)
-    throw new AppError(
-      "UPSTREAM_UNAVAILABLE",
-      "Could not read the prompt research status.",
-    );
-  if (existing !== "missing") {
-    const recovered = { id, deadline };
+  const existing = await statusOf(id);
+  if (existing) {
+    const recovered = { id, deadline: canQueue ? null : immediateDeadline };
     await setCached(receiptKey, recovered, 30 * RESEARCH_TTL_SECONDS);
     if (isWorkflowActive(existing)) {
       const progress = await readProgress(input, recovered);
@@ -193,23 +225,27 @@ export async function researchAiPrompts(
       return formatAnswers(input, cachedResearchSchema.parse(finished));
     id = await nextId(id);
   }
-  if (input.poll)
+  if (input.poll) {
+    const latest = existing ?? previousStatus;
+    const code = latest?.status === "complete" ? latest.output : null;
+    if (code === "CREDITS_UNAVAILABLE") throw new AppError(code, HOLD_REFUSAL);
+    if (code === "INSUFFICIENT_CREDITS")
+      throw new AppError(code, CREDIT_REFUSAL);
     throw new AppError(
       "UPSTREAM_UNAVAILABLE",
       "No cited answers were available. Try again in a moment.",
     );
-  if (
-    (await isHostedServerAuthMode()) &&
-    (await checkUsageCreditsDepleted(customer)).depleted
-  )
-    throw new AppError(
-      "INSUFFICIENT_CREDITS",
-      "You need usage credits to research prompts.",
-    );
-  const [sections, competitors] = await Promise.all([
+  }
+  if (hosted && (await checkUsageCreditsDepleted(customer)).depleted)
+    throw new AppError("INSUFFICIENT_CREDITS", CREDIT_REFUSAL);
+  // Pin the provider in the workflow payload. A waiting run must never
+  // redraw its provider or use its reservation for a different workload.
+  const [provider, sections, competitors] = await Promise.all([
+    aiProvider(["chatgpt"], { ...RESEARCH_MARKET, projectId }, "live"),
     ProjectContextRepository.listSections(project.id),
     ProjectContextRepository.listCompetitors(project.id),
   ]);
+  const deadline = canQueue && provider === "cloro" ? null : immediateDeadline;
   const generationInput = JSON.stringify({
     topic: keyword,
     business: { name: project.name, domain: project.domain },
@@ -221,35 +257,23 @@ export async function researchAiPrompts(
       .map(({ name, domain }) => ({ name, domain })),
   });
 
-  await startWorkflow(
+  const started = await startWorkflow(
     workflow,
     {
       id,
       params: {
-        promptResearch: {
-          deadline,
-          generationInput,
-          projectId: input.projectId,
-        },
-        customer: {
-          organizationId: customer.organizationId,
-          userId: customer.userId,
-          userEmail: customer.userEmail,
-          projectId: input.projectId,
-        },
+        promptResearch: { provider, deadline, generationInput, projectId },
+        customer: { organizationId, userId, userEmail, projectId },
       },
     },
     "Prompt research",
   );
-  await setCached(receiptKey, { id, deadline }, 30 * RESEARCH_TTL_SECONDS);
-  return {
-    keyword: input.keyword,
-    prompts: [],
-    running: true,
-    stage: PromptResearchStage.Researching,
-    partial: false,
-    remainingMs: Math.max(0, deadline - Date.now()),
-  };
+  await setCached(
+    receiptKey,
+    { id, deadline: started || !canQueue ? deadline : null },
+    30 * RESEARCH_TTL_SECONDS,
+  );
+  return starting(input.keyword, deadline);
 }
 
 async function formatAnswers(
@@ -259,11 +283,7 @@ async function formatAnswers(
 ) {
   const state = await getTracker({ projectId: input.projectId });
   const ownBrand = state.brands.find((brand) => brand.own);
-  const tracked = new Set(
-    state.prompts
-      .filter((prompt) => !prompt.archived)
-      .map((prompt) => normalizeAiSuggestion(prompt.text)),
-  );
+  const tracked = trackedPromptTexts(state.prompts);
   const prompts = answers.map((item): AiResearchedPrompt => {
     const sources = item.sources.map((source) => ({
       ...source,
@@ -282,31 +302,49 @@ async function formatAnswers(
 }
 
 export async function runPromptResearch(
-  input: { deadline: number; generationInput: string; projectId: string },
+  input: {
+    provider: SearchProvider;
+    deadline: number | null;
+    generationInput: string;
+    projectId: string;
+  },
   customer: BillingCustomerContext,
   runId: string,
 ) {
-  return withResearchAdmission(
-    customer,
-    "You need usage credits to research prompts.",
-    async () => {
-      const provider = await aiProvider(
-        ["chatgpt"],
-        { ...RESEARCH_MARKET, projectId: input.projectId },
-        "live",
-      );
+  const slots = input.deadline === null ? cloroSlots() : undefined;
+  if (input.deadline === null && !slots)
+    throw new Error("Missing production Cloro limiter");
+  if (slots && !(await slots.claim(runId, MAX_QUESTIONS))) return null;
+  let release: Promise<void> | undefined;
+  try {
+    if (slots) {
+      // Access or the paid plan may have changed while the topic waited.
+      const { userId, organizationId } = customer;
+      const member = await AuthRepository.getMembership(userId, organizationId);
+      if (!member || !canWorkInProjects(member.role))
+        throw new AppError("FORBIDDEN");
+      const access = { userId, organizationId, role: member.role };
+      if (!(await getAccessibleProject(access, input.projectId)))
+        throw new AppError("FORBIDDEN");
+      await assertPaidAiSearchPlan(organizationId, "Prompt Research");
+    }
+    return await withResearchAdmission(customer, CREDIT_REFUSAL, async () => {
+      const deadline = input.deadline ?? Date.now() + RESEARCH_TIMEOUT_MS;
+      if (env.CLORO_SLOTS)
+        await setCached(deadlineKey(runId), deadline, 60 * 60);
       const questions = await generateQuestions(
         input.generationInput,
         input.projectId,
         customer,
-        input.deadline,
+        deadline,
       );
       const result = await collectAnswers(
-        questions,
+        { questions, runId, deadline, provider: input.provider },
         customer,
-        runId,
-        input.deadline,
-        provider,
+        () => {
+          if (slots)
+            release = releaseCloroSlots(slots, runId, questions.length);
+        },
       );
       await setCached(
         resultKey(runId),
@@ -314,8 +352,18 @@ export async function runPromptResearch(
         result.partial ? 15 * 60 : RESEARCH_TTL_SECONDS,
       );
       return { count: result.answers.length };
-    },
-  );
+    });
+  } catch (error) {
+    // Only the refusal code needs to survive the workflow boundary for polls.
+    if (error instanceof AppError && error.code === "INSUFFICIENT_CREDITS")
+      return error.details?.reason === "CREDITS_UNAVAILABLE"
+        ? error.details.reason
+        : error.code;
+    throw error;
+  } finally {
+    // Once dispatched, only each check knows when its upstream work ended.
+    if (slots) await (release ?? releaseCloroSlots(slots, runId));
+  }
 }
 
 async function generateQuestions(
@@ -359,8 +407,15 @@ async function readProgress(
   input: ResearchAiPromptsInput,
   run: z.infer<typeof runSchema>,
 ) {
+  const deadline =
+    run.deadline ??
+    z
+      .number()
+      .nullable()
+      .parse(await getCachedStrict(deadlineKey(run.id)));
+  if (deadline === null) return starting(input.keyword, deadline);
   const { answers, total, reviewed } = await readAnswers(run.id);
-  const remainingMs = run.deadline - Date.now();
+  const remainingMs = deadline - Date.now();
   if (remainingMs <= 0 || answers.length === total) {
     if (!answers.length) return null;
     return formatAnswers(input, {

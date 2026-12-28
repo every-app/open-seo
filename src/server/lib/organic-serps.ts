@@ -31,7 +31,10 @@ type KeywordBatch<T> = (
   onBilled?: Billed,
 ) => Promise<PromiseSettledResult<T>[]>;
 interface OrganicSerps {
-  live: typeof fetchLiveSerp;
+  live: (
+    query: SerpQuery,
+    signal?: AbortSignal,
+  ) => ReturnType<typeof fetchLiveSerp>;
   liveRetries: number;
   keywords: KeywordBatch<string | SerpLiveItem[]>;
   postRanks: (
@@ -57,7 +60,7 @@ const providers = {
     pollRank: (input) => fetchRankCheckTaskResult(input),
   },
   cloro: {
-    live: (query) => fetchCloroLiveSerp(query),
+    live: (query, signal) => fetchCloroLiveSerp(query, { signal }),
     // Cloro handles retries inside the original search deadline.
     liveRetries: 0,
     keywords: (customer, queries, onBilled) =>
@@ -72,12 +75,13 @@ const providers = {
 export async function researchSerp(
   query: SerpQuery,
   onBilled: (provider: SerpProvider, costUsd: number) => void,
+  signal?: AbortSignal,
 ) {
   const provider = await chooseSerpProvider(query);
   const adapter = providers[provider];
   for (let attempt = 1; ; attempt++) {
     try {
-      const response = await adapter.live(query);
+      const response = await adapter.live(query, signal);
       onBilled(provider, response.billing.costUsd);
       return response.data;
     } catch (error) {

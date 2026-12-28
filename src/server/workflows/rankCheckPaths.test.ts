@@ -5,6 +5,8 @@ import type { RankCheckTaskInput } from "@/server/lib/dataforseo";
 import { retryRankChecks } from "./rankCheckRetries";
 import { runQueuedCheck, type CheckContext } from "./rankCheckPaths";
 
+vi.mock("cloudflare:workers", () => ({ env: {} }));
+
 const mocks = vi.hoisted(() => ({
   getSnapshotsForRun: vi.fn(),
   getBestPositionsForKeywords: vi.fn(),

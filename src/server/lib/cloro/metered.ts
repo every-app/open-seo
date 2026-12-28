@@ -45,7 +45,9 @@ export async function fetchCloroLiveSerpsBatch(
                 query.depth ?? SERP_ANALYSIS_DEPTH,
               ),
               execute: () =>
-                fetchCloroLiveSerp(query, CLORO_INTERACTIVE_TIMEOUT_MS),
+                fetchCloroLiveSerp(query, {
+                  timeoutMs: CLORO_INTERACTIVE_TIMEOUT_MS,
+                }),
             },
           ],
           onBilled,

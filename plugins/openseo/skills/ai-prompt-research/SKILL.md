@@ -23,7 +23,7 @@ The project-context tools are free and shared with the app and other agents.
 
 ## OpenSEO MCP tools
 
-- `research_ai_visibility_prompts` generates questions using the project context and checks them in ChatGPT. Returns up to 20 prompts with cited `sources`, `ownDomainCited`, `brandMentioned` and `tracked`, most relevant first. Uses credits for generation and up to 20 live checks per topic. Research stops after one minute. Complete results are cached for 24 hours and partial results for 15 minutes. US English only. Requires a paid plan in hosted mode.
+- `research_ai_visibility_prompts` generates questions using the project context and checks them in ChatGPT. Returns up to 20 prompts with cited `sources`, `ownDomainCited`, `brandMentioned` and `tracked`, most relevant first. Uses credits for generation and up to 20 live checks per topic. Hosted OpenSEO may queue topics when the search provider is busy. Each topic takes up to a minute once it starts. Complete results are cached for 24 hours and partial results for 15 minutes. US English only. Requires a paid plan in hosted mode.
 - `explore_prompt`: optional. Asks ChatGPT one prompt through its API and returns today's answer, citations, a `brandMentioned` flag for `highlightBrand`, and `fanOutQueries`, the web searches the model ran before answering. Charged at actual usage per uncached answer; cached answers are free for seven days. Requires a paid plan in hosted mode.
 - `list_saved_keywords` and, when `get_project_context` says Search Console is connected, a bounded `get_search_console_performance` read: free sources of head terms the business already cares about.
 

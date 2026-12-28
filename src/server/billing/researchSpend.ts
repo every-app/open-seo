@@ -17,6 +17,7 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import type { CreditFeature } from "@/shared/billing-credit-features";
+import { errorCodeSchema } from "@/shared/error-codes";
 
 export type ResearchSpend = {
   provider: "openrouter" | "dataforseo" | "context" | "cloro";
@@ -55,9 +56,8 @@ export async function withResearchAdmission<T>(
     throw new AppError("INSUFFICIENT_CREDITS", refusal);
   let hold = await holdTaskCredits(customer, gate);
   if (!hold) {
-    // Research admitted at the same moment took its hold first, so the
-    // reading above is stale. Ask once more for what is left now: the rest of
-    // the monthly credits, or top-up credits once those are all held.
+    // Credits may have been reserved or spent since the gate. Check once
+    // more in case we can still use a smaller hold or top-up credits.
     const left = await getUsageCreditsRemaining(customer.organizationId);
     available = left.monthlyRemaining + left.topupRemaining;
     if (available > 0 && available >= minimumCredits)
@@ -67,6 +67,7 @@ export async function withResearchAdmission<T>(
     throw new AppError(
       "INSUFFICIENT_CREDITS",
       "Your remaining credits are in use by other research that's still running. Try again when it finishes, or add credits.",
+      { reason: errorCodeSchema.enum.CREDITS_UNAVAILABLE },
     );
   }
   try {

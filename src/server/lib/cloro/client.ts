@@ -12,6 +12,8 @@ import {
 } from "@/server/lib/provider-retry";
 import { timeSearch } from "@/server/lib/searchTiming";
 import { CLORO_USD_PER_CREDIT } from "./pricing";
+import { cloroSlots, finishCloroSlot, waitForCloroSlot } from "./slots";
+import { runAfterResponse } from "../background";
 
 const CLORO_API_BASE = "https://api.cloro.dev";
 // Default for async task requests and time-limited website research.
@@ -57,6 +59,7 @@ export enum CloroLiveSearch {
 
 export type CloroPostOptions = CloroRequestOptions & {
   retryFor?: CloroLiveSearch;
+  finishReservedSlot?: (disconnected: boolean) => void;
 };
 
 function parseCreditsHeader(response: Response): number | null {
@@ -171,6 +174,7 @@ async function requestCloro(
   body: unknown,
   options: CloroRequestOptions & {
     retry?: { search: CloroLiveSearch; status?: number };
+    disconnected?: boolean;
   } = {},
 ): Promise<CloroResponse> {
   const cloroFetch = await getCloroFetch();
@@ -179,25 +183,28 @@ async function requestCloro(
   }
 
   const maxRetries = method === "GET" ? CLORO_GET_MAX_RETRIES : 0;
+  const live = method === "POST" && operation.startsWith("/v1/monitor/");
   const { retry } = options;
   const signal =
     options.signal ??
     AbortSignal.timeout(options.timeoutMs ?? CLORO_REQUEST_TIMEOUT_MS);
 
   for (let attempt = 0; ; attempt++) {
+    if (signal.aborted) throw asTimeoutError(signal.reason, operation);
+    const payload = method === "POST" ? JSON.stringify(body) : undefined;
     let response: Response;
     try {
-      signal.throwIfAborted();
       response = await cloroFetch(url, {
         method,
         headers: {
           Accept: "application/json",
           ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
         },
-        body: method === "POST" ? JSON.stringify(body) : undefined,
+        body: payload,
         signal,
       });
     } catch (error) {
+      if (live) options.disconnected = true;
       throw asTimeoutError(error, operation);
     }
 
@@ -263,11 +270,11 @@ async function requestCloro(
         continue;
       }
       if (
+        live &&
         response.status === 429 &&
         noReportedCharge &&
         cloroErrorSchema.safeParse(json).data?.error?.code ===
-          "CONCURRENCY_LIMIT_EXCEEDED" &&
-        operation.startsWith("/v1/monitor/")
+          "CONCURRENCY_LIMIT_EXCEEDED"
       ) {
         throw new ProviderLimitError(
           ProviderLimit.Concurrency,
@@ -299,24 +306,44 @@ export function cloroPost(
   body: unknown,
   options: CloroPostOptions = {},
 ): Promise<CloroResponse> {
-  const signal =
-    options.signal ??
-    AbortSignal.timeout(options.timeoutMs ?? CLORO_REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(
+    options.timeoutMs ?? CLORO_REQUEST_TIMEOUT_MS,
+  );
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, timeout])
+    : timeout;
+  const live = path.startsWith("/v1/monitor/");
   const retry =
-    path.startsWith("/v1/monitor/") && options.retryFor
-      ? { search: options.retryFor }
-      : undefined;
-  return timeSearch("provider", path, () =>
+    live && options.retryFor ? { search: options.retryFor } : undefined;
+  const request = { signal, retry, disconnected: false };
+  const send = () =>
     withProviderBackoff(
       signal,
-      () =>
-        requestCloro("POST", CLORO_API_BASE + path, path, body, {
-          signal,
-          retry,
-        }),
+      () => requestCloro("POST", CLORO_API_BASE + path, path, body, request),
       { untilDeadline: true },
-    ),
-  );
+    );
+  return timeSearch("provider", path, async () => {
+    if (options.finishReservedSlot) {
+      try {
+        return await send();
+      } finally {
+        options.finishReservedSlot(request.disconnected);
+      }
+    }
+    const slots = live ? cloroSlots() : undefined;
+    if (!slots) return send();
+    const id = crypto.randomUUID();
+    try {
+      // Waiting and every provider retry share one deadline and one slot.
+      await waitForCloroSlot(slots, id, signal);
+      if (signal.aborted) throw asTimeoutError(signal.reason, path);
+      return await send();
+    } finally {
+      await runAfterResponse(
+        finishCloroSlot(slots, id, 0, request.disconnected),
+      );
+    }
+  });
 }
 
 export function getCloroTask(

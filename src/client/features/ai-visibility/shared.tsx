@@ -6,6 +6,7 @@ import {
   SkeletonRows,
 } from "@/client/components/optic";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -225,11 +226,13 @@ export function AiLoadFailed({
   title,
   error,
   retry,
+  retryAfterTopUp,
   retrying = false,
 }: {
   title: string;
   error: unknown;
   retry: () => void;
+  retryAfterTopUp?: boolean;
   retrying?: boolean;
 }) {
   if (getErrorCode(error) === "INSUFFICIENT_CREDITS")
@@ -240,7 +243,11 @@ export function AiLoadFailed({
         </span>
         <h3>You're out of credits</h3>
         <div className="o-actions">
-          <GetCreditsButton />
+          <PaidSearchActions
+            outOfCredits
+            onRetry={retryAfterTopUp ? retry : undefined}
+            retrying={retrying}
+          />
         </div>
       </div>
     );

@@ -211,7 +211,10 @@ export type LiveBatchInput<Task extends AiTaskRef = AiTask> =
   | AiLiveTask<Task>[]
   | AiTaskBatch<Task>;
 
-export type PromptResearchCheck = ResearchMeter & { deadline: number };
+export type PromptResearchCheck = ResearchMeter & {
+  deadline: number;
+  finishCloro: (disconnected: boolean) => void;
+};
 
 /** One paid attempt. The workflow checkpoints the remaining prompts before retrying. */
 export async function searchLive(

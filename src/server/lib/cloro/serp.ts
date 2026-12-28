@@ -85,13 +85,13 @@ function buildCloroGooglePayload(input: SerpQuery) {
 
 export async function fetchCloroLiveSerp(
   input: SerpQuery,
-  timeoutMs?: number,
+  options?: { timeoutMs?: number; signal?: AbortSignal },
 ): Promise<DataforseoApiResponse<SerpLiveItem[]>> {
   return monitorCloro(
     "google",
     buildCloroGooglePayload(input),
     mapCloroGoogleResultToSerpItems,
-    { timeoutMs, retryFor: CloroLiveSearch.Serp },
+    { ...options, retryFor: CloroLiveSearch.Serp },
   );
 }
 

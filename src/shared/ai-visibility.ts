@@ -1,3 +1,4 @@
+import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import {
   getIsoCountryCode,
   LOCATION_OPTIONS,
@@ -186,6 +187,15 @@ export interface AiTrackerState {
   recentRuns: AiRun[];
   providerConfigured: boolean;
 }
+
+export function trackedPromptTexts(prompts: AiPrompt[]) {
+  return new Set(
+    prompts
+      .filter((prompt) => !prompt.archived)
+      .map((prompt) => normalizeAiSuggestion(prompt.text)),
+  );
+}
+
 export interface AiResearchedPrompt {
   text: string;
   /** Near-duplicate prompts merged into this one. */
@@ -201,6 +211,7 @@ export interface AiResearchedPrompt {
   tracked: boolean;
 }
 export enum PromptResearchStage {
+  Queued = "queued",
   Researching = "researching",
   Collecting = "collecting",
   Reviewing = "reviewing",

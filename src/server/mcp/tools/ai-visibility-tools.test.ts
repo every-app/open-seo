@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   authorize: vi.fn(),
   service: {
     getTracker: vi.fn(),
+    researchPrompts: vi.fn(),
     saveTracker: vi.fn(),
     estimateCost: vi.fn(),
     setSchedule: vi.fn(),
@@ -128,6 +129,24 @@ describe("AI visibility assistant tools", () => {
       definitions.getAiVisibilityTrackerTool.handler({ projectId }, context),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.service.getTracker).not.toHaveBeenCalled();
+  });
+  it("tells text and structured clients to keep polling queued research", async () => {
+    const keyword = "coffee grinders";
+    mocks.service.researchPrompts.mockResolvedValueOnce({
+      keyword,
+      running: true,
+      stage: "queued",
+      prompts: [],
+      partial: false,
+    });
+    const result = await definitions.researchAiVisibilityPromptsTool.handler(
+      { projectId, keyword, poll: true },
+      context,
+    );
+    expect(result.structuredContent).toMatchObject({
+      data: { running: true, stage: "queued" },
+    });
+    expect(textContent(result)).toContain("queued. Repeat with poll=true");
   });
   it("reads existing progress once without starting another check", async () => {
     const result = await definitions.getAiVisibilityRunTool.handler(

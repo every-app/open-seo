@@ -27,6 +27,8 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "An active hosted subscription is required before you can use OpenSEO.",
   INSUFFICIENT_CREDITS:
     "You don't have enough credits for this. Upgrade your plan or buy more credits to keep going.",
+  CREDITS_UNAVAILABLE:
+    "No credits are available. Another run may be using them. Try again when it finishes, or add credits.",
   PAYMENT_METHOD_REQUIRED:
     "We couldn't charge a card on file. Add or update your card in the billing portal, then try again.",
   PAYMENT_ACTION_REQUIRED:

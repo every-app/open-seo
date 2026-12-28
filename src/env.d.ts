@@ -15,6 +15,10 @@ declare namespace Cloudflare {
     // Hosted rank checks and scheduled AI visibility share a consumer pool.
     // oxlint-disable-next-line typescript-eslint/consistent-type-imports
     SCHEDULED_CLORO?: Queue<import("./server/lib/cloro/scheduled").CloroJob>;
+    CLORO_SLOTS?: DurableObjectNamespace<
+      // oxlint-disable-next-line typescript-eslint/consistent-type-imports
+      import("./server/lib/cloro/CloroSlots").CloroSlots
+    >;
 
     AGENT_TURN: DurableObjectNamespace<
       // oxlint-disable-next-line typescript-eslint/consistent-type-imports

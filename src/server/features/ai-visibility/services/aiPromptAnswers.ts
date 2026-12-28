@@ -9,6 +9,7 @@ import {
   startWorkflow,
 } from "@/server/lib/startWorkflow";
 import { AppError } from "@/server/lib/errors";
+import { cloroSlots, finishCloroSlot } from "@/server/lib/cloro/slots";
 import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
 import {
   requiresSerialChecks,
@@ -104,12 +105,14 @@ export async function runPromptBatch(
   customer: BillingCustomerContext,
 ) {
   const { runId, deadline, provider, offset, questions } = batch;
+  const slots = provider === "cloro" ? cloroSlots() : undefined;
   let costUsd = 0;
   // Dispatch each question separately so an earlier answer can be published
   // while the other requests in this worker are still running.
   async function check(prompt: string, index: number) {
     const slot = offset + index;
     let cost = 0;
+    let cleanup: Promise<void> | undefined;
     await searchLive(
       {
         runId,
@@ -118,6 +121,10 @@ export async function runPromptBatch(
         attempt: 1,
         research: {
           deadline,
+          finishCloro(disconnected) {
+            if (slots)
+              cleanup = finishCloroSlot(slots, runId, slot, disconnected);
+          },
           recordResearchCost(usd) {
             cost = usd;
             costUsd += usd;
@@ -158,6 +165,9 @@ export async function runPromptBatch(
         reason: error instanceof AppError ? error.code : "unexpected",
       }),
     );
+    // Save the answer before waiting on cleanup. A check that expired before
+    // reaching the client still owns its original slot.
+    if (slots) await (cleanup ?? finishCloroSlot(slots, runId, slot, false));
   }
   if (batch.serial) {
     for (const [index, prompt] of questions.entries()) {
@@ -182,11 +192,14 @@ async function recoverCost(key: string) {
 }
 
 export async function collectAnswers(
-  questions: string[],
+  {
+    questions,
+    runId,
+    deadline,
+    provider,
+  }: Omit<PromptBatch, "offset" | "serial">,
   customer: BillingCustomerContext,
-  runId: string,
-  deadline: number,
-  provider: SearchProvider,
+  onDispatch?: () => void,
 ) {
   const startedAt = Date.now();
   const serial = await requiresSerialChecks(provider);
@@ -197,6 +210,7 @@ export async function collectAnswers(
   // The coordinator handles the first four while up to four siblings get
   // their own outbound connection slots. Never replay a paid batch.
   const stages: BatchStage[] = [BatchStage.Check];
+  onDispatch?.();
   const runs = batches.map(async (group, index) => {
     const promptBatch = {
       provider,

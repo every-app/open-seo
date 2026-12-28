@@ -113,14 +113,21 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
       return pgStep(step, "prompt-batch", LIVE_STEP, () =>
         runPromptBatch(payload.promptBatch, payload.customer),
       );
-    if ("promptResearch" in payload)
-      return pgStep(step, "prompt-research", LIVE_STEP, () =>
-        runPromptResearch(
-          payload.promptResearch,
-          payload.customer,
-          event.instanceId,
-        ),
-      );
+    if ("promptResearch" in payload) {
+      // Only a checkpoint confirming no paid work started can loop.
+      for (let attempt = 0; ; attempt++) {
+        const name = attempt ? `prompt-research-${attempt}` : "prompt-research";
+        const result = await pgStep(step, name, LIVE_STEP, () =>
+          runPromptResearch(
+            payload.promptResearch,
+            payload.customer,
+            event.instanceId,
+          ),
+        );
+        if (result !== null) return result;
+        await step.sleep(`wait-${name}`, "5 seconds");
+      }
+    }
     if ("setupProjectId" in payload)
       // No retries: each attempt is a paid model call. The user can retry.
       return pgStep(

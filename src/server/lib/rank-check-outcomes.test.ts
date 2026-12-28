@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchCloroRankCheckTaskResult } from "./cloro/serp";
 import { fetchRankCheckTaskResult } from "./dataforseo/serp";
 
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("./provider-access", () => ({
   getCloroFetch: async () => fetch,
   getDataforseoFetch: async () => fetch,

@@ -24,6 +24,7 @@ const {
   listCompetitors: vi.fn(),
   listKeywords: vi.fn(),
 }));
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("ai", async (importOriginal) => ({
   NoObjectGeneratedError: (await importOriginal<typeof Ai>())
     .NoObjectGeneratedError,

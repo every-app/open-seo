@@ -131,7 +131,14 @@ const makeResources = (stage: string, usesD1: boolean) => {
     // in the Cloudflare dashboard: a managed Flag resource would push its
     // declared state back over a flip made during an outage whenever a deploy
     // updated it.
-    ...(prod ? { FLAGS: Cloudflare.Flagship.App("FLAGS", {}).pipe(keep) } : {}),
+    ...(prod
+      ? {
+          FLAGS: Cloudflare.Flagship.App("FLAGS", {}).pipe(keep),
+          CLORO_SLOTS: Cloudflare.DurableObject("CLORO_SLOTS", {
+            className: "CloroSlots",
+          }),
+        }
+      : {}),
   };
 };
 

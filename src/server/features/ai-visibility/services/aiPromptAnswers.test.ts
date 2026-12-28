@@ -84,11 +84,13 @@ it("keeps partial Prompt Research results without replaying a gateway timeout", 
     .mockResolvedValueOnce(new Response(null, { status: 524 }))
     .mockRejectedValue(new Error("Unexpected retry"));
   const result = await collectAnswers(
-    questions.slice(0, 2),
+    {
+      questions: questions.slice(0, 2),
+      runId: "cloro-partial",
+      deadline: Date.now() + 60_000,
+      provider: "cloro",
+    },
     customer,
-    "cloro-partial",
-    Date.now() + 60_000,
-    "cloro",
   );
   expect(request).toHaveBeenCalledTimes(2);
   expect(result.partial).toBe(true);
@@ -120,11 +122,13 @@ it("waits through repeated free Cloro refusals on the original research deadline
   vi.stubGlobal("fetch", request);
   try {
     const run = collectAnswers(
-      questions.slice(0, 4),
+      {
+        questions: questions.slice(0, 4),
+        runId: "cloro-run",
+        deadline: Date.now() + 60_000,
+        provider: "cloro",
+      },
       customer,
-      "cloro-run",
-      Date.now() + 60_000,
-      "cloro",
     );
     await vi.runAllTimersAsync();
     const result = await run;
@@ -175,11 +179,13 @@ it("reports a polling deadline separately from a failed batch", async () => {
       },
     });
     const run = collectAnswers(
-      questions.slice(0, 5),
+      {
+        questions: questions.slice(0, 5),
+        runId: "slow",
+        deadline: Date.now() + 1000,
+        provider: "dataforseo",
+      },
       customer,
-      "slow",
-      Date.now() + 1000,
-      "dataforseo",
     );
     await vi.advanceTimersByTimeAsync(1000);
     expect((await run).partial).toBe(false);
@@ -228,7 +234,10 @@ it("ends a provider outage after one wave and settles only reported costs", asyn
         }),
       );
     const failed = expect(
-      collectAnswers(questions, customer, "outage", deadline, "dataforseo"),
+      collectAnswers(
+        { questions, runId: "outage", deadline, provider: "dataforseo" },
+        customer,
+      ),
     ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
     await vi.advanceTimersByTimeAsync(60_000);
     await failed;
@@ -300,11 +309,13 @@ it("shows early citations while all five groups are working and keeps the final 
     },
   }));
   const run = collectAnswers(
-    questions,
+    {
+      questions,
+      runId: "prompt-research",
+      deadline: Date.now() + 60_000,
+      provider: "dataforseo",
+    },
     customer,
-    "prompt-research",
-    Date.now() + 60_000,
-    "dataforseo",
   );
   await vi.waitFor(() => expect(calls).toBe(20));
   await vi.waitFor(() =>

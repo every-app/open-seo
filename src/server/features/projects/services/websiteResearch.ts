@@ -266,6 +266,7 @@ export async function researchWebsite(
                               costUsd,
                             });
                         },
+                        abortSignal,
                       );
                       return {
                         keyword,

@@ -99,6 +99,7 @@ export function cloroLiveAnswers(
               },
               {
                 timeoutMs,
+                finishReservedSlot: research?.finishCloro,
                 retryFor: research ? undefined : CloroLiveSearch.AiVisibility,
               },
             );
