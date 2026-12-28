@@ -375,7 +375,7 @@ it.each(["ideas", "suggestions"])(
   },
 );
 
-it("propagates non-timeout failures even when one source succeeds", async () => {
+it("propagates unexpected errors even when one source succeeds", async () => {
   const input = autoInput("partial");
   mocks.fetchRows
     .mockResolvedValueOnce([nationalPlumber])

@@ -27,6 +27,47 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+type ToolOutcome = {
+  success: boolean;
+  errorCode?: string;
+  seedCount?: number;
+  failedSeedCount?: number;
+  partialSeedCount?: number;
+};
+
+function structuredOutcome(
+  toolName: string,
+  result: Record<string, unknown> | undefined,
+): ToolOutcome {
+  if (result?.status === "error" || result?.ok === false) {
+    const code =
+      result.status === "error" && isRecord(result.error)
+        ? result.error.code
+        : undefined;
+    const reason = result.ok === false ? result.reason : undefined;
+    const errorCode = typeof code === "string" ? code : reason;
+    return {
+      success: false,
+      errorCode: typeof errorCode === "string" ? errorCode : undefined,
+    };
+  }
+  // A seed can succeed with one source missing, or fail outright. Send
+  // counts only, never the seed text or provider errors.
+  if (toolName === "research_keywords" && Array.isArray(result?.results)) {
+    const seeds = result.results.filter(isRecord);
+    const failed = seeds.filter((seed) => seed.ok === false).length;
+    const success = failed < seeds.length;
+    return {
+      success,
+      errorCode: success ? undefined : "ALL_SEEDS_FAILED",
+      seedCount: seeds.length,
+      failedSeedCount: failed,
+      partialSeedCount: seeds.filter((seed) => seed.partial === true).length,
+    };
+  }
+  return { success: true };
+}
+
 function formatValidationIssues(error: z.ZodError) {
   return error.issues
     .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
@@ -37,9 +78,7 @@ function formatValidationIssues(error: z.ZodError) {
 function captureMcpToolCall(
   toolName: string,
   context: ToolContext,
-  outcome: {
-    success: boolean;
-    errorCode?: string;
+  outcome: ToolOutcome & {
     durationMs?: number;
     projectId?: string;
     rowCount?: number;
@@ -64,6 +103,9 @@ function captureMcpToolCall(
         duration_ms: outcome.durationMs,
         project_id: outcome.projectId,
         row_count: outcome.rowCount,
+        seed_count: outcome.seedCount,
+        failed_seed_count: outcome.failedSeedCount,
+        partial_seed_count: outcome.partialSeedCount,
         quota_remaining: outcome.quotaRemaining,
         invalid_fields: outcome.invalidFields,
       },
@@ -172,27 +214,14 @@ export function instrumentMcpToolHandler<TArgs>(
       const structured = isRecord(result.structuredContent)
         ? result.structuredContent
         : undefined;
-      const returnedFailure =
-        structured?.status === "error" || structured?.ok === false;
-      const returnedError =
-        structured?.status === "error" && isRecord(structured.error)
-          ? structured.error.code
-          : undefined;
-      const returnedReason =
-        structured?.ok === false ? structured.reason : undefined;
+      const outcome = structuredOutcome(toolName, structured);
       const meta = isRecord(structured?.meta) ? structured.meta : undefined;
       const quota = isRecord(structured?.quota) ? structured.quota : undefined;
       const tokensPerDay = isRecord(quota?.tokensPerDay)
         ? quota.tokensPerDay
         : undefined;
-      const returnedFailureCode =
-        typeof returnedError === "string"
-          ? returnedError
-          : typeof returnedReason === "string"
-            ? returnedReason
-            : undefined;
       const succeeded =
-        !result.isError && !outputValidationFailed && !returnedFailure;
+        !result.isError && !outputValidationFailed && outcome.success;
       captureMcpToolCall(
         toolName,
         context,
@@ -203,8 +232,8 @@ export function instrumentMcpToolHandler<TArgs>(
               durationMs: Math.round(performance.now() - startedAt),
             }
           : {
+              ...outcome,
               success: succeeded,
-              errorCode: returnedFailureCode,
               durationMs: Math.round(performance.now() - startedAt),
               projectId:
                 typeof meta?.projectId === "string"

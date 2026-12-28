@@ -1,3 +1,4 @@
+import { AppError } from "@/server/lib/errors";
 import type { EnrichedKeyword } from "./helpers";
 
 export type KeywordSource = "related" | "suggestions" | "ideas";
@@ -24,11 +25,14 @@ export function partialResult(
   source: "suggestions" | "ideas",
   rows: EnrichedKeyword[],
 ) {
-  if (
-    !rows.length ||
-    !(error instanceof Error) ||
-    error.name !== "DataForSEOTimeoutError"
-  )
-    throw error;
+  const timedOut =
+    error instanceof Error && error.name === "DataForSEOTimeoutError";
+  // Only HTTP 5xx responses get this code on the transport. Charged task
+  // failures can share the code and must still surface as errors.
+  const serverError =
+    error instanceof AppError &&
+    error.name === "DataForSEOHttpError" &&
+    error.code === "UPSTREAM_UNAVAILABLE";
+  if (!rows.length || !(timedOut || serverError)) throw error;
   return { rows, source, usedFallback: false, partial: true };
 }
