@@ -15,7 +15,7 @@ export function everyAppCloudflare({ mode }: { mode: string }) {
     inspectorPort: false,
     viteEnvironment: { name: "ssr" },
     // Local dev never touches remote resources.
-    remoteBindings: false,
+    remoteBindings: process.env.OPENSEO_AI_PROVIDER === "workers-ai",
     // OpenSEO types its Env itself (src/env.d.ts).
     types: { generate: false },
     auxiliaryWorkers: [
