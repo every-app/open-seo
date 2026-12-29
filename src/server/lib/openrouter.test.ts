@@ -1,7 +1,11 @@
 import { generateText, streamText } from "ai";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import {
+  getWorkersEnv,
+  isEveryAppServerAuthMode,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
 import {
   getAgentModel,
   getResearchModel,
@@ -11,7 +15,8 @@ import {
 
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn(),
-  isEveryAppServerAuthMode: async () => false,
+  isEveryAppServerAuthMode: vi.fn(async () => false),
+  getWorkersEnv: vi.fn(async () => null),
   getOptionalEnvValue: async (name: string) =>
     name === "OPENROUTER_API_KEY" ? "test" : undefined,
   getRequiredEnvValue: vi.fn(async () => "test"),
@@ -30,6 +35,20 @@ beforeEach(() => {
 
 it("defaults agent chat and suggested questions to the latest GPT Luna", async () => {
   expect((await getAgentModel())?.modelId).toBe("~openai/gpt-luna-latest");
+});
+
+it("uses the native binding for agent and research models on EveryApp", async () => {
+  vi.mocked(isEveryAppServerAuthMode).mockResolvedValue(true);
+  vi.mocked(getWorkersEnv).mockResolvedValue({ AI: { run: vi.fn() } });
+  try {
+    expect((await getAgentModel())?.modelId).toBe("@cf/zai-org/glm-4.7-flash");
+    expect((await getResearchModel("high")).modelId).toBe(
+      "@cf/zai-org/glm-4.7-flash",
+    );
+  } finally {
+    vi.mocked(isEveryAppServerAuthMode).mockResolvedValue(false);
+    vi.mocked(getWorkersEnv).mockResolvedValue(null);
+  }
 });
 
 it.each(["research", "suggestion", "chat"])(

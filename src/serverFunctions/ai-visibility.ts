@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { getOpenRouterProvider } from "@/server/lib/openrouter";
+import { hasResearchProvider } from "@/server/lib/openrouter";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { captureMetaSetupStep, MetaSetupEvent } from "@/server/referrals/meta";
@@ -62,7 +62,7 @@ export const getAiResearchSetup = createServerFn({ method: "POST" })
     if (
       (setup.status === "none" || setup.status === "failed") &&
       !(await isHostedServerAuthMode()) &&
-      !(await getOpenRouterProvider())
+      !(await hasResearchProvider())
     ) {
       return { ...setup, status: "needs_openrouter_key" as const };
     }
