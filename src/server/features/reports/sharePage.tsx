@@ -9,6 +9,7 @@ import {
 import { REPORT_IFRAME_SANDBOX } from "@/shared/report-sandbox";
 import { sharePath } from "@/shared/report-share";
 import { domainField } from "@/types/schemas/domain";
+import type { ReportBranding } from "@/types/schemas/reportBranding";
 
 // The public face of a shared report, `/s/<token>`: a slim bar and the
 // document in the same sandboxed frame the in-app viewer uses. Rendered to a
@@ -77,10 +78,12 @@ function TryButton() {
 
 function Document({
   title,
+  brand,
   head,
   children,
 }: {
   title: string;
+  brand?: ReportBranding | null;
   head?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -93,9 +96,12 @@ function Document({
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
         <meta name="robots" content="noindex, nofollow" />
-        <title>{`${title} - OpenSEO`}</title>
+        <title>{`${title} - ${brand?.name ?? "OpenSEO"}`}</title>
         {head}
-        <link rel="icon" href="/favicon.ico" />
+        <link
+          rel="icon"
+          href={brand?.logo ?? (brand?.whiteLabel ? "data:," : "/favicon.ico")}
+        />
         <style dangerouslySetInnerHTML={{ __html: STYLES }} />
       </head>
       <body>{children}</body>
@@ -163,6 +169,9 @@ export async function renderSharePage(
   }
 
   const description = reportPreview(report.summary);
+  const brand = report.branding;
+  const name = brand?.name ?? "OpenSEO";
+  const alt = `${report.title} - ${name}`;
   const canonical = `${new URL(request.url).origin}${sharePath(token)}`;
   const domain = domainField.safeParse(report.projectDomain);
   // These parameters only version the URL; the image route reads its content
@@ -171,15 +180,18 @@ export async function renderSharePage(
     v: report.updatedAt,
     domain: domain.success ? domain.data : "",
   });
+  if (report.brandingUpdatedAt)
+    imageVersion.set("brand", report.brandingUpdatedAt);
   const imageUrl = `${canonical}/og.png?${imageVersion}`;
 
   return htmlResponse(
     <Document
       title={report.title}
+      brand={brand}
       head={
         <>
           <meta property="og:type" content="article" />
-          <meta property="og:site_name" content="OpenSEO" />
+          <meta property="og:site_name" content={name} />
           <meta property="og:title" content={report.title} />
           <meta name="twitter:title" content={report.title} />
           {description ? (
@@ -192,21 +204,19 @@ export async function renderSharePage(
           <meta property="og:image" content={imageUrl} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
-          <meta property="og:image:alt" content={`${report.title} - OpenSEO`} />
+          <meta property="og:image:alt" content={alt} />
           <meta name="twitter:image" content={imageUrl} />
-          <meta
-            name="twitter:image:alt"
-            content={`${report.title} - OpenSEO`}
-          />
+          <meta name="twitter:image:alt" content={alt} />
           <meta name="twitter:card" content="summary_large_image" />
         </>
       }
     >
-      <header>
+      <header style={brand ? { borderBottomColor: brand.accent } : undefined}>
         <div className="title">
           <h1>{report.title}</h1>
           <p className="meta">
-            Made with OpenSEO · Updated {formatRelativeTime(report.updatedAt)}
+            {brand?.name ?? "Made with OpenSEO"} · Updated{" "}
+            {formatRelativeTime(report.updatedAt)}
           </p>
         </div>
         <div className="actions">
@@ -228,7 +238,7 @@ export async function renderSharePage(
             </svg>
             <span>Share</span>
           </button>
-          <TryButton />
+          {!brand?.whiteLabel && <TryButton />}
         </div>
       </header>
       <iframe

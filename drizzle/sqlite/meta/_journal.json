@@ -680,6 +680,13 @@
       "when": 1798324669504,
       "tag": "0096_fine_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "6",
+      "when": 1798498981220,
+      "tag": "0097_nosy_the_stranger",
+      "breakpoints": true
     }
   ]
 }

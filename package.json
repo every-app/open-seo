@@ -129,6 +129,7 @@
     "posthog-js": "^1.395.0",
     "posthog-node": "^5.38.6",
     "react": "^19.0.0",
+    "react-colorful": "^5.9.0",
     "react-dom": "^19.0.0",
     "react-leaflet": "^5.0.0",
     "react-markdown": "^10.1.0",

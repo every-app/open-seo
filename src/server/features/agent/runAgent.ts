@@ -86,7 +86,7 @@ export async function runAgent({
   request,
   turn,
   skill,
-  reportOnly,
+  reportChoice,
   previous,
   replyTo,
   signal,
@@ -98,7 +98,7 @@ export async function runAgent({
   request: Request;
   turn: Turn;
   skill?: StarterSkill;
-  reportOnly?: boolean;
+  reportChoice?: ToolContext["reportChoice"];
   previous: Turn[];
   replyTo?: Turn;
   signal: AbortSignal;
@@ -110,7 +110,7 @@ export async function runAgent({
   const { model, exhausted } = await turnModel();
   metrics.model = model.modelId;
   const { project, projectId } = user;
-  const agent = createAgentTools(projectId, turn.activity, skill, reportOnly);
+  const agent = createAgentTools(projectId, turn.activity, skill, reportChoice);
   const { tools, actions, workflow } = agent;
   const authorize = async (): Promise<ToolContext> => {
     signal.throwIfAborted();
@@ -168,7 +168,7 @@ export async function runAgent({
   const [context, analytics, websites] = await Promise.all([
     contextTool.run({}, toolContext, contextRead),
     AnalyticsConnectionService.getProjectAnalytics(projectId),
-    reportOnly ? null : createWebsiteTools(user, turn.id),
+    reportChoice ? null : createWebsiteTools(user, turn.id),
   ]);
   if (websites) {
     Object.assign(tools, websites.tools);
@@ -189,7 +189,7 @@ export async function runAgent({
   const system = agentInstructions({
     intro,
     hasWebsite: Boolean(websites?.sites.length),
-    reportOnly,
+    reportOnly: !!reportChoice,
   });
   const messages: ModelMessage[] = [];
   for (const prior of previous) {
@@ -374,7 +374,7 @@ A skill is a guided SEO task. You can run any skill below with one click.`;
       return;
     }
     // Only the final explanation belongs on Reports, never tool-step chatter.
-    if (reportOnly) turn.answer = "";
+    if (reportChoice) turn.answer = "";
     messages.push(...generated.response.messages);
     // Search state is scoped to a single SDK generation. Carry only the
     // discovered definitions into the next independently billed step.
@@ -397,7 +397,7 @@ A skill is a guided SEO task. You can run any skill below with one click.`;
         output = await toolCreditBudget.run(budget, () =>
           runTool(handler, call.input),
         );
-        if (reportOnly && turn.activity.at(-1)?.report) return;
+        if (reportChoice && turn.activity.at(-1)?.report) return;
       }
       messages.push({
         role: "tool",

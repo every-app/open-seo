@@ -23,6 +23,7 @@ async function requireProjectAccess(
     auth,
     baseUrl,
     billing: buildBillingCustomer(auth, projectId),
+    reportChoice: toolContext.reportChoice,
     // The row is already fetched for the auth gate; exposing it lets tools
     // fall back to the project's default market without another query.
     project,

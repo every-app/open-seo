@@ -45,6 +45,7 @@ beforeAll(async () => {
       html TEXT NOT NULL,
       skill TEXT,
       template_id TEXT,
+      guidance TEXT,
       created_by TEXT NOT NULL,
       created_by_user_id TEXT NOT NULL,
       size_bytes INTEGER NOT NULL,
@@ -73,11 +74,28 @@ beforeEach(async () => {
     html: "<html><body>Report</body></html>",
     skill: "seo-audit",
     templateId: null,
+    guidance: "Write for the owner.",
     createdBy: "Codex",
     createdByUserId: "user_1",
     sizeBytes: 32,
     skillsOutdated: false,
   });
+});
+
+it("keeps reuse instructions private to the original project’s editor", async () => {
+  await expect(
+    ReportService.getSetup("project_1", "report_1"),
+  ).resolves.toEqual({
+    skill: "seo-audit",
+    guidance: "Write for the owner.",
+  });
+  await expect(
+    ReportService.getSetup("project_2", "report_1"),
+  ).rejects.toMatchObject({
+    code: "NOT_FOUND",
+  });
+  const report = await ReportService.getReportWithHtml("project_1", "report_1");
+  expect(report).not.toHaveProperty("guidance");
 });
 
 // The report page reads this flag to say the agent's skills are out of date,

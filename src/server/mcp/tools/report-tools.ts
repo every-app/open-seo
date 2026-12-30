@@ -155,6 +155,10 @@ export const saveReportTool = {
         html: args.html,
         skill: args.skill,
         templateId: args.templateId,
+        guidance:
+          context.reportChoice && "guidance" in context.reportChoice
+            ? context.reportChoice.guidance
+            : undefined,
         // Never taken from the model: the label the transport derived from the
         // request.
         createdBy: context.auth.clientLabel ?? DEFAULT_CLIENT_LABEL,

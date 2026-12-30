@@ -13,7 +13,7 @@ import {
   listReportRuns,
   stopReport,
 } from "@/serverFunctions/reportRuns";
-import { reportRunLimit, type ReportSkill } from "@/types/schemas/reportRuns";
+import { reportRunLimit, type ReportChoice } from "@/types/schemas/reportRuns";
 import { TurnStatus } from "@/types/schemas/agent";
 import { reportsQueryKey } from "./shared";
 
@@ -48,8 +48,8 @@ export function useReportRuns(projectId: string) {
   const start = useMutation({
     meta: { errorToast: false },
     retry: false,
-    mutationFn: async (skill: ReportSkill) => {
-      const response = await generateReport({ data: { projectId, skill } });
+    mutationFn: async (choice: ReportChoice) => {
+      const response = await generateReport({ data: { projectId, choice } });
       // Keep the request alive for self-hosted Workers. Status and the actual
       // saved document always come from the server, including after a reload.
       void response.body?.pipeTo(new WritableStream()).then(closed, closed);

@@ -1,61 +1,36 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { reports, reportTitle } from "./reportTypes";
+import { ReportEditor } from "./ReportEditor";
 import {
   ArrowUpRightIcon,
-  BinocularsIcon,
   CopyIcon,
-  ListChecksIcon,
-  MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   Btn,
+  btnClass,
   Panel,
   PanelHead,
   SectionMessage,
 } from "@/client/components/optic";
 import { useAgentAccess } from "@/client/features/agent/useAgentAccess";
 import { useReportRuns } from "./useReportRuns";
-import { reportPrompt, type ReportSkill } from "@/types/schemas/reportRuns";
+import { reportPrompt, type ReportChoice } from "@/types/schemas/reportRuns";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { copyText } from "@/client/lib/clipboard";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { autumnSeoDataCreditsToUsd } from "@/shared/billing";
-import {
-  LOOKUP_CREDITS,
-  StarterSkill,
-  TurnStatus,
-} from "@/types/schemas/agent";
+import { StarterSkill, TurnStatus } from "@/types/schemas/agent";
 import { RetryButton } from "./parts";
 
-const reports = [
-  {
-    skill: StarterSkill.SeoAudit,
-    title: "SEO audit",
-    icon: ListChecksIcon,
-    description:
-      "Prioritize fixes from your last crawl or a spot check of key pages.",
-  },
-  {
-    skill: StarterSkill.KeywordResearch,
-    title: "Keyword research",
-    icon: MagnifyingGlassIcon,
-    description:
-      "Find keywords to target and decide which pages to write or update.",
-  },
-  {
-    skill: StarterSkill.CompetitiveLandscape,
-    title: "Competitor gaps",
-    icon: BinocularsIcon,
-    description:
-      "See who outranks you and find topics they cover that you’ve missed.",
-  },
-] as const;
-
-async function copyPrompt(text: string) {
+async function copyPrompt(choice: ReportChoice, domain: string) {
+  let text = reportPrompt(choice, domain);
+  if ("templateId" in choice && choice.templateId)
+    text += `\nWhen calling save_report, pass ${JSON.stringify(choice.templateId)} as templateId.`;
   try {
     await copyText(text);
     toast.success("Prompt copied. Paste it into your connected agent.");
@@ -95,15 +70,7 @@ function ReportStatus({ run }: { run: Run }) {
         <Link to="/billing">Check billing</Link>
       </>
     );
-  if (run.limitMessage) return run.limitMessage;
-  if (isHostedClientAuthMode())
-    return (
-      <>
-        Each run has a ${autumnSeoDataCreditsToUsd(LOOKUP_CREDITS)} budget for
-        lookups. AI usage costs extra.
-      </>
-    );
-  return null;
+  return run.limitMessage;
 }
 
 function ReportFailure({ item }: { item: Run["runs"][number] }) {
@@ -139,14 +106,21 @@ function ReportFailure({ item }: { item: Run["runs"][number] }) {
 }
 
 function ReportOptions({
+  projectId,
   domain,
   showExample,
   run,
-}: {
-  domain: string;
-  showExample: boolean;
-  run?: Run;
-}) {
+}: ReportProps & { domain: string; run?: Run }) {
+  const { customize, fromReport, template } = useSearch({
+    from: "/_app/p/$projectId/reports/",
+  });
+  const navigate = useNavigate();
+  const close = () =>
+    void navigate({
+      to: "/p/$projectId/reports",
+      params: { projectId },
+      replace: true,
+    });
   // A new request clears previous errors. Concurrent runs can still fail
   // after that request starts, regardless of which one started first.
   const failures = run?.runs.filter(
@@ -173,7 +147,7 @@ function ReportOptions({
                   className="o-rp-generate"
                   disabled={run.disabled}
                   aria-label={`Generate ${report.title}`}
-                  onClick={() => run.start.mutate(report.skill)}
+                  onClick={() => run.start.mutate({ skill: report.skill })}
                 >
                   Generate
                 </Btn>
@@ -182,7 +156,7 @@ function ReportOptions({
                   size="sm"
                   icon={<CopyIcon />}
                   onClick={() =>
-                    void copyPrompt(reportPrompt(report.skill, domain))
+                    void copyPrompt({ skill: report.skill }, domain)
                   }
                 >
                   Copy prompt
@@ -204,6 +178,23 @@ function ReportOptions({
           </article>
         ))}
       </div>
+      <div className="o-rp-customize">
+        <div className="flex-1">
+          <h3>
+            <SlidersHorizontalIcon weight="duotone" aria-hidden />
+            Customize your own report
+          </h3>
+          <p>Choose the focus and how it should be written.</p>
+        </div>
+        <Link
+          className={btnClass("secondary", "sm")}
+          to="/p/$projectId/reports"
+          params={{ projectId }}
+          search={{ customize: StarterSkill.SeoAudit }}
+        >
+          Customize
+        </Link>
+      </div>
       <div className="o-rp-status" role="status">
         {run ? (
           <ReportStatus run={run} />
@@ -217,12 +208,33 @@ function ReportOptions({
       {failures?.map((item) => (
         <ReportFailure key={item.id} item={item} />
       ))}
+      {customize && (
+        <ReportEditor
+          key={`${customize}-${fromReport}-${template}`}
+          projectId={projectId}
+          domain={domain}
+          skill={customize}
+          fromReport={fromReport}
+          templateId={template}
+          onClose={close}
+          pending={run?.start.isPending}
+          disabled={run?.disabled}
+          label={run ? "Generate" : "Copy prompt"}
+          note={
+            run ? (
+              <ReportStatus run={run} />
+            ) : (
+              "Paste the prompt into your connected agent."
+            )
+          }
+          onGenerate={(choice) => {
+            if (run) run.start.mutate(choice, { onSuccess: close });
+            else void copyPrompt(choice, domain);
+          }}
+        />
+      )}
     </Panel>
   );
-}
-
-function reportTitle(skill: ReportSkill) {
-  return reports.find((report) => report.skill === skill)?.title;
 }
 
 function GenerateReports({
@@ -235,7 +247,7 @@ function GenerateReports({
       ? [
           {
             id: item.id,
-            title: reportTitle(item.skill) ?? item.skill,
+            title: reportTitle(item.skill),
             updatedAt: item.startedAt,
             status: run.query.isError
               ? "Reconnecting…"
@@ -313,7 +325,11 @@ export function ReportGenerator({
           />
         </Panel>
       ) : (
-        <ReportOptions domain={project.domain} showExample={showExample} />
+        <ReportOptions
+          projectId={projectId}
+          domain={project.domain}
+          showExample={showExample}
+        />
       )}
       {children()}
     </>

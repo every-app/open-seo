@@ -12,6 +12,17 @@ import { organization, user } from "./better-auth-schema";
 import type { TurnStatus } from "@/types/schemas/agent";
 import type { ReportSkill } from "@/types/schemas/reportRuns";
 
+export const reportBranding = pgTable("report_branding", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  logo: text("logo"),
+  accent: text("accent").notNull(),
+  whiteLabel: boolean("white_label").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 // One reusable slot per concurrent report. Its id changes with every claim,
 // so late heartbeats and Stop can only affect the run they came from.
 export const reportRuns = pgTable(
@@ -57,6 +68,8 @@ export const reports = pgTable(
     html: text("html").notNull(),
     skill: text("skill"),
     templateId: text("template_id"),
+    // Private instructions captured at generation, independent of later template edits.
+    guidance: text("guidance"),
     createdBy: text("created_by").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),
     sizeBytes: integer("size_bytes").notNull(),

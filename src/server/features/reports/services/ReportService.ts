@@ -50,6 +50,7 @@ type SaveReportParams = {
   skill?: string;
   /** Validated against the project by the caller, not here. */
   templateId?: string;
+  guidance?: string;
   /**
    * This call's client label, stamped by the server and never taken from the
    * model. Stored only when the report is created.
@@ -206,6 +207,7 @@ async function saveReport(params: SaveReportParams): Promise<{
     html,
     skill: params.skill ?? null,
     templateId: params.templateId ?? null,
+    guidance: params.guidance,
     createdBy: params.createdBy,
     createdByUserId: params.createdByUserId,
     sizeBytes,
@@ -358,6 +360,7 @@ function notFound(reportId: string) {
 }
 
 export const ReportService = {
+  getSetup: ReportRepository.getSetup,
   saveReport,
   listReports,
   listReportHistory: ReportRepository.listReportHistory,

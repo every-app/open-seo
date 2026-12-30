@@ -22,9 +22,15 @@ export async function handleReportSocialImage(
   try {
     const { renderReportSocialImage } =
       await import("@/server/features/reports/reportSocialImage");
-    return await renderReportSocialImage(report.title, report.projectDomain);
+    return await renderReportSocialImage(
+      report.title,
+      report.projectDomain,
+      report.branding,
+    );
   } catch (error) {
     console.error("Report social image rendering failed", error);
+    if (report.branding?.whiteLabel)
+      return textResponse("Preview unavailable.", 503);
     return new Response(null, {
       status: 302,
       headers: {

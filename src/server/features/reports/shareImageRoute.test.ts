@@ -25,6 +25,7 @@ beforeEach(() => {
   mocks.getSharedReportByToken.mockResolvedValue({
     title: "Acme SEO audit",
     projectDomain: "acme.com",
+    branding: null,
     archived: false,
   });
   mocks.renderReportSocialImage.mockResolvedValue(new Response("image"));
@@ -37,6 +38,7 @@ describe("report social image access", () => {
     expect(mocks.renderReportSocialImage).toHaveBeenCalledWith(
       "Acme SEO audit",
       "acme.com",
+      null,
     );
     expect(await response.text()).toBe("image");
   });

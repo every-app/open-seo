@@ -10,7 +10,11 @@ import {
   sum,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { projects, reports } from "@/db/schema";
+import { projects, reportBranding, reports } from "@/db/schema";
+import {
+  reportBrandingSchema,
+  type ReportBranding,
+} from "@/types/schemas/reportBranding";
 import { AppError } from "@/server/lib/errors";
 import { StarterSkill } from "@/types/schemas/agent";
 import type {
@@ -18,6 +22,7 @@ import type {
   ReportMetadata,
 } from "@/types/schemas/reports";
 import { reportHistoryClauses } from "./reportHistoryClauses";
+import { reportSetupSchema } from "@/types/schemas/reportRuns";
 
 // Backing store for reports. Every query filters on `project_id` as well as
 // `id`: callers authorize the projectId they were given, not the child row, so
@@ -189,6 +194,7 @@ async function insertReport(params: {
   html: string;
   skill: string | null;
   templateId: string | null;
+  guidance?: string;
   createdBy: string;
   createdByUserId: string;
   sizeBytes: number;
@@ -198,6 +204,16 @@ async function insertReport(params: {
   await db
     .insert(reports)
     .values({ ...params, createdAt: now, updatedAt: now });
+}
+
+// Never include private writing guidance in lists, MCP reads or shared links.
+async function getSetup(projectId: string, reportId: string) {
+  const [row] = await db
+    .select({ skill: reports.skill, guidance: reports.guidance })
+    .from(reports)
+    .where(and(eq(reports.id, reportId), eq(reports.projectId, projectId)));
+  if (!row) throw new AppError("NOT_FOUND");
+  return row.guidance === null ? null : reportSetupSchema.parse(row);
 }
 
 // Content only: `created_by` and `created_by_user_id` are stamped at create and
@@ -223,6 +239,7 @@ async function updateReportContent(params: {
       html: params.html,
       skill: params.skill,
       templateId: params.templateId,
+      guidance: null,
       sizeBytes: params.sizeBytes,
       skillsOutdated: params.skillsOutdated,
       updatedAt: new Date().toISOString(),
@@ -259,6 +276,8 @@ async function getSharedReportByToken(token: string): Promise<{
   skill: string | null;
   updatedAt: string;
   archived: boolean;
+  branding: ReportBranding | null;
+  brandingUpdatedAt?: string;
 } | null> {
   const [row] = await db
     .select({
@@ -271,14 +290,24 @@ async function getSharedReportByToken(token: string): Promise<{
       skill: reports.skill,
       updatedAt: reports.updatedAt,
       archivedAt: projects.archivedAt,
+      branding: reportBranding,
     })
     .from(reports)
     .innerJoin(projects, eq(projects.id, reports.projectId))
+    .leftJoin(
+      reportBranding,
+      eq(projects.organizationId, reportBranding.organizationId),
+    )
     .where(eq(reports.shareToken, token))
     .limit(1);
   if (!row) return null;
-  const { archivedAt, ...report } = row;
-  return { ...report, archived: archivedAt !== null };
+  const { archivedAt, branding, ...report } = row;
+  return {
+    ...report,
+    archived: archivedAt !== null,
+    branding: branding && reportBrandingSchema.parse(branding),
+    brandingUpdatedAt: branding?.updatedAt,
+  };
 }
 
 // Share state only, so minting or revoking a link never touches `updated_at` —
@@ -342,6 +371,7 @@ async function hasSkillReportInOrganization(
 }
 
 export const ReportRepository = {
+  getSetup,
   listReports,
   listReportHistory,
   getReport,

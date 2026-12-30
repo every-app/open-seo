@@ -1,3 +1,5 @@
+import type { ReportSkill } from "./reportRuns";
+
 // Shared vocabulary for report templates. The caps are enforced in
 // ReportTemplateService with actionable copy; Zod at each boundary validates
 // shape only.
@@ -19,6 +21,7 @@ export type ReportTemplate = {
   name: string;
   description: string;
   instructions: string;
+  skill: ReportSkill | null;
   createdBy: string;
   createdByUserId: string;
   createdAt: string;

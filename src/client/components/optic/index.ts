@@ -2,6 +2,7 @@
 // Nothing here may import server functions: unit tests load this file. That is
 // why SearchTabs, which reads each tab's query, is imported from its own module.
 export { Btn, btnClass } from "./Button";
+export { ColorPicker } from "./ColorPicker";
 export { CopyButton } from "./CopyButton";
 export { copyLines } from "./copyLines";
 export { Checkbox, Seg, Spinner, Switch, useLozenge } from "./controls";

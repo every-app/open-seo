@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { deleteReport, type ReportListItem } from "@/serverFunctions/reports";
+import { getReportBranding } from "@/serverFunctions/reportBranding";
 
 // Query keys for the reports and templates pages. staleTime is 0 wherever these are used:
 // the pages exist to inspect what an agent just wrote, so the app-wide
@@ -14,6 +15,12 @@ export const reportQueryKey = (projectId: string, reportId: string) =>
 
 export const reportTemplatesQueryKey = (projectId: string) =>
   ["report-templates", projectId] as const;
+
+export const brandingQuery = (projectId: string) => ({
+  queryKey: ["report-branding", projectId],
+  queryFn: () => getReportBranding({ data: { projectId } }),
+  staleTime: 0,
+});
 
 /**
  * "Ben · Claude Code". The person is the half that means something (it comes

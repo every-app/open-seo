@@ -1,6 +1,7 @@
 import { waitUntil } from "cloudflare:workers";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
+import { brandReport } from "@/server/features/reports/brandReport";
 import {
   SHARE_TOKEN_PATTERN,
   sharesEnabled,
@@ -75,7 +76,7 @@ async function handleSharedReportRequest(
   if (!report || report.archived) return notShared();
 
   // The document is only ever reachable inside the wrapper page's frame, so
-  // shared content always carries OpenSEO's chrome; there is no print mode
+  // shared content always carries the share controls; there is no print mode
   // here, because a cancelled print dialog would leave a bare report open
   // top-level on the app domain. Members print from the app. The redirect
   // needs the header to say the request is top-level: a client that sends no
@@ -123,7 +124,7 @@ async function handleSharedReportRequest(
     })(),
   );
 
-  return reportDocumentResponse(document.html, {
+  return reportDocumentResponse(brandReport(document.html, report.branding), {
     cacheControl: EDGE_CACHE_CONTROL,
     noindex: true,
     mapGrants: await createReportMapGrants(document.blocks),

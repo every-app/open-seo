@@ -50,6 +50,7 @@ export const {
   projectKeyPages,
   projectResearchLog,
   reports,
+  reportBranding,
   reportRuns,
   reportTemplates,
   audits,

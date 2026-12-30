@@ -51,6 +51,8 @@ type SaveParams = {
   name: string;
   description: string;
   instructions: string;
+  /** Omit to keep the saved type. Pass null to make the brief available to all report types. */
+  skill?: ReportTemplate["skill"];
   /** Client label, stamped by the server. Never taken from the model. */
   createdBy: string;
   /** From the authenticated context, and nowhere else. */
@@ -94,13 +96,13 @@ async function saveReportTemplate(params: SaveParams): Promise<{
   if (instructions.length === 0) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "Add instructions: the audience, the sections in order, the tone, and the sign-off.",
+      "Add instructions for the report, such as who will read it or what to focus on.",
     );
   }
   if (instructions.length > REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS) {
     throw new AppError(
       "VALIDATION_ERROR",
-      `Instructions are ${formatCount(instructions.length)} characters; the limit is ${formatCount(REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS)}. A template is a brief, not the report — say the audience, the sections in order, the tone and the sign-off, and cut the rest.`,
+      `Instructions are ${formatCount(instructions.length)} characters; the limit is ${formatCount(REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS)}.`,
     );
   }
 
@@ -139,6 +141,7 @@ async function saveReportTemplate(params: SaveParams): Promise<{
       name,
       description,
       instructions,
+      skill: params.skill === undefined ? existing.skill : params.skill,
     });
     return { templateId: existing.id, name, created: false };
   }
@@ -159,6 +162,7 @@ async function saveReportTemplate(params: SaveParams): Promise<{
     name,
     description,
     instructions,
+    skill: params.skill ?? null,
     createdBy: params.createdBy,
     createdByUserId: params.createdByUserId,
   });

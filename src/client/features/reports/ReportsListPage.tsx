@@ -1,4 +1,5 @@
 import { useReadOnly } from "@/client/features/team/readOnly";
+import { ReportBrandingButton } from "./ReportBrandingButton";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -161,14 +162,17 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
             description="Structured SEO findings and recommendations for your site."
             actions={
               !readOnly && (
-                <Link
-                  className="o-btn o-btn-secondary"
-                  to="/p/$projectId/reports/templates"
-                  params={{ projectId }}
-                >
-                  <LayoutIcon aria-hidden />
-                  Templates
-                </Link>
+                <div className="o-rd-actions">
+                  <ReportBrandingButton projectId={projectId} />
+                  <Link
+                    className="o-btn o-btn-secondary"
+                    to="/p/$projectId/reports/templates"
+                    params={{ projectId }}
+                  >
+                    <LayoutIcon aria-hidden />
+                    Templates
+                  </Link>
+                </div>
               )
             }
           />

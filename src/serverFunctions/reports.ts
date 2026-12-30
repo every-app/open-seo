@@ -26,6 +26,13 @@ const reportRefSchema = z.object({
   reportId: z.string().min(1),
 });
 
+export const getReportSetup = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(reportRefSchema)
+  .handler(({ context, data }) =>
+    ReportService.getSetup(context.projectId, data.reportId),
+  );
+
 export type ReportListItem = Omit<
   ReportMetadata,
   "summary" | "createdByUserId"

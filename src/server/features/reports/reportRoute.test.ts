@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: { AUTH_MODE: "hosted" } }));
+vi.mock("./services/ReportBrandingService", () => ({
+  ReportBrandingService: { get: async () => null },
+}));
 vi.mock("@/middleware/ensure-user/resolve", () => ({
   resolveUserContextFromHeaders: mocks.resolveUserContextFromHeaders,
 }));

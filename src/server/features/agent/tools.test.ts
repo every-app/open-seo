@@ -49,7 +49,7 @@ it("ignores only projectId when the SDK validates a strict project tool", async 
 
 it("only lets a report run create a private report, even given a public report ID", async () => {
   const skill = StarterSkill.SeoAudit;
-  const { tools, actions } = createAgentTools("selected", [], skill, true);
+  const { tools, actions } = createAgentTools("selected", [], skill, { skill });
   const report = {
     title: "SEO audit",
     html: "<html></html>",
@@ -60,6 +60,7 @@ it("only lets a report run create a private report, even given a public report I
     await save.validate?.({
       ...report,
       reportId: "shared",
+      templateId: "model-supplied",
       skill: "seo-report",
     }),
   ).toEqual({

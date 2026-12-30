@@ -8,9 +8,8 @@ import { REPORT_IFRAME_SANDBOX } from "@/shared/report-sandbox";
  * token list is shared with that header so a link behaves the same framed and
  * top-level, and `allow-same-origin` is never added.
  *
- * Framed, the document is served byte for byte: the app injects nothing here.
- * The only injection is the print script on `?print=1`, which this viewer
- * never requests.
+ * The server applies workspace branding inside the sandbox. This viewer never
+ * handles the document or requests the print script on `?print=1`.
  *
  * Reports are white documents (the report skill keeps one light look on screen
  * and on paper), so the sheet is white from the first frame and a

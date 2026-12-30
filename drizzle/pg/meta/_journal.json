@@ -526,6 +526,13 @@
       "when": 1798324671750,
       "tag": "0074_broken_husk",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798498983252,
+      "tag": "0075_nervous_outlaw_kid",
+      "breakpoints": true
     }
   ]
 }

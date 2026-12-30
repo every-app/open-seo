@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { reportSkillSchema } from "@/types/schemas/reportRuns";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
 import { AppError } from "@/server/lib/errors";
 import { requireProjectContext } from "@/serverFunctions/middleware";
@@ -16,6 +17,7 @@ const saveSchema = z.object({
   name: z.string().min(1),
   description: z.string().min(1),
   instructions: z.string().min(1),
+  skill: reportSkillSchema.nullish(),
 });
 
 const templateRefSchema = z.object({
@@ -42,6 +44,7 @@ export const saveReportTemplate = createServerFn({ method: "POST" })
           name: data.name,
           description: data.description,
           instructions: data.instructions,
+          skill: data.skill,
           // The client label for a template made in the app, not through MCP.
           createdBy: "OpenSEO app",
           createdByUserId: context.userId,

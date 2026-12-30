@@ -109,8 +109,9 @@ export function createAgentTools(
   projectId: string,
   activity: Activity[],
   starter?: StarterSkill,
-  reportOnly = false,
+  reportChoice?: ToolContext["reportChoice"],
 ) {
+  const reportOnly = !!reportChoice;
   const tools: ToolSet = {
     search_tools: toolSearch(),
     load_skill: tool({
@@ -192,7 +193,7 @@ export function createAgentTools(
       // An existing report may already be public. Never overwrite it from Reports.
       const createOnly = reportOnly && def.name === "save_report";
       const schema = createOnly
-        ? registered.omit({ reportId: true, skill: true })
+        ? registered.omit({ reportId: true, skill: true, templateId: true })
         : registered;
       const projectScoped = "projectId" in schema.shape;
       const handler = instrumentMcpToolHandler(
@@ -226,12 +227,17 @@ export function createAgentTools(
           const parsed = schema.parse(
             projectScoped ? { ...args, projectId } : args,
           );
-          if (createOnly) parsed.skill = starter;
+          if (createOnly) {
+            parsed.skill = starter;
+            const choice = reportChoice;
+            if (choice && "templateId" in choice)
+              parsed.templateId = choice.templateId;
+          }
           try {
             const result = await handler(
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- validated against this registration's schema before calling
               parsed as ToolArgs<typeof def.config.inputSchema>,
-              context,
+              createOnly ? { ...context, reportChoice } : context,
             );
             const meta = z
               .object({ url: z.string().optional() })

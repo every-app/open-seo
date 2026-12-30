@@ -1,12 +1,10 @@
 import { sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
+import type { ReportSkill } from "@/types/schemas/reportRuns";
 import { projects } from "./app.schema";
 
 // ============================================================================
-// Report templates: named, reusable briefs for a kind of report. Instructions
-// only — the agent still writes the document from the seo-report starter; a
-// template replaces the calling skill's section list and tone, never the HTML
-// constraints.
+// A reusable brief can apply to one report skill or to any report.
 // ============================================================================
 
 export const reportTemplates = sqliteTable(
@@ -20,8 +18,8 @@ export const reportTemplates = sqliteTable(
     // One line saying when to use it: what agents pick a template by in the
     // project-context digest.
     description: text("description").notNull(),
-    // Markdown: audience, sections in order, tone, sign-off, accent color.
     instructions: text("instructions").notNull(),
+    skill: text("skill").$type<ReportSkill>(),
     // Same two-column attribution as reports; see reports.schema.ts.
     createdBy: text("created_by").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),

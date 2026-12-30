@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   WarningIcon,
@@ -161,9 +162,8 @@ export function TemplatesPage({
               </span>
               <h3>No templates yet</h3>
               <p>
-                A template is a brief for a kind of report you send often: who
-                it is for, which sections it has and how it sounds. Write your
-                first one in the editor.
+                Save instructions for one report type or reuse a brief across
+                all report types in this project.
               </p>
             </div>
           ) : (
@@ -197,8 +197,8 @@ export function TemplatesPage({
             </ul>
           )}
           <p className="o-tp-note">
-            Your agent follows a template when you name it, or ask for the kind
-            of report it describes.
+            Choose Customize on Reports to start from a template. You can also
+            ask your agent to use one by name.
           </p>
         </Panel>
 
@@ -235,6 +235,19 @@ export function TemplatesPage({
             title="Report templates"
             actions={
               <div className="o-rd-actions">
+                {activeTemplate?.skill && !dirty && (
+                  <Link
+                    to="/p/$projectId/reports"
+                    className="o-btn o-btn-secondary"
+                    params={{ projectId }}
+                    search={{
+                      customize: activeTemplate.skill,
+                      template: activeTemplate.id,
+                    }}
+                  >
+                    Use template
+                  </Link>
+                )}
                 <button
                   type="button"
                   className="o-btn o-btn-secondary"

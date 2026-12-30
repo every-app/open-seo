@@ -14,7 +14,12 @@ import {
 } from "@/types/schemas/agent";
 import { AgentRepository } from "./AgentRepository";
 import { ReportRunService } from "@/server/features/reports/services/ReportRunService";
-import { reportPrompt, type ReportSkill } from "@/types/schemas/reportRuns";
+import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
+import {
+  reportPrompt,
+  type ReportChoice,
+  type ReportSkill,
+} from "@/types/schemas/reportRuns";
 import { requireAgent, type AgentOwner as Owner } from "./access";
 import type { AgentContext } from "./runAgent";
 
@@ -59,7 +64,10 @@ async function history(user: Owner, options: HistoryOptions = {}) {
 // Only the Reports entry point can opt into an independent run. The chat
 // validator never accepts this field or a client-provided report prompt.
 type TurnInput = SendInput &
-  ({ reportOnly?: false } | { reportOnly: true; skill: ReportSkill });
+  (
+    | { reportOnly?: false }
+    | { reportOnly: true; skill: ReportSkill; choice: ReportChoice }
+  );
 
 export async function streamTurn(
   user: AgentContext,
@@ -174,7 +182,7 @@ export async function streamTurn(
               turn,
               skill: input.skill,
               previous: turns.filter((prior) => prior !== replyTo),
-              reportOnly: input.reportOnly,
+              reportChoice: input.reportOnly ? input.choice : undefined,
               replyTo,
               request,
               signal: controller.signal,
@@ -274,17 +282,28 @@ async function send(user: AgentContext, input: TurnInput, request: Request) {
 
 export const AgentService = {
   send,
-  generateReport(user: AgentContext, skill: ReportSkill, request: Request) {
+  async generateReport(
+    user: AgentContext,
+    choice: ReportChoice,
+    request: Request,
+  ) {
     const { domain } = user.project;
     if (!domain) throw new AppError("VALIDATION_ERROR");
+    if ("templateId" in choice && choice.templateId) {
+      await ReportTemplateService.getReportTemplate(
+        user.projectId,
+        choice.templateId,
+      );
+    }
     return send(
       user,
       {
         projectId: user.projectId,
         parentId: null,
         id: crypto.randomUUID(),
-        skill,
-        text: reportPrompt(skill, domain),
+        skill: choice.skill,
+        choice,
+        text: reportPrompt(choice, domain),
         reportOnly: true,
       },
       request,

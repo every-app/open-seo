@@ -1,4 +1,5 @@
 import { useReadOnly } from "@/client/features/team/readOnly";
+import { reportSkillSchema } from "@/types/schemas/reportRuns";
 import {
   useCallback,
   useEffect,
@@ -14,7 +15,6 @@ import {
   FileArrowDownIcon,
   FileXIcon,
   GlobeIcon,
-  LayoutIcon,
   LockIcon,
   ArrowsOutIcon,
   DotsThreeIcon,
@@ -37,24 +37,17 @@ import {
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { formatRelativeTime } from "@/client/lib/relative-time";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getReport, type ReportListItem } from "@/serverFunctions/reports";
 import { DeleteReportDialog, ShareReportDialog } from "./dialogs";
-import { fullDate, reportKind } from "./format";
 import { OutdatedSkillsNote } from "./OutdatedSkillsNote";
-import { ReportsCrumb, RetryButton } from "./parts";
+import { ReportMeta, ReportsCrumb, RetryButton } from "./parts";
 import {
   FullScreenReport,
   ReportViewer,
   SheetPlaceholder,
 } from "./ReportViewer";
-import {
-  formatCreatedBy,
-  reportQueryKey,
-  reportsQueryKey,
-  useDeleteReport,
-} from "./shared";
+import { reportQueryKey, reportsQueryKey, useDeleteReport } from "./shared";
 
 /**
  * The reading view. The document is the page: a quiet head (where you are and
@@ -210,6 +203,7 @@ export function ReportDetailPage({
   }
 
   const report = reportQuery.data;
+  const skill = reportSkillSchema.safeParse(report.skill).data;
 
   if (full) {
     return (
@@ -255,6 +249,7 @@ export function ReportDetailPage({
           ) : null}
           <button
             type="button"
+            aria-label="Export PDF"
             className={
               canShare ? "o-btn o-btn-secondary" : "o-btn o-btn-primary"
             }
@@ -291,26 +286,42 @@ export function ReportDetailPage({
             report={report}
             onShare={canShare ? () => setShowShare(true) : undefined}
           />
-          <span className="o-grow" />
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm o-icon-btn"
-            aria-label="Full screen"
-            title="Full screen (F)"
-            onClick={() => onFullChange(true)}
-          >
-            <ArrowsOutIcon aria-hidden />
-          </button>
-          <a
-            className="o-btn o-btn-quiet o-sm o-icon-btn"
-            href={`/r/${report.id}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open in a new tab"
-            title="Open in a new tab"
-          >
-            <ArrowSquareOutIcon aria-hidden />
-          </a>
+          <div className="o-rd-actions">
+            {!readOnly && skill && (
+              <Link
+                className="o-btn o-btn-secondary o-sm"
+                to="/p/$projectId/reports"
+                params={{ projectId }}
+                search={{
+                  customize: skill,
+                  fromReport: report.id,
+                  template: report.templateId ?? undefined,
+                }}
+                title="Customize and generate a new private report"
+              >
+                Customize
+              </Link>
+            )}
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm o-icon-btn"
+              aria-label="Full screen"
+              title="Full screen (F)"
+              onClick={() => onFullChange(true)}
+            >
+              <ArrowsOutIcon aria-hidden />
+            </button>
+            <a
+              className="o-btn o-btn-quiet o-sm o-icon-btn"
+              href={`/r/${report.id}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open in a new tab"
+              title="Open in a new tab"
+            >
+              <ArrowSquareOutIcon aria-hidden />
+            </a>
+          </div>
         </div>
         {reportQuery.isError ? (
           <div className="o-error-strip" role="alert">
@@ -382,56 +393,5 @@ function Frame({
         </div>
       </div>
     </div>
-  );
-}
-
-function ReportMeta({
-  report,
-  onShare,
-}: {
-  report: ReportListItem;
-  onShare?: () => void;
-}) {
-  const kind = reportKind(report);
-  return (
-    <dl className="o-rd-meta">
-      <div>
-        <dt className="o-sr">Type</dt>
-        <dd className="o-rp-kind">
-          {kind?.template ? <LayoutIcon aria-hidden /> : null}
-          {kind?.label ?? "No type"}
-        </dd>
-      </div>
-      <div>
-        <dt>By</dt>
-        <dd>{formatCreatedBy(report)}</dd>
-      </div>
-      <div>
-        <dt className="o-sr">Updated</dt>
-        <dd>
-          <time dateTime={report.updatedAt} title={fullDate(report.updatedAt)}>
-            Updated {formatRelativeTime(report.updatedAt)}
-          </time>
-        </dd>
-      </div>
-      {report.shareToken ? (
-        <div>
-          <dt className="o-sr">Sharing</dt>
-          <dd>
-            {onShare ? (
-              <button type="button" className="o-rp-public" onClick={onShare}>
-                <GlobeIcon aria-hidden />
-                Public link
-              </button>
-            ) : (
-              <span className="o-rp-public">
-                <GlobeIcon aria-hidden />
-                Public link
-              </span>
-            )}
-          </dd>
-        </div>
-      ) : null}
-    </dl>
   );
 }

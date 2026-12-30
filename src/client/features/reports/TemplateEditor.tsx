@@ -19,6 +19,9 @@ import {
 } from "@/types/schemas/report-templates";
 import { Field, TextArea, TextInput } from "./fields";
 import { fullDate } from "./format";
+import { ReportSelect } from "./ReportSelect";
+import { reportTypeItems } from "./reportTypes";
+import { reportSkillSchema } from "@/types/schemas/reportRuns";
 
 // Shape, plus the one rule the page can check itself: names are unique in a
 // project, ignoring case, as the service enforces. Any other refusal comes back
@@ -37,16 +40,14 @@ function formSchema(takenNames: Set<string>) {
       .string()
       .trim()
       .min(1, "Say in one line when to use this template."),
-    instructions: z
-      .string()
-      .trim()
-      .min(1, "Say who the report is for and which sections it has."),
+    skill: reportSkillSchema.nullable(),
+    instructions: z.string().trim().min(1, "Add instructions for the report."),
   });
 }
 type Values = z.infer<ReturnType<typeof formSchema>>;
 
 const INSTRUCTIONS_PLACEHOLDER = `Audience: the client's marketing lead, not technical.
-Sections, in order: Where we are / What we did this month / What moved / What to expect next.
+Focus: What changed this month and what to do next.
 Tone: plain and confident. Gloss every SEO term. No exclamation points.
 Sign off as: Acme SEO
 Accent: #1C4ED8`;
@@ -55,12 +56,12 @@ Accent: #1C4ED8`;
  * The lines a good brief has, from the placeholder above. Each one the
  * instructions lack is offered as a chip that starts the line.
  */
-const OUTLINE = [
+const PROMPTS = [
   { label: "Audience", start: "Audience: " },
-  { label: "Sections", start: "Sections, in order: " },
+  { label: "Focus", start: "Focus: " },
   { label: "Tone", start: "Tone: " },
   { label: "Sign-off", start: "Sign off as: " },
-  { label: "Accent colour", start: "Accent: #" },
+  { label: "Accent color", start: "Accent: #" },
 ];
 
 const hasLine = (text: string, start: string) => {
@@ -96,6 +97,7 @@ export function TemplateEditor({
     name: template?.name ?? "",
     description: template?.description ?? "",
     instructions: template?.instructions ?? "",
+    skill: template?.skill ?? null,
   };
 
   const saveMutation = useMutation({
@@ -135,6 +137,7 @@ export function TemplateEditor({
         name: value.name.trim(),
         description: value.description.trim(),
         instructions: value.instructions.trim(),
+        skill: value.skill,
       }),
   });
 
@@ -142,10 +145,11 @@ export function TemplateEditor({
   const dirty =
     values.name.trim() !== initial.name ||
     values.description.trim() !== initial.description ||
+    values.skill !== initial.skill ||
     values.instructions.trim() !== initial.instructions;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
-  const missing = OUTLINE.filter(
+  const missing = PROMPTS.filter(
     (item) => !hasLine(values.instructions, item.start),
   );
   const addLine = (start: string) => {
@@ -258,16 +262,33 @@ export function TemplateEditor({
               }}
             </form.Field>
 
+            <form.Field name="skill">
+              {(field) => (
+                <ReportSelect
+                  label="Report type"
+                  value={field.state.value ?? ""}
+                  items={[
+                    { value: "", label: "All report types" },
+                    ...reportTypeItems,
+                  ]}
+                  onChange={(value) =>
+                    field.handleChange(
+                      value ? reportSkillSchema.parse(value) : null,
+                    )
+                  }
+                />
+              )}
+            </form.Field>
             <form.Field name="instructions">
               {(field) => {
                 const error = getFieldError(field.state.meta.errors);
                 return (
                   <Field
                     id={`${id}-instructions`}
-                    label="Instructions"
+                    label="Custom instructions"
                     meta={
                       missing.length > 0 ? (
-                        <span className="o-tp-outline">
+                        <span className="o-tp-prompts">
                           <span>Add a line</span>
                           {missing.map((item) => (
                             <button

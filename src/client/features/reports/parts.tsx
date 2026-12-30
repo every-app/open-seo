@@ -4,12 +4,16 @@ import {
   ArrowClockwiseIcon,
   FileTextIcon,
   GlobeIcon,
+  LayoutIcon,
   MagnifyingGlassIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type { ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_MAX_SUMMARY_CHARS } from "@/types/schemas/reports";
 import type { ActiveReport } from "./ReportGenerator";
+import { fullDate, reportKind } from "./format";
+import { formatCreatedBy } from "./shared";
+import { formatRelativeTime } from "@/client/lib/relative-time";
 import { Spinner } from "@/client/components/optic";
 
 export function ReportTitle({
@@ -130,5 +134,57 @@ export function ReportsCrumb({ projectId }: { projectId: string }) {
     >
       Reports
     </Link>
+  );
+}
+
+export function ReportMeta({
+  report,
+  onShare,
+}: {
+  report: ReportListItem;
+  onShare?: () => void;
+}) {
+  const kind = reportKind(report);
+  return (
+    <>
+      <dl className="o-rd-meta">
+        <div>
+          <dt className="o-sr">Type</dt>
+          <dd className="o-rp-kind">
+            {kind?.template ? <LayoutIcon aria-hidden /> : null}
+            <span className="truncate" title={kind?.label}>
+              {kind?.label ?? "No type"}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>By</dt>
+          <dd>{formatCreatedBy(report)}</dd>
+        </div>
+        <div>
+          <dt className="o-sr">Updated</dt>
+          <dd>
+            <time
+              dateTime={report.updatedAt}
+              title={fullDate(report.updatedAt)}
+            >
+              Updated {formatRelativeTime(report.updatedAt)}
+            </time>
+          </dd>
+        </div>
+      </dl>
+      {report.shareToken &&
+        (onShare ? (
+          <button type="button" className="o-rp-public" onClick={onShare}>
+            <GlobeIcon aria-hidden />
+            Public link
+          </button>
+        ) : (
+          <span className="o-rp-public">
+            <GlobeIcon aria-hidden />
+            Public link
+          </span>
+        ))}
+    </>
   );
 }

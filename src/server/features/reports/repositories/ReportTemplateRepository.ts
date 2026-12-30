@@ -14,6 +14,7 @@ const columns = {
   name: reportTemplates.name,
   description: reportTemplates.description,
   instructions: reportTemplates.instructions,
+  skill: reportTemplates.skill,
   createdBy: reportTemplates.createdBy,
   createdByUserId: reportTemplates.createdByUserId,
   createdAt: reportTemplates.createdAt,
@@ -53,6 +54,7 @@ async function insertTemplate(params: {
   name: string;
   description: string;
   instructions: string;
+  skill: ReportTemplate["skill"];
   createdBy: string;
   createdByUserId: string;
 }): Promise<void> {
@@ -70,6 +72,7 @@ async function updateTemplate(params: {
   name: string;
   description: string;
   instructions: string;
+  skill: ReportTemplate["skill"];
 }): Promise<void> {
   await db
     .update(reportTemplates)
@@ -77,6 +80,7 @@ async function updateTemplate(params: {
       name: params.name,
       description: params.description,
       instructions: params.instructions,
+      skill: params.skill,
       updatedAt: new Date().toISOString(),
     })
     .where(

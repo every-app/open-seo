@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import type { ReportSkill } from "@/types/schemas/reportRuns";
 import { projects } from "./app.schema";
 
 // Timestamps are stored as *text* (same column shape as the SQLite schema); see
@@ -18,6 +19,7 @@ export const reportTemplates = pgTable(
     name: text("name").notNull(),
     description: text("description").notNull(),
     instructions: text("instructions").notNull(),
+    skill: text("skill").$type<ReportSkill>(),
     createdBy: text("created_by").notNull(),
     createdByUserId: text("created_by_user_id").notNull(),
     createdAt: text("created_at").notNull().default(isoNow),

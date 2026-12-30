@@ -5,6 +5,8 @@ import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve"
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
+import { ReportBrandingService } from "@/server/features/reports/services/ReportBrandingService";
+import { brandReport } from "@/server/features/reports/brandReport";
 import { asAppError } from "@/server/lib/errors";
 import { parseReportGrids } from "@/server/features/reports/reportGridData";
 import { createReportMapGrants } from "@/server/features/reports/reportMapGrant";
@@ -95,7 +97,8 @@ async function handleReportRequest(
   // the browser's print dialog itself.
   const print = new URL(request.url).searchParams.get("print") === "1";
 
-  return reportDocumentResponse(document.html, {
+  const brand = await ReportBrandingService.get(context.organizationId);
+  return reportDocumentResponse(brandReport(document.html, brand), {
     print,
     cacheControl: "private, no-store",
     mapGrants: await createReportMapGrants(document.blocks),

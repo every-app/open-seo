@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StarterSkill } from "@/types/schemas/agent";
 import { ReportTemplateService } from "./ReportTemplateService";
 import {
   REPORT_TEMPLATE_MAX_PER_PROJECT,
@@ -21,9 +22,10 @@ vi.mock(
 const stored = (overrides: Partial<ReportTemplate> = {}): ReportTemplate => ({
   id: "template_1",
   projectId: "project_1",
+  skill: null,
   name: "Client-ready audit summary",
   description: "For the site owner, non-technical.",
-  instructions: "Audience: the site owner. Sections: what we found.",
+  instructions: "Write for the site owner.",
   createdBy: "Claude Code",
   createdByUserId: "user_1",
   createdAt: "2026-09-01T10:00:00.000Z",
@@ -40,7 +42,7 @@ const save = (
     projectId: "project_1",
     name: "Client-ready audit summary",
     description: "For the site owner, non-technical.",
-    instructions: "Audience: the site owner. Sections: what we found.",
+    instructions: "Write for the site owner.",
     createdBy: "Claude Code",
     createdByUserId: "user_1",
     ...overrides,
@@ -51,8 +53,10 @@ beforeEach(() => {
 });
 
 describe("saveReportTemplate", () => {
-  it("updates by id instead of inserting", async () => {
-    mocks.listTemplates.mockResolvedValue([stored()]);
+  it("updates by id and keeps the report type when an edit omits it", async () => {
+    mocks.listTemplates.mockResolvedValue([
+      stored({ skill: StarterSkill.SeoAudit }),
+    ]);
 
     const result = await save({ templateId: "template_1", name: "Renamed" });
 
@@ -67,8 +71,15 @@ describe("saveReportTemplate", () => {
         templateId: "template_1",
         projectId: "project_1",
         name: "Renamed",
+        skill: StarterSkill.SeoAudit,
       }),
     );
+  });
+
+  it("requires instructions even for a specific report type", async () => {
+    await expect(
+      save({ skill: StarterSkill.SeoAudit, instructions: "  " }),
+    ).rejects.toThrow(/Add instructions/);
   });
 
   it("refuses an unknown templateId", async () => {

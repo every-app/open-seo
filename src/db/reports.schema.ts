@@ -11,6 +11,17 @@ import { organization, user } from "./better-auth-schema";
 import type { TurnStatus } from "@/types/schemas/agent";
 import type { ReportSkill } from "@/types/schemas/reportRuns";
 
+export const reportBranding = sqliteTable("report_branding", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  logo: text("logo"),
+  accent: text("accent").notNull(),
+  whiteLabel: integer("white_label", { mode: "boolean" }).notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 // One reusable slot per concurrent report. Its id changes with every claim,
 // so late heartbeats and Stop can only affect the run they came from.
 export const reportRuns = sqliteTable(
@@ -65,6 +76,8 @@ export const reports = sqliteTable(
     // deleted template must not delete or block the reports written from it,
     // and every read of the name is project-scoped anyway.
     templateId: text("template_id"),
+    // Private instructions captured at generation, independent of later template edits.
+    guidance: text("guidance"),
     // The client half of attribution: free text ("Claude Code", "Codex",
     // "API key", a sanitized UA token). Self-reported, so nothing authorizes,
     // filters or bills on it. Stamped at create and never re-stamped.

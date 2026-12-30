@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reportSkillSchema } from "@/types/schemas/reportRuns";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { runAfterResponse } from "@/server/lib/background";
@@ -41,7 +42,7 @@ export const listReportTemplatesTool = {
   config: {
     title: "List report templates",
     description:
-      "List a project's report templates. A template is a reusable brief (audience, sections in order, tone, sign-off) that replaces a skill's default report format. Read one only when the user names it or asks for the kind of report it describes; a plain skill run uses the skill's own format. Uses no credits. Pass the id of a template you followed to save_report as templateId; to add or edit one, use save_report_template.",
+      "List a project's report templates. A template is a reusable brief. Use the selected skill's default structure unless the instructions override it. Keep the evidence, safety and HTML requirements. Read one only when the user names it or asks for the kind of report it describes; a plain skill run uses the skill's own format. Uses no credits. Pass the id of a template you followed to save_report as templateId; to add or edit one, use save_report_template.",
     inputSchema: listInputSchema,
     outputSchema: listOutputSchema,
     annotations: {
@@ -58,6 +59,7 @@ export const listReportTemplatesTool = {
       const blocks = templates.map((template) =>
         [
           `${template.id}  ${template.name}`,
+          ...(template.skill ? [`  Report type: ${template.skill}`] : []),
           `  ${template.description}`,
           "",
           template.instructions,
@@ -79,6 +81,7 @@ export const listReportTemplatesTool = {
             id: template.id,
             name: template.name,
             description: template.description,
+            skill: template.skill,
             instructionsPreview: truncatePreview(template.instructions),
             updatedAt: template.updatedAt,
           })),
@@ -112,11 +115,16 @@ const saveInputSchema = {
     .describe(
       `One line saying when to use this template. Agents read this to decide whether it applies, so name the occasion, not the format. Max ${REPORT_TEMPLATE_MAX_DESCRIPTION_CHARS} characters.`,
     ),
+  skill: reportSkillSchema
+    .nullish()
+    .describe(
+      "Limit the template to this report type. Omit to keep the existing type on edits. Use null for a brief that works across report types.",
+    ),
   instructions: z
     .string()
     .min(1)
     .describe(
-      `Markdown, max ${formatCount(REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS)} characters: the audience, the sections in order, the tone, the sign-off, and optionally an accent color as "accent: #1C4ED8". This replaces the skill's default section list and tone — never the seo-report HTML constraints, which always apply.`,
+      `Markdown, max ${formatCount(REPORT_TEMPLATE_MAX_INSTRUCTIONS_CHARS)} characters. Describe the audience, focus, style or desired structure. Evidence, safety and HTML requirements always apply.`,
     ),
 } as const;
 
@@ -152,6 +160,7 @@ export const saveReportTemplateTool = {
           name: args.name,
           description: args.description,
           instructions: args.instructions,
+          skill: args.skill,
           createdBy: context.auth.clientLabel ?? DEFAULT_CLIENT_LABEL,
           createdByUserId: context.auth.userId,
         });

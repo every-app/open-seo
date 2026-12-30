@@ -1,11 +1,13 @@
 import { ImageResponse } from "takumi-js/response";
 import { domainField } from "@/types/schemas/domain";
+import type { ReportBranding } from "@/types/schemas/reportBranding";
 import logo from "../../../public/android-chrome-192x192.png?inline";
 
 /** One template for all reports. Assets stay local; titles never go to an image service. */
 export async function renderReportSocialImage(
   title: string,
   projectDomain?: string | null,
+  brand?: ReportBranding | null,
 ): Promise<Response> {
   // Projects normally store a bare domain. Also handle older full URLs, and
   // omit missing/invalid websites rather than failing an otherwise valid card.
@@ -24,9 +26,15 @@ export async function renderReportSocialImage(
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <img src={logo} width={64} height={64} style={{ borderRadius: 14 }} />
+        {brand ? (
+          <div
+            style={{ width: 10, height: 48, backgroundColor: brand.accent }}
+          />
+        ) : (
+          <img src={logo} width={64} height={64} style={{ borderRadius: 14 }} />
+        )}
         <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: -1 }}>
-          OpenSEO
+          {brand?.name ?? "OpenSEO"}
         </div>
       </div>
       <div
