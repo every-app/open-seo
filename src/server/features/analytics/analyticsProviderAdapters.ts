@@ -4,6 +4,7 @@ import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4Org
 import { Ga4ReportingService } from "@/server/features/ga4/services/Ga4ReportingService";
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PosthogReportingService } from "@/server/features/posthog/services/PosthogReportingService";
+import { SimpleAnalyticsReportingService } from "@/server/features/simpleAnalytics/services/SimpleAnalyticsReportingService";
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
 import { PlausibleReportingService } from "@/server/features/plausible/services/PlausibleReportingService";
 // oxlint-disable-next-line import/no-cycle -- existing cycle; untangle separately
@@ -337,6 +338,61 @@ export const ANALYTICS_PROVIDER_ADAPTERS: Record<
     },
     // Plausible's landing pages carry no goal conversions.
     businessValueMetric: () => BusinessValueMetric.BounceRate,
+    hostnameMatch: HostnameMatch.IgnoreWww,
+  },
+  [AnalyticsProvider.SimpleAnalytics]: {
+    async getConnection(projectId) {
+      const connection = await AnalyticsKeyConnectionRepository.getByProjectId(
+        projectId,
+        AnalyticsProvider.SimpleAnalytics,
+      );
+      return connection
+        ? { siteName: connection.siteName, timeZone: connection.timeZone }
+        : null;
+    },
+    dashboardMetrics: [
+      { key: "visits", label: "Search visits (est.)", format: count },
+      { key: "pageviews", label: "Pageviews", format: count },
+    ],
+    trendLabel: "Visits",
+    async readDashboardOverview(projectId) {
+      const overview = await SimpleAnalyticsReportingService.getOrganicOverview(
+        {
+          projectId,
+        },
+      );
+      return {
+        siteName: overview.source.name,
+        current: overview.current,
+        previous: overview.previous,
+        dailyTrend: dailyTrend(overview.trend, "visits", isoDate),
+        range: overview.request.resolvedDateRange,
+      };
+    },
+    async readOrganicLandingPages(projectId, dates) {
+      const report =
+        await SimpleAnalyticsReportingService.getOrganicLandingPages({
+          projectId,
+          ...dates,
+          limit: 1_000,
+          offset: 0,
+        });
+      return {
+        source: {
+          provider: AnalyticsProvider.SimpleAnalytics,
+          id: report.source.id,
+          name: report.source.name,
+        },
+        timeZone: report.request.timeZone,
+        rows: report.rows,
+        totalRowCount: report.totalRowCount,
+        hasLimitedData: report.warnings.includes("row_cap_reached"),
+        warnings: report.warnings,
+        reportMetadata: null,
+        quota: null,
+      };
+    },
+    businessValueMetric: () => BusinessValueMetric.Visits,
     hostnameMatch: HostnameMatch.IgnoreWww,
   },
 };

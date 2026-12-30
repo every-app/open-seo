@@ -142,7 +142,11 @@ export function ApiKeyConnectionCard({
           </span>
         </div>
       ) : !connection?.ready ? (
-        connection?.keyOnGateway ? (
+        connection?.keyOnGateway && !gatewaySettings.length ? (
+          <p className="o-ws-gcard-hint">
+            {name} is unavailable on the Every App gateway.
+          </p>
+        ) : connection?.keyOnGateway ? (
           <SetupWarning
             title={`${name} isn't set up on your Every App gateway.`}
           >

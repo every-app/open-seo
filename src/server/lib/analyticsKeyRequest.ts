@@ -9,11 +9,11 @@ const TIMEOUT_MS = 30_000;
 
 /**
  * How an API-key provider's requests authenticate: the project's key sent as
- * a bearer token, or an Every App gateway's fetch, which puts the gateway's
+ * a bearer token or API key header, or an Every App gateway's fetch, which puts the gateway's
  * key on each call.
  */
 export type AnalyticsKeyAuth =
-  | { apiKey: string }
+  | { apiKey: string; header?: "Api-Key" }
   | { gatewayFetch: typeof fetch };
 
 function retryAfterSeconds(response: Response): number | null {
@@ -42,7 +42,8 @@ export async function requestAnalyticsApi(input: {
   if (input.body !== undefined) headers.set("Content-Type", "application/json");
   let send: (url: string, init: RequestInit) => Promise<Response>;
   if ("apiKey" in input.auth) {
-    headers.set("Authorization", `Bearer ${input.auth.apiKey}`);
+    if (input.auth.header) headers.set(input.auth.header, input.auth.apiKey);
+    else headers.set("Authorization", `Bearer ${input.auth.apiKey}`);
     send = input.cloud ? fetch : publicFetch;
   } else {
     send = input.auth.gatewayFetch;

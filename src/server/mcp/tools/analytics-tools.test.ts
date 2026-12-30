@@ -625,3 +625,15 @@ describe("Analytics MCP tools on a PostHog project", () => {
     });
   });
 });
+
+it("explains unsupported source and medium pairs on a Simple Analytics project", async () => {
+  mocks.getProjectAnalytics.mockResolvedValue({ provider: "simple_analytics" });
+  mocks.getAccessibleProject.mockResolvedValue({ id: page.projectId });
+  const result = await tools.getAnalyticsTrafficAcquisitionTool.handler(
+    { ...page, breakdown: "source_medium", comparePreviousPeriod: false },
+    toolContext,
+  );
+  expect(textContent(result)).toContain(
+    "Simple Analytics cannot pair sources with media",
+  );
+});
