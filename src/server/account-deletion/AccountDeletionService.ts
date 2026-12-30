@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
+import { firstBy } from "remeda";
 import { getAuth } from "@/lib/auth";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { setOrganizationAutoReload } from "@/server/billing/auto-reload";
 import { readAutoReload } from "@/server/billing/auto-reload-status";
 import { autumn } from "@/server/billing/autumn";
+import { errorBodyIncludes } from "@/server/billing/autumnErrors";
 import {
   hasAccountKeptEmail,
   sendAccountDeletionScheduledEmail,
@@ -14,7 +16,10 @@ import {
   DELETION_DELAY_MS,
   formatDeletionDate,
 } from "@/shared/account-deletion";
-import { AUTUMN_PAID_PLAN_FEATURE_ID } from "@/shared/billing";
+import {
+  AUTUMN_PAID_PLAN_FEATURE_ID,
+  AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
+} from "@/shared/billing";
 import { runAfterResponse } from "@/server/lib/background";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import { AccountDeletionRepository } from "./AccountDeletionRepository";
@@ -82,44 +87,119 @@ function findBlockers(organizations: Organization[]) {
 
 /**
  * Billing on the workspaces that go with the account that would keep
- * charging the card during the waiting period: a paid plan that renews, and
- * auto-reload. The request stops both; the page says so before the click.
+ * charging the card during the waiting period: a paid plan that renews, a
+ * failed renewal that Stripe retries, and auto-reload. The request stops all
+ * three; the page says so before the click.
  */
-async function findBillingToStop(organizations: Organization[]) {
-  const charges = [];
+async function findBilling(organizations: Organization[]) {
+  const billing = [];
   for (const organization of organizations.filter(isSolo)) {
     const customer = await getAutumnCustomer(organization.id);
     if (!customer) continue;
     // Every workspace has a free-plan subscription; only the paid plan
     // renews.
     const paidPlanId = customer.flags[AUTUMN_PAID_PLAN_FEATURE_ID]?.planId;
-    const renewingPlan = customer.subscriptions.find(
-      (subscription) =>
-        subscription.planId === paidPlanId && !subscription.canceledAt,
+    const paidPlans = customer.subscriptions.filter(
+      (subscription) => subscription.planId === paidPlanId,
     );
-    const autoReload = readAutoReload(customer)?.enabled ?? false;
-    if (renewingPlan || autoReload) {
-      charges.push({
-        organization,
-        renewingPlanId: renewingPlan?.planId ?? null,
-        autoReload,
-      });
-    }
+    billing.push({
+      organization,
+      paidPlanId: paidPlans[0]?.planId,
+      renews: paidPlans.some((plan) => !plan.canceledAt),
+      // Canceled or not: a failed renewal is retried either way.
+      pastDue: paidPlans.some((plan) => plan.pastDue),
+      autoReload: readAutoReload(customer)?.enabled ?? false,
+    });
   }
-  return charges;
+  return billing;
 }
 
-/** Cancels the plan at the end of its period, so the credits it paid for
- *  last until then, and turns auto-reload off. */
+/** Reported instead of thrown: the deletion goes ahead, and support voids the
+ *  invoice by hand. */
+async function reportVoidFailure(error: unknown, organizationId: string) {
+  console.error(
+    `account-deletion: voiding invoices of ${organizationId} failed: ${describeError(error)}`,
+  );
+  await runAfterResponse(
+    captureServerError(error, {
+      source: "account_deletion_billing",
+      customer_id: organizationId,
+    }),
+  );
+}
+
+/**
+ * Voids the workspace's unpaid plan invoices, so Stripe stops retrying the
+ * card. Voiding moves no money, and Autumn refuses it for a paid invoice.
+ * Returns whether the plan's latest period is unpaid.
+ */
+async function voidUnpaidPlanInvoices(
+  organizationId: string,
+  paidPlanId: string | undefined,
+) {
+  let invoices;
+  try {
+    const { list } = await autumn.invoices.list({
+      customerId: organizationId,
+      // Not drafts: Stripe hasn't tried to charge those yet.
+      status: ["open", "paid", "uncollectible", "void"],
+      limit: 1000,
+    });
+    invoices = list.filter((invoice) =>
+      invoice.planIds.some(
+        (planId) => planId !== AUTUMN_SEO_DATA_TOP_UP_PLAN_ID,
+      ),
+    );
+  } catch (error) {
+    await reportVoidFailure(error, organizationId);
+    return false;
+  }
+
+  for (const invoice of invoices) {
+    if (invoice.status !== "open") continue;
+    try {
+      await autumn.invoices.void({ invoiceId: invoice.id });
+    } catch (error) {
+      if (errorBodyIncludes(error, "is paid")) {
+        // Since it was listed. Nothing left to stop.
+        invoice.status = "paid";
+      } else {
+        await reportVoidFailure(error, organizationId);
+      }
+    }
+  }
+
+  const latest = firstBy(
+    invoices.filter(
+      (invoice) => paidPlanId && invoice.planIds.includes(paidPlanId),
+    ),
+    [(invoice) => invoice.createdAt, "desc"],
+  );
+  return latest !== undefined && latest.status !== "paid";
+}
+
+/** Voids unpaid plan invoices, cancels the plan and turns auto-reload off. */
 async function stopBilling(
   userId: string,
-  charges: Awaited<ReturnType<typeof findBillingToStop>>,
+  billing: Awaited<ReturnType<typeof findBilling>>,
 ) {
-  for (const { organization, renewingPlanId, autoReload } of charges) {
-    if (renewingPlanId) {
+  for (const { organization, paidPlanId, renews, autoReload } of billing) {
+    const unpaid = await voidUnpaidPlanInvoices(organization.id, paidPlanId);
+    if (paidPlanId && unpaid) {
+      // A void clears "past due", which would leave a month nobody paid for
+      // running, credits included, for anyone who then keeps the account. So
+      // the plan ends now. "none": no refund or credit for an unpaid month.
       await autumn.billing.update({
         customerId: organization.id,
-        planId: renewingPlanId,
+        planId: paidPlanId,
+        cancelAction: "cancel_immediately",
+        prorationBehavior: "none",
+      });
+    } else if (paidPlanId && renews) {
+      // At the end of its period, so the credits it paid for last until then.
+      await autumn.billing.update({
+        customerId: organization.id,
+        planId: paidPlanId,
         cancelAction: "cancel_end_of_cycle",
       });
     }
@@ -151,13 +231,16 @@ async function getStatus(input: { userId: string; headers: Headers }) {
     projects: await AccountDeletionRepository.listProjects(
       organizations.filter(isSolo).map((organization) => organization.id),
     ),
-    billingToStop: (await findBillingToStop(organizations)).map(
-      ({ organization, renewingPlanId, autoReload }) => ({
+    billingToStop: (await findBilling(organizations))
+      .filter(
+        ({ renews, pastDue, autoReload }) => renews || pastDue || autoReload,
+      )
+      .map(({ organization, renews, pastDue, autoReload }) => ({
         organizationName: organization.name,
-        renewingPlan: renewingPlanId !== null,
+        renews,
+        pastDue,
         autoReload,
-      }),
-    ),
+      })),
     signedInRecently:
       signedInAt !== null && Date.now() - signedInAt < FRESH_SIGN_IN_MS,
     deletionDelayDays: DELETION_DELAY_MS / DAY_MS,
@@ -205,8 +288,8 @@ async function scheduleDeletion(input: { userId: string; userEmail: string }) {
   }
   const soloOrganizations = organizations.filter(isSolo);
   // Before the request is written: if Autumn or KV fails, nothing is scheduled
-  // and the person can try again.
-  await stopBilling(input.userId, await findBillingToStop(organizations));
+  // and the person can try again. Only a failed void doesn't stop it.
+  await stopBilling(input.userId, await findBilling(organizations));
   // MCP OAuth grants live in KV, outside the batch that ends the sessions and
   // API keys. Include historical grants from before guest retirement.
   const grantOwnerIds = [

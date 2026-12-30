@@ -294,7 +294,7 @@ function Change({
         action: "Delete account",
         title: `Delete ${user.email}?`,
         effect:
-          "Only when they asked from this address. They are signed out now and get an email with the date. Their plan stops renewing, and the account is erased in 14 days. You can restore it until an hour before that.",
+          "Only when they asked from this address. They are signed out now and get an email with the date. Their plan stops renewing, or ends now if its renewal is unpaid, and that invoice is voided. The account is erased in 14 days. You can restore it until an hour before that.",
       };
   return (
     <>

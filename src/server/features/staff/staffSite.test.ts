@@ -24,7 +24,11 @@ vi.mock("@/db/runBatch", () => ({ runBatch: fixture.runBatch }));
 vi.mock("@/lib/auth", () => ({ getAuth: vi.fn(), getHostedBaseUrl: vi.fn() }));
 vi.mock("@/server/mcp/server", () => ({ createOpenSeoMcpServer: vi.fn() }));
 vi.mock("@/server/billing/autumn", () => ({
-  autumn: { customers: { get: vi.fn() }, billing: { update: vi.fn() } },
+  autumn: {
+    customers: { get: vi.fn() },
+    invoices: { list: vi.fn(async () => ({ list: [] })) },
+    billing: { update: vi.fn() },
+  },
 }));
 vi.mock("@/server/email/loops", () => ({
   hasAccountKeptEmail: vi.fn(() => true),
@@ -60,10 +64,7 @@ afterAll(() => fixture.client.close());
 beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "log").mockImplementation(() => {});
-  Object.assign(env, {
-    TEAM_DOMAIN: TEAM,
-    STAFF_ACCESS_AUD: "staff",
-  });
+  Object.assign(env, { TEAM_DOMAIN: TEAM, STAFF_ACCESS_AUD: "staff" });
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the fields the services read
   (autumn.customers.get as Mock).mockResolvedValue({
     flags: { paid_plan: { planId: "base-plan" } },

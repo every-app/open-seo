@@ -29,12 +29,14 @@ function blockerText(blocker: Status["blockers"][number]) {
 
 function billingText(charge: Status["billingToStop"][number]) {
   const stops = [
-    charge.renewingPlan ? "cancel its paid plan" : null,
-    charge.autoReload ? "turn off auto-reload" : null,
-  ]
-    .filter(Boolean)
-    .join(" and ");
-  return `“${charge.organizationName}”: we'll ${stops}.`;
+    ...(charge.pastDue
+      ? ["end its unpaid plan now", "stop retrying the payment"]
+      : charge.renews
+        ? ["cancel its paid plan"]
+        : []),
+    ...(charge.autoReload ? ["turn off auto-reload"] : []),
+  ];
+  return `“${charge.organizationName}”: we'll ${new Intl.ListFormat("en").format(stops)}.`;
 }
 
 function deletionErrorMessage(error: unknown) {
@@ -196,8 +198,8 @@ function DeleteAccountDialog({
               ))}
             </ul>
             <p>
-              A canceled plan doesn&apos;t renew, and you keep its credits until
-              the deletion date.
+              A canceled plan doesn&apos;t renew, and you keep the credits you
+              paid for until the deletion date.
             </p>
           </Note>
         ) : null

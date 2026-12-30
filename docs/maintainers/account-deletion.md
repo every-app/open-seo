@@ -23,6 +23,19 @@ paid plan at the end of its period (the credits last until then) and turns
 auto-reload off, before the request row is written. The page warns about both
 before the button.
 
+It also voids those workspaces' unpaid plan invoices, whether or not the plan
+was already canceled. Otherwise Stripe keeps retrying the card of someone who
+can no longer sign in to fix it. Voiding moves no money, and Autumn refuses it
+for a paid invoice. Top-up invoices and workspaces that stay are left alone.
+
+- **The plan ends at once** when its latest invoice is unpaid. A void clears
+  "past due", so the plan would otherwise run on, credits included, for a month
+  nobody paid for.
+- **A void that fails doesn't stop the deletion.** PostHog error tracking gets
+  the failure (`source: account_deletion_billing`, with the Autumn customer in
+  `customer_id`). In Autumn, void that customer's open plan invoice by hand. If
+  the plan still runs unpaid, end it immediately without proration.
+
 A request writes an `account_deletion_requests` row with a date 14 days out,
 and in the same batch deletes the user's sessions, API keys, and pending
 invitations into their solo workspaces. MCP OAuth grants are removed from KV.
@@ -50,7 +63,9 @@ What the request ended stays ended: API keys, MCP OAuth grants, and, in the
 workspaces that were going to be deleted, pending invitations, plan renewal,
 and auto-reload. The page lists them. While a canceled plan still runs, its
 owner can bring it back in the Stripe portal: **Manage subscription**, the
-plan, **Reactivate plan**.
+plan, **Reactivate plan**. A plan that ended because its renewal was unpaid
+can't be reactivated: they are on the free plan, owe nothing, and choose a plan
+again.
 
 The owner then gets the email. A failed send is reported to PostHog error
 tracking (`source: account_deletion_email`) and doesn't undo anything.

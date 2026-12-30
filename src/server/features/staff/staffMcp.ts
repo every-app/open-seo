@@ -56,7 +56,7 @@ function createStaffMcpServer(staff: string, origin: string) {
     "restore_account",
     {
       title: "Restore an account",
-      description: `Undo an account's pending deletion, so the person can sign in again. Works until an hour before \`deleteAfter\`. What the deletion ended stays ended: they turn plan renewal and auto-reload back on, and make new API keys, AI connections and invitations. An email tells them; when \`emailed\` comes back false, they have to be told another way. ${ASK_FIRST}`,
+      description: `Undo an account's pending deletion, so the person can sign in again. Works until an hour before \`deleteAfter\`. What the deletion ended stays ended: they turn plan renewal and auto-reload back on (or choose a plan again, if an unpaid one ended), and make new API keys, AI connections and invitations. An email tells them; when \`emailed\` comes back false, they have to be told another way. ${ASK_FIRST}`,
       inputSchema: z.object({
         accountId,
         requestedAt: z
@@ -83,7 +83,7 @@ function createStaffMcpServer(staff: string, origin: string) {
     "delete_account",
     {
       title: "Delete an account",
-      description: `Schedule an account's deletion, like Settings → Delete account. At once: the person is signed out everywhere, their API keys and AI connections are removed, and an email tells them the date. In the workspaces only they use, the plan stops renewing, auto-reload goes off and open invitations end; workspaces they share just lose them. The first daily run after \`deleteAfter\`, 14 days from now, erases the account and the workspaces only they use. restore_account undoes it until an hour before. Refused while they own a workspace with other members: they hand it over or remove the others first. Refunds nothing and voids no invoice. ${ASK_FIRST}`,
+      description: `Schedule an account's deletion, like Settings → Delete account. At once: the person is signed out everywhere, their API keys and AI connections are removed, and an email tells them the date. In the workspaces only they use, the plan stops renewing, or ends at once if its renewal is unpaid, and that invoice is voided; auto-reload goes off and open invitations end; workspaces they share just lose them. The first daily run after \`deleteAfter\`, 14 days from now, erases the account and the workspaces only they use. restore_account undoes it until an hour before. Refused while they own a workspace with other members: they hand it over or remove the others first. Refunds nothing. ${ASK_FIRST}`,
       inputSchema: z.object({
         accountId,
         email: z.email().describe("The email this account signs in with"),

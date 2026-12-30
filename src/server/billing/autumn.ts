@@ -65,6 +65,8 @@ export const autumn = {
   invoices: {
     list: (...args: Parameters<Autumn["invoices"]["list"]>) =>
       loadAutumn().then((client) => client.invoices.list(...args)),
+    void: (...args: Parameters<Autumn["invoices"]["void"]>) =>
+      loadAutumn().then((client) => client.invoices.void(...args)),
   },
   balances: {
     // Confirms or releases a hold taken by `check({ lock })`. Not in the
