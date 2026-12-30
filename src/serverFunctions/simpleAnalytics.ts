@@ -5,15 +5,34 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { analyticsKeyOnGateway } from "@/server/features/analytics/gatewayAnalytics";
 import { SimpleAnalyticsService } from "@/server/features/simpleAnalytics/services/SimpleAnalyticsService";
+import {
+  beginApproval,
+  redeemApproval,
+} from "@/server/lib/simpleAnalyticsApproval";
 import { canStoreApiKeys } from "@/server/lib/apiKeyEncryption";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { simpleAnalyticsCredentials } from "@/shared/simpleAnalytics";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
-const connectSchema = projectScopedSchema.extend(
-  simpleAnalyticsCredentials.shape,
-);
+const siteSchema = projectScopedSchema.extend({
+  siteDomain: simpleAnalyticsCredentials.shape.siteDomain,
+});
+const connectSchema = z.union([
+  siteSchema.extend({ ticket: z.string().min(1).max(8192) }),
+  projectScopedSchema.extend(simpleAnalyticsCredentials.shape),
+]);
+export const startSimpleAnalyticsApproval = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(siteSchema)
+  .handler(async ({ data, context }) => {
+    requireOrgPermission(context, { integration: ["manage"] });
+    return beginApproval({
+      projectId: context.projectId,
+      userId: context.userId,
+      siteDomain: data.siteDomain,
+    });
+  });
 
 export const getSimpleAnalyticsConnection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -40,11 +59,24 @@ export const connectSimpleAnalytics = createServerFn({ method: "POST" })
   .validator(connectSchema)
   .handler(async ({ data, context }) => {
     requireOrgPermission(context, { integration: ["manage"] });
+    const apiKey =
+      "ticket" in data
+        ? await redeemApproval(
+            {
+              projectId: context.projectId,
+              userId: context.userId,
+              siteDomain: data.siteDomain,
+            },
+            data.ticket,
+          )
+        : data.apiKey;
+    if (!apiKey) return { ok: false as const, pending: true as const };
     const result = await SimpleAnalyticsService.connect({
       projectId: context.projectId,
       organizationId: context.organizationId,
       userId: context.userId,
-      apiKey: data.apiKey,
+      apiKey,
+      tools: "ticket" in data,
       siteDomain: data.siteDomain,
     });
     if (!result.ok) return { ok: false as const, problem: result.problem };

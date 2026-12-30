@@ -7,6 +7,7 @@ import { AppError } from "@/server/lib/errors";
 import {
   createSimpleAnalyticsClient,
   SIMPLE_ANALYTICS_HOST,
+  SIMPLE_TOOLS_HOST,
 } from "@/server/lib/simpleAnalyticsClient";
 import { AnalyticsProvider } from "@/shared/analytics";
 
@@ -17,6 +18,7 @@ async function connect(input: {
   organizationId: string;
   userId: string;
   apiKey: string;
+  tools?: boolean;
   siteDomain: string;
 }) {
   if (await analyticsKeyOnGateway())
@@ -32,6 +34,8 @@ async function connect(input: {
     const site = await createSimpleAnalyticsClient(
       input.siteDomain,
       input.apiKey,
+      undefined,
+      input.tools,
     )("site", { startDate: today, endDate: today });
     timeZone = site.timezone;
   } catch (error) {
@@ -41,7 +45,7 @@ async function connect(input: {
     projectId: input.projectId,
     organizationId: input.organizationId,
     provider,
-    host: SIMPLE_ANALYTICS_HOST,
+    host: input.tools ? SIMPLE_TOOLS_HOST : SIMPLE_ANALYTICS_HOST,
     ...encrypted,
     siteId: input.siteDomain,
     siteName: input.siteDomain,

@@ -1,3 +1,7 @@
+import {
+  beginApproval,
+  redeemApproval,
+} from "@/server/lib/simpleAnalyticsApproval";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SimpleAnalyticsService } from "./SimpleAnalyticsService";
@@ -141,4 +145,74 @@ it("preserves the provider's retry interval", async () => {
     code: AnalyticsErrorCode.RateLimited,
     retryAfterSeconds: 42,
   });
+});
+
+it("binds the private device code to the requesting user, project and site", async () => {
+  const binding = {
+    userId: input.userId,
+    projectId: input.projectId,
+    siteDomain: input.siteDomain,
+  };
+  request.mockResolvedValueOnce(
+    Response.json({
+      device_code: "private-device-code",
+      user_code: "ABCD-EFGH",
+      expires_in: 600,
+      interval: 5,
+    }),
+  );
+  const approval = await beginApproval(binding);
+  expect(JSON.stringify(approval)).not.toContain("private-device-code");
+  for (const changed of [
+    { userId: "another" },
+    { projectId: "another" },
+    { siteDomain: "different.org" },
+  ]) {
+    await expect(
+      redeemApproval({ ...binding, ...changed }, approval.ticket),
+    ).rejects.toThrow("Start a new");
+  }
+  expect(request).toHaveBeenCalledTimes(1);
+  request.mockResolvedValueOnce(
+    Response.json({ error: "authorization_pending" }, { status: 400 }),
+  );
+  await expect(redeemApproval(binding, approval.ticket)).resolves.toBeNull();
+  request.mockResolvedValueOnce(Response.json({ access_token: "approved" }));
+  await expect(redeemApproval(binding, approval.ticket)).resolves.toBe(
+    "approved",
+  );
+});
+it("reads approved reports with a bearer token and excludes identified ads", async () => {
+  const site = { hostname: input.siteDomain, timezone: "Europe/Rome" };
+  request.mockResolvedValueOnce(
+    Response.json({ ...site, lists: { pages: [] } }),
+  );
+  await SimpleAnalyticsService.connect({
+    ...input,
+    apiKey: "approved",
+    tools: true,
+  });
+  mocks.getByProjectId.mockResolvedValue(mocks.upsert.mock.calls[0][0]);
+  request.mockResolvedValueOnce(
+    Response.json({
+      ...site,
+      histogram: [{ date: page.startDate, visitors: 4, pageviews: 6 }],
+    }),
+  );
+  const result = await reports.getOrganicOverview(page);
+  expect(result.current).toEqual({ visits: 4, pageviews: 6 });
+  const [url, init] = request.mock.calls[1];
+  expect(url).toBe(
+    "https://dashboard.simpleanalytics.com/api/v1/tools/get_histogram",
+  );
+  expect(new Headers(init?.headers).get("Authorization")).toBe(
+    "Bearer approved",
+  );
+  expect(init?.body).toContain("google:organic");
+  request.mockResolvedValueOnce(
+    Response.json({ ...site, events: [{ name: "signup", count: 2 }] }),
+  );
+  expect((await reports.getConversions(page)).rows).toEqual([
+    { event: "signup", events: 2 },
+  ]);
 });

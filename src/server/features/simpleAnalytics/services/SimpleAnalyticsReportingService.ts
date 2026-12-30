@@ -23,6 +23,8 @@ import { decryptSecret } from "@/server/lib/apiKeyEncryption";
 import {
   createSimpleAnalyticsClient,
   FIELD_LIMIT,
+  SIMPLE_TOOLS_HOST,
+  TOOLS_LIMIT,
 } from "@/server/lib/simpleAnalyticsClient";
 import { AnalyticsProvider } from "@/shared/analytics";
 
@@ -41,22 +43,34 @@ async function context(input: DateInput & { projectId: string }) {
   if (!connection.encryptedApiKey)
     throw new AnalyticsReportError(
       AnalyticsErrorCode.KeyRejected,
-      "Reconnect Simple Analytics with an API key.",
+      "Reconnect Simple Analytics in project settings.",
     );
   const dateRange = resolveReportDateRange(input, connection.timeZone);
+  const tools = connection.host === SIMPLE_TOOLS_HOST;
   const read = createSimpleAnalyticsClient(
     connection.siteId,
     await decryptSecret(connection.encryptedApiKey),
     connection.timeZone,
+    tools,
   );
-  return { connection, dateRange, read, range: dateRange.resolvedDateRange };
+  return {
+    connection,
+    dateRange,
+    read,
+    filters: tools ? [engines] : engines.map((engine) => [engine]),
+    limit: tools ? TOOLS_LIMIT : FIELD_LIMIT,
+    definition: tools
+      ? "Google, Bing and DuckDuckGo referrals without a detected ad click ID. Some paid visits may go unrecognized."
+      : organic,
+    range: dateRange.resolvedDateRange,
+  };
 }
 
 function reportError(error: unknown): never {
   mapApiKeyProviderError(
     error,
     provider,
-    "Reconnect Simple Analytics with a key that can read this website.",
+    "Reconnect Simple Analytics in project settings. Approved access may have expired.",
   );
 }
 
@@ -69,7 +83,8 @@ function add(target: Counts, row: { visitors: number; pageviews: number }) {
 async function getOrganicOverview(
   input: DateInput & { projectId: string; trend?: "daily" | "weekly" },
 ) {
-  const { connection, dateRange, range, read } = await context(input);
+  const { connection, dateRange, range, read, filters, definition } =
+    await context(input);
   const previousDateRange = previousPeriod(range);
   const trend = input.trend ?? "daily";
   const current: Record<string, number> & Counts = { visits: 0, pageviews: 0 };
@@ -87,7 +102,7 @@ async function getOrganicOverview(
       : [combined];
   const results = await Promise.all(
     periods.flatMap((period) =>
-      engines.map((engine) => read("histogram", period, engine)),
+      filters.map((engine) => read("histogram", period, engine)),
     ),
   ).catch(reportError);
   for (const { histogram } of results) {
@@ -122,7 +137,7 @@ async function getOrganicOverview(
       channel: "organic_search" as const,
       trend,
     },
-    definition: organic,
+    definition,
     current,
     previous,
     comparison: Object.fromEntries(
@@ -164,7 +179,7 @@ function grouped(
     definition:
       data.definition +
       (data.limited
-        ? " Results may be incomplete because a Simple Analytics breakdown reached 1,000 entries."
+        ? " Results may be incomplete because a Simple Analytics breakdown reached its entry limit."
         : ""),
     rows: data.rows.slice(page.offset, page.offset + page.limit),
     totalRowCount: data.rows.length,
@@ -194,7 +209,7 @@ function merge(
 async function getOrganicLandingPages(input: Page) {
   const ctx = await context(input);
   const results = await Promise.all(
-    engines.map((engine) => ctx.read("pages", ctx.range, engine)),
+    ctx.filters.map((engine) => ctx.read("pages", ctx.range, engine)),
   ).catch(reportError);
   const pages = merge(
     results.map((r) => r.pages),
@@ -208,10 +223,10 @@ async function getOrganicLandingPages(input: Page) {
     dimensions: ["hostName", "landingPage"],
     metrics,
     definition:
-      organic +
+      ctx.definition +
       " Pages with an external search referrer approximate landing pages.",
     rows: pages.map((row) => ({ hostName: ctx.connection.siteId, ...row })),
-    limited: results.some((r) => r.pages.length === FIELD_LIMIT),
+    limited: results.some((r) => r.pages.length === ctx.limit),
   });
 }
 
@@ -249,7 +264,7 @@ async function getTrafficAcquisition(
       : organic +
         " Only recorded referrers are grouped. Direct traffic is excluded.",
     rows,
-    limited: groups.length === FIELD_LIMIT,
+    limited: groups.length === ctx.limit,
   });
 }
 
@@ -267,7 +282,7 @@ async function getConversions(
   const ctx = await context(input);
   const channel = input.channel ?? "organic_search";
   const results = await Promise.all(
-    (channel === "all" ? [undefined] : engines).map((engine) =>
+    (channel === "all" ? [undefined] : ctx.filters).map((engine) =>
       ctx.read("events", ctx.range, engine),
     ),
   ).catch(reportError);
@@ -287,9 +302,9 @@ async function getConversions(
     metrics: ["events"],
     definition:
       "Counts recorded events, which may include non-conversions." +
-      (channel === "organic_search" ? " " + organic : ""),
+      (channel === "organic_search" ? " " + ctx.definition : ""),
     rows,
-    limited: results.some((r) => r.events.length === FIELD_LIMIT),
+    limited: results.some((r) => r.events.length === ctx.limit),
   });
 }
 
