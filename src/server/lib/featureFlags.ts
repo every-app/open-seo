@@ -11,6 +11,8 @@ import type {
  * nothing may depend on one being on.
  */
 export enum FeatureFlag {
+  // Warn about degraded lookups without pausing any scheduled work.
+  DataforseoOutage = "dataforseo-outage",
   // Stops the cron starting scheduled rank checks during a DataForSEO outage.
   // Rank tracking pages warn paid users with a scheduled tracker while it's on.
   PauseScheduledRankChecks = "pause-scheduled-rank-checks",

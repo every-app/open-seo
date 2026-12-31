@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   LegacyDockerBanner,
   MissingSeoSetupModal,
+  ProviderOutageBanner,
   SeoApiStatusBanners,
 } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
@@ -14,6 +15,7 @@ import { OpticFinish } from "@/client/features/optic/OpticFinish";
 import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
@@ -88,12 +90,13 @@ export function AuthenticatedAppLayout({
     queryKey: ["seoApiKeyStatus"],
     queryFn: () => getSeoApiKeyStatus(),
     enabled: ready && shouldCheckSeoApiKeyStatus,
+    refetchInterval: isHostedClientAuthMode() ? 5 * 60_000 : false,
   });
   const isSeoApiKeyConfigured = shouldCheckSeoApiKeyStatus
     ? (seoApiKeyStatusQuery.data?.configured ?? null)
     : null;
   const seoApiKeyStatusError =
-    shouldCheckSeoApiKeyStatus && seoApiKeyStatusQuery.isError;
+    shouldCheckSeoApiKeyStatus && seoApiKeyStatusQuery.isLoadingError;
 
   React.useEffect(() => {
     if (!shouldCheckSeoApiKeyStatus) {
@@ -158,6 +161,10 @@ export function AuthenticatedAppLayout({
         >
           {children}
         </div>
+        {/* The flag can change mid-search. Keep the search controls in place. */}
+        {isSeoApiKeyConfigured && seoApiKeyStatusQuery.data?.outage && (
+          <ProviderOutageBanner />
+        )}
       </SidebarInset>
 
       {showMissingSeoApiKeyModal ? (

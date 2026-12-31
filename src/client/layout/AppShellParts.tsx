@@ -54,6 +54,28 @@ function SeoApiStatusBanners({
   );
 }
 
+function ProviderOutageBanner() {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+
+  return (
+    <AppBanner
+      variant="warning"
+      icon={<WarningIcon className="size-4 shrink-0" />}
+    >
+      A provider outage may delay or disrupt keyword research, domain lookups,
+      rank tracking, local SEO and AI visibility checks.{" "}
+      <button
+        type="button"
+        className="o-ws-link"
+        onClick={() => setDismissed(true)}
+      >
+        Dismiss
+      </button>
+    </AppBanner>
+  );
+}
+
 const DOCKER_MOVE_URL =
   "https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_DOCKER.md#move-from-the-old-docker-image";
 const DOCKER_MOVE_DISMISSED_KEY = "openseo:docker-move-dismissed";
@@ -139,4 +161,9 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export { LegacyDockerBanner, MissingSeoSetupModal, SeoApiStatusBanners };
+export {
+  LegacyDockerBanner,
+  MissingSeoSetupModal,
+  ProviderOutageBanner,
+  SeoApiStatusBanners,
+};
