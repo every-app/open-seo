@@ -15,7 +15,11 @@ export async function runBrands(runId: string) {
   const run = await repo.getRunInternal(runId);
   const project = run ? await repo.getProject(run.projectId) : null;
   if (!run || !project) return null;
-  return aiBrands(project, await repo.listCompetitors(project.id));
+  return aiBrands(
+    project,
+    await repo.listCompetitors(project.id),
+    run.brandPatterns,
+  );
 }
 
 /** Concurrent task_get requests within a collect step. */
@@ -98,7 +102,9 @@ async function saveAiAnswer(
     matches: brands.map((brand) => ({
       id: crypto.randomUUID(),
       observationId,
-      ...brand,
+      name: brand.name,
+      domain: brand.domain,
+      own: brand.own,
       ...matchAiBrand(answer, brand),
     })),
   });

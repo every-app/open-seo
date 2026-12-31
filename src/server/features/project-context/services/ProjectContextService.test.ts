@@ -7,6 +7,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   getBrandName: vi.fn(),
+  listBrandPatterns: vi.fn(),
   setBrandName: vi.fn(),
   listSections: vi.fn(),
   upsertSection: vi.fn(),
@@ -60,6 +61,7 @@ const section = (
 describe("project context service", () => {
   beforeEach(() => {
     mocks.getBrandName.mockResolvedValue(null);
+    mocks.listBrandPatterns.mockResolvedValue([]);
     mocks.listSections.mockResolvedValue([]);
     mocks.listCompetitors.mockResolvedValue([]);
     mocks.listKeyPages.mockResolvedValue([]);
@@ -325,6 +327,7 @@ describe("project context service", () => {
     const render = (entryCount: number) =>
       renderProjectContextMarkdown({
         brandName: null,
+        brandPatterns: [],
         sections: [],
         missingSections: [],
         customSections: [],

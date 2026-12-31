@@ -56,7 +56,7 @@ import {
   type ResearchAiPromptsInput,
   type UpdateAiResearchKeywordsInput,
 } from "@/types/schemas/aiPromptResearch";
-import { aiPromptIsBranded, ownedAiDomain } from "./aiVisibilityMatching";
+import { researchMentions, ownedAiDomain } from "./aiVisibilityMatching";
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
 import { getTracker } from "./aiVisibilityState";
 import { aiProvider } from "./aiVisibilityCost";
@@ -294,7 +294,7 @@ async function formatAnswers(
       variants: [],
       sources,
       ownDomainCited: sources.some((source) => source.own),
-      brandMentioned: !!ownBrand && aiPromptIsBranded(item.answer, ownBrand),
+      brandMentioned: !!ownBrand && researchMentions(item.answer, ownBrand),
       tracked: tracked.has(normalizeAiSuggestion(item.question)),
     };
   });

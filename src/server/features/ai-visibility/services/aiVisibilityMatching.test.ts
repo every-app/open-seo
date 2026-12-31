@@ -3,6 +3,7 @@ import type { ParsedAiAnswer } from "../providers/aiEvidence";
 import {
   aiMentionSpans,
   aiPromptIsBranded,
+  researchMentions,
   matchAiBrand,
   ownedAiDomain,
 } from "./aiVisibilityMatching";
@@ -23,6 +24,41 @@ function answer(text: string, citedHosts: string[] = []): ParsedAiAnswer {
 }
 
 describe("brand mentions", () => {
+  it.each(["Acme Tools", "acme.com"])(
+    "checks the domain boundary in research for %s",
+    (name) => {
+      const business = { ...brand, name, domain: "acme.com" };
+      expect(researchMentions("Try acme.com.", business)).toBe(true);
+      expect(
+        researchMentions("acme.com.au or https://acme.com", business),
+      ).toBe(false);
+    },
+  );
+
+  it("excludes a longer competitor name without losing a citation or a separate mention", () => {
+    const movies = {
+      ...brand,
+      name: "Cinema Screens",
+      brandPatterns: [String.raw`(?<!North\s+)\bCinema Screens\b`],
+    };
+    const product = "North Cinema Screens XL";
+    expect(matchAiBrand(answer(product, [brand.domain]), movies)).toMatchObject(
+      {
+        mentioned: false,
+        cited: true,
+        firstMention: null,
+      },
+    );
+    expect(aiPromptIsBranded(product, movies)).toBe(false);
+    expect(
+      matchAiBrand(answer("North\u00a0Cinema Screens"), movies).mentioned,
+    ).toBe(false);
+    const both = "🎬 " + product + " vs CINEMA SCREENS";
+    expect(matchAiBrand(answer(both), movies).firstMention).toBe(
+      both.indexOf("CINEMA"),
+    );
+  });
+
   it.each([
     ["OpenSEO is an open-source toolkit.", 0],
     ["OpenSEO's MCP supports research.", 0],

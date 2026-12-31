@@ -12,6 +12,7 @@ import {
   prepareAiRun,
 } from "./aiVisibilityCollection";
 import { finalizeAiRun } from "./aiVisibilityRunOutcome";
+import { loadAiAnswer } from "./aiVisibilityResults";
 import { configuration, customer } from "./aiVisibilityTestFixtures";
 
 const { testDb, dataforseo } = await vi.hoisted(async () => {
@@ -117,6 +118,31 @@ beforeEach(async () => {
       branded: false,
     })),
   );
+});
+
+it("uses the check's patterns for both the score and the highlights", async () => {
+  await repo.updateRun(runId, {
+    brandPatterns: [String.raw`(?<!North\s+)\bOpenSEO\b`, "Open Tools"],
+  });
+  const markdown =
+    "North *OpenSEO* or North&nbsp;OpenSEO vs Open Tools and OpenSEO";
+  dataforseo.fetchTaskResult.mockResolvedValueOnce({
+    status: "completed",
+    result: { markdown, sources: [] },
+  });
+  await collectAiRound(runId, [pendingTask], true);
+
+  const observationId = pendingTask.tag;
+  const evidence = await repo.getEvidence([observationId]);
+  expect(evidence.matches.find((match) => match.own)?.firstMention).toBe(
+    markdown.indexOf("Open Tools"),
+  );
+  const answer = await loadAiAnswer({ projectId: "project", observationId });
+  expect(
+    answer.mentions[0].spans.map(({ start, end }) =>
+      answer.answerText?.slice(start, end),
+    ),
+  ).toEqual(["Open Tools", "OpenSEO"]);
 });
 
 describe("AI answer collection", () => {

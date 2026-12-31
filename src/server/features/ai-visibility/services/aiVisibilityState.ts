@@ -1,4 +1,5 @@
 import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
+import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import {
   aiEngineUsesModelApi,
   AI_ENGINE_LABELS,
@@ -40,15 +41,15 @@ export async function getTracker(
   },
   { reconcile = true } = {},
 ): Promise<AiTrackerState> {
-  const [config, competitors, recent, providerKey, project] = await Promise.all(
-    [
+  const [config, competitors, recent, providerKey, project, brandPatterns] =
+    await Promise.all([
       repo.getConfiguration(input.projectId),
       repo.listCompetitors(input.projectId),
       repo.listRuns(input.projectId, 10),
       hasDataforseoAccess(),
       repo.getProject(input.projectId),
-    ],
-  );
+      ProjectContextRepository.listBrandPatterns(input.projectId),
+    ]);
   // A run whose workflow stopped is failed here, so it never looks stuck.
   const runs = reconcile
     ? await Promise.all(recent.map((run) => reconcileAiRun(run)))
@@ -60,7 +61,7 @@ export async function getTracker(
       : Promise.resolve<string[]>([]),
   ]);
   const answeredIds = new Set(answered);
-  const brands = project ? aiBrands(project, competitors) : [];
+  const brands = project ? aiBrands(project, competitors, brandPatterns) : [];
   const own = brands.find((b) => b.own);
   const capabilities = aiEngineSchema.options.map((engine) => ({
     engine,

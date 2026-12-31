@@ -141,6 +141,9 @@ importers:
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
+      micromark-util-decode-string:
+        specifier: 2.0.1
+        version: 2.0.1
       modern-screenshot:
         specifier: ^4.7.0
         version: 4.7.0
@@ -156,6 +159,9 @@ importers:
       posthog-node:
         specifier: ^5.38.6
         version: 5.38.6
+      re2js:
+        specifier: 2.12.0
+        version: 2.12.0
       react:
         specifier: ^19.0.0
         version: 19.2.4
@@ -6535,6 +6541,10 @@ packages:
 
   re2js@1.3.3:
     resolution: {integrity: sha512-s/I5zEAo79SUK0Qw4dpZKpiMwbQ6Gz0KU2NRr7eaO4x/p2g7Vvmn3hdeXDg8VsaUjfj/ora+e9oi27LX/C9+mw==}
+
+  re2js@2.12.0:
+    resolution: {integrity: sha512-8S7gr9MkhrcdWTW90sQ/Qr9tpe2yljKXRyLznvrTAjxyz1oa3ZJ21el3Sjiyt9noQ7C9AZnvsKsvACW8WOyGEw==}
+    engines: {node: '>=20.0.0'}
 
   react-colorful@5.9.0:
     resolution: {integrity: sha512-EAAw6DWt6ZbF+s2xZThTOce1KFvr6tKHoQ7UA1WmJmlfISWYPtOnwqteYRYxY1p8gEb11ieM40/mqArDSk8SPQ==}
@@ -13270,6 +13280,8 @@ snapshots:
 
   re2js@1.3.3:
     optional: true
+
+  re2js@2.12.0: {}
 
   react-colorful@5.9.0(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:

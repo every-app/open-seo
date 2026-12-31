@@ -63,6 +63,7 @@ function dedupeBy<T>(rows: T[], key: (row: T) => string): T[] {
 // domains/urls are normalized and the caps have been checked.
 type ResolvedOp =
   | { kind: "setBrandName"; brandName: string | null }
+  | { kind: "setBrandPatterns"; patterns: string[] }
   | {
       kind: "upsertSection";
       key: string;
@@ -110,6 +111,14 @@ export function resolveContextUpdates(
       resolved.push({
         kind: "setBrandName",
         brandName: update.brandName || null,
+      });
+      return;
+    }
+
+    if ("brandPatterns" in update) {
+      resolved.push({
+        kind: "setBrandPatterns",
+        patterns: update.brandPatterns,
       });
       return;
     }

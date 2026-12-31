@@ -11,6 +11,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 const mocks = vi.hoisted(() => ({
   getAccessibleProject: vi.fn(),
   getBrandName: vi.fn(),
+  listBrandPatterns: vi.fn(),
   getProjectWork: vi.fn(),
   listSections: vi.fn(),
   upsertSection: vi.fn(),
@@ -66,6 +67,7 @@ vi.mock(
 beforeEach(() => {
   mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getBrandName.mockResolvedValue(null);
+  mocks.listBrandPatterns.mockResolvedValue([]);
   mocks.getProjectWork.mockResolvedValue({
     recentAudits: [],
     saved: 0,
@@ -210,8 +212,9 @@ describe("get_project_context", () => {
 
   // An agent reads this before it sets the brand name, or reports what AI
   // visibility looks for.
-  it("shows a saved brand name", async () => {
+  it("shows the saved brand name and its custom patterns", async () => {
     mocks.getBrandName.mockResolvedValue("Acme");
+    mocks.listBrandPatterns.mockResolvedValue(["(?<!North )Acme"]);
 
     const result = await getProjectContextTool.handler(
       { projectId: "project_1" },
@@ -219,6 +222,7 @@ describe("get_project_context", () => {
     );
 
     expect(textContent(result)).toContain("## Brand name\n\nAcme");
+    expect(textContent(result)).toContain("(?<!North )Acme");
   });
 
   // Templates are discovered through the digest and nowhere else, so an agent

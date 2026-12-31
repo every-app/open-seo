@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { sum } from "remeda";
 import {
   AiVisibilityRepository as repo,
@@ -98,7 +99,10 @@ export async function startRun(
       "PROVIDER_NOT_CONFIGURED",
       "An operator must configure DATAFORSEO_API_KEY before collection. Your saved tracker remains available.",
     );
-  const project = await repo.getProject(config.tracker.projectId);
+  const [project, brandPatterns] = await Promise.all([
+    repo.getProject(config.tracker.projectId),
+    ProjectContextRepository.listBrandPatterns(config.tracker.projectId),
+  ]);
   if (
     !project?.domain ||
     project.archivedAt ||
@@ -161,7 +165,11 @@ export async function startRun(
       );
     }
   }
-  const own = { name: ownBrandName(project), domain: project.domain };
+  const own = {
+    name: ownBrandName(project),
+    domain: project.domain,
+    brandPatterns,
+  };
   // Two attempts: once normally, once after failing a stale blocker.
   for (let attempt = 0; attempt < 2; attempt++) {
     const id = crypto.randomUUID();
@@ -174,18 +182,20 @@ export async function startRun(
           trigger,
           locationCode: config.tracker.locationCode,
           languageCode: config.tracker.languageCode,
+          brandPatterns: brandPatterns.length ? brandPatterns : null,
           createdAt: new Date().toISOString(),
         },
-        scope.prompts.flatMap((prompt) =>
-          scope.engines.map((engine) => ({
+        scope.prompts.flatMap((prompt) => {
+          const branded = aiPromptIsBranded(prompt.text, own);
+          return scope.engines.map((engine) => ({
             id: crypto.randomUUID(),
             runId: id,
             promptId: prompt.id,
             engine,
             excludeFromMetrics: prompt.excludeFromMetrics,
-            branded: aiPromptIsBranded(prompt.text, own),
-          })),
-        ),
+            branded,
+          }));
+        }),
       );
     } catch (error) {
       // The one-active-run index rejected the insert, or it truly failed.

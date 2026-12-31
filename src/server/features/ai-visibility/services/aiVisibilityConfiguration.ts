@@ -73,12 +73,18 @@ export function aiScope(config: ConfigurationRows, promptIds?: string[]) {
 export function aiBrands(
   project: { name: string; brandName: string | null; domain: string | null },
   competitors: { name: string | null; domain: string }[],
+  brandPatterns?: string[] | null,
 ): AiBrand[] {
   if (!project.domain) return [];
   const brands = new Map<string, AiBrand>([
     [
       project.domain,
-      { name: ownBrandName(project), domain: project.domain, own: true },
+      {
+        name: ownBrandName(project),
+        domain: project.domain,
+        own: true,
+        brandPatterns: brandPatterns ?? undefined,
+      },
     ],
   ]);
   for (const c of competitors)

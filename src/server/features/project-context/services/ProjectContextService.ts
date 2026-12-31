@@ -20,6 +20,7 @@ const RESEARCH_LOG_LIMIT = 20;
 type ProjectContext = {
   /** The name AI visibility looks for. Null uses the project name. */
   brandName: string | null;
+  brandPatterns: string[];
   sections: {
     key: ProjectContextSectionKey;
     content: string;
@@ -71,6 +72,7 @@ export async function getProjectContext(
 ): Promise<ProjectContext> {
   const [
     brandName,
+    brandPatterns,
     sectionRows,
     competitors,
     keyPages,
@@ -78,6 +80,7 @@ export async function getProjectContext(
     reportTemplates,
   ] = await Promise.all([
     ProjectContextRepository.getBrandName(projectId),
+    ProjectContextRepository.listBrandPatterns(projectId),
     ProjectContextRepository.listSections(projectId),
     ProjectContextRepository.listCompetitors(projectId),
     ProjectContextRepository.listKeyPages(projectId),
@@ -104,6 +107,7 @@ export async function getProjectContext(
 
   return {
     brandName,
+    brandPatterns,
     sections,
     missingSections: PROJECT_CONTEXT_SECTION_KEYS.filter(
       (key) => !stored.has(key),
@@ -168,6 +172,12 @@ export async function applyContextUpdates(
   await runBatch((tx) =>
     resolved.flatMap<BatchStatement>((op) => {
       switch (op.kind) {
+        case "setBrandPatterns":
+          return ProjectContextRepository.setBrandPatterns(
+            tx,
+            projectId,
+            op.patterns,
+          );
         case "setBrandName":
           return [
             ProjectContextRepository.setBrandName(tx, projectId, op.brandName),
@@ -262,6 +272,12 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
   const lines = ["# Project context", ""];
 
   if (context.brandName) pushSection(lines, "Brand name", [context.brandName]);
+  if (context.brandPatterns.length)
+    pushSection(
+      lines,
+      "AI brand patterns (override name matching)",
+      context.brandPatterns.map((pattern) => "    " + pattern),
+    );
 
   for (const key of PROJECT_CONTEXT_SECTION_KEYS) {
     const section = context.sections.find((entry) => entry.key === key);

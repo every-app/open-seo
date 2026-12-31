@@ -1,5 +1,6 @@
 import {
   index,
+  integer,
   primaryKey,
   sqliteTable,
   text,
@@ -35,6 +36,18 @@ export const projectContextSections = sqliteTable(
   // The composite PK is project-leading, so it also serves the "load every
   // section for this project" read.
   (table) => [primaryKey({ columns: [table.projectId, table.key] })],
+);
+
+export const projectBrandRules = sqliteTable(
+  "project_brand_rules",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    pattern: text("pattern").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.position] })],
 );
 
 export const projectCompetitors = sqliteTable(

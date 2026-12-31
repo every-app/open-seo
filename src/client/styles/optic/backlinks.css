@@ -147,25 +147,6 @@
   align-items: center;
   gap: 4px;
 }
-.o-area-backlinks .bl-help-label button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: -4px -5px;
-  border-radius: var(--o-r-xs);
-  color: var(--o-ink-3);
-  cursor: help;
-}
-.o-area-backlinks .bl-help-label button:hover,
-.o-area-backlinks .bl-help-label button:focus-visible {
-  color: var(--o-ink);
-}
-.o-area-backlinks .bl-help-label svg {
-  width: 14px;
-  height: 14px;
-}
 .o-area-backlinks .bl-facts {
   row-gap: 6px;
   margin: 20px 0 0;
@@ -669,11 +650,6 @@
 @media (pointer: coarse) {
   .o-area-backlinks .bl-q-input {
     font-size: 16px;
-  }
-  .o-area-backlinks .bl-help-label button {
-    width: 44px;
-    height: 44px;
-    margin: -14px -15px;
   }
 }
 .o-area-backlinks .bl-scope-note:not(:has(.o-btn, .bl-note-action)) {

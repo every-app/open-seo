@@ -46,6 +46,7 @@ export const {
   dataRefreshClaims,
   crawlerCredentials,
   projectContextSections,
+  projectBrandRules,
   projectCompetitors,
   projectKeyPages,
   projectResearchLog,

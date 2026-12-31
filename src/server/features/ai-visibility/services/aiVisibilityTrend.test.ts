@@ -116,10 +116,11 @@ describe("loadAiTrend", () => {
     });
   });
 
-  it.each([
+  it.each<[string, Partial<Row>, Partial<RunRow>]>([
     ["market", {}, { locationCode: 2826 }],
     ["brand", { brandDomain: "openseo.com" }, {}],
-  ] as const)(
+    ["brand patterns", {}, { brandPatterns: ["Open ?SEO"] }],
+  ])(
     "reports a scope change when the %s changes",
     async (_, answerChange, runChange) => {
       mocks.listTrendRuns.mockResolvedValue([

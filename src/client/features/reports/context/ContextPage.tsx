@@ -1,5 +1,7 @@
 import { ProjectSettingsPage } from "@/client/features/projects/ProjectPage";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { isDeepEqual } from "remeda";
+import { brandPatternSchema } from "@/shared/brand-patterns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import {
@@ -106,6 +108,17 @@ function ContextForm({
   // Only the fields the user touched are pinned; the rest render straight from
   // the query, so a write from an agent shows up on refetch.
   const [drafts, setDrafts] = useState<BusinessDrafts>({});
+  const [patternDraft, setPatternDraft] = useState<string[] | null>(null);
+  const patterns = patternDraft ?? context.brandPatterns;
+  const patternErrors = useMemo(
+    () =>
+      patterns.map(
+        (pattern) =>
+          brandPatternSchema.safeParse(pattern).error?.issues[0]?.message,
+      ),
+    [patterns],
+  );
+  const invalid = patternErrors.some(Boolean);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const stored = storedBusiness(context);
 
@@ -115,6 +128,10 @@ function ContextForm({
   const changed = BUSINESS_KEYS.filter(
     (key) => valueOf(key).trim() !== stored[key],
   );
+  const changedLabels = changed.map((key) =>
+    key === "brand" ? "Brand name" : PROJECT_CONTEXT_SECTION_LABELS[key],
+  );
+  if (patternDraft) changedLabels.push("Brand patterns");
 
   const setDraft = (key: BusinessKey, value: string) =>
     setDrafts((current) => {
@@ -128,15 +145,19 @@ function ContextForm({
     });
 
   const save = () => {
-    if (update.isPending || changed.length === 0) return;
+    if (update.isPending || !changedLabels.length || invalid) return;
     const brandChanged = changed.includes("brand");
     const ops: ProjectContextUpdate[] = changed.map((key) =>
       key === "brand"
         ? { brandName: valueOf("brand").trim() }
         : { section: key, content: valueOf(key).trim() },
     );
+    if (patternDraft) ops.push({ brandPatterns: patternDraft });
     update.mutate(ops, {
       onSuccess: (next) => {
+        setPatternDraft((current) =>
+          current === patternDraft ? null : current,
+        );
         // Unpin every draft the save made redundant, so those fields render
         // from the query again (a pinned draft would silently overwrite a
         // later agent write on the next save). Anything typed while the
@@ -152,7 +173,7 @@ function ContextForm({
           }
           return kept;
         });
-        if (brandChanged) {
+        if (brandChanged || patternDraft) {
           void queryClient.invalidateQueries({
             queryKey: aiVisibilityKey(projectId),
           });
@@ -190,7 +211,11 @@ function ContextForm({
   }, []);
 
   const filled = (key: BusinessKey) =>
-    changed.includes(key) ? "unsaved" : stored[key] ? "filled" : "empty";
+    changed.includes(key) || (key === "brand" && patternDraft)
+      ? "unsaved"
+      : stored[key] || (key === "brand" && patterns.length)
+        ? "filled"
+        : "empty";
   const outline: OutlineItem[] = [
     {
       anchor: "cx-business",
@@ -230,7 +255,8 @@ function ContextForm({
         projectId={projectId}
         dock={
           <SaveDock
-            count={changed.length}
+            count={changedLabels.length}
+            invalid={invalid}
             pending={update.isPending}
             onSave={save}
             onDiscard={() => setConfirmDiscard(true)}
@@ -244,6 +270,14 @@ function ContextForm({
               context={context}
               drafts={drafts}
               onDraft={setDraft}
+              patterns={patterns}
+              patternErrors={patternErrors}
+              patternsChanged={!!patternDraft}
+              onPatternsChange={(next) =>
+                setPatternDraft(
+                  isDeepEqual(next, context.brandPatterns) ? null : next,
+                )
+              }
             />
             <CompetitorsPanel
               projectId={projectId}
@@ -264,21 +298,18 @@ function ContextForm({
       </ProjectSettingsPage>
       {confirmDiscard ? (
         <ConfirmAction
-          title={`Discard ${changed.length === 1 ? "this change" : `${changed.length} changes`}?`}
+          title={`Discard ${changedLabels.length === 1 ? "this change" : `${changedLabels.length} changes`}?`}
           confirmLabel="Discard"
           onClose={() => setConfirmDiscard(false)}
           onConfirm={() => {
             setDrafts({});
+            setPatternDraft(null);
             setConfirmDiscard(false);
           }}
         >
-          {changed.length > 1
+          {changedLabels.length > 1
             ? `${new Intl.ListFormat("en", { type: "conjunction" }).format(
-                changed.map((key) =>
-                  key === "brand"
-                    ? "Brand name"
-                    : PROJECT_CONTEXT_SECTION_LABELS[key],
-                ),
+                changedLabels,
               )} go back to what is saved.`
             : null}
         </ConfirmAction>

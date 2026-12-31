@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  brandPatternSchema,
+  BRAND_PATTERN_LIMIT,
+} from "@/shared/brand-patterns";
 
 export const pageTagsSchema = z.object({
   title: z.string().nullable(),
@@ -88,6 +92,14 @@ const keyPageInputSchema = z.object({
 const projectContextUpdateSchema = z.union([
   // An empty string goes back to using the project name.
   z.strictObject({ brandName: z.string().trim().max(120) }),
+  z.strictObject({
+    brandPatterns: z
+      .array(brandPatternSchema)
+      .max(BRAND_PATTERN_LIMIT)
+      .describe(
+        "Replace automatic name and domain matches in new AI answers with any of these case-insensitive RE2 patterns. Captureless lookbehind is supported. Word boundaries (\\b) are ASCII only. Use a plain name like Café for accented text. Send [] to restore automatic matching. Citations still use the domain.",
+      ),
+  }),
   z.strictObject({
     section: projectContextSectionKeySchema,
     // An empty string clears the section.

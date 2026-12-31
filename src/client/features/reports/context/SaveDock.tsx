@@ -7,12 +7,14 @@ import { Spinner } from "@/client/components/optic";
  */
 export function SaveDock({
   count,
+  invalid,
   pending,
   onSave,
   onDiscard,
 }: {
   /** Fields with unsaved edits. */
   count: number;
+  invalid: boolean;
   pending: boolean;
   onSave: () => void;
   onDiscard: () => void;
@@ -52,7 +54,7 @@ export function SaveDock({
         <button
           type="button"
           className="o-btn o-btn-primary"
-          disabled={pending}
+          disabled={pending || invalid}
           tabIndex={open ? undefined : -1}
           title="Save changes (⌘S)"
           onClick={onSave}

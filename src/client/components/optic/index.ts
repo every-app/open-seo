@@ -9,6 +9,7 @@ export { Checkbox, Seg, Spinner, Switch, useLozenge } from "./controls";
 export { DataGrid, Pager, type GridColumn, type GridSort } from "./DataGrid";
 export { ConfirmAction, GlassDialog } from "./Dialog";
 export { ExportMenu } from "./ExportMenu";
+export { InfoTooltip } from "./InfoTooltip";
 export {
   FilterActions,
   FilterChip,

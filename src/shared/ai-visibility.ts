@@ -117,6 +117,7 @@ export interface AiBrand {
   name: string;
   domain: string;
   own: boolean;
+  brandPatterns?: string[];
 }
 /** The auto-created project's name. It is never matched as the project's brand. */
 export function isDefaultProjectName(name: string) {

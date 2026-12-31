@@ -134,6 +134,7 @@ rule overrides; give a plain `<input>` the class `o-input`.
 | Copy a list                                          | `copyLines`                                    |
 | Segmented control with a sliding lozenge             | `Seg`                                          |
 | Checkbox, switch, spinner                            | `Checkbox`, `Switch`, `Spinner`                |
+| Info icon with help on hover, focus or tap           | `InfoTooltip`                                  |
 | Solid color with editable hex                        | `ColorPicker`                                  |
 | Number range with histogram                          | `RangeFilter`                                  |
 | Difficulty, intent                                   | `Difficulty`, `IntentLabel`, `difficultyBand`  |

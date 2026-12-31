@@ -38,6 +38,7 @@ import {
   keepVerifiedCompetitors,
 } from "./websiteResearchSuggestions";
 import { ownBrandName } from "@/shared/ai-visibility";
+import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
 
@@ -210,7 +211,7 @@ export async function researchWebsite(
             ? "Summarize the business's actual offering and customers from its website."
             : "",
           missingCompetitors
-            ? "Always call search_competitors, then read candidate websites to verify that they sell competing products/services to the same customers. Ranking sites, publishers, directories, customers, and cited domains are not competitors merely because they appear in results. Return up to five verified competitors, or fewer if evidence is insufficient. Each needs an explanation under 180 characters and sourceUrl copied exactly from a page returned by read_business_sites."
+            ? "Always call search_competitors, then read candidate websites to verify that they sell competing products/services to the same customers in the supplied country. Skip candidates without evidence they serve that market. A domain suffix alone is insufficient. Ranking sites, publishers, directories, customers, and cited domains are not competitors merely because they appear in results. Return up to five verified competitors, or fewer if evidence is insufficient. Each needs an explanation under 180 characters and sourceUrl copied exactly from a page returned by read_business_sites."
             : "",
           missingTopics
             ? "Generate five suggested topics, most important first, each with exactly five distinct natural-language prompts. Each topic must be a product, service, or use case this business offers according to the supplied context and website pages. Name each topic with the short head term of one to three words that buyers search for it, because the names also serve as keyword research terms. Use buyer questions people would ask AI when comparing or finding these products/services. Do not insert the brand into neutral prompts. Write for the supplied country and language. These suggestions are drafts, not tracked prompts. Also suggest up to fifteen more short head-term keywords of one to three words, different from the topic names, covering this business's other products/services, use cases, and categories buyers would ask AI about."
@@ -223,7 +224,12 @@ export async function researchWebsite(
           .join("\n"),
         prompt: JSON.stringify({
           domain,
-          market,
+          market: {
+            ...market,
+            country: LOCATION_OPTIONS.find(
+              (location) => location.code === market.locationCode,
+            )?.label,
+          },
           name: preserved.name,
           sections: sections.map(({ key, content }) => ({
             key,

@@ -93,7 +93,11 @@ const citationRate: Rate = (c) =>
  */
 function cellKey(
   row: TrendRow,
-  run: { locationCode: number; languageCode: string },
+  run: {
+    locationCode: number;
+    languageCode: string;
+    brandPatterns: string[] | null;
+  },
 ) {
   return [
     row.promptId,
@@ -102,6 +106,7 @@ function cellKey(
     run.languageCode,
     row.brandName,
     row.brandDomain,
+    JSON.stringify(run.brandPatterns),
   ].join("|");
 }
 

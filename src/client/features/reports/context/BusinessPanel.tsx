@@ -1,6 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { SparkleIcon } from "@phosphor-icons/react";
-import { Panel, PanelHead } from "@/client/components/optic";
+import { PlusIcon, SparkleIcon, XIcon } from "@phosphor-icons/react";
+import {
+  InfoTooltip,
+  Panel,
+  PanelHead,
+  Switch,
+} from "@/client/components/optic";
+import {
+  BRAND_PATTERN_EXAMPLE,
+  BRAND_PATTERN_LENGTH,
+  BRAND_PATTERN_LIMIT,
+} from "@/shared/brand-patterns";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import type { ProjectContextData } from "@/client/features/projects/project-context/shared";
 import { isDefaultProjectName } from "@/shared/ai-visibility";
@@ -57,11 +67,19 @@ export function BusinessPanel({
   context,
   drafts,
   onDraft,
+  patterns,
+  patternErrors,
+  patternsChanged,
+  onPatternsChange,
 }: {
   projectId: string;
   context: ProjectContextData;
   drafts: BusinessDrafts;
   onDraft: (key: BusinessKey, value: string) => void;
+  patterns: string[];
+  patternErrors: (string | undefined)[];
+  patternsChanged: boolean;
+  onPatternsChange: (patterns: string[]) => void;
 }) {
   const projects = useQuery(projectsQueryOptions());
   const project = projects.data?.find((row) => row.id === projectId);
@@ -74,6 +92,7 @@ export function BusinessPanel({
   const unsaved = (key: BusinessKey) => valueOf(key).trim() !== stored[key];
   const nothingYet =
     !stored.brand &&
+    !context.brandPatterns.length &&
     context.missingSections.length === PROJECT_CONTEXT_SECTION_KEYS.length;
   const brand = valueOf("brand");
 
@@ -96,8 +115,12 @@ export function BusinessPanel({
           <Field
             id="context-brand-name"
             label="Brand name"
-            meta={unsaved("brand") ? <Unsaved /> : null}
-            hint="We look for this name in AI answers."
+            meta={unsaved("brand") || patternsChanged ? <Unsaved /> : null}
+            hint={
+              patterns.length
+                ? undefined
+                : "We look for this name in AI answers."
+            }
             count={{ value: brand.length, max: BRAND_MAX_CHARS }}
           >
             <TextInput
@@ -107,10 +130,109 @@ export function BusinessPanel({
               placeholder={
                 usesDomain ? (project.domain ?? "") : (project?.name ?? "")
               }
-              aria-describedby="context-brand-name-hint"
+              aria-describedby={
+                patterns.length ? undefined : "context-brand-name-hint"
+              }
               onChange={(event) => onDraft("brand", event.target.value)}
             />
           </Field>
+          <div className="o-cx-patterns">
+            <div className="o-cx-pattern-switch">
+              <Switch
+                id="context-brand-regex"
+                checked={patterns.length > 0}
+                onCheckedChange={(on) =>
+                  onPatternsChange(
+                    on
+                      ? context.brandPatterns.length
+                        ? context.brandPatterns
+                        : [""]
+                      : [],
+                  )
+                }
+              />
+              <label htmlFor="context-brand-regex">
+                Use regex for brand mentions
+              </label>
+              <InfoTooltip label="About regex for brand mentions">
+                Your patterns replace automatic name and domain matching. Any
+                match counts, regardless of case.
+              </InfoTooltip>
+            </div>
+            {patterns.length ? (
+              <>
+                {patterns.map((pattern, index) => {
+                  const id = `context-brand-pattern-${index}`;
+                  const error = patternErrors[index];
+                  const invalid = !!pattern && !!error;
+                  return (
+                    <div key={id} className="o-cx-pattern">
+                      <div className="o-cx-pattern-row">
+                        <TextInput
+                          className="o-ws-mono"
+                          id={id}
+                          aria-label={`Brand pattern ${index + 1}`}
+                          aria-invalid={invalid || undefined}
+                          aria-describedby={error ? `${id}-error` : undefined}
+                          maxLength={BRAND_PATTERN_LENGTH}
+                          spellCheck={false}
+                          value={pattern}
+                          placeholder={
+                            index === 0
+                              ? BRAND_PATTERN_EXAMPLE
+                              : "Another name or RE2 pattern"
+                          }
+                          onChange={(event) =>
+                            onPatternsChange(
+                              patterns.map((value, i) =>
+                                i === index ? event.target.value : value,
+                              ),
+                            )
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="o-btn o-btn-quiet o-icon-btn"
+                          aria-label={`Remove pattern ${index + 1}`}
+                          onClick={() =>
+                            onPatternsChange(
+                              patterns.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <XIcon aria-hidden />
+                        </button>
+                      </div>
+                      {error ? (
+                        <div className="o-fld-foot">
+                          <span
+                            className={invalid ? "o-fld-error" : undefined}
+                            id={`${id}-error`}
+                            role={invalid ? "alert" : undefined}
+                          >
+                            {error}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+                {patterns.length < BRAND_PATTERN_LIMIT ? (
+                  <button
+                    type="button"
+                    className="o-btn o-btn-secondary o-sm"
+                    onClick={() => onPatternsChange([...patterns, ""])}
+                  >
+                    <PlusIcon aria-hidden /> Add pattern
+                  </button>
+                ) : null}
+              </>
+            ) : context.brandPatterns.length ? (
+              <p className="o-hint">
+                Saving clears the patterns and restores name matching.
+              </p>
+            ) : null}
+          </div>
         </div>
 
         {PROJECT_CONTEXT_SECTION_KEYS.map((key) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BRAND_PATTERN_EXAMPLE } from "@/shared/brand-patterns";
 import { Ga4Service } from "@/server/features/ga4/services/Ga4Service";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { ProjectContextService } from "@/server/features/project-context/services/ProjectContextService";
@@ -178,7 +179,7 @@ const updateInputSchema = {
   // The batch cap lives with the server function's schema so both entry points
   // accept exactly the same patch list.
   updates: updateProjectContextSchema.shape.updates.describe(
-    'Patch ops, applied in order. Set the name AI visibility looks for in answers with {brandName: "Acme"}, after the user confirms it; an empty string goes back to the project name. Clear a standard section with {section: "current_goal", content: ""}; delete a custom section with {deleteCustomSection: "slug"}; removeCompetitors takes domains, removeKeyPages takes URLs, and removeResearchLog takes entry IDs from the project context. Adds upsert by domain/url. Log research with {appendResearchLog: {summary: "Keyword research: <seeds>. Verdict: <conclusion>"}}: the server date-stamps it and shortens a summary over 1,000 characters.',
+    `Patch ops, applied in order. Confirm the brand name with the user before setting {brandName: "Acme"}. An empty string uses the project name. For custom AI mentions, ${JSON.stringify({ brandPatterns: [BRAND_PATTERN_EXAMPLE] })} replaces name matching. Clear patterns with []. Clear a standard section with {section: "current_goal", content: ""}. Delete a custom section with {deleteCustomSection: "slug"}. removeCompetitors takes domains, removeKeyPages takes URLs, and removeResearchLog takes entry IDs from the project context. Adds upsert by domain/url. Log research with {appendResearchLog: {summary: "Keyword research: <seeds>. Verdict: <conclusion>"}}. The server date-stamps it and shortens a summary over 1,000 characters.`,
   ),
 } as const;
 

@@ -955,6 +955,31 @@
 .o-area-reports .o-cx-field .o-textarea {
   min-height: 72px;
 }
+.o-area-reports .o-cx-patterns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+.o-area-reports .o-cx-pattern-switch,
+.o-area-reports .o-cx-pattern-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-area-reports .o-cx-pattern-row .o-input {
+  flex: 1;
+  min-width: 0;
+}
+.o-area-reports
+  .o-cx-pattern-row
+  .o-input:has([aria-invalid="true"]:focus-visible) {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-area-reports .o-cx-patterns > button {
+  align-self: flex-start;
+}
 .o-area-reports .o-cx-notice {
   display: flex;
   align-items: flex-start;

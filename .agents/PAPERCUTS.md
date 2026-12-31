@@ -10,6 +10,8 @@ data, or sensitive paths.
 
 ## Open
 
+- [ ] `2026-12-31T11:33:28-08:00` — `codex` — Without a provider key, design-pass can report a 91px shift on mobile as the setup banner appears and disappears before the dialog opens. Add a local provider-status fixture for layout checks that don't call a provider.
+
 - [ ] `2026-12-23T12:40:07-08:00` — `codex` — The documented `pnpm --dir tests/badseo install --frozen-lockfile` exits with `ERR_PNPM_IGNORED_BUILDS` on pnpm 12 because the fixture leaves esbuild and workerd build approval undecided. Pin the fixture to the root pnpm version or set a build policy.
 
 - [ ] `2026-12-23T10:47:03-08:00` — `codex` — On a fresh worktree the Playwright Vite command set `AUTH_MODE=local_noauth` for the client while the Worker returned `AUTH_CONFIG_MISSING`. Document setting the same mode in `.dev.vars` for local screen checks.

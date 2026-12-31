@@ -92,6 +92,8 @@ export const aiRuns = sqliteTable(
     languageCode: text("language_code").notNull(),
     createdAt: text("created_at").notNull(),
     completedAt: text("completed_at"),
+    // Immutable settings for matching and highlighting this check's answers.
+    brandPatterns: text("brand_patterns", { mode: "json" }).$type<string[]>(),
   },
   (t) => [
     index("ai_runs_project_created_idx").on(t.projectId, t.createdAt),

@@ -23,17 +23,13 @@ import {
   type RunRow,
 } from "../repositories/AiVisibilityRepository";
 import type { ObservationWithPrompt } from "../repositories/AiVisibilityRepository";
-import { markdownToText } from "../providers/aiEvidence";
+import { markdownToText } from "@/shared/ai-answer-text";
 import {
   AiVisibilityError,
   publicAiAnswerError,
   aiRunFailureNotice,
 } from "./aiVisibilityErrors";
-import {
-  aiBrandNames,
-  aiMentionSpans,
-  ownedAiDomain,
-} from "./aiVisibilityMatching";
+import { aiBrandSpans, ownedAiDomain } from "./aiVisibilityMatching";
 
 export function aiRunView(
   run: RunRow,
@@ -313,7 +309,10 @@ function answerView(
         .filter((b) => b.mentioned)
         .map((b) => ({
           domain: b.domain,
-          spans: aiMentionSpans(answerText, aiBrandNames(b)),
+          spans: aiBrandSpans(answerText, {
+            ...b,
+            brandPatterns: b.own ? (run.brandPatterns ?? undefined) : undefined,
+          }),
         }))
     : [];
   const starts = new Map(mentions.map((m) => [m.domain, m.spans[0]?.start]));

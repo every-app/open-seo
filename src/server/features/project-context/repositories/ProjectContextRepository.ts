@@ -6,6 +6,7 @@ import {
   audits,
   localRankChecks,
   localRankTrackers,
+  projectBrandRules,
   projectCompetitors,
   projectContextSections,
   projectKeyPages,
@@ -120,6 +121,30 @@ async function recentKeywords(projectId: string) {
     .orderBy(desc(savedKeywords.createdAt))
     .limit(5);
   return rows.map(({ keyword }) => keyword.slice(0, 90));
+}
+
+async function listBrandPatterns(projectId: string) {
+  const rows = await db
+    .select({ pattern: projectBrandRules.pattern })
+    .from(projectBrandRules)
+    .where(eq(projectBrandRules.projectId, projectId))
+    .orderBy(asc(projectBrandRules.position));
+  return rows.map((row) => row.pattern);
+}
+
+function setBrandPatterns(tx: Tx, projectId: string, patterns: string[]) {
+  const clear = tx
+    .delete(projectBrandRules)
+    .where(eq(projectBrandRules.projectId, projectId));
+  if (!patterns.length) return [clear];
+  return [
+    clear,
+    tx
+      .insert(projectBrandRules)
+      .values(
+        patterns.map((pattern, position) => ({ projectId, position, pattern })),
+      ),
+  ];
 }
 
 function setBrandName(tx: Tx, projectId: string, brandName: string | null) {
@@ -366,6 +391,8 @@ export const ProjectContextRepository = {
   getProjectWork,
   recentKeywords,
   getBrandName,
+  listBrandPatterns,
+  setBrandPatterns,
   setBrandName,
   listSections,
   saveGoal,

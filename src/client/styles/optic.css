@@ -1224,6 +1224,35 @@ button.o-switcher[data-popup-open] {
   color: var(--o-ink-2);
   font-size: var(--o-t-sm);
 }
+.o-info-tooltip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: -4px -5px;
+  border-radius: var(--o-r-xs);
+  color: var(--o-ink-3);
+  cursor: help;
+}
+.o-info-tooltip:hover,
+.o-info-tooltip:focus-visible {
+  color: var(--o-ink);
+}
+.o-info-tooltip svg {
+  width: 14px;
+  height: 14px;
+}
+@media (pointer: coarse) {
+  .o-info-tooltip {
+    width: 44px;
+    height: 44px;
+    margin: -14px -15px;
+  }
+  label + .o-info-tooltip {
+    margin-inline-start: -8px;
+  }
+}
 :root[data-finish="optic"] [data-slot="tooltip-content"] {
   border-radius: var(--o-r-sm);
   background: light-dark(#0e1318, #e9edf1);

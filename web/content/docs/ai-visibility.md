@@ -16,7 +16,23 @@ Under **Research**, open **AI Visibility**. It opens **Prompt Tracking** on your
 - **Prompt Research:** generate questions for your topic and check which sites ChatGPT cites in its answers. Results cover US English and include only answers with sources. Generated questions do not measure demand. The Relevant keywords list is yours to change: select **Edit** to add, reword, or remove keywords. Topics you track stay on the list.
 - **Prompt Explorer:** try one prompt in ChatGPT, or add Claude, Gemini, and Perplexity to compare answers and available citations. These are API model answers and can differ from consumer-site answers collected by tracking.
 - **Prompt Tracking:** save exact questions under topics, select engines and a market, then run a check or enable daily, weekly, or monthly tracking. Editing a question's wording starts a new question, so earlier answers keep the wording they were collected for. ChatGPT and Gemini are selected by default; Google AI Overviews, Google AI Mode, Claude, and Perplexity are also supported. Enabling tracking starts an initial check. A project can track up to 1,000 questions, or 300 while Claude or Perplexity is on, in up to 30 topics. Archived questions don't count.
-- **Competitors and Citations:** open these tabs in Prompt Tracking to review saved brand mentions, competitor appearances, and cited pages. Competitors come from shared Project context. Your brand counts as mentioned when its name or domain appears in an answer, and as cited when the answer links to your site. A Google AI Mode answer is saved with its product cards, so the product name and store on a card count too, and a site it links to in its text counts as cited. The name comes from **Brand name** in project context, or from the project name when that's blank, so you can name a project anything. A project still named "Default" goes by its domain, so `acme.com` and "Acme" both count. A new brand name applies from the next check. A failed check is not evidence that your brand was absent.
+- **Competitors and Citations:** open these tabs in Prompt Tracking to review saved brand mentions, competitor appearances, and cited pages. Competitors come from shared Project context. By default, your brand counts as mentioned when its name or domain appears in an answer, and as cited when the answer links to your site. A Google AI Mode answer is saved with its product cards, so the product name and store on a card count too, and a site it links to in its text counts as cited. The name comes from **Brand name** in project context, or from the project name when that's blank, so you can name a project anything. A project still named "Default" goes by its domain, so `acme.com` and "Acme" both count. A new brand name applies from the next check. A failed check is not evidence that your brand was absent.
+
+## Control which brand mentions count
+
+If your brand is Acme, a reference to North Acme can count toward your score. To exclude that name, open **Settings** in your project, select **Context**, and turn on **Use regex for brand mentions** under **Brand name**.
+
+1. Enter `(?<!North\s+)\bAcme\b` to match Acme unless North comes right before it. An answer that names both companies still counts for Acme.
+2. Choose **Add pattern** for each other spelling or alias you want to count. For example, `\bacme\.com\b` includes the domain when it appears in the text.
+3. Select **Save changes**. The next check uses your patterns. Earlier results keep their original scores and highlights.
+
+These patterns replace automatic name and domain matching. Any one can match. Matching ignores case by default. Enter up to 10 RE2 patterns of 200 characters each, without surrounding slashes. You can use lookbehind without capturing groups. Lookahead and backreferences are unsupported. Citations still count when an answer links to your domain.
+
+RE2 word boundaries (`\b`) only recognize ASCII letters, digits, and underscores. For a name like Café or École, enter the name directly. To exclude North Café, use `(?<!North\s+)Café`.
+
+To restore automatic matching, turn off the switch and save. This clears the patterns.
+
+To remove a competitor that serves a different market, go to **Competitors** in **Context**. The tracking country controls where answers are collected. Companies mentioned in those answers can be based anywhere.
 
 ## Exclude prompts from metrics
 
