@@ -11,6 +11,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 const mocks = vi.hoisted(() => ({
   getAccessibleProject: vi.fn(),
   getBrandName: vi.fn(),
+  getProjectWork: vi.fn(),
   listSections: vi.fn(),
   upsertSection: vi.fn(),
   listCompetitors: vi.fn(),
@@ -65,6 +66,11 @@ vi.mock(
 beforeEach(() => {
   mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
   mocks.getBrandName.mockResolvedValue(null);
+  mocks.getProjectWork.mockResolvedValue({
+    recentAudits: [],
+    saved: 0,
+    tracked: [],
+  });
   mocks.listSections.mockResolvedValue([]);
   mocks.listCompetitors.mockResolvedValue([]);
   mocks.listKeyPages.mockResolvedValue([]);
@@ -171,6 +177,7 @@ describe("get_project_context", () => {
       {
         id: "report_1",
         title: "SEO audit",
+        summary: "Resize the homepage image.",
         skill: "seo-audit",
         updatedAt: "2026-11-20T10:00:00.000Z",
       },
@@ -190,6 +197,7 @@ describe("get_project_context", () => {
       "Google Analytics: not connected, so skip its tools.",
     );
     expect(text).toContain("- report_1  SEO audit · seo-audit · 2026-11-20");
+    expect(text).toContain("Resize the homepage image.");
     expect(text).toContain("call get_report_format");
     expect(result.structuredContent).toMatchObject({
       connections: {

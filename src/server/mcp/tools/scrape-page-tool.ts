@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageTagsSchema } from "@/types/schemas/projectContext";
 import {
   PREBUILT_PARSERS,
   SCRAPE_DEFAULT_MAX_CHARS,
@@ -97,10 +98,7 @@ const scrapePageOutput = z.looseObject({
   finalUrl: z.string(),
   seo: z
     .looseObject({
-      title: z.string().nullable(),
-      metaDescription: z.string().nullable(),
-      canonical: z.string().nullable(),
-      robots: z.string().nullable(),
+      ...pageTagsSchema.shape,
       h1: z.array(z.string()),
       h2: z.array(z.string()),
       // Like the link and image counts, covers the main content only, or the
@@ -117,8 +115,6 @@ const scrapePageOutput = z.looseObject({
       images: z.number(),
       imagesMissingAlt: z.number(),
       hreflang: z.array(z.string()),
-      ogTitle: z.string().nullable(),
-      ogDescription: z.string().nullable(),
     })
     .nullable(),
   content: z.string(),

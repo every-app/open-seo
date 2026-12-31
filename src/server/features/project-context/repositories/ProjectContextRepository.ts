@@ -2,12 +2,21 @@ import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { BatchExecutor as Tx } from "@/db/runBatch";
 import {
+  aiRuns,
+  audits,
+  localRankChecks,
+  localRankTrackers,
   projectCompetitors,
   projectContextSections,
   projectKeyPages,
   projectResearchLog,
   projects,
+  rankCheckRuns,
+  savedKeywords,
 } from "@/db/schema";
+import { AuditStatus } from "@/shared/audit-status";
+import { getTopKeywordsForProject } from "@/server/features/rank-tracking/repositories/keywordQueries";
+import { LocalScanStatus } from "@/shared/local-seo";
 import type {
   ContextAuthor,
   KeyPageRole,
@@ -53,6 +62,64 @@ async function getBrandName(projectId: string) {
     .where(eq(projects.id, projectId))
     .limit(1);
   return row?.brandName ?? null;
+}
+
+// A small index of work to consult, not every result on every chat turn.
+// Keep the local check lookup on its (tracker_id, created_at) index.
+async function getProjectWork(projectId: string) {
+  const [recentAudits, keywords, tracked, [checks]] = await Promise.all([
+    db
+      .select({
+        id: audits.id,
+        startUrl: audits.startUrl,
+        pages: audits.pagesCrawled,
+        completedAt: audits.completedAt,
+      })
+      .from(audits)
+      .where(
+        and(
+          eq(audits.projectId, projectId),
+          eq(audits.status, AuditStatus.Completed),
+        ),
+      )
+      .orderBy(desc(audits.startedAt), desc(audits.id))
+      .limit(3),
+    recentKeywords(projectId),
+    getTopKeywordsForProject(projectId, 5),
+    db
+      .select({
+        saved:
+          sql<number>`(select count(*) from ${savedKeywords} where ${savedKeywords.projectId} = ${projectId})`.mapWith(
+            Number,
+          ),
+        rankings: sql<
+          string | null
+        >`(select max(${rankCheckRuns.completedAt}) from ${rankCheckRuns}
+        where ${rankCheckRuns.projectId} = ${projectId} and ${rankCheckRuns.status} = 'completed')`,
+        local: sql<
+          string | null
+        >`(select max(${localRankChecks.completedAt}) from ${localRankChecks}
+        where ${localRankChecks.projectId} = ${projectId} and ${localRankChecks.status} = ${LocalScanStatus.Completed}
+        and ${localRankChecks.trackerId} in (select ${localRankTrackers.id} from ${localRankTrackers} where ${localRankTrackers.projectId} = ${projectId}))`,
+        visibility: sql<
+          string | null
+        >`(select max(${aiRuns.completedAt}) from ${aiRuns}
+        where ${aiRuns.projectId} = ${projectId} and ${aiRuns.status} = 'completed')`,
+      })
+      .from(projects)
+      .where(eq(projects.id, projectId)),
+  ]);
+  return { recentAudits, keywords, tracked, ...checks };
+}
+
+async function recentKeywords(projectId: string) {
+  const rows = await db
+    .select({ keyword: savedKeywords.keyword })
+    .from(savedKeywords)
+    .where(eq(savedKeywords.projectId, projectId))
+    .orderBy(desc(savedKeywords.createdAt))
+    .limit(5);
+  return rows.map(({ keyword }) => keyword.slice(0, 90));
 }
 
 function setBrandName(tx: Tx, projectId: string, brandName: string | null) {
@@ -296,6 +363,8 @@ function pruneResearchLogBefore(tx: Tx, projectId: string, entryDate: string) {
 }
 
 export const ProjectContextRepository = {
+  getProjectWork,
+  recentKeywords,
   getBrandName,
   setBrandName,
   listSections,

@@ -3,7 +3,7 @@ import { omit } from "remeda";
 import { z } from "zod";
 import { db } from "@/db";
 import { getDatabaseProvider } from "@/db/provider";
-import { agentThreads, agentTurns, savedKeywords } from "@/db/schema";
+import { agentThreads, agentTurns } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 import {
   CHAT_PAGE_SIZE as PAGE_SIZE,
@@ -302,16 +302,6 @@ async function claimSuggestion(owner: Owner, parentId: string | null) {
   };
 }
 
-async function recentKeywords(projectId: string) {
-  const rows = await db
-    .select({ keyword: savedKeywords.keyword })
-    .from(savedKeywords)
-    .where(eq(savedKeywords.projectId, projectId))
-    .orderBy(desc(savedKeywords.createdAt))
-    .limit(5);
-  return rows.map(({ keyword }) => keyword.slice(0, 90));
-}
-
 async function start(
   owner: Owner,
   last: { threadId: string } | undefined,
@@ -425,5 +415,4 @@ export const AgentRepository = {
   checkpoint,
   stop,
   claimSuggestion,
-  recentKeywords,
 };

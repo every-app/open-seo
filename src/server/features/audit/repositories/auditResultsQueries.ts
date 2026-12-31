@@ -13,6 +13,7 @@ import {
   eq,
   getTableColumns,
   gte,
+  inArray,
   isNull,
   lt,
   lte,
@@ -22,7 +23,13 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { auditIssues, auditLighthouseResults, auditPages } from "@/db/schema";
+import {
+  auditIssues,
+  auditLighthouseResults,
+  auditPages,
+  audits,
+} from "@/db/schema";
+import { AuditStatus } from "@/shared/audit-status";
 import type { z } from "zod";
 import type { getAuditPagesSchema } from "@/types/schemas/audit";
 
@@ -37,6 +44,49 @@ type AuditPagesParams = Omit<
 
 // Enough pages to tell which host most of the site lives on.
 const HOST_SAMPLE_SIZE = 1_000;
+
+// The newest crawl can cover a different folder. Rank the matching rows
+// within this project, including failed fetches so an old 200 can't hide a 404.
+export async function latestPageMetadata(projectId: string, urls: string[]) {
+  if (!urls.length) return [];
+  const matches = db
+    .select({
+      url: auditPages.url,
+      status: auditPages.statusCode,
+      fetchClass: auditPages.fetchClass,
+      title: auditPages.title,
+      metaDescription: auditPages.metaDescription,
+      canonical: auditPages.canonicalUrl,
+      robots: auditPages.robotsMeta,
+      ogTitle: auditPages.ogTitle,
+      ogDescription: auditPages.ogDescription,
+      renderingIssue: auditIssues.issueType,
+      completedAt: audits.completedAt,
+      recency: sql<number>`row_number() over (partition by ${auditPages.url}
+      order by ${audits.startedAt} desc, ${audits.id} desc, ${auditPages.id})`.as(
+        "recency",
+      ),
+    })
+    .from(audits)
+    .innerJoin(auditPages, eq(auditPages.auditId, audits.id))
+    .leftJoin(
+      auditIssues,
+      and(
+        eq(auditIssues.auditId, audits.id),
+        eq(auditIssues.pageId, auditPages.id),
+        eq(auditIssues.issueType, "javascript-rendering-suspected"),
+      ),
+    )
+    .where(
+      and(
+        eq(audits.projectId, projectId),
+        eq(audits.status, AuditStatus.Completed),
+        inArray(auditPages.url, urls),
+      ),
+    )
+    .as("matches");
+  return db.select().from(matches).where(eq(matches.recency, 1));
+}
 
 /** Issue counts per type and stored severity. */
 export function getAuditIssueGroups(auditId: string) {

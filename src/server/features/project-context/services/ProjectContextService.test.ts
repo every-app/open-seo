@@ -70,7 +70,7 @@ describe("project context service", () => {
   it("splits typed from custom sections and reports the empty typed ones", async () => {
     mocks.listSections.mockResolvedValue([
       section("business_overview", "We sell paint."),
-      section("custom:launch-plan", "Ship in Q4.", "Launch plan"),
+      section("custom:fall-2026", "Ship in Q4.", "Launch plan"),
     ]);
 
     const context = await getProjectContext("project_1");
@@ -87,8 +87,9 @@ describe("project context service", () => {
       "writing_preferences",
     ]);
     expect(context.customSections).toEqual([
-      expect.objectContaining({ slug: "launch-plan", title: "Launch plan" }),
+      expect.objectContaining({ slug: "fall-2026", title: "Launch plan" }),
     ]);
+    expect(renderProjectContextMarkdown(context)).toContain("fall-2026");
   });
 
   it.each([

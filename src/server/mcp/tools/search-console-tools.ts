@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 import { z } from "zod";
 import { searchConsoleSchema } from "@/shared/mcp-contracts";
+import { pageMetadataText, savedPageMetadata } from "./page-metadata";
 import { buildProjectMeta } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
@@ -391,6 +392,14 @@ export const getSearchConsolePerformanceTool = {
         ? fetched.filter((row) => matchesMetricFilter(row, metricFilter))
         : fetched;
       const rows = kept.slice(0, requestedLimit).map(roundMetrics);
+      const pageIndex = dimensions.indexOf("page");
+      const pages =
+        pageIndex < 0
+          ? []
+          : await savedPageMetadata(
+              args.projectId,
+              rows.flatMap((row) => row.keys?.[pageIndex] ?? []),
+            );
       // Pagination stays in Google's row space: the next page starts right after
       // the last row we returned (which may be well past rows.length when a
       // metric filter dropped rows before it).
@@ -412,7 +421,7 @@ export const getSearchConsolePerformanceTool = {
         `${rows.length} row${rows.length === 1 ? "" : "s"}${filterText}${hasMore ? ` (more available — call again with startRow=${nextStartRow})` : ""}`;
       const text =
         rows.length > 0
-          ? `${header}\n${formatMcpTable(rows, GSC_PERF_COLUMNS)}`
+          ? `${header}${pageMetadataText(pages)}\n${formatMcpTable(rows, GSC_PERF_COLUMNS)}`
           : `${header}\nNo rows for this query/date range.`;
 
       return mcpResponse({
@@ -420,6 +429,7 @@ export const getSearchConsolePerformanceTool = {
         meta,
         structuredContent: {
           ok: true,
+          ...(pages.length && { pages }),
           siteUrl: result.siteUrl,
           ...(result.request.scope ? { scope: result.request.scope } : {}),
           startDate: result.request.startDate,

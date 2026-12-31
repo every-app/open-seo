@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- all analytics MCP tools are intentionally kept in one module */
 import { z } from "zod";
+import { pageMetadataText, savedPageMetadata } from "./page-metadata";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
 import { OVERVIEW_METRICS } from "@/server/features/ga4/services/Ga4ReportDefinitions";
 import type { Ga4DataTruncationReason } from "@/server/lib/ga4Client";
@@ -1072,10 +1073,14 @@ export const getSearchOpportunitiesTool = {
   handler: withMcpProjectAuth(async (args: OpportunityArgs, context) => {
     try {
       const result = await SearchOpportunityService.getOpportunities(args);
+      const pages = await savedPageMetadata(
+        args.projectId,
+        result.rows.map((row) => row.page),
+      );
       return mcpResponse({
-        text: opportunityText(result),
+        text: opportunityText(result) + pageMetadataText(pages),
         meta: buildProjectMeta(context, args.projectId),
-        structuredContent: result,
+        structuredContent: { ...result, ...(pages.length && { pages }) },
       });
     } catch (error) {
       return errorResponse(args, context, error);

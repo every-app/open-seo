@@ -1,11 +1,5 @@
 import { canWorkInProjects } from "@/lib/org-permissions";
-import {
-  wrapLanguageModel,
-  Output,
-  streamText,
-  type ModelMessage,
-  type ToolResultPart,
-} from "ai";
+import { wrapLanguageModel, Output, streamText, type ToolResultPart } from "ai";
 import { z } from "zod";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import type {
@@ -39,7 +33,9 @@ import {
 } from "@/types/schemas/agent";
 import { createAgentTools, type AgentTool } from "./tools";
 import { agentInstructions } from "./instructions";
-import { createConnectionTool } from "./connectionTool";
+import { addWebsiteEditTool, createConnectionTool } from "./connectionTool";
+import { conversationContext } from "./conversationContext";
+import { WEBSITE_PROVIDER_NAMES } from "@/shared/websites";
 import { requireAgent } from "./access";
 
 export type AgentContext = EnsuredUserContext & {
@@ -165,19 +161,22 @@ export async function runAgent({
   // list for work the model chooses and for failures the user should see.
   const contextRead: Activity = { title: contextTool.title };
   const toolContext = await authorize();
+  const { messages, pageUrls, recentPublicPageReads } = conversationContext(
+    turn,
+    previous,
+    replyTo,
+  );
   const [context, analytics, websites] = await Promise.all([
-    contextTool.run({}, toolContext, contextRead),
+    contextTool.run({ pageUrls }, toolContext, contextRead),
     AnalyticsConnectionService.getProjectAnalytics(projectId),
     reportChoice ? null : createWebsiteTools(user, turn.id),
   ]);
   if (websites) {
-    Object.assign(tools, websites.tools);
-    for (const [name, action] of websites.actions) actions.set(name, action);
+    addWebsiteEditTool(turn.question, websites, tools, actions);
     const connecting = await createConnectionTool({
       projectId,
       role: toolContext.auth.role,
       hasAnalytics: analytics !== null,
-      canConnectWebsite: websites.enabled && !websites.sites.length,
     });
     if (connecting) {
       tools.suggest_connection = connecting.definition;
@@ -191,21 +190,6 @@ export async function runAgent({
     hasWebsite: Boolean(websites?.sites.length),
     reportOnly: !!reportChoice,
   });
-  const messages: ModelMessage[] = [];
-  for (const prior of previous) {
-    messages.push({ role: "user", content: prior.question });
-    const summary = [
-      prior.answer.slice(-5000),
-      ...prior.activity.map(
-        (a) =>
-          (a.quote ? "Reply to: " : "") +
-          a.title +
-          (a.startedAt ? " unconfirmed" : a.failed ? " failed" : "") +
-          (a.url ? " " + a.url : ""),
-      ),
-    ].join("\n");
-    if (summary) messages.push({ role: "assistant", content: summary });
-  }
   const data = {
     name: project.name,
     domain: project.domain,
@@ -213,8 +197,14 @@ export async function runAgent({
     language: project.languageCode,
     activeAnalytics: analytics?.provider ?? null,
     connectedWebsites: websites?.sites,
+    websiteBuilders: websites?.enabled
+      ? Object.values(WEBSITE_PROVIDER_NAMES)
+      : [],
+    recentPublicPageReads,
     recentWebsiteChanges: websites?.changes,
-    context: context.text.slice(0, 24000),
+    // The MCP response already caps text and appends a truncation notice.
+    // Cutting it again here silently dropped research history on busy projects.
+    context: context.text,
   };
   messages.push({
     role: "user",
@@ -370,7 +360,13 @@ A skill is a guided SEO task. You can run any skill below with one click.`;
     if (generated.finish === "error" || generated.finish === "length")
       throw new AppError("UPSTREAM_UNAVAILABLE");
     if (!generated.calls.length) {
-      if (!turn.answer.slice(answerOffset).trim()) throw new Error("No answer");
+      // An edit proposal is itself a visible reply. The model may finish
+      // without repeating any of the values in the approval card.
+      if (
+        !turn.answer.slice(answerOffset).trim() &&
+        !turn.activity.at(-1)?.websiteChangeId
+      )
+        throw new Error("No answer");
       return;
     }
     // Only the final explanation belongs on Reports, never tool-step chatter.

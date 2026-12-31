@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageTagsSchema } from "./projectContext";
 
 export const GOAL_INTRO = "How can OpenSEO help me reach my SEO goal?";
 export const CHAT_PAGE_SIZE = 20;
@@ -106,6 +107,16 @@ export const PROJECT_CONNECTION_NAMES: Record<ProjectConnection, string> = {
 export const activitySchema = z.object({
   title: z.string(),
   detail: z.string().optional(),
+  /** Exact pages to look up again in this project's saved crawls. */
+  pageUrls: z.array(z.string()).optional(),
+  /** Keep just the verified public tags, never a page body or tool payload. */
+  pageRead: z
+    .object({
+      url: z.string(),
+      includedPageText: z.boolean(),
+      tags: pageTagsSchema.partial({ canonical: true }).nullable(),
+    })
+    .optional(),
   report: z.object({ title: z.string(), savedAt: z.number() }).optional(),
   quote: z.boolean().optional(),
   changesProject: z.boolean().optional(),

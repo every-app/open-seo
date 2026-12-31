@@ -21,6 +21,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
+vi.mock("@/server/features/audit/repositories/auditResultsQueries", () => ({
+  latestPageMetadata: async () => [],
+}));
 vi.mock(
   "@/server/features/analytics/services/AnalyticsConnectionService",
   () => ({

@@ -14,6 +14,7 @@ import {
   type Activity,
 } from "@/types/schemas/agent";
 import { AgentRepository } from "./AgentRepository";
+import { rememberPages } from "./conversationContext";
 import { skills } from "./skills";
 
 // MCP also marks paid lookups as non-read-only because they spend credits.
@@ -98,6 +99,16 @@ export type AgentTool = {
     images: { data: string; mimeType: string }[];
   }>;
 };
+
+function toolResponseFailed(name: string, data?: Record<string, unknown>) {
+  return (
+    data?.status === "error" ||
+    data?.status === "failed" ||
+    data?.ok === false ||
+    (name === "run_site_audit" && !data?.auditId) ||
+    (name === "run_rank_tracker" && data?.started !== true)
+  );
+}
 
 function skillBody(name: string) {
   const skill = skills.find((entry) => entry.name === name);
@@ -255,14 +266,7 @@ export function createAgentTools(
             const data = z
               .looseObject({})
               .safeParse(result.structuredContent).data;
-            if (
-              result.isError ||
-              data?.status === "error" ||
-              data?.status === "failed" ||
-              data?.ok === false ||
-              (def.name === "run_site_audit" && !data?.auditId) ||
-              (def.name === "run_rank_tracker" && data?.started !== true)
-            )
+            if (result.isError || toolResponseFailed(def.name, data))
               item.failed = true;
             else if (
               def.name === "save_report" &&
@@ -298,7 +302,12 @@ export function createAgentTools(
               item.changedGoogleConnection = "ga4";
             // Some tools put the actual data (such as generated prompts) only
             // in structuredContent. Keep the text summary for large datasets.
-            const details = data ? JSON.stringify(data) : "";
+            if (data && !item.failed && !reportOnly)
+              rememberPages(def.name, data, item);
+            const details =
+              data && def.name !== "get_project_context"
+                ? JSON.stringify(data)
+                : "";
             return {
               text: [text, details.length <= 24000 ? details : "", item.url]
                 .filter(Boolean)

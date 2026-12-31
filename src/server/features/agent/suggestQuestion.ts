@@ -36,7 +36,7 @@ export async function suggestQuestion(
   const { project, projectId } = user;
   const [sections, keywords, log] = await Promise.all([
     ProjectContextRepository.listSections(projectId),
-    AgentRepository.recentKeywords(projectId),
+    ProjectContextRepository.recentKeywords(projectId),
     ProjectContextRepository.listResearchLog(projectId, 2),
   ]);
   const section = (key: string) =>

@@ -273,7 +273,10 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
   }
 
   for (const custom of context.customSections) {
-    pushSection(lines, custom.title ?? custom.slug, [custom.content]);
+    const heading = custom.title
+      ? `${custom.title} [slug: ${custom.slug}]`
+      : custom.slug;
+    pushSection(lines, heading, [custom.content]);
   }
 
   pushSection(
@@ -346,6 +349,7 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
 }
 
 export const ProjectContextService = {
+  getProjectWork: ProjectContextRepository.getProjectWork,
   saveGoal: ProjectContextRepository.saveGoal,
   getProjectContext,
   applyContextUpdates,

@@ -6,6 +6,7 @@ import { AgentRating, TurnStatus, type Turn } from "@/types/schemas/agent";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { AgentRepository } from "./AgentRepository";
 import { AgentService } from "./AgentService";
+import { conversationContext, rememberPages } from "./conversationContext";
 
 vi.mock("cloudflare:workers", () => ({
   env: { DATABASE_PROVIDER: "d1" },
@@ -40,12 +41,66 @@ beforeAll(async () => {
     CREATE TABLE user (id text PRIMARY KEY);
     CREATE TABLE projects (id text PRIMARY KEY);
     INSERT INTO user VALUES ('user');
-    INSERT INTO projects VALUES ('site'),('removed'),('race'),('cancel'),('search'),('lost'),('feedback');
+    INSERT INTO projects VALUES ('site'),('removed'),('race'),('cancel'),('search'),('lost'),('feedback'),('reads');
     ${readFileSync("drizzle/sqlite/0087_fuzzy_paladin.sql", "utf8")}
     ${readFileSync("drizzle/sqlite/0088_new_lady_deathstrike.sql", "utf8")}
     ${readFileSync("drizzle/sqlite/0089_gifted_nextwave.sql", "utf8")}
     ${readFileSync("drizzle/sqlite/0091_natural_kate_bishop.sql", "utf8")}
   `);
+});
+
+it("recalls a verified public page on follow-up without retaining the response body or private links", async () => {
+  const scope = { ...owner, projectId: "reads" };
+  const reply = turn(crypto.randomUUID());
+  const threadId = await AgentRepository.start(scope, undefined, reply);
+  const url = "https://example.com/service";
+  const item = { title: "Read a public web page" };
+  const tags = {
+    title: "Service in Madison",
+    metaDescription: null,
+    robots: null,
+    ogTitle: "Service",
+    ogDescription: null,
+  };
+  rememberPages(
+    "scrape_page",
+    {
+      finalUrl: url,
+      content: "Full text",
+      seo: { ...tags, canonical: url + "?token=private" },
+    },
+    item,
+  );
+  await AgentRepository.checkpoint(threadId, {
+    ...reply,
+    status: TurnStatus.Complete,
+    activity: [item],
+  });
+  const { turns } = await AgentService.history(scope);
+  expect(turns[0]?.activity).toEqual([
+    { title: item.title, pageRead: { url, includedPageText: true, tags } },
+  ]);
+  const followUp = conversationContext(turn("next"), turns);
+  expect(followUp.recentPublicPageReads).toMatchObject([
+    { url, tags, readAt: reply.updatedAt },
+  ]);
+});
+
+it("distinguishes a successful text-only read from missing tags", () => {
+  const url = "https://example.com/care";
+  const prior = turn("read");
+  const item = { title: "Read a public web page" };
+  rememberPages(
+    "scrape_page",
+    { finalUrl: url, content: "Care guide", seo: null },
+    item,
+  );
+  prior.activity.push(item);
+  const [read] = conversationContext(turn("next"), [
+    prior,
+  ]).recentPublicPageReads;
+  expect(read).toMatchObject({ url, tags: null });
+  expect(read?.coverage).toContain("returned page text");
 });
 
 it("keeps agent work private to its author and project", async () => {

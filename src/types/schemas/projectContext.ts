@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+export const pageTagsSchema = z.object({
+  title: z.string().nullable(),
+  metaDescription: z.string().nullable(),
+  canonical: z.string().nullable(),
+  robots: z.string().nullable(),
+  ogTitle: z.string().nullable(),
+  ogDescription: z.string().nullable(),
+});
+
 // Shared vocabulary for project memory. The MCP tools, the server functions and
 // the settings UI all validate against these, so the wire shape of a patch op is
 // defined exactly once.
