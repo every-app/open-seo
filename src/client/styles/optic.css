@@ -1102,6 +1102,9 @@ button.o-switcher[data-popup-open] {
 .o-switcher-mark.o-ghost {
   background: var(--o-ghost);
 }
+.o-switcher-mark:has(.o-favi[data-loaded]) {
+  background: transparent;
+}
 .o-switcher-mark .o-favi {
   width: 100%;
   height: 100%;
@@ -1111,10 +1114,10 @@ button.o-switcher[data-popup-open] {
   color: inherit;
   font-size: inherit;
 }
-/* A loaded icon fills the tile like an app icon: clipped to its corners, on
-   white so a transparent icon still sits on white, under a hairline so a
-   white icon keeps an edge on the light face. An opaque icon becomes the
-   tile, not a box inside one. */
+/* A loaded icon fills the tile like an app icon: clipped to its corners with
+   no backing behind it so rounded or transparent-corner icons don't show a
+   light corner fringe in dark mode, under a hairline so a white icon keeps
+   an edge on the light face. */
 .o-switcher-mark .o-favi img {
   inset: 0;
   width: 100%;
@@ -1122,7 +1125,7 @@ button.o-switcher[data-popup-open] {
   border-radius: inherit;
 }
 .o-switcher-mark .o-favi[data-loaded] {
-  background: #ffffff;
+  background: none;
 }
 .o-switcher-mark .o-favi[data-loaded]::after {
   content: "";
