@@ -150,6 +150,9 @@ export function AuthenticatedAppLayout({
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
           seoApiKeyStatusError={seoApiKeyStatusError}
         />
+        {isSeoApiKeyConfigured && seoApiKeyStatusQuery.data?.outage && (
+          <ProviderOutageBanner />
+        )}
         <LegacyDockerBanner />
         {banner}
         <div
@@ -161,10 +164,6 @@ export function AuthenticatedAppLayout({
         >
           {children}
         </div>
-        {/* The flag can change mid-search. Keep the search controls in place. */}
-        {isSeoApiKeyConfigured && seoApiKeyStatusQuery.data?.outage && (
-          <ProviderOutageBanner />
-        )}
       </SidebarInset>
 
       {showMissingSeoApiKeyModal ? (
