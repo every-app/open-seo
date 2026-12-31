@@ -1,7 +1,7 @@
 import { MemberScope } from "@/types/schemas/team";
 import type * as Start from "@tanstack/react-start";
 import { afterAll, expect, it, vi } from "vitest";
-import { sendHostedInvitationEmail } from "@/server/email/loops";
+import { sendHostedInvitationEmail } from "@/server/email/transactional";
 import { getAuth } from "@/lib/auth";
 import { ensureUserMiddleware } from "@/middleware/ensureUser";
 import { resolveHostedContext } from "@/middleware/ensure-user/hosted";
@@ -44,8 +44,8 @@ vi.mock("@/server/referrals/meta", () => ({
 vi.mock("@/server/features/google/GoogleAccountService", () => ({
   GoogleAccountService: {},
 }));
-vi.mock("@/server/email/loops", () => ({
-  upsertHostedSignupContact: vi.fn(),
+vi.mock("@/server/email/loops", () => ({ upsertHostedSignupContact: vi.fn() }));
+vi.mock("@/server/email/transactional", () => ({
   sendHostedInvitationEmail: vi.fn(),
 }));
 vi.mock("@/server/auth/disposable-email", () => ({

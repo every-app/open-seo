@@ -19,23 +19,14 @@ export interface SeoReportEnv {
   SEO_REPORT_MODEL_EFFORT: string;
   OPENROUTER_API_KEY?: string;
   DATAFORSEO_API_KEY?: string;
-  LOOPS_API_KEY?: string;
-  LOOPS_SEO_REPORT_READY_ID?: string;
-  LOOPS_SEO_REPORT_FAILED_ID?: string;
+  TRANSACTIONAL_EMAIL?: SendEmail;
   SEO_REPORT_DESK: DurableObjectNamespace<SeoReportDesk>;
   SEO_REPORT_WORKFLOW: Workflow<ReportParams>;
   FREE_TOOL_BUDGET: DurableObjectNamespace<FreeToolBudget>;
 }
 
 const MODEL_SECRETS = ["OPENROUTER_API_KEY", "DATAFORSEO_API_KEY"] as const;
-const EMAIL_SECRETS = [
-  "LOOPS_API_KEY",
-  "LOOPS_SEO_REPORT_READY_ID",
-  "LOOPS_SEO_REPORT_FAILED_ID",
-] as const;
-type SecretName =
-  | (typeof MODEL_SECRETS)[number]
-  | (typeof EMAIL_SECRETS)[number];
+type SecretName = (typeof MODEL_SECRETS)[number];
 
 /** What a local run can replace, named in SEO_REPORT_STAND_INS, comma-separated. */
 export enum StandIn {
@@ -56,11 +47,14 @@ export const usesStandIn = (env: SeoReportEnv, part: StandIn) =>
  * line names what is missing.
  */
 export function reportsOpen(env: SeoReportEnv): boolean {
-  const needed = [
-    ...(usesStandIn(env, StandIn.Model) ? [] : MODEL_SECRETS),
-    ...(usesStandIn(env, StandIn.Email) ? [] : EMAIL_SECRETS),
-  ];
-  const missing: string[] = needed.filter((name) => !env[name]?.trim());
+  const missing: string[] = usesStandIn(env, StandIn.Model)
+    ? []
+    : MODEL_SECRETS.filter((name) => !env[name]?.trim());
+  if (
+    !usesStandIn(env, StandIn.Email) &&
+    typeof env.TRANSACTIONAL_EMAIL?.send !== "function"
+  )
+    missing.push("TRANSACTIONAL_EMAIL");
   if (!reportModelConfig(env)) missing.push("SEO_REPORT_MODEL");
   if (missing.length) {
     console.error(

@@ -2,9 +2,9 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { getAuth } from "@/lib/auth";
 import {
-  hasAccountKeptEmail,
+  hasTransactionalEmail,
   sendAccountKeptEmail,
-} from "@/server/email/loops";
+} from "@/server/email/transactional";
 import {
   ACCOUNT_DELETION_KEEPABLE_ERROR,
   ACCOUNT_DELETION_SCHEDULED_ERROR,
@@ -54,9 +54,9 @@ vi.mock("@/server/referrals/meta", () => ({
 vi.mock("@/server/features/google/GoogleAccountService", () => ({
   GoogleAccountService: {},
 }));
-vi.mock("@/server/email/loops", () => ({
-  upsertHostedSignupContact: vi.fn(),
-  hasAccountKeptEmail: vi.fn(),
+vi.mock("@/server/email/loops", () => ({ upsertHostedSignupContact: vi.fn() }));
+vi.mock("@/server/email/transactional", () => ({
+  hasTransactionalEmail: vi.fn(),
   sendAccountKeptEmail: vi.fn(),
 }));
 vi.mock("@/server/auth/disposable-email", () => ({
@@ -85,7 +85,7 @@ let userId = "";
 afterAll(() => fixture.client.close());
 
 beforeEach(async () => {
-  vi.mocked(hasAccountKeptEmail).mockReturnValue(true);
+  vi.mocked(hasTransactionalEmail).mockReturnValue(true);
   vi.mocked(sendAccountKeptEmail).mockResolvedValue();
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
     new Request(input).url.endsWith("/jwks.json")
@@ -230,7 +230,7 @@ it.each([
 it("is off without the owner's warning email", async () => {
   await scheduleDeletion(Date.now());
   const earlier = cookies(await signInWithPassword());
-  vi.mocked(hasAccountKeptEmail).mockReturnValue(false);
+  vi.mocked(hasTransactionalEmail).mockReturnValue(false);
 
   const refused = await signInWithPassword();
 

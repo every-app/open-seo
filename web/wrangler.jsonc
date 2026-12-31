@@ -18,6 +18,13 @@
     "SEO_REPORT_MODEL": "openai/gpt-6.2-sol",
     "SEO_REPORT_MODEL_EFFORT": "medium",
   },
+  // Only the production site can mail reports. Preview has no send binding.
+  "send_email": [
+    {
+      "name": "TRANSACTIONAL_EMAIL",
+      "allowed_sender_addresses": ["notify@t.openseo.so"],
+    },
+  ],
   "durable_objects": {
     "bindings": [
       { "name": "FREE_TOOL_BUDGET", "class_name": "FreeToolBudget" },

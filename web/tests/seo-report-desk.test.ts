@@ -21,6 +21,12 @@ import { deskWorld, report } from "./seo-report-support";
 // The desk holds every limit, the line and who is waiting. Each test here is
 // one way the tool could be made to spend, email or keep more than it should.
 
+function reportToken(text: string) {
+  return /https:\/\/openseo\.so\/seo-report\/r\/([a-f0-9]{32})\b/.exec(
+    text,
+  )![1]!;
+}
+
 const HOUR = 60 * 60_000;
 const times = <T>(count: number, make: (index: number) => T) =>
   Array.from({ length: count }, (_, index) => make(index));
@@ -171,39 +177,49 @@ describe("the line", () => {
     vi.setSystemTime(Date.now() + REPORT_LIMITS.maxWaitHours * HOUR);
     await desk.alarm();
     await desk.alarm();
-    expect(emails).toEqual([
-      {
-        transactionalId: "failed-template",
-        email: "person-1@inbox.test",
-        addToAudience: false,
-        // No site: whoever asked chose its name.
-        dataVariables: {
-          source: "openseo.so/seo-report",
-          reason:
-            "We had more requests than we could write. You can ask again.",
-        },
-      },
-    ]);
+    expect(emails).toHaveLength(1);
+    expect(emails[0]!.to).toBe("person-1@inbox.test");
+    expect(emails[0]!.text).toContain(
+      "We had more requests than we could write. You can ask again.",
+    );
+    expect(emails[0]!.text).toContain("openseo.so/seo-report");
+    // No site: whoever asked chose its name.
+    expect(JSON.stringify(emails[0])).not.toContain("site.example");
     // The site isn't stuck behind the run that was given up.
     reserve.mockResolvedValue("allowed");
     expect(await ask("site.example")).toBe(Accepted.Writing);
     expect(started).toHaveLength(1);
   });
 
-  it("keeps a given-up report's askers until their email goes, however often the send fails", async () => {
-    const { desk, ask, reserve, emails, loops } = deskWorld();
+  it("retries temporary rejections for a report that timed out", async () => {
+    const { desk, ask, reserve, emails, send } = deskWorld();
     reserve.mockResolvedValue("daily");
     await ask("site.example");
     vi.setSystemTime(Date.now() + REPORT_LIMITS.maxWaitHours * HOUR);
-    loops.status = 500;
+    const busy = Object.assign(new Error("Throttled"), {
+      code: "E_RATE_LIMIT_EXCEEDED",
+    });
+    send.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy);
     await desk.alarm();
     await desk.alarm();
     expect(emails).toHaveLength(0);
-    loops.status = 200;
     await desk.alarm();
     await desk.alarm();
     expect(emails).toHaveLength(1);
   });
+
+  it.each(["E_RECIPIENT_SUPPRESSED", "UNKNOWN"])(
+    "never replays a send after %s",
+    async (code) => {
+      const { desk, ask, started, send } = deskWorld();
+      await ask("site.example");
+      await desk.finish(started[0]!.id, report("site.example"));
+      send.mockRejectedValueOnce(Object.assign(new Error(), { code }));
+      await desk.alarm();
+      await desk.alarm();
+      expect(send).toHaveBeenCalledOnce();
+    },
+  );
 
   it("writes a report whose turn comes after a day in line, instead of giving it up", async () => {
     const { desk, ask, reserve, started, emails } = deskWorld();
@@ -262,22 +278,18 @@ describe("a run", () => {
     await desk.alarm();
     await desk.alarm();
     expect(emails).toHaveLength(1);
-    const { reportUrl, ...rest } = emails[0]!.dataVariables;
-    expect(emails[0]).toMatchObject({
-      transactionalId: "ready-template",
-      email: "person-1@inbox.test",
-      addToAudience: false,
-    });
-    expect(rest).toEqual({
-      domain: "site.example",
-      signupUrl:
-        "https://app.openseo.so/sign-up?domain=site.example&utm_source=seo-report&utm_medium=email&utm_content=openseo.so%2Fseo-report",
-      source: "openseo.so/seo-report",
-    });
-    const token = /^https:\/\/openseo\.so\/seo-report\/r\/([a-f0-9]{32})$/.exec(
-      reportUrl!,
-    )?.[1];
-    expect(await desk.report(token!)).toMatchObject({ site: "site.example" });
+    const message = emails[0]!;
+    expect(message.to).toBe("person-1@inbox.test");
+    expect(message.text).toContain("site.example");
+    expect(message.text).toContain("openseo.so/seo-report");
+    expect(message.text).toContain(
+      "https://app.openseo.so/sign-up?domain=site.example&utm_source=seo-report&utm_medium=email&utm_content=openseo.so%2Fseo-report",
+    );
+    const token = reportToken(message.text!);
+    expect(message.html).toContain(
+      `href="https://openseo.so/seo-report/r/${token}"`,
+    );
+    expect(await desk.report(token)).toMatchObject({ site: "site.example" });
   });
 
   it("still opens a report stored before the plan had fields, as one finished page", async () => {
@@ -292,9 +304,7 @@ describe("a run", () => {
     } as unknown as StoredReport);
     await desk.alarm();
     await desk.alarm();
-    const stored = await desk.report(
-      emails[0]!.dataVariables.reportUrl!.split("/").at(-1)!,
-    );
+    const stored = await desk.report(reportToken(emails[0]!.text!));
     expect(stored).toMatchObject({
       locationCode: 2840,
       standing: null,
@@ -310,13 +320,9 @@ describe("a run", () => {
     await ask("site.example", { locationCode: 2826 });
     await desk.finish(started[0]!.id, ReportFailure.OutsideMarket);
     await desk.alarm();
-    expect(emails[0]).toMatchObject({
-      transactionalId: "failed-template",
-      dataVariables: {
-        reason:
-          "This site doesn't appear to serve the selected market (United Kingdom). If you chose the wrong country, you can try again tomorrow.",
-      },
-    });
+    expect(emails[0]!.text).toContain(
+      "This site doesn't appear to serve the selected market (United Kingdom). If you chose the wrong country, you can try again tomorrow.",
+    );
   });
 
   it("ignores a late finish from a run that was given up, so it can't touch the next run", async () => {
@@ -325,8 +331,8 @@ describe("a run", () => {
     const lost = started[0]!.id;
     vi.setSystemTime(Date.now() + HOUR);
     await desk.alarm();
-    expect(emails.map((email) => email.transactionalId)).toEqual([
-      "failed-template",
+    expect(emails.map((email) => email.subject)).toEqual([
+      "We couldn’t generate your SEO report",
     ]);
 
     expect(await ask("site.example")).toBe(Accepted.Writing);
@@ -336,9 +342,9 @@ describe("a run", () => {
     expect(emails).toHaveLength(1);
     await desk.finish(started[1]!.id, report("site.example"));
     await desk.alarm();
-    expect(emails.map((email) => email.transactionalId)).toEqual([
-      "failed-template",
-      "ready-template",
+    expect(emails.map((email) => email.subject)).toEqual([
+      "We couldn’t generate your SEO report",
+      "Your SEO report is ready",
     ]);
   });
 
@@ -347,7 +353,7 @@ describe("a run", () => {
     await ask("site.example");
     await desk.finish(started[0]!.id, report("site.example"));
     await desk.alarm();
-    const token = emails[0]!.dataVariables.reportUrl!.split("/").at(-1)!;
+    const token = reportToken(emails[0]!.text!);
     vi.setSystemTime(Date.now() + 31 * 24 * HOUR);
     expect(await ask("site.example")).toBe(Accepted.Writing);
     expect(await desk.report(token)).not.toBeNull();

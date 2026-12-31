@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import type { GenericEndpointContext } from "better-auth";
 import { APIError } from "better-auth/api";
 import { isHostedAuthMode } from "@/lib/auth-mode";
-import { hasAccountKeptEmail } from "@/server/email/loops";
+import { hasTransactionalEmail } from "@/server/email/transactional";
 import {
   ACCOUNT_DELETION_KEEPABLE_ERROR,
   ACCOUNT_DELETION_SCHEDULED_ERROR,
@@ -25,7 +25,7 @@ export async function assertNotScheduledForDeletion(
   const request = await AccountDeletionRepository.getRequest(userId);
   if (!request) return;
   const deletionDate = formatDeletionDate(request.deleteAfter);
-  if (ctx && hasAccountKeptEmail()) {
+  if (ctx && hasTransactionalEmail()) {
     await rememberRefusedSignIn(ctx, {
       userId,
       requestedAt: request.requestedAt,

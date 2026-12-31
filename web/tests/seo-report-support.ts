@@ -22,7 +22,7 @@ function fakeState() {
     storage: {
       sql: {
         exec(query: string, ...values: SQLInputValue[]) {
-          const reads = /^\s*(SELECT|PRAGMA)/i.test(query);
+          const reads = /^\s*(SELECT|PRAGMA)|\bRETURNING\b/i.test(query);
           if (!values.length && !reads) {
             db.exec(query);
             return { toArray: () => [] };
@@ -77,7 +77,7 @@ export const report = (site: string): StoredReport => ({
   writtenAt: "2026-11-18T00:00:00.000Z",
 });
 
-/** The desk with stand-ins for the budget and the Workflow, and every email Loops was asked to send. */
+/** The desk with stand-ins for the budget and the Workflow, and the email binding. */
 export function deskWorld() {
   const reserve = vi.fn(async (_: { tool: string }) => "allowed");
   /** The runs a Workflow was started for, in order. */
@@ -86,14 +86,17 @@ export function deskWorld() {
     site: string;
     locationCode: number;
   }[] = [];
+  const emails: Parameters<SendEmail["send"]>[0][] = [];
+  const send = vi.fn(async (message: Parameters<SendEmail["send"]>[0]) => {
+    emails.push(message);
+    return { messageId: crypto.randomUUID() };
+  });
   const env = {
     SEO_REPORT_PARTNER_ORIGINS: "",
     ...MODEL,
     OPENROUTER_API_KEY: "openrouter-key",
     DATAFORSEO_API_KEY: "dataforseo-key",
-    LOOPS_API_KEY: "loops-key",
-    LOOPS_SEO_REPORT_READY_ID: "ready-template",
-    LOOPS_SEO_REPORT_FAILED_ID: "failed-template",
+    TRANSACTIONAL_EMAIL: { send },
     FREE_TOOL_BUDGET: { getByName: () => ({ reserve }) },
     SEO_REPORT_WORKFLOW: {
       create: async (run: {
@@ -105,22 +108,6 @@ export function deskWorld() {
       get: async () => ({ terminate: async () => {} }),
     },
   } as unknown as SeoReportEnv;
-
-  const emails: {
-    transactionalId: string;
-    email: string;
-    addToAudience: boolean;
-    dataVariables: Record<string, string>;
-  }[] = [];
-  /** What Loops answers. Change it to make sends fail. */
-  const loops = { status: 200 };
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (_: string, init: RequestInit) => {
-      if (loops.status === 200) emails.push(JSON.parse(String(init.body)));
-      return new Response(null, { status: loops.status });
-    }),
-  );
 
   const desk = new SeoReportDesk(
     fakeState() as unknown as DurableObjectState,
@@ -146,5 +133,5 @@ export function deskWorld() {
       network: from.network ?? `network-${asked}`,
     });
   };
-  return { desk, env, ask, reserve, started, emails, loops };
+  return { desk, env, ask, reserve, started, emails, send };
 }

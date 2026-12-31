@@ -6,9 +6,9 @@ import { autumn } from "@/server/billing/autumn";
 import { errorBodyIncludes } from "@/server/billing/autumnErrors";
 import { readAutoReload } from "@/server/billing/auto-reload-status";
 import {
-  hasAccountKeptEmail,
+  hasTransactionalEmail,
   sendAccountKeptEmail,
-} from "@/server/email/loops";
+} from "@/server/email/transactional";
 import { AppError } from "@/server/lib/errors";
 import { captureServerError } from "@/server/lib/posthog";
 import { StaffAccountRepository } from "./StaffAccountRepository";
@@ -102,7 +102,7 @@ async function restore(input: {
     );
   }
   console.log(`[staff] ${input.staff} restored ${user.id}`);
-  if (!hasAccountKeptEmail()) return { emailed: false };
+  if (!hasTransactionalEmail()) return { emailed: false };
   try {
     await sendAccountKeptEmail(user.email);
     return { emailed: true };

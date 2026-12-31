@@ -59,8 +59,8 @@ it("writes a report once, however many times the Workflow runs", async () => {
   await run(id, { site });
   expect(writeReport).toHaveBeenCalledTimes(1);
   await desk.alarm();
-  expect(emails.map((email) => email.transactionalId)).toEqual([
-    "ready-template",
+  expect(emails.map((email) => email.subject)).toEqual([
+    "Your SEO report is ready",
   ]);
 });
 
@@ -73,8 +73,8 @@ it("ends a run as failed when the paid step is started a second time without hav
   await run(id, { site });
   expect(writeReport).not.toHaveBeenCalled();
   await desk.alarm();
-  expect(emails.map((email) => email.transactionalId)).toEqual([
-    "failed-template",
+  expect(emails.map((email) => email.subject)).toEqual([
+    "We couldn’t generate your SEO report",
   ]);
 });
 
@@ -98,9 +98,7 @@ it("passes on why a report wasn't written", async () => {
   await ask("example.com");
   await run(started[0]!.id, { site: "example.com" });
   await desk.alarm();
-  expect(emails[0]!.dataVariables.reason).toBe(
-    "The site says the company has closed.",
-  );
+  expect(emails[0]!.text).toContain("The site says the company has closed.");
 });
 
 it("writes nothing for a site removed while its report waited", async () => {

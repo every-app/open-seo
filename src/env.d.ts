@@ -109,9 +109,7 @@ declare namespace Cloudflare {
     OPENAI_SIWC_CLIENT_ID?: string;
     OPENAI_SIWC_CLIENT_SECRET?: string;
     LOOPS_API_KEY?: string;
-    LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID?: string;
-    LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID?: string;
-    LOOPS_TRANSACTIONAL_INVITATION_ID?: string;
+    TRANSACTIONAL_EMAIL?: SendEmail;
     // Loops mailing list for product-update emails (hosted only). Unset skips
     // the list sync with a warning.
     LOOPS_PRODUCT_UPDATES_LIST_ID?: string;
@@ -124,15 +122,10 @@ declare namespace Cloudflare {
     // unless both are set.
     META_PIXEL_ID?: string;
     META_CONVERSIONS_API_TOKEN?: string;
-    // Self-serve account deletion (hosted only): the Loops template that
-    // confirms the request, and a PostHog personal API key (person read and
-    // write) with its project ID to delete the person's analytics.
+    // Self-serve account deletion uses a PostHog personal API key with person
+    // read and write access and a project ID to delete the person’s analytics.
     // POSTHOG_API_HOST is PostHog's app host (e.g. https://eu.posthog.com),
     // read only when POSTHOG_HOST is a reverse proxy; unset means US cloud.
-    LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID?: string;
-    // Tells the owner a scheduled deletion was undone. Unset turns "Keep my
-    // account" off.
-    LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID?: string;
     // The weekly Search Console report (hosted only). Unset sends nothing.
     LOOPS_WEEKLY_REPORT_EVENT_NAME?: string;
     // Loops webhook signing secret (`whsec_...`, hosted only). Unset rejects

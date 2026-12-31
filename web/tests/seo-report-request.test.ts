@@ -27,9 +27,7 @@ const env = {
   ...MODEL,
   OPENROUTER_API_KEY: "key",
   DATAFORSEO_API_KEY: "key",
-  LOOPS_API_KEY: "key",
-  LOOPS_SEO_REPORT_READY_ID: "id",
-  LOOPS_SEO_REPORT_FAILED_ID: "id",
+  TRANSACTIONAL_EMAIL: { send: vi.fn() },
   SEO_REPORT_DESK: { idFromName: () => "desk", get: () => ({ ask }) },
 } as unknown as SeoReportEnv;
 

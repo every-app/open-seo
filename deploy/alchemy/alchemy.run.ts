@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect";
 import { Redacted } from "effect";
 import { unstable_readConfig } from "wrangler";
 import { z } from "zod";
+import { TRANSACTIONAL_SENDER } from "../../src/shared/transactional-sender.ts";
 import { CLORO_SCHEDULED_CONCURRENCY } from "../../src/server/lib/cloro/queueLimits.ts";
 import {
   emailAccessGate,
@@ -412,22 +413,7 @@ const dataEnv = {
   META_PIXEL_ID: optionalVar("META_PIXEL_ID"),
   META_CONVERSIONS_API_TOKEN: optionalSecret("META_CONVERSIONS_API_TOKEN"),
   LOOPS_API_KEY: optionalSecret("LOOPS_API_KEY"),
-  LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID",
-  ),
-  LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID",
-  ),
-  LOOPS_TRANSACTIONAL_INVITATION_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_INVITATION_ID",
-  ),
   LOOPS_PRODUCT_UPDATES_LIST_ID: optionalVar("LOOPS_PRODUCT_UPDATES_LIST_ID"),
-  LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID",
-  ),
-  LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID: optionalVar(
-    "LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID",
-  ),
   LOOPS_WEEKLY_REPORT_EVENT_NAME: optionalVar("LOOPS_WEEKLY_REPORT_EVENT_NAME"),
   LOOPS_WEBHOOK_SECRET: optionalSecret("LOOPS_WEBHOOK_SECRET"),
   POSTHOG_PUBLIC_KEY: optionalVar("POSTHOG_PUBLIC_KEY"),
@@ -629,8 +615,15 @@ export default Alchemy.Stack(
       yield* auditWorker.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
 
-    const queues: { SCHEDULED_CLORO?: Cloudflare.Queues.Queue } = prod
+    const productionBindings: {
+      SCHEDULED_CLORO?: Cloudflare.Queues.Queue;
+      TRANSACTIONAL_EMAIL?: Cloudflare.Email.SendEmail;
+    } = prod
       ? {
+          TRANSACTIONAL_EMAIL: yield* Cloudflare.Email.SendEmail(
+            "TRANSACTIONAL_EMAIL",
+            { allowedSenderAddresses: [TRANSACTIONAL_SENDER] },
+          ),
           SCHEDULED_CLORO: yield* Cloudflare.Queues.Queue("scheduled-cloro", {
             name: "open-seo-scheduled-cloro",
           }).pipe(Alchemy.RemovalPolicy.retain(prod)),
@@ -675,7 +668,7 @@ export default Alchemy.Stack(
       crons: wrangler.triggers.crons,
       env: {
         ...resources,
-        ...queues,
+        ...productionBindings,
         ...dataEnv,
         AUTH_MODE: authMode,
         DATABASE_PROVIDER: databaseProvider || "d1",
@@ -781,11 +774,11 @@ export default Alchemy.Stack(
     if (prod) {
       yield* app.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
-    if (queues.SCHEDULED_CLORO) {
+    if (productionBindings.SCHEDULED_CLORO) {
       // One message occupies a consumer until its Cloro task is terminal.
       // Manual and scheduled rank checks share this pool with scheduled AI.
       yield* Cloudflare.Queues.Consumer("scheduled-cloro-consumer", {
-        queueId: queues.SCHEDULED_CLORO.queueId,
+        queueId: productionBindings.SCHEDULED_CLORO.queueId,
         scriptName: app.workerName,
         settings: {
           batchSize: 1,

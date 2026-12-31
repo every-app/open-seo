@@ -4,9 +4,9 @@ import { expireCookie } from "better-auth/cookies";
 import { signJWT, verifyJWT } from "better-auth/crypto";
 import { z } from "zod";
 import {
-  hasAccountKeptEmail,
+  hasTransactionalEmail,
   sendAccountKeptEmail,
-} from "@/server/email/loops";
+} from "@/server/email/transactional";
 import { runAfterResponse } from "@/server/lib/background";
 import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import {
@@ -69,7 +69,7 @@ export function keepAccountPlugin() {
             ),
           );
           // The email can be switched off after a sign-in left its cookie.
-          if (!refused.success || !hasAccountKeptEmail()) {
+          if (!refused.success || !hasTransactionalEmail()) {
             return answer("signed_out");
           }
 

@@ -39,15 +39,14 @@ for a paid invoice. Top-up invoices and workspaces that stay are left alone.
 A request writes an `account_deletion_requests` row with a date 14 days out,
 and in the same batch deletes the user's sessions, API keys, and pending
 invitations into their solo workspaces. MCP OAuth grants are removed from KV.
-The user gets a Loops confirmation email (`LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID`,
-data variable `deletionDate`) and every later sign-in, password or Google,
-fails with a message naming the date.
+Cloudflare emails the user the deletion date. Every later sign-in fails
+with a message naming the date.
 
 ## Keeping the account
 
-This is on only while `LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID` is set. Without
-it, a refused sign-in says to email support, as before: that email is the
-owner's only warning when someone else signs in and keeps the account.
+The button requires the [transactional email binding](production-deployment.md#transactional-email).
+Without it, a refused sign-in directs people to support. Email is the owner’s
+only warning when someone else signs in and keeps the account.
 
 A person who changes their mind signs in as usual. The refusal, on the sign-in
 page or on `/auth-error` after Google or ChatGPT, shows **Keep my account**.
@@ -143,14 +142,12 @@ many changed their mind, and whether the queue keeps up.
 
 ## Configuration
 
-| Name                                      | Kind   | Purpose                                     |
-| ----------------------------------------- | ------ | ------------------------------------------- |
-| `LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID` | var    | Confirmation email template                 |
-| `LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID`     | var    | Optional; turns "Keep my account" on        |
-| `POSTHOG_PROJECT_ID`                      | var    | Project the person is deleted from          |
-| `POSTHOG_HOST`                            | var    | Existing ingestion host; now required       |
-| `POSTHOG_ACCOUNT_DELETION_API_KEY`        | secret | Personal API key with person read and write |
-| `POSTHOG_API_HOST`                        | var    | Optional; PostHog app host behind a proxy   |
+| Name                               | Kind   | Purpose                                     |
+| ---------------------------------- | ------ | ------------------------------------------- |
+| `POSTHOG_PROJECT_ID`               | var    | Project the person is deleted from          |
+| `POSTHOG_HOST`                     | var    | Existing ingestion host; now required       |
+| `POSTHOG_ACCOUNT_DELETION_API_KEY` | secret | Personal API key with person read and write |
+| `POSTHOG_API_HOST`                 | var    | Optional; PostHog app host behind a proxy   |
 
 The PostHog API host is derived from `POSTHOG_HOST` when that is PostHog Cloud
 (`us.i.posthog.com` becomes `us.posthog.com`, and the same for `eu`). When
@@ -172,17 +169,13 @@ The production deploy workflow refuses to run while a required one is missing,
 so set them before merging the change that requires them. Everything lives on
 the `production` environment of the repository.
 
-1. In Loops, create a transactional email for the confirmation. It receives
-   one data variable, `deletionDate` (already formatted, e.g. "November 16,
-   2026"), and should say the account is deleted on that date and to email
-   support@openseo.so to keep it. Publish it and copy its ID.
+1. Verify the [sending domain and email binding](production-deployment.md#transactional-email).
 2. In PostHog, open **Settings → Personal API keys → Create key**. Choose
    **Projects: production project**, scopes `person:read` and `person:write`,
    and copy the key. The project ID is the number in the project's URL.
 3. Set them:
 
    ```sh
-   gh variable set LOOPS_TRANSACTIONAL_ACCOUNT_DELETION_ID --env production --body '<loops id>'
    gh variable set POSTHOG_PROJECT_ID --env production --body '<project id>'
    gh secret set POSTHOG_ACCOUNT_DELETION_API_KEY --env production   # paste when prompted
    gh variable list --env production | grep POSTHOG_HOST     # must already be set
@@ -211,47 +204,6 @@ the `production` environment of the repository.
 6. Merge and run the deploy. Its first step lists any name still missing.
    Afterwards, `account_deletion:*` events in PostHog confirm requests work;
    the first erasure runs on the cron 14 days after the first request.
-
-### Turning on "Keep my account"
-
-1. Create a second transactional email in Loops with the text below. It takes
-   no data variables. Publish it, set its ID, and run the deploy:
-
-   ```sh
-   gh variable set LOOPS_TRANSACTIONAL_ACCOUNT_KEPT_ID --env production --body '<loops id>'
-   ```
-
-2. After the deploy, change the confirmation email: to keep the account, sign
-   in at https://app.openseo.so/sign-in and click **Keep my account**.
-3. Then publish the website docs that mention the button. They go live as soon
-   as they reach `main`, so not before the deploy.
-
-Subject:
-
-> We kept your OpenSEO account
-
-Body:
-
-> Hi,
->
-> Your OpenSEO account was scheduled to be deleted. It won't be deleted now:
-> someone signed in and clicked "Keep my account", or asked our support team to
-> keep it.
->
-> **If that was you,** you can sign in again. API keys, AI connections, plan renewal
-> and auto-reload were turned off when you asked us to delete the account. Set
-> up again any you still want.
->
-> **If it wasn't you,** someone else may be able to sign in to your account. Do
-> this now:
->
-> 1. Set a new password: https://app.openseo.so/forgot-password. This signs
->    everyone out of the account.
-> 2. If you use Google or ChatGPT to sign in, change that password too.
-> 3. Sign in and delete the account again under Settings, Delete account:
->    https://app.openseo.so/settings
->
-> Need help? Email support@openseo.so.
 
 ## What is kept
 

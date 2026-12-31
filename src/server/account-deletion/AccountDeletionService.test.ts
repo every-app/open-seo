@@ -28,7 +28,7 @@ vi.mock("@/lib/auth", () => ({
     api: { getSession: async () => ({ session: { createdAt: new Date() } }) },
   }),
 }));
-vi.mock("@/server/email/loops", () => ({
+vi.mock("@/server/email/transactional", () => ({
   sendAccountDeletionScheduledEmail: sendEmailMock,
 }));
 vi.mock("@/server/lib/posthog", () => ({

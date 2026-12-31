@@ -63,9 +63,7 @@ it("says whether the tool can take a request, to a partner too", async () => {
   Object.assign(bindings.value, MODEL, {
     OPENROUTER_API_KEY: "key",
     DATAFORSEO_API_KEY: "key",
-    LOOPS_API_KEY: "key",
-    LOOPS_SEO_REPORT_READY_ID: "id",
-    LOOPS_SEO_REPORT_FAILED_ID: "id",
+    TRANSACTIONAL_EMAIL: { send: vi.fn() },
   });
   expect(await (await call("GET")).json()).toEqual({ open: true });
 });

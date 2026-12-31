@@ -24,8 +24,7 @@ import { sha256Hex, utcDay } from "./site";
 // The alarm does everything that takes time: it gives up runs that waited too
 // long, starts the next ones, sends the emails a finished run owes and
 // forgets what is old. Whoever is owed an email is found from the rows
-// themselves (an asker of a finished run), so a failed send is simply still
-// there on the next pass.
+// themselves (an asker of a finished run).
 
 enum RunStatus {
   Waiting = "waiting",
@@ -529,36 +528,44 @@ export class SeoReportDesk extends DurableObject<SeoReportEnv> {
     );
     for (const asker of owed) {
       const since = Math.max(asker.asked_at, asker.finished_at);
-      let outcome: EmailSend | "gave up" = "gave up";
-      if (now - since <= EMAIL_GIVE_UP_MS) {
-        const ending: Ending = asker.token
-          ? { token: asker.token }
-          : {
-              failure: asker.failure ?? ReportFailure.Failed,
-              locationCode: asker.location_code,
-            };
-        outcome = await sendReportEmail(this.env, {
-          email: asker.email,
-          site: asker.site,
-          ending,
-          source: asker.source,
-          // This run, address and day: a repeated send can't email twice,
-          // and asking again another day still can.
-          sendId: `${asker.run}:${asker.email}:${utcDay(asker.asked_at)}`,
-        });
-      } else {
+      // Cloudflare doesn't deduplicate sends. Claim before awaiting the binding
+      // so a restarted alarm can't deliver an accepted message twice. Only
+      // put the address back for an explicit temporary rejection.
+      const claimed = this.rows(
+        "DELETE FROM askers WHERE run = ? AND email = ? AND asked_at = ? RETURNING run",
+        asker.run,
+        asker.email,
+        asker.asked_at,
+      );
+      if (!claimed.length) continue;
+      if (now - since > EMAIL_GIVE_UP_MS) {
         console.error(
           JSON.stringify({
             event: "seo_report_email_dropped",
             site: asker.site,
           }),
         );
+        continue;
       }
-      if (outcome !== EmailSend.Retry)
+      const ending: Ending = asker.token
+        ? { token: asker.token }
+        : {
+            failure: asker.failure ?? ReportFailure.Failed,
+            locationCode: asker.location_code,
+          };
+      const outcome = await sendReportEmail(this.env, {
+        email: asker.email,
+        site: asker.site,
+        ending,
+        source: asker.source,
+      });
+      if (outcome === EmailSend.Retry)
         this.ctx.storage.sql.exec(
-          "DELETE FROM askers WHERE run = ? AND email = ?",
+          "INSERT OR IGNORE INTO askers (run, email, source, asked_at) VALUES (?, ?, ?, ?)",
           asker.run,
           asker.email,
+          asker.source,
+          asker.asked_at,
         );
     }
   }

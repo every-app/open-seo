@@ -7,9 +7,9 @@ import { readAutoReload } from "@/server/billing/auto-reload-status";
 import { autumn } from "@/server/billing/autumn";
 import { errorBodyIncludes } from "@/server/billing/autumnErrors";
 import {
-  hasAccountKeptEmail,
+  hasTransactionalEmail,
   sendAccountDeletionScheduledEmail,
-} from "@/server/email/loops";
+} from "@/server/email/transactional";
 import { AppError, describeError } from "@/server/lib/errors";
 import {
   ACCOUNT_DELETION_ANALYTICS_ID,
@@ -244,7 +244,7 @@ async function getStatus(input: { userId: string; headers: Headers }) {
     signedInRecently:
       signedInAt !== null && Date.now() - signedInAt < FRESH_SIGN_IN_MS,
     deletionDelayDays: DELETION_DELAY_MS / DAY_MS,
-    canKeepAccount: hasAccountKeptEmail(),
+    canKeepAccount: hasTransactionalEmail(),
   };
 }
 

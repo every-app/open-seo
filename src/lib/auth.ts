@@ -61,10 +61,11 @@ import { excludeGuestSessions } from "@/server/auth/retired-guests";
 import { isGuestEmail } from "@/shared/guest-account";
 import { runAfterResponse } from "@/server/lib/background";
 import {
+  hasTransactionalEmail,
   sendHostedPasswordResetEmail,
   sendHostedVerificationEmail,
-  upsertHostedSignupContact,
-} from "@/server/email/loops";
+} from "@/server/email/transactional";
+import { upsertHostedSignupContact } from "@/server/email/loops";
 
 const hostedBaseUrlSchema = z
   .string()
@@ -596,22 +597,9 @@ function getGoogleSocialProviderConfig() {
   };
 }
 
-function hasHostedAuthEmailConfig() {
-  const loopsVars = [
-    "LOOPS_API_KEY",
-    "LOOPS_TRANSACTIONAL_VERIFY_EMAIL_ID",
-    "LOOPS_TRANSACTIONAL_RESET_PASSWORD_ID",
-  ];
-
-  return loopsVars.every((name) => {
-    const value: unknown = Reflect.get(env, name);
-    return typeof value === "string" && value.trim() !== "";
-  });
-}
-
 // Whether this deployment can serve its own accounts. Standalone needs only
 // the URL and the secret; hosted also needs Google sign-in, Turnstile, and
-// (unless bypassed) the transactional email templates.
+// (unless bypassed) the transactional email binding.
 export function hasBetterAuthConfig() {
   try {
     getHostedBaseUrl();
@@ -621,7 +609,7 @@ export function hasBetterAuthConfig() {
     return (
       hasHostedTurnstileConfig(env) &&
       (Reflect.get(env, "BYPASS_EMAIL_VERIFICATION") === "true" ||
-        hasHostedAuthEmailConfig())
+        hasTransactionalEmail())
     );
   } catch {
     return false;

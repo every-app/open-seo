@@ -208,15 +208,17 @@ can only call the tools it is given and no key is ever in front of it.
 - **Email addresses** are stored only with the run they wait on, in the
   Durable Object, and deleted when the email goes or after six hours of
   failed sends. The daily limits count a hash of the mailbox and of the
-  network. Nothing logs an address. Emails are Loops transactional sends with
-  `addToAudience: false`, so nobody becomes a contact.
+  network. Application logs omit the address. The desk claims each send
+  by removing the waiting row before calling Cloudflare. Only an explicit
+  temporary rejection puts it back. A crash or ambiguous response can lose
+  that email, but replaying an alarm won't send a second copy.
 - **A report's link** is `/seo-report/r/<token>`, where the token is 122
   random bits, for 90 days. It answers with the PDF, shown in the browser
   (`Content-Disposition: inline`) and named for the site when saved
   (`seo-report-example.com.pdf`), marked `noindex` and `no-store`.
   No page is served at a report's address, so no script that records page
   addresses ever runs there. The link is still in the Worker's own invocation
-  logs and in Loops, which sent it. A link with no report behind it gets the
+  logs. A link with no report behind it gets the
   site's "not found" page. Reports were pages at the same links for their
   first days, from 2026-11-18: those links now open the PDF too.
 
@@ -364,24 +366,11 @@ account. Commands run from `web/`.
    pnpm exec wrangler secret put OPENROUTER_API_KEY
    ```
 
-3. **Loops.** Create and publish two transactional emails, and set their ids:
-
-   | Name                | Data variables                               | Secret                       |
-   | ------------------- | -------------------------------------------- | ---------------------------- |
-   | `seo-report-ready`  | `domain`, `reportUrl`, `signupUrl`, `source` | `LOOPS_SEO_REPORT_READY_ID`  |
-   | `seo-report-failed` | `source`, `reason`                           | `LOOPS_SEO_REPORT_FAILED_ID` |
-
-   ```sh
-   pnpm exec wrangler secret put LOOPS_SEO_REPORT_READY_ID
-   pnpm exec wrangler secret put LOOPS_SEO_REPORT_FAILED_ID
-   ```
-
-   `source` is where the address was entered: `openseo.so/seo-report` or a
-   partner's hostname. `reason` is one of five sentences of ours
-   (`failure.ts`). The failure email names no site, because whoever asked
-   chose the name. Keep both to the report: they can't carry marketing.
-   `LOOPS_API_KEY`, `DATAFORSEO_API_KEY` and `TURNSTILE_SECRET_KEY` are
-   already on the Worker.
+3. **Email.** Verify the [Cloudflare sending domain](production-deployment.md#transactional-email).
+   The website's production Wrangler configuration restricts the
+   `TRANSACTIONAL_EMAIL` binding to `notify@t.openseo.so`. Both emails name the
+   verified source. The failure email uses an approved reason and omits the
+   requested site.
 
 4. **Turnstile.** For each partner in `SEO_REPORT_PARTNER_ORIGINS`, add its
    hostname to the free tools' widget in the Cloudflare dashboard (Turnstile,
@@ -390,7 +379,7 @@ account. Commands run from `web/`.
 5. **Merge.** The deploy creates the Durable Object and the Workflow, and the
    tool is live.
 
-If a secret is missing, the tool doesn't run: every request is answered
+If a secret or the email binding is missing, the tool doesn't run: every request is answered
 `unavailable`, `GET /api/seo-report` answers `{"open":false}`, and each one
 logs `seo_report_not_configured` with the names that are missing. The page
 still shows its form.
@@ -418,7 +407,7 @@ pnpm exec wrangler tail open-seo-landing --format json --search seo_report_
 | 9   | Start a report, then run the deploy (`gh workflow run deploy-website.yml`) while it is being written | For that site, at most one `seo_report_written`, or one `seo_report_failed`. One email. Never two reports                                                                           |
 | 10  | Ask for a report on `127-0-0-1.nip.io`, a public name that resolves to a private address             | No report. The log's `calls` show `read_page` and nothing was read. This costs a few cents of model                                                                                 |
 | 11  | Ask for a report on a site of ours that answers its headers at once and then sends a byte a second   | `read_page` gives up at ten seconds: the run's `seconds` is not minutes long                                                                                                        |
-| 12  | Unpublish the failed template in Loops, repeat check 6 from another address, publish it again        | `seo_report_email_refused` with `status: 400`, and no retry                                                                                                                         |
+| 12  | Check the free report sender in Cloudflare Email Sending after check 2                               | The activity log shows one delivery from `notify@t.openseo.so`                                                                                                                      |
 | 13  | Lower the OpenRouter key's limit to $0, ask for a report, restore the limit                          | `seo_report_failed` with `side: "provider"`, and the failure email                                                                                                                  |
 
 ### Stopping it, and taking it out
@@ -481,8 +470,7 @@ not been run for this Worker.
   | `seo_report_resumed`              | The provider dropped a run and it was picked up again.                                                      |
   | `seo_report_cost_mismatch`        | Our count of a run's model cost and OpenRouter's are far apart: check the price table.                      |
   | `seo_report_request_failed`       | A request broke part-way and was answered `unavailable`.                                                    |
-  | `seo_report_email_refused`        | Loops refused an email, with its status. An unpublished template is a 400.                                  |
-  | `seo_report_email_unreachable`    | Loops didn't answer. The send is tried again each minute for six hours.                                     |
+  | `seo_report_email_refused`        | The Cloudflare error code. Rate, quota, setup and temporary server rejections retry for up to six hours.    |
   | `seo_report_email_dropped`        | An email was given up after six hours.                                                                      |
   | `seo_report_not_configured`       | A secret is missing, or the model has no prices. `missing` names them. Requests are answered `unavailable`. |
   | `seo_report_budget_unavailable`   | The daily budget couldn't be asked. Nothing starts until it can.                                            |

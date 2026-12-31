@@ -81,9 +81,12 @@ in the stack: production requires hosted auth, Postgres, and existing resource I
 
 Each new preview starts with an empty database. Previews default to
 `AUTH_MODE=local_noauth`, so everyone allowed through the gate shares one
-auto-created admin account. Set
-`AUTH_MODE=hosted` in `.env.preview` (see the example file) to exercise the
-real sign-up flow instead.
+auto-created admin account. To test sign-up and sign-in with separate accounts,
+use the hosted settings in `deploy/.env.preview.example`, including
+`BYPASS_EMAIL_VERIFICATION=true`. Hosted previews have no email binding.
+Without the bypass, auth requests return “Missing Better Auth configuration”.
+Previews cannot send verification, password reset, invitation or account
+deletion emails.
 
 ### Before sharing a preview
 

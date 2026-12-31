@@ -17,7 +17,7 @@ import {
   setTeamMemberAccess,
 } from "@/server/auth/team-access";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
-import { sendHostedInvitationEmail } from "@/server/email/loops";
+import { sendHostedInvitationEmail } from "@/server/email/transactional";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
 import {

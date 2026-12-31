@@ -3,10 +3,10 @@ import { afterAll, beforeEach, expect, it, type Mock, vi } from "vitest";
 import { autumn } from "@/server/billing/autumn";
 import { deleteOauthGrants } from "@/server/account-deletion/storage";
 import {
-  hasAccountKeptEmail,
+  hasTransactionalEmail,
   sendAccountDeletionScheduledEmail,
   sendAccountKeptEmail,
-} from "@/server/email/loops";
+} from "@/server/email/transactional";
 import { DELETION_DELAY_MS } from "@/shared/account-deletion";
 import { handleStaffRequest } from "./staffSite";
 
@@ -30,8 +30,8 @@ vi.mock("@/server/billing/autumn", () => ({
     billing: { update: vi.fn() },
   },
 }));
-vi.mock("@/server/email/loops", () => ({
-  hasAccountKeptEmail: vi.fn(() => true),
+vi.mock("@/server/email/transactional", () => ({
+  hasTransactionalEmail: vi.fn(() => true),
   sendAccountDeletionScheduledEmail: vi.fn(async () => {}),
   sendAccountKeptEmail: vi.fn(async () => {}),
 }));
@@ -354,7 +354,7 @@ it.each([
 it.each([
   [
     "isn't set up",
-    () => vi.mocked(hasAccountKeptEmail).mockReturnValueOnce(false),
+    () => vi.mocked(hasTransactionalEmail).mockReturnValueOnce(false),
   ],
   [
     "fails",
