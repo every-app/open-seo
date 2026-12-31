@@ -1,7 +1,10 @@
 import { generateText, streamText } from "ai";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
+import {
+  getOptionalEnvValue,
+  isHostedServerAuthMode,
+} from "@/server/lib/runtime-env";
 import {
   getAgentModel,
   getResearchModel,
@@ -12,13 +15,47 @@ import {
 vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: vi.fn(),
   isEveryAppServerAuthMode: async () => false,
-  getOptionalEnvValue: async (name: string) =>
-    name === "OPENROUTER_API_KEY" ? "test" : undefined,
+  getOptionalEnvValue: vi.fn(),
   getRequiredEnvValue: vi.fn(async () => "test"),
 }));
 
 // A self-host's OPENROUTER_BASE_URL server reports token usage but no cost.
 const noCost = { openrouter: { usage: { promptTokens: 10 } } };
+
+// Stubs an OpenAI-compatible model server and records what each request
+// asked for. The reply is a plain chat completion with no cost, like a
+// local server's.
+function stubModelServer() {
+  const requests: {
+    url: string;
+    body: { model: string };
+    authorization?: string;
+  }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    async (url: string, init: { body: string; headers?: Headers }) => {
+      const body = z.object({ model: z.string() }).parse(JSON.parse(init.body));
+      requests.push({
+        url,
+        body,
+        authorization:
+          new Headers(init.headers).get("Authorization") ?? undefined,
+      });
+      return Response.json({
+        model: body.model,
+        choices: [
+          {
+            index: 0,
+            finish_reason: "stop",
+            message: { role: "assistant", content: "Which tools?" },
+          },
+        ],
+        usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
+      });
+    },
+  );
+  return requests;
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -26,10 +63,60 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.mocked(isHostedServerAuthMode).mockResolvedValue(false);
+  vi.mocked(getOptionalEnvValue).mockImplementation(async (name) =>
+    name === "OPENROUTER_API_KEY" ? "test" : undefined,
+  );
 });
 
 it("defaults agent chat and suggested questions to the latest GPT Luna", async () => {
   expect((await getAgentModel())?.modelId).toBe("~openai/gpt-luna-latest");
+});
+
+it("runs on a keyless OpenAI-compatible server", async () => {
+  vi.mocked(getOptionalEnvValue).mockImplementation(async (name) => {
+    if (name === "OPENROUTER_BASE_URL") return "http://localhost:11434/v1";
+    if (name === "OPENROUTER_MODEL") return "llama3.2";
+    return undefined;
+  });
+  const requests = stubModelServer();
+  const model = await getAgentModel();
+  if (!model) throw new Error("Missing agent model");
+  expect(model.modelId).toBe("llama3.2");
+  const result = await generateText({ model, prompt: "Hi", maxRetries: 0 });
+  expect(result.text).toBe("Which tools?");
+  expect(requests).toEqual([
+    {
+      url: "http://localhost:11434/v1/chat/completions",
+      body: { model: "llama3.2" },
+      authorization: "Bearer not-needed",
+    },
+  ]);
+});
+
+it("sends the configured key to a server that checks one", async () => {
+  vi.mocked(getOptionalEnvValue).mockImplementation(async (name) => {
+    if (name === "OPENROUTER_BASE_URL") return "http://localhost:8000/v1";
+    if (name === "OPENROUTER_API_KEY") return "vllm-key";
+    if (name === "OPENROUTER_MODEL") return "meta-llama/Llama-3.2-1B";
+    return undefined;
+  });
+  const requests = stubModelServer();
+  const model = await getAgentModel();
+  if (!model) throw new Error("Missing agent model");
+  await generateText({ model, prompt: "Hi", maxRetries: 0 });
+  expect(requests[0].authorization).toBe("Bearer vllm-key");
+});
+
+it("names the model to set when a custom server has none", async () => {
+  vi.mocked(getOptionalEnvValue).mockImplementation(async (name) =>
+    name === "OPENROUTER_BASE_URL" ? "http://localhost:11434/v1" : undefined,
+  );
+  await expect(getAgentModel()).rejects.toThrow(
+    "OPENROUTER_BASE_URL is set, but chat has no model",
+  );
+  await expect(getResearchModel("low")).rejects.toThrow(
+    "OPENROUTER_BASE_URL is set, but research has no model",
+  );
 });
 
 it.each(["research", "suggestion", "chat"])(

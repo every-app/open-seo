@@ -7,6 +7,7 @@ import {
 } from "@openrouter/ai-sdk-provider";
 import { APICallError, wrapLanguageModel } from "ai";
 import { z } from "zod";
+import { AppError } from "@/server/lib/errors";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import {
   getOptionalEnvValue,
@@ -18,6 +19,10 @@ import {
 
 const GPT_LUNA = "~openai/gpt-luna-latest";
 const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash-1214";
+
+// Your own OpenAI-compatible server (Ollama, LM Studio, vLLM without
+// --api-key) usually checks no key, but the header still has to be sent.
+const NO_KEY_NEEDED = "not-needed";
 
 // The gateway holds the key. Its binding handles this URL without resolving
 // the placeholder host.
@@ -41,12 +46,13 @@ export async function getOpenRouterProvider() {
       throw error;
     }
   }
-  const apiKey = await getOptionalEnvValue("OPENROUTER_API_KEY");
+  const baseUrl = await getOptionalEnvValue("OPENROUTER_BASE_URL");
+  // Your own server usually checks no key; OpenRouter itself does.
+  const apiKey =
+    (await getOptionalEnvValue("OPENROUTER_API_KEY")) ??
+    (baseUrl ? NO_KEY_NEEDED : undefined);
   if (!apiKey) return null;
-  return createOpenRouter({
-    apiKey,
-    baseURL: await getOptionalEnvValue("OPENROUTER_BASE_URL"),
-  });
+  return createOpenRouter({ apiKey, baseURL: baseUrl });
 }
 
 export async function getAgentModel() {
@@ -57,6 +63,13 @@ export async function getAgentModel() {
     (await getOptionalEnvValue("OPENROUTER_MODEL"));
   const settings = { usage: { include: true } };
   if (configured) return provider.chat(configured, settings);
+  // Your own server serves its own model names, so OpenRouter's default
+  // can't stand in for one.
+  if (await getOptionalEnvValue("OPENROUTER_BASE_URL"))
+    throw new AppError(
+      "AUTH_CONFIG_MISSING",
+      "OPENROUTER_BASE_URL is set, but chat has no model: set AGENT_MODEL or OPENROUTER_MODEL to a model the server serves.",
+    );
   return defaultModel(provider, settings);
 }
 
@@ -76,6 +89,13 @@ export async function getResearchModel(
     extraBody: { reasoning: { effort: reasoningEffort } },
   };
   if (configured) return openrouter(configured, settings);
+  // Your own server serves its own model names, so OpenRouter's default
+  // can't stand in for one.
+  if (await getOptionalEnvValue("OPENROUTER_BASE_URL"))
+    throw new AppError(
+      "AUTH_CONFIG_MISSING",
+      "OPENROUTER_BASE_URL is set, but research has no model: set OPENROUTER_MODEL to a model the server serves.",
+    );
   return defaultModel(openrouter, settings);
 }
 
