@@ -363,6 +363,25 @@ function createProvider(appFetch: AppFetch, resource: string) {
   });
 }
 
+// The www address serves this same Worker, but sign-in only accepts the
+// canonical origin, so pages move there. /mcp stays put: clients drop their
+// Authorization header when a redirect changes host.
+function redirectWwwToCanonical(request: Request, baseUrl: string) {
+  const url = new URL(request.url);
+  const canonical = new URL(baseUrl);
+  if (
+    url.hostname !== `www.${canonical.hostname}` ||
+    url.pathname === MCP_ROUTE ||
+    (request.method !== "GET" && request.method !== "HEAD")
+  ) {
+    return null;
+  }
+  return Response.redirect(
+    `${canonical.origin}${url.pathname}${url.search}`,
+    308,
+  );
+}
+
 export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
   // Built lazily because the canonical resource comes from BETTER_AUTH_URL,
   // which is not readable at module-init time. It is the same base URL the
@@ -380,6 +399,9 @@ export function createOpenSeoOAuthProvider(appFetch: AppFetch) {
         getHostedBaseUrl(),
       );
       if (poppyDiscoveryResponse) return poppyDiscoveryResponse;
+
+      const wwwRedirect = redirectWwwToCanonical(request, getHostedBaseUrl());
+      if (wwwRedirect) return wwwRedirect;
 
       const apiKeyResponse = await handleMcpApiKeyRequest(request, env, ctx);
       if (apiKeyResponse) return apiKeyResponse;

@@ -312,6 +312,24 @@ describe("OpenSEO OAuth provider configuration", () => {
     ).rejects.toThrow("internal storage detail");
   });
 
+  it("moves www pages to the canonical host but leaves MCP in place", async () => {
+    const provider = createOpenSeoOAuthProvider(() => new Response("app"));
+
+    const page = await dispatch(
+      provider,
+      new Request("https://www.app.openseo.so/sign-in?redirect=%2Fp%2F1"),
+    );
+    expect(page.status).toBe(308);
+    expect(page.headers.get("Location")).toBe(
+      "https://app.openseo.so/sign-in?redirect=%2Fp%2F1",
+    );
+
+    await dispatch(provider, new Request("https://www.app.openseo.so/mcp"));
+    expect(mocks.requests.map((request) => request.url)).toEqual([
+      "https://www.app.openseo.so/mcp",
+    ]);
+  });
+
   it("leaves the former guest endpoint to the app router", async () => {
     const provider = createOpenSeoOAuthProvider(
       () => new Response(null, { status: 404 }),
