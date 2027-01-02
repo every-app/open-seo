@@ -1,0 +1,293 @@
+---
+title: "Is OpenSEO Worth It? Carter Smith Answers Ryan Doser"
+description: "The full interview, cleaned for reading: OpenSEO founding engineer Carter Smith and Ryan Doser of AI Rabbit Holes on pricing, self-hosting, the DataForSEO wrapper question, poisoned SERPs, AEO and GEO, and why agent-first software wins."
+author: "Jeremy Rivera"
+date: "2026-12-21"
+---
+
+Carter Smith is a founding engineer at OpenSEO. Before that, he spent about a year at Google on a search ads team, deploying generative AI for ad creatives. On December 20, 2026, Ryan Doser interviewed him for 45 minutes on his podcast, AI Rabbit Holes.
+
+Ryan is a useful interviewer for this. He does SEO and AI search work every day for SaaS and B2B companies, and he runs his own setup on the DataForSEO MCP instead of OpenSEO. So he asked what a skeptical practitioner would ask: is OpenSEO worth paying for, is it just a DataForSEO wrapper, who should self-host it, can any rank tracker be trusted after the poisoned-SERP studies, and is AEO a sham?
+
+Below is the whole conversation, cleaned for reading. Filler words, false starts and caption errors are fixed; the meaning is untouched. If you want the screen shares, watch the video. Carter's one-prompt report demo starts at 23:29.
+
+<iframe
+  className="my-8 aspect-video w-full rounded-xl border border-neutral-200"
+  src="https://www.youtube-nocookie.com/embed/XSLEWUdOSTc"
+  title="Is OpenSEO Worth It? Ryan Doser interviews Carter Smith on AI Rabbit Holes"
+  loading="lazy"
+  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  referrerPolicy="strict-origin-when-cross-origin"
+  allowFullScreen
+/>
+
+_Video: [Ryan Doser](https://www.youtube.com/@RyanDoserAI), AI Rabbit Holes. Ryan also wrote up [his own OpenSEO review](https://ryandoser.com/openseo-review/)._
+
+## Table of Contents
+
+- [From Google search ads to OpenSEO](#from-google-search-ads-to-openseo)
+- [OpenSEO is an SEO tool for you and your AI agent](#openseo-is-an-seo-tool-for-you-and-your-ai-agent)
+- [Semrush and Ahrefs price out the people who need SEO most](#semrush-and-ahrefs-price-out-the-people-who-need-seo-most)
+- [Open source is the whole go-to-market strategy](#open-source-is-the-whole-go-to-market-strategy)
+- [If you think it is a DataForSEO wrapper, self-host it](#if-you-think-it-is-a-dataforseo-wrapper-self-host-it)
+- [Asking AI to do your SEO without real data produces slop](#asking-ai-to-do-your-seo-without-real-data-produces-slop)
+- [The AI models and web tools behind their SEO work](#the-ai-models-and-web-tools-behind-their-seo-work)
+- [A one-prompt competitor report, built live](#a-one-prompt-competitor-report-built-live)
+- [Poisoned SERPs hit every rank tracker](#poisoned-serps-hit-every-rank-tracker)
+- [You cannot game AI answers any more than you can game Google](#you-cannot-game-ai-answers-any-more-than-you-can-game-google)
+- [AEO and GEO are not a sham, but the snake oil is real](#aeo-and-geo-are-not-a-sham-but-the-snake-oil-is-real)
+- [SEO is not dead, and 2027 belongs to agent-first software](#seo-is-not-dead-and-2027-belongs-to-agent-first-software)
+- [Key takeaways](#key-takeaways)
+
+## From Google search ads to OpenSEO
+
+**Ryan Doser:** Welcome back to another edition of AI Rabbit Holes. This is a podcast where we go down the endless amount of rabbit holes in artificial intelligence. Today I'm happy to have on Carter Smith. Carter is a founding engineer at OpenSEO, which is a popular open source SEO tool that you can run through your AI agents. And you also previously worked at Google, if my Claude podcast agent found that correctly. So Carter, thank you so much for hopping on the show. I appreciate your time.
+
+**Carter Smith:** Thanks so much, Ryan. Happy to be here.
+
+**Ryan Doser:** Let's talk about your past experience at Google first, because I haven't done any research on you. Like I said, this was my Claude agent doing all this. So what did you do at Google? I'm genuinely curious. And how did you apply that to OpenSEO?
+
+**Carter Smith:** I was at Google for about a year prior to joining OpenSEO. It's been about two or three months now here as a founding engineer, just helping build out the product. At Google, I was working on an ads team, so we were working on search ads specifically. We were deploying generative AI for specific creatives and different things in search ads.
+
+**Ryan Doser:** Any inside secrets from your time at Google that you'd like to share with the audience?
+
+**Carter Smith:** Well, let me tell you: whatever is the biggest company you've worked at, multiply that by 10 in terms of the amount of stuff that's going on and the amount of people working on all kinds of different amazing things. So I certainly didn't have any insider information on SEO or search rankings, despite working on a team inside of search.
+
+**Ryan Doser:** You said multiply that by 10. Because of how big they are, with all the red tape and roadblocks that come with that, do you think that's also why, up until recently with Gemini 4 Neon and Nano Banana 3, Google's kind of been dormant in 2026, at least from what we see and are able to use on the consumer side?
+
+**Carter Smith:** There's a lot going on in terms of research and all of the innovation in the AI space, and they're working on it. When you have that kind of manpower and that kind of institutional knowledge, the cogs are moving. As we saw with Neon, Google has what it takes to be at the forefront of all of this. I never doubted it for a second. I think it's just a matter of time. Same with Astra, the new Astra that came out recently. I think all of the AI labs are in a state of flux right now, where it's just a matter of the next breakthrough and then the next breakthrough. It's fun for us as consumers, though.
+
+## OpenSEO is an SEO tool for you and your AI agent
+
+**Ryan Doser:** It's a never-ending game. Now let's dive into what we're going to talk about today, which is SEO. For those who haven't heard of OpenSEO, I would argue it's probably one of the more popular open source projects I've seen float around. I've got your [GitHub repo](https://github.com/every-app/open-seo) pulled up here, and I'll leave a link to that and the official site in the description below. You have over 30k stars on GitHub. So first, what is OpenSEO, simplified for the audience? And then talk about how you started to gain all this traction from GitHub, and what your go-to-market strategies were.
+
+**Carter Smith:** To introduce OpenSEO as a platform: OpenSEO is what we believe to be the premier open source SEO tool for SEO work for you and your AI agent. Our vision of how we want people to use our product, and our vision of how we think people should use most software going forward, is that it should be driven by your agent. For OpenSEO, the application we've created gives you all the standard SEO workflows. It gives your agent the ability to run those workflows and pull real, live SEO data to inform its decisions. That includes things like [keyword research](/features/keyword-research), [rank tracking](/features/rank-tracking), [auditing your website](/features/site-audit), AI visibility, and generating detailed reports on your SEO and the next steps for your site.
+
+OpenSEO works in all the different AI tools: [Claude Code](/docs/claude-code-plugin), Codex. We adapted to the new personal agent platform [the name is unclear in the recording] that's been coming out. We're trying to be on the cutting edge of exactly how powerful our tool can be with your agents.
+
+Another thing that's unique about OpenSEO is that everything is usage based. All of our pricing is usage based. Our cheapest subscription is $10 a month, and it includes $10 of usage credits. And the only time that you pay for anything in OpenSEO is when your agent or you actually pull live SEO data from your site. We try to keep it super transparent, just the opposite of all the other SEO tools.
+
+![A quote card reading: The only time that you pay for anything in OpenSEO is when your agent or you actually pull live SEO data from your site. Attributed to Carter Smith, founding engineer at OpenSEO, from AI Rabbit Holes with Ryan Doser.](/blog/carter-smith-ryan-doser-interview/quote-pay-for-live-data.png)
+
+## Semrush and Ahrefs price out the people who need SEO most
+
+**Ryan Doser:** Let's talk about that a little bit, because you and I both know the SEO industry, especially the GEO and AEO industry, is super scammy with all these SaaS tools that have come out. I'm not going to name any names in the GEO space. We all know Semrush and Ahrefs. I like Ahrefs; I think they have a pretty good platform. I've never really been a Semrush guy. But what's the big differentiator for a small business owner, or a solo marketer like myself, who's trying to decide: should I spend more than $100 on an Ahrefs or a Semrush subscription, or should I get OpenSEO? What would you say to that?
+
+**Carter Smith:** First off, Semrush and Ahrefs have been around for a super long time for a reason. They basically built this industry. They have very good tools for SEO professionals, so they're going to be around for a while, though people mostly don't really like working with them, and their pricing is maybe slightly predatory, or higher than what people think it should be. Nonetheless, those tools are very powerful in their own right.
+
+For OpenSEO, we approached the entire idea of an SEO product very differently. The reason this came to be is that the founder of OpenSEO, Ben, was looking to use an SEO tool, to purchase one for himself to market his own software products. He couldn't find one that worked well for him because, as we know, the pricing structure of these existing SEO tools basically prices out almost anyone who just wants to try things out, or anyone on a small business budget.
+
+**Ryan Doser:** With the MCP credits, right? Sorry to cut you off there, but I've noticed the pricing got worse once MCPs got involved. You can run through credits, and they start tacking on more behind the scenes. I think it's very important for the audience to understand that it's not the traditional $100 a month subscription with the API credits you get. They're now marking it all up in the MCP.
+
+**Carter Smith:** That's another thing. The way these tools have operated is by gating features, or, as new things come out, having a selective partnership of users that get access to them. Generally, it requires you to participate in these upsells to get access to more advanced features, especially MCP. We think it should be totally the opposite. So all access to OpenSEO is unlocked with the base subscription. You have unlimited access to the [MCP](/features/mcp), or any of those credits, and like I said, it's all pay as you use.
+
+Back to the original idea of comparing OpenSEO to these previous tools for small businesses. We find that the customers who get the most value out of OpenSEO are not necessarily SEO professionals. Like you said, they're solo marketers, people creating their own products, SaaS developers, people vibe coding products, or founders who want to try SEO for their business for the first time. That's who we really want to serve, and that's who we've had a lot of traction with initially, because we're able to provide that more introductory price point and we built our tools to be completely agent first.
+
+As people are realizing, "Wow, these models can really run a lot of stuff in my business," they're coming to see that powerful agent-first tools like OpenSEO are the most useful to them, because they connect directly to Claude or [ChatGPT](/docs/chatgpt) or whatever tools they're using. Then they have full access to SEO workflows that previously would take a lot of time clicking around dashboards and working in Excel sheets. We try to consolidate all of that into an agent format, and people are really catching on so far.
+
+> _Editor's note: As of December 21, 2026, hosted OpenSEO has three paid plans. Base is $10 a month with $10 of usage, Pro is $30 a month with $36 of usage, and Max is $100 a month with $120 of usage. Every paid plan includes every feature, including the MCP; the higher plans add usage and support. A free account starts with $0.50 of credits. Current details are on the [pricing page](/pricing)._
+
+![Bar chart of OpenSEO's hosted plans as of December 21, 2026. Base costs $10 a month and includes $10 of usage. Pro costs $30 a month and includes $36 of usage. Max costs $100 a month and includes $120 of usage. Higher plans add usage and support, not features. A free account starts with $0.50 of credits.](/blog/carter-smith-ryan-doser-interview/openseo-plans-december-2026.png "Every OpenSEO plan has every feature")
+
+## Open source is the whole go-to-market strategy
+
+**Ryan Doser:** That makes sense. I'm going to share my screen quickly here. This is the website, for those watching the video version, and I'll leave it in the description below. One thing that really caught my eye: if you click on the public GitHub repo, which I'll also leave in the description, there are over 30,000 stars. So talk about what separated you in terms of your go-to-market strategy: making this publicly available on a public GitHub repo and open sourcing it.
+
+**Carter Smith:** Totally. It's funny that you said go-to-market strategy, because I would say we don't have a go-to-market strategy. Our only go-to-market strategy so far has been building this amazing open source product. I actually think it's really interesting that in a world where AI builds a lot of software, the codebase itself is no longer the secret sauce, because code is easy to replicate now. You can point your agent at a website or a SaaS tool, and it can replicate the core functionality in code. The only barrier to that is companies that have proprietary data, and SEO data is actually a great example of that. That's why SEO data providers, and Semrush and Ahrefs, are still going to be around: they have the best data.
+
+**Ryan Doser:** The data is the ultimate moat. That's what I always tell people. There are going to be a million more OpenSEOs that come out of the woodwork, and you already know this. But the reason Ahrefs and Semrush have stuck around for so long is all of that data, a decade plus, on these premier sites doing intensive SEO research. That's worth a lot of money. And one question I have: you say open source alternative to Semrush and Ahrefs. I love that. But what's stopping me from taking this public GitHub repo, throwing it to Astra 5.3 or Gemini 4 Neon, and saying, make me my own OpenSEO?
+
+**Carter Smith:** Well, that's the beauty of being open source: we want people to do this. The code is [open source for a reason](/blogs/why-openseo-is-open-source). We love Cloudflare internally. We host our hosted product on [Cloudflare](https://www.cloudflare.com/), and we build our own projects and internal tools on Cloudflare. We think it's the future of how people are going to want to build and share apps, also because it's essentially free at low scale.
+
+But our code is open source for a reason. We want people to take it, clone it, and self-host the product themselves. It's completely free. You just provide your own [DataForSEO](https://dataforseo.com/) key, and you pay for the data you use. You interact with them directly. We think there are a lot of advantages to using OpenSEO because of all of the SEO primitives we've built for rank tracking, SERP analysis and keyword research. The reality is, if you wanted to build your own SEO tool using AI, you could spend a lot of time and a lot of tokens replicating exactly what we built for OpenSEO. And we've proven that our platform is easy to use and works extremely well with agents for the over 10,000 customers we have of our hosted product.
+
+So we highly recommend it: the code is there for you to use. Clone it, try it out, take whatever features you want from OpenSEO and put them into your own product, or build your own features that best suit your business or agency on top of OpenSEO. If you decide that self-hosting it is the best way to integrate it with your business, then go ahead. We welcome all contributions. That's the beauty of being open source, because it really connects you with your users, and it's almost the best way to prove that you're building something of value. If the code's open source and it's something that people want, then they're going to use it.
+
+**Ryan Doser:** You mentioned Cloudflare. It's so funny: I refer to Cloudflare as the Michael Jordan of AI, and GitHub as the Scottie Pippen. It's the dynamic duo, because those two tools are so powerful if you know how to use them together, which I'm sure you do. On a related note, I've noticed a lot of software companies, SaaS companies, are using this strategy you're using, where they make their GitHub repo public and open source. On the front end, you might think, why would anyone do that? But on the back end, you see the popularity you've gained from press and backlinks and people on socials and YouTube creators talking about you, and I'm sure a lot of that buzz is what helped you get off the ground.
+
+**Carter Smith:** Absolutely. We were actually just talking about this, but some of the original big traction points for OpenSEO came just because we were trending on GitHub. GitHub was pushing our repository to people on some level, then more people would try it out and star it, and then it would continue to trend. That open source distribution is what's led us to this point.
+
+## If you think it is a DataForSEO wrapper, self-host it
+
+**Ryan Doser:** Let's go under the hood a little bit, because you use DataForSEO to power OpenSEO, and I've been using DataForSEO for probably a year at this point. Inside my harness, I just connect it with the MCP. So I don't use OpenSEO. I take the DataForSEO MCP and plug it into my harness with all my skills and other connectors and everything else I have going on. As someone who's been doing SEO for almost a decade now, my question would be: why would I need OpenSEO? When I see this for the first time, and I know we talked about this before I hit record, it just looks like a wrapper, right? It looks like a DataForSEO wrapper, because unfortunately most of these scammy SEO and GEO tools are just DataForSEO wrappers behind the scenes. What separates you here?
+
+**Carter Smith:** Let me start by saying that we are DataForSEO's biggest fans. That's what we like to say, because we love DataForSEO. They have high-quality SEO data and they're giving it to people on a usage basis, which is amazing, and that's how we think everything should be. We totally love their mission, we think they have great data, and that's why we use them to power OpenSEO.
+
+So, like I said earlier, and this is what I said to you, Ryan, before we started: if you know enough to say that OpenSEO is a [DataForSEO wrapper](/openseo-vs-dataforseo) and you're building your own tools, you should [self-host OpenSEO](/docs/self-hosting). You should try it if you haven't already, because we built these SEO tools to work at scale. They'll definitely work for you. They'll work for your business. They're incredibly customizable now with AI. You can add almost any feature or any dashboard you want on top of OpenSEO for yourself, and you'd continue using DataForSEO exactly the same way you are in your current setup.
+
+![A quote card reading: If you know enough to say that OpenSEO is a DataForSEO wrapper and you're building your own tools, you should self-host OpenSEO. Attributed to Carter Smith, founding engineer at OpenSEO, from AI Rabbit Holes with Ryan Doser.](/blog/carter-smith-ryan-doser-interview/quote-self-host-openseo.png)
+
+We also have some infrastructure in OpenSEO that will even improve your interaction with DataForSEO. That includes our data models for things like rank tracking and SERPs, and all the stored data in memory for SEO-specific tasks. And, this is on the basic side, but we trim all of DataForSEO's responses so they're not polluting your context window as much. We make sure your agent gets the most actionable and most important SEO data to use for you.
+
+So, like I said, there's no additional cost for someone who's already using DataForSEO through their MCP or the API to set up OpenSEO, self-host it, and start using it for free. It's on Cloudflare. I don't know exactly, but we either work on the free plan of Cloudflare or on the [$5 a month Workers paid plan](https://developers.cloudflare.com/workers/platform/pricing/). So it's super easy to set it all up, and it may even work with your existing setup. Just try it out, and maybe there's something you can build on top of it that's going to make your life way easier.
+
+![Diagram of the stack Carter described. Your AI agent, such as Claude, ChatGPT, Codex or Cursor, connects to OpenSEO, which adds data models for rank tracking and SERPs, stored results, trimmed responses that spare your context window, and web research and reports. OpenSEO connects to DataForSEO, on your own usage-based key. Self-hosted, it runs on your own Cloudflare account; hosted, OpenSEO pays DataForSEO for you.](/blog/carter-smith-ryan-doser-interview/openseo-on-top-of-dataforseo.png "What OpenSEO adds on top of DataForSEO")
+
+## Asking AI to do your SEO without real data produces slop
+
+**Ryan Doser:** When I see this, I think it would be a perfect solution, like you said earlier, for the non-SEOs: the solo marketers, the small business owners. To me, this at least gives them a direction. Because what do most people do, Carter, when they try to do their SEO? They go to Claude or ChatGPT and they just say, "Do my SEO, go." Well, you and I both know what happens as a result of that, right? Complete slop, spamming, their site gets hit by penalties and Google's algorithm updates, and all sorts of bad things that SEO professionals like us understand. Am I on the right track in saying that's the ICP this would be good for?
+
+**Carter Smith:** Absolutely. And it's funny, because we're getting more and more customers to our hosted product because people are asking Claude and ChatGPT to do their SEO, and it's sending them to us, because we are the logical next step. OpenSEO is the next step for people who want to do their SEO, or learn more about SEO, using AI.
+
+And you're exactly right. When you have these generic instructions or tasks that you give your agent, it's going to try its best, and it's going to produce some stuff for you. But if you just let it run wild without the correct tools or the correct data, it's going to create slop. If you do that for SEO, it's going to negatively affect your SEO over time. OpenSEO is completely open source. All you have to do is [the setup](/docs/mcp) once. We want to make that super easy for you, and then it should set you on the right track.
+
+## The AI models and web tools behind their SEO work
+
+**Ryan Doser:** I want to ask you which models you've seen the best success with on SEO tasks so far. As of this recording, and I know this changes literally every day, GPT 6.3 Astra came out on Friday, so right now that's the latest frontier model as I'm speaking. Where have you seen the best results for SEO? Is it Astra? Is it Gemini 4 Neon? Is it Opus 5.5? Talk about your SEO workflows and what you're seeing the best results with.
+
+**Carter Smith:** To be honest with you, doing our own SEO is something we want to do more of. We want to dogfood OpenSEO, which we have been, to continue to improve our SEO. I would say that with all of the recent generation of models, maybe for the first time, as in Opus 5.5, Neon and 6.3 Astra, the actual writing and content they output for articles and blog posts is getting closer than ever to being able to be completely autonomous. I totally wouldn't recommend having it write all of your stuff with no oversight. I think human-written content is way better, and I think it's also more interesting to read as a human. As someone who reads AI content all the time, I feel like it's getting easier and easier to ignore it.
+
+I would say, though, that Neon is probably the best copywriter, and maybe it has the best personality. As a super subjective metric, I like working with it the most. In terms of all the work that we do, writing code and maybe even tool use, Astra might have it beat, but I like talking with Neon more than any other model.
+
+**Ryan Doser:** I actually still use Opus 5.5 as my daily driver. I do a lot of SEO and AI search work every day for SaaS companies and a high-ticket B2B company, and Opus 5.5 still drives most of it. But now I have Gemini 4 Neon as second in command. It's the 1B to the 1A of Opus 5.5. Another hack I always tell people is that you never want to run an Astra, an Opus, a Fable, or even a Neon on all those background research tasks and everything else. That's why I delegate that to Sonnet, and even Gemini 4 Hydrogen has actually worked very well for that.
+
+**Carter Smith:** That's cool. I totally agree. Something Ben put me onto relatively recently is this idea of the orchestrator and the delegated tasks. I think that's a fantastic way to work. It's way more intuitive to work with AI that way, because you can be a little more single-threaded with your attention. Instead of having to manage all these different things, you can talk with whatever model you like talking to the most, which for me is Neon. I have that as the orchestrator, and then you can experiment with any variety of background models doing the tasks to gather research or data.
+
+**Ryan Doser:** I'm sure you know what an [AGENTS.md](https://agents.md/) file is. Right now I'm running VS Code as my harness, and I'll probably move to T3 Code once I get my new computer fired up. One thing I do is model delegation. We were just talking about this, and this is what my setup looks like in action. This is for SEO and for other tasks: Opus 5.5 is the daily driver, Gemini 4 Neon is second in command on taste, and Gemini 4 Hydrogen is the primary for research and web search.
+
+That's very important, because when you're doing external research and web search, a lot of times you might need Firecrawl or Apify or some of these external scrapers, which can end up costing you a lot of money and can also get blocked, because a lot of sites don't want external scrapers coming after them. And Claude's web fetch is mediocre to subpar a lot of times. So I'm glad Google finally got a good workhorse model behind the scenes. Then you can delegate images. I just wanted to show you this in case you're not using VS Code or don't have an AGENTS.md running in the background, to let the audience know that's how I'm doing a lot of my SEO work.
+
+**Carter Smith:** That's super cool. I totally agree that for your own workflow, it's nice that you can assign these models to the tasks you think they're best at and do whatever works best for you. What you said about the web tools was very interesting, and I definitely agree they're very important for SEO tasks. Very recently, in the last week, we added [web research tools](/blogs/web-research-mcp-tools) to OpenSEO, powered by [context.dev](https://www.context.dev/), which is one of the frontier companies in the web data space. We added tools powered by context.dev directly to the OpenSEO MCP.
+
+So by connecting your AI agent to OpenSEO, you now automatically get those best-practice web research and public information scraping capabilities in your SEO workflow, or any other workflow you run. We recognize how important that is for people when their agents go gather data, look at competitor websites, and look at content that's ranking. That's why we added it directly into our MCP.
+
+## A one-prompt competitor report, built live
+
+**Ryan Doser:** I think this is a good transition. I know you had something you wanted to share, a report or some SEO data. For the audience tuning in on YouTube (I know it's on Spotify, but I'd recommend watching this podcast on YouTube first and foremost), let's give them a visual of what OpenSEO looks like behind the scenes, for those who haven't tried it yet.
+
+**Carter Smith:** This is a report generated directly in OpenSEO from Claude. I'm not sure if I said this yet, but you can work with OpenSEO in the app, like the other popular SEO tools. We try to keep a super simple interface that's easy to understand and use, so if that's how you've worked in the past, it's super easy to switch over. We highly, highly recommend working with it through your AI agent, because it takes away a lot of the tedious tasks and can do a very good job of the research for you.
+
+Another interface we think is super cool, and that we built into OpenSEO, is [report generation](/docs/reports). When you instruct your agent to do an SEO task, or more specifically to write a report (let's say you have five clients and you want to brief them on their SEO status every week), that's something you could do directly in OpenSEO by telling Claude the different things you want in the report and how you want it formatted. Then it generates this rich document directly inside OpenSEO that you can look at.
+
+What I have here is a competitor alternatives report. It's for us, OpenSEO, comparing us to Semrush. I'll go through this super quickly and show you the value of what OpenSEO can do on its own and present to you. First off, this is an example of one of the web research tools I mentioned. You can get the brand profile, essentially, of any website, and this is directly inside the OpenSEO MCP. This is the exact theme of our landing page: the same text, the same colors. Of course, this would be more targeted for any company you'd want to use it for, because our landing page is pretty basic, but there's an example of how you can get rich context from the web directly into OpenSEO.
+
+This is all generated by Claude, one shot, from a prompt saying, use OpenSEO to generate a competitor alternatives report comparing us to Semrush. This is what it comes back with. We try to keep it super actionable, so it's easy for you to reference the real data and see what's going on. This is the headline here: "OpenSEO isn't on page one for any Semrush alternative search." That's very important to us. It's good for us to know that. That's probably the headline of comparing our offering to Semrush.
+
+**Ryan Doser:** Well, you bring up a good point here, because people need to understand that third-party listicles especially, the listicles you don't control, move the needle big time in AI search results and citations.
+
+**Carter Smith:** Absolutely.
+
+**Ryan Doser:** We can discuss your take toward the end of this, but self-referencing listicles is a completely different conversation.
+
+**Carter Smith:** Definitely agree, and we know this too. Here you can see I just clicked down to this section: "Pitch OpenSEO to the listicles that are leaving it out." We know this is important, and here's an example of just how actionable we want these reports to be. About a thousand searches a month, low difficulty. It's showing that we're not ranking on page one. It recommends that we publish this [alternatives page](/semrush-alternative), and it recommends exactly the content we should put on the page: here are the alternatives, here are the tools.
+
+One other amazing feature of the web research tools we added is that they can look directly at social media and review sites. That's especially relevant for competitor analysis, or when you're looking at other services you're trying to compare against. Here we can see direct complaints about Semrush, of which there are many online, and OpenSEO can reference them directly when creating this report for you.
+
+We can see the number of upvotes, so how much traction there is, and the comments. We can see a lot of this has to do with pricing. There are paywalls behind features, the keywords are expensive, the price point is too much. Obviously people want these simple features, but having to pay for a giant enterprise tool usually isn't the way. I think it's super cool that you're able to have all of this information in one place, and it's also pretty important to see all of it as you do SEO tasks or refine your SEO strategy. That's the goal of these reports: get all of the real SEO data directly into one place, nicely formatted and prioritized for you to take action on.
+
+**Ryan Doser:** Hey, if you're Semrush, that's what happens when you're publicly traded and then get acquired by Adobe. At some point the quality tends to slip the bigger you get.
+
+**Carter Smith:** Yeah.
+
+## Poisoned SERPs hit every rank tracker
+
+**Ryan Doser:** I don't know if there's anything else you wanted to share there, but I can definitely leave a link in the description for the audience to look at this. One other thing I wanted to screen share and get your take on, because I've actually seen DataForSEO in this picture: poisoned SERPs. I'm sure you've heard the term. Nozzle, a popular SEO tool I used at my old job back in the day, released a [popular study on how SERPs are poisoned](https://www.searchenginejournal.com/analysis-google-is-poisoning-search-results-for-rank-trackers/592873/), and they have all these examples.
+
+If you look at the same exact SERP from a scraper or an agent, it's going to be completely different from a human pulling up an incognito browser and typing the same thing in. And it makes sense, right? Google's not incentivized to reward agents and scrapers, because they don't click on ads. Humans click on ads, and that's 60 to 70% of Google's business, as your past experience working at Google would probably tell you. So my question is: are you looking at any other connectors besides DataForSEO? I had a report on this: Oxylabs, Quaro, Serper. There are so many of these SERP APIs. I didn't know if these were on your radar or if you had any thoughts.
+
+**Carter Smith:** It's funny that you say that, because that's something I'm actually working on today. To give you some perspective: of course we identified this issue with SERPs. I think we even front-ran all of these articles on it, because our users were saying the results weren't what they expected. We did our own testing, and we identified that this was a big problem, as it was for every other rank tracker. That's another interesting point: this affects every rank tracker. So how can you justify paying hundreds of dollars per month for any of these services going forward, when even they can't guarantee that their rank tracking is going to be completely accurate? I think that's just so interesting.
+
+**Ryan Doser:** Right. That's why: why would I pay hundreds of dollars a month for Semrush? Again, I understand this is a controlled study, and there's probably some nuance, like there is to all of these studies. But if you're talking about justifying a two, three, four, $500 a month Semrush subscription plus add-ons, how can you have any credibility if this is the case for, I know not all queries, but maybe some queries that are important to you in your niche?
+
+**Carter Smith:** Absolutely. We introduced some fixes as soon as we identified this. This was maybe in late October, or maybe sooner. We had fixes on our side that improved the [rank tracking](/features/rank-tracking) and restored it to the original behavior. However, we know this is an ongoing concern, and most importantly we want to provide the best SEO experience for our users.
+
+That's another benefit of using the OpenSEO repo and basing anything you build on top of it: you can pull in from upstream any of the additions we're making. We're laser focused on making sure this is the best SEO experience. So we're interested in giving people options for what they want to use as their search provider. In case one of them is more reliable, or in the future there are further changes that affect certain providers more than others, users will be able to switch freely in OpenSEO. It all depends on what you prefer. If you want to keep everything in DataForSEO, that's up to you.
+
+> _Editor's note: Choosing your own SERP provider is on the way, not shipped, as of this post. For what changed in Google's results and what OpenSEO did about it, read [what changed in rank tracking](/blogs/rank-tracking-changes)._
+
+## You cannot game AI answers any more than you can game Google
+
+**Ryan Doser:** I'm going to share my screen one more time, because I want to ask you a question based on this. If I search "OpenSEO review," what's so funny is that I've actually never used OpenSEO, and I'm on page one right here for [ryandoser.com](https://ryandoser.com/openseo-review/). I also saw I'm contributing to some of these AI Overviews; you'll see the RD logo down here.
+
+In my head, and this is way worse at other scales, how easy is it to manipulate these LLM citations, AI Overviews and AI search results? This is just a very small example. Again, I've never used OpenSEO, but I have used other SEO tools and have some experience, so I knew what to write in that article and had AI agents do it for me. So my question is: how easy do you think it is to manipulate these AI search results right now?
+
+**Carter Smith:** Here's the thing. Maybe this isn't what you think based on what you said, and I'm interested to hear what you think about this, but I think there's no way to manipulate these results more than manipulating Google for your ranking. In my opinion, it's the same idea.
+
+**Ryan Doser:** Yes.
+
+**Carter Smith:** Obviously, for AI Overviews and AI Mode in Google, Google can use all of its exact same ranking technology to inform the citations in these AI tools, just as it would for search results. So if you're not able to rank on Google, you're certainly not going to be able to rank in these AI tools. And how are AI tools getting the content they want to cite in their answers? By doing web search that is most likely very similar to what Google is putting out in its SERPs.
+
+I think a lot of people are obviously selling snake oil in terms of AEO and GEO. We like to take the approach of improving SEO and improving the foundations of your website and your content: writing good reviews, writing good content, as you know how to do. That's the best way forward, and the best way to get cited in these tools. Of course, there may be some specific instances: maybe the AI prefers to cite Reddit, for example, or prefers to cite Trustpilot, verified sources of reviews, or Google Maps, especially for local businesses. And in Google AI Overviews, for example, there may be some slightly different weighting or different concerns. But it's certainly not an entirely new game. SEO plays a huge factor in this.
+
+## AEO and GEO are not a sham, but the snake oil is real
+
+**Ryan Doser:** You know what's funny? I always tell people SEO is actually black hat at its core, because your entire game is to manipulate an algorithm to place you higher than everyone else. And it's no different with LLM citations or AI search results. You hinted at AEO and GEO, which is actually one of my next questions: do you think this whole GEO and AEO thing is a sham, or is there some validity to it?
+
+**Carter Smith:** Here's the thing. I would say it's absolutely not a sham. It is very important, and with the way it's trending, in the future it may be just as important as SEO. Brands and businesses and people are certainly concerned: even if they have good SEO and good SEO monitoring, are they showing up well? Are they showing up positively? Are they showing up at all in AI search? It's very important.
+
+For that reason, we've built [AI visibility tools](/features/ai-brand-visibility) directly into OpenSEO. We want to give you the ability to, number one, figure out exactly what your customers or ICP are [asking AI search tools](/features/ai-search-prompts). Then we want to give you the ability to track exactly how your brand is showing up, what sources are being cited in those responses, and whether your competitors are being cited as well.
+
+Similar to how you'd look at which websites are ranking for the searches you're not ranking for but want to rank for, you can do the same for AI search. Search the questions you need, see what's being cited, and see if there are gaps in your content, on your website or for your business that you can close to try and get cited more. So I think tracking and observability are going to be very important. I don't think there's a magic answer to showing up in AI search, just as there's no magic answer for SEO.
+
+**Ryan Doser:** You know what I've noticed, though? The people who are really harping on AEO and GEO and selling these SaaS tools, which are just white-labeled DataForSEO or whatever else, were never in the SEO space before. At least the big ones that are harping on it. The people I respect in this space, who actually get results, by the way, aren't just harping. They understand that GEO is still a thing, but that a lot of SEO fundamentals, on page and off page, go into GEO success.
+
+**Carter Smith:** That's definitely true. That's what we recommend to everyone who asks, how can I show up in ChatGPT? The reality is, if you're a small website or a brand new website, you're not going to show up in ChatGPT, just as you wouldn't show up in Google. You wouldn't expect to, because...
+
+**Ryan Doser:** With a small sample size, you know what I mean? That's my other gripe with SEO: when people say, oh, I can get you to rank one on ChatGPT, or I rank one on Google, but there's no search volume behind the query they magically rank one for. You know what I'm saying? That's a very deceiving tactic too.
+
+**Carter Smith:** Exactly. And that's what we want to make super easy for people with OpenSEO. We want to unify all of this together. We believe you shouldn't be paying an additional subscription fee for an AIO tool. That's our vision. Obviously we want you to use OpenSEO. We want you to self-host it, we want you to try it, but you shouldn't be paying additional fees for these tools in most cases, in almost all cases.
+
+**Ryan Doser:** Yes, I agree.
+
+**Carter Smith:** Number one, because these big AIO tools are building toward enterprises. It's turning into the same problem as the big SEO suites, where you pay a big subscription fee and maybe you're only using one or two features. The value you're getting out of the tool is not what you're paying for it. We feel the same way about AIO, and that's why we're combining our AIO monitoring with the real [Search Console data](/google-search-console-mcp) we have and the SEO traffic data we can pull from DataForSEO. We think that's the most powerful: when you can take a unified approach to SEO and AIO.
+
+## SEO is not dead, and 2027 belongs to agent-first software
+
+**Ryan Doser:** What is your response to "Is SEO dead?"
+
+**Carter Smith:** I think that makes no sense, especially given what we've been talking about with AIO and SEO. Even if SEO itself is dead, all of the same principles, teachings and practices carry over to AIO. That's the worst case. My personal opinion is that SEO is not dead. For any local business, for anyone who is genuinely trying to get in front of customers, SEO is the key. It's not dead. As long as you need to find customers, as long as people are on their phones looking for stuff, SEO and AEO will be necessary.
+
+![A quote card reading: As long as you need to find customers, as long as people are on their phones looking for stuff, SEO and AEO will be necessary. Attributed to Carter Smith, founding engineer at OpenSEO, from AI Rabbit Holes with Ryan Doser.](/blog/carter-smith-ryan-doser-interview/quote-seo-and-aeo-necessary.png)
+
+**Ryan Doser:** I have a couple of thoughts on this I'll share quickly. Number one, when people ask me, "Ryan, is SEO dead?" I always say it's dead for people who aren't making money or getting results with SEO. That's who SEO is dead for.
+
+The other thing is that the medium has always changed. You could define it as search everywhere optimization if you really wanted to, because I treat TikTok search as an element of SEO, and Instagram search as an element of SEO. Don't even get me started on YouTube, because that's the second biggest search engine in the world and it powers a lot of LLMs. So there's so much nuance to the question of whether SEO is dead. The other point I'll make is that there's a huge difference between national SEO, global SEO and local SEO. Everyone likes to blanket SEO into one statement, and I cannot stand that. It's a very low-IQ comment, in my opinion.
+
+**Carter Smith:** I definitely agree with you. This comes down to the fact that SEO almost means a different thing for everyone and for every business. If you're a roofing company trying to show up on Maps, or a national brand trying to rank for very generic keywords, or a local business that wants your products to show up, these are all extremely different tasks, and they all have different ways you can go about achieving them with SEO.
+
+There are so many different options. I think people should try not to get lost in them, or caught up in pitches from people claiming they have a secret solution to all of this, because it's simply not true. In our opinion, the best way to enable people to achieve their goals with SEO is to give them all the tools. OpenSEO is open source. We want to give people the tools to achieve what they want with SEO.
+
+**Ryan Doser:** So I can't just update my schema, create an llms.txt file, and I'm going to rank, I'm going to get cited on ChatGPT? Is that what you're telling me?
+
+**Carter Smith:** No. No, you cannot just create long-form YouTube videos and get cited on ChatGPT.
+
+**Ryan Doser:** But I've done that, right? It depends on the niche.
+
+**Carter Smith:** No, it's good. What I'm saying is that creating long-form YouTube videos might be very beneficial for getting cited in ChatGPT and AI Overviews, and I know this too. However, doing that on its own doesn't guarantee anything.
+
+**Ryan Doser:** Last question I have for you, Carter. If you had to give me one prediction, or one big shake-up you think is going to happen in the SEO and AI search space in 2027, what would it be?
+
+**Carter Smith:** Here's how we're thinking about everything, and maybe we'll be right and maybe we'll be wrong about this with OpenSEO, but we think more and more people are going to want to interact with agents to run their business and do the tasks they do every day. Take sending emails. Hundreds of AI startups have jumped into that over the last couple of years, because it's something everyone does and it might be useful. But what does it mean? Are you going to trust another service with all of your emails and give your OpenClaw the ability to send emails for you? Either no, you're absolutely not going to do that, or you'll be very, very hesitant to do it and to adopt the tool for that reason.
+
+My point is that for SEO and AI tools, and this is why we're positioning OpenSEO as the best way to do SEO for you and your AI agent, we think agent-first software is going to continue to become more and more of a priority for people, and any tool that doesn't have a functioning MCP, or doesn't give people MCP access, is going to start to decline.
+
+**Ryan Doser:** Yes, I agree. I think I had several tweets about this. If a piece of software doesn't have an MCP or a CLI connection, it's dead to me.
+
+**Carter Smith:** Here's the thing: as the models become better, more people are going to transition to using them for their tasks. As trust builds among everyone, and as companies continue to adopt these tools, for more and more people the OS for their business is going to become AI tools. So the software people use should be available and accessible through those tools in the same way.
+
+**Ryan Doser:** Carter, this has been fun. Any final words of wisdom or advice, maybe to convince someone to try OpenSEO, or on anything we talked about today?
+
+**Carter Smith:** I'll say it again, because I've said it about a hundred times: it's completely open source. So go to the [GitHub](https://github.com/every-app/open-seo) and try it out. Clone all the code and self-host it on Cloudflare. We have [instructions for how to do this](/docs/self-hosting). It's very easy, and it comes at almost no additional cost for you. If you don't want to self-host it or worry about that, our hosted product at openseo.so is free to try with some trial credits, and our lowest plan is $10 a month. Like I said, we want to lower the barrier to entry. And let us know what you think. More than anything else, we want to hear what you have to say about the product.
+
+**Ryan Doser:** Or an Opus 5.5-generated review.
+
+**Carter Smith:** Well, even that. We just want to hear how you're using the tool and how you're using AI to accomplish your SEO goals. All of this is very interesting to us, and it informs how we think about our product. So we're happy to hear any feedback anyone has.
+
+**Ryan Doser:** For sure. Carter, thanks again for your time. Where can people follow you online to learn more about you, OpenSEO and what's next?
+
+**Carter Smith:** OpenSEO is on [X](https://x.com/openseo) and [LinkedIn](https://www.linkedin.com/company/openseo-so), and I'm running that account. I'm just trying to tell people how much value we provide. We want to help you accomplish your goals with SEO. So it's @openseo on X, and my X account is [@carterwsmith](https://x.com/carterwsmith). I'm going to start posting more about how we're thinking about OpenSEO and building things, so I'm super excited to engage there.
+
+**Ryan Doser:** Cool. Thanks again for your time, Carter. Thanks, everyone, for watching or listening to this edition of AI Rabbit Holes. Be sure to tune in again next time.
+
+## Key takeaways
+
+- **You pay for data, not for features.** Every hosted plan unlocks every tool, including the MCP. You spend credits only when you or your agent pull live SEO data, and the [pricing page](/pricing) lists what each plan includes.
+- **If you already run DataForSEO in your own harness, self-host OpenSEO.** You keep your key and your costs, and you get OpenSEO's data models, stored results and trimmed responses on top.
+- **An agent with no real data writes slop.** "Do my SEO" with no tools behind it produces content that hurts your site over time. Connect your agent to live keyword, SERP and site data first.
+- **Every rank tracker shares the poisoned-SERP problem.** Ask how your tool detects and handles it before you pay hundreds of dollars a month for its numbers.
+- **Getting cited by AI tools is mostly SEO.** If you can't rank on Google, you won't get cited. Find what your buyers ask AI tools, track who gets cited, and close the gaps.
+- **Expect agent-first software to win.** Carter's 2027 prediction is that tools without MCP access start to decline.
+
+---
+
+_Thanks to [Ryan Doser](https://ryandoser.com/) for the interview and for letting us share it. AI Rabbit Holes is his podcast about going down the rabbit holes of artificial intelligence; subscribe on [his YouTube channel](https://www.youtube.com/@RyanDoserAI) and read [his OpenSEO review](https://ryandoser.com/openseo-review/). Carter Smith is a founding engineer at OpenSEO; follow him on [X](https://x.com/carterwsmith)._
