@@ -17,14 +17,14 @@ services:
     # community images were delisted from Docker Hub and Quay in September
     # 2026; RustFS passes `celld diagnose` (conditional create and overwrite),
     # which Garage does not.
-    image: rustfs/rustfs:1.0.3@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     environment:
       RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY}
-    volumes: [storage:/data]
+    volumes: ["storage:/data"]
     restart: unless-stopped
     healthcheck:
-      test: [CMD, curl, -f, http://localhost:9000/health]
+      test: [CMD, curl, -f, "http://localhost:9000/health"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -41,13 +41,13 @@ services:
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
-    volumes: [runtime:/data, config:/config:ro]
+    volumes: ["runtime:/data", "config:/config:ro"]
     depends_on:
       storage: { condition: service_healthy }
     restart: unless-stopped
     stop_grace_period: 60s
     healthcheck:
-      test: [CMD, curl, -fsS, http://localhost:8080/api/health]
+      test: [CMD, curl, -fsS, "http://localhost:8080/api/health"]
       interval: 10s
       timeout: 5s
       start_period: 120s
@@ -75,14 +75,14 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       CRAWLER_ACCESS_SECRET: ${CRAWLER_ACCESS_SECRET:-}
-    volumes: [config:/config, web-config:/web-config]
+    volumes: ["config:/config", "web-config:/web-config"]
     depends_on:
       runtime: { condition: service_started }
     restart: "no"
   crawl-gateway:
     <<: *app
     command: [node, /opt/standalone/crawl-gateway.mjs]
-    volumes: [config:/config:ro]
+    volumes: ["config:/config:ro"]
     depends_on:
       init: { condition: service_completed_successfully }
     restart: unless-stopped
