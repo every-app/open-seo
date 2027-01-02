@@ -12,6 +12,13 @@ describe("buildCsv", () => {
     expect(csv).toContain('"4"');
   });
 
+  it("rounds negative decimals to the nearest cent", () => {
+    const csv = buildCsv(["Change"], [[-1.005], [-1250.321954]]);
+
+    expect(csv).toContain('"-1.01"');
+    expect(csv).toContain('"-1250.32"');
+  });
+
   it("keeps formula-injection protection for string cells", () => {
     const csv = buildCsv(
       ["Value"],

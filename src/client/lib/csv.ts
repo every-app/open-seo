@@ -29,7 +29,8 @@ export function normalizeExportValue(value: CsvValue): ExportValue {
 
 function roundExportNumber(value: number): number {
   if (!Number.isFinite(value)) return value;
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  const adjustment = value < 0 ? -Number.EPSILON : Number.EPSILON;
+  return Math.round((value + adjustment) * 100) / 100;
 }
 
 // Prevent CSV/TSV injection (formula injection) by prefixing dangerous
