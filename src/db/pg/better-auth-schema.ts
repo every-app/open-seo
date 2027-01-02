@@ -43,10 +43,10 @@ export const user = pgTable("user", {
   distanceUnit: text("distance_unit", {
     enum: [DistanceUnit.Mi, DistanceUnit.Km],
   }),
-  // Dollars, euros or pounds for CPC. Null until the user picks one in Settings;
-  // until then the visitor's country decides.
+  // The currency for CPC. Null until the user picks one in Settings; until
+  // then the visitor's country decides.
   currency: text("currency", {
-    enum: [Currency.Usd, Currency.Eur, Currency.Gbp],
+    enum: [Currency.Usd, Currency.Eur, Currency.Gbp, Currency.Aud],
   }),
 });
 

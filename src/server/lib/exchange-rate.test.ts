@@ -15,7 +15,7 @@ vi.mock("cloudflare:workers", () => ({
 }));
 
 const fetchMock = vi.fn<typeof fetch>();
-const RATES = { EUR: 0.9, GBP: 0.8 };
+const RATES = { EUR: 0.9, GBP: 0.8, AUD: 1.5 };
 
 beforeEach(() => {
   kv.clear();
@@ -38,7 +38,7 @@ it("refreshes rates stored with a fetch time in the future", async () => {
   kv.set(
     "exchange-rates:usd",
     JSON.stringify({
-      rates: { EUR: 9, GBP: 9 },
+      rates: { EUR: 9, GBP: 9, AUD: 9 },
       fetchedAt: Date.now() + 365 * 24 * 60 * 60 * 1000,
     }),
   );

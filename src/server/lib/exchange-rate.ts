@@ -6,11 +6,12 @@ const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 const KV_KEY = "exchange-rates:usd";
 /** Frankfurter serves the ECB reference rates as JSON, without an API key. */
 const RATES_URL =
-  "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP";
+  "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,AUD";
 
 const ratesSchema = z.object({
   EUR: z.number().positive(),
   GBP: z.number().positive(),
+  AUD: z.number().positive(),
 });
 const storedRatesSchema = z.object({
   rates: ratesSchema,
