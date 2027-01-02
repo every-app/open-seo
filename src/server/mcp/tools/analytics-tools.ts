@@ -33,6 +33,10 @@ import {
   type PlausibleOverviewResult,
 } from "@/server/features/plausible/services/PlausibleReportingService";
 import {
+  SimpleAnalyticsReportingService,
+  type SimpleAnalyticsOverviewResult,
+} from "@/server/features/simpleAnalytics/services/SimpleAnalyticsReportingService";
+import {
   UmamiReportingService,
   type UmamiOverviewResult,
 } from "@/server/features/umami/services/UmamiReportingService";
@@ -510,6 +514,9 @@ const OPPORTUNITY_ANALYTICS_COLUMNS: Record<
   [AnalyticsProvider.Umami]: [
     { header: "visits", value: (row) => row.analytics?.visits },
   ],
+  [AnalyticsProvider.SimpleAnalytics]: [
+    { header: "visits", value: (row) => row.analytics?.visits },
+  ],
   [AnalyticsProvider.Plausible]: [
     { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
   ],
@@ -693,7 +700,8 @@ type ProviderReportResult = ReturnType<
 type ProviderOverviewResult =
   | PosthogOverviewResult
   | UmamiOverviewResult
-  | PlausibleOverviewResult;
+  | PlausibleOverviewResult
+  | SimpleAnalyticsOverviewResult;
 
 function providerReportText(label: string, result: ProviderReportResult) {
   const range = result.request.resolvedDateRange;
@@ -787,6 +795,11 @@ export const getAnalyticsOrganicOverviewTool = {
       const result = await PlausibleReportingService.getOrganicOverview(args);
       return { text: providerOverviewText(result), structuredContent: result };
     },
+    [AnalyticsProvider.SimpleAnalytics]: async (args) => {
+      const result =
+        await SimpleAnalyticsReportingService.getOrganicOverview(args);
+      return { text: providerOverviewText(result), structuredContent: result };
+    },
   }),
 };
 
@@ -836,6 +849,14 @@ export const getAnalyticsOrganicLandingPagesTool = {
     [AnalyticsProvider.Plausible]: async (args) => {
       const result =
         await PlausibleReportingService.getOrganicLandingPages(args);
+      return {
+        text: providerReportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.SimpleAnalytics]: async (args) => {
+      const result =
+        await SimpleAnalyticsReportingService.getOrganicLandingPages(args);
       return {
         text: providerReportText("Organic landing pages", result),
         structuredContent: result,
@@ -917,6 +938,19 @@ export const getAnalyticsTrafficAcquisitionTool = {
         structuredContent: result,
       };
     },
+    [AnalyticsProvider.SimpleAnalytics]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly(
+          "comparePreviousPeriod",
+          AnalyticsProvider.SimpleAnalytics,
+        );
+      const result =
+        await SimpleAnalyticsReportingService.getTrafficAcquisition(args);
+      return {
+        text: providerReportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
   }),
 };
 
@@ -990,6 +1024,18 @@ export const getAnalyticsConversionsTool = {
       const result = await PlausibleReportingService.getConversions(args);
       return {
         text: providerReportText("Goals", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.SimpleAnalytics]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly(
+          "comparePreviousPeriod",
+          AnalyticsProvider.SimpleAnalytics,
+        );
+      const result = await SimpleAnalyticsReportingService.getConversions(args);
+      return {
+        text: providerReportText("Events", result),
         structuredContent: result,
       };
     },

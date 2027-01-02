@@ -14,6 +14,7 @@ import {
 } from "@/client/features/analytics/AnalyticsSettings";
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
 import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
+import { simpleAnalyticsConnectionOptions } from "@/client/features/analytics/SimpleAnalyticsConnectionCard";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
@@ -42,6 +43,9 @@ export const Route = createFileRoute(
     void queryClient.prefetchQuery(umamiConnectionOptions(params.projectId));
     void queryClient.prefetchQuery(
       plausibleConnectionOptions(params.projectId),
+    );
+    void queryClient.prefetchQuery(
+      simpleAnalyticsConnectionOptions(params.projectId),
     );
     // Each row waits for its own connection. A slow list must not block
     // Search Console or the independent IndexNow check.
