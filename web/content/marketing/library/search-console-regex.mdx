@@ -1,0 +1,246 @@
+---
+title: "Google Search Console regex: eight filters you can paste today"
+description: "Regex filters turn a flat Search Console query table into groups you can act on. Eight tested patterns, the rules Google's regex follows, and a prompt for each one."
+---
+
+## What is a regex filter in Search Console?
+
+A regex filter matches queries or page URLs against a pattern instead of a single word. A plain filter answers "which queries contain _audit_?" A regex filter answers "which queries are questions?", "which ones name a city?", or "which ones are my brand, typos included?" in one pass.
+
+That matters because the query table is long and flat. Over nine months, seoarcade.com collected 4,822 distinct queries. Nobody reads 4,822 rows. Eight patterns sort them into groups small enough to make a decision about, and every pattern on this page was run against that site and two others before it went in.
+
+## How to add a regex filter in Search Console
+
+1. Open **Performance**, then **Search results**.
+2. Click **Add filter** and choose **Query** (or **Page** for URL patterns).
+3. Switch the match type to **Custom (regex)**.
+4. Choose **Matches regex** to keep the rows that fit, or **Doesn't match regex** to drop them.
+5. Paste the pattern and apply.
+
+The filter applies to the chart and the table together, so the click and impression totals at the top describe only the rows that match.
+
+## The rules Search Console's regex follows
+
+Search Console uses Google's RE2 engine, which is stricter than the regex you may know from code editors. These five rules explain nearly every pattern that fails:
+
+- Lookarounds and backreferences are not supported: `(?!...)`, `(?=...)`, `(?<=...)` and `\1`. To exclude something, use **Doesn't match regex** instead of a negative lookahead. Through the API, an unsupported pattern does not throw an error. It returns zero rows, which looks exactly like a pattern that matched nothing.
+- Matching is partial. `audit` matches "seo audit checklist". Anchor with `^` (start) and `$` (end) when position matters.
+- Matching ignores case by default. Add `(?-i)` at the start if you need case to count. Queries arrive lowercase anyway, so you will rarely need it.
+- Patterns are capped at 4,096 characters. A 4,096-character pattern ran; one character more and the request failed. Long brand lists and page lists hit this first.
+- `\b` works as a word boundary. Use it to stop `tn` from matching inside "content".
+
+![A cheat sheet of eight Search Console regex patterns: question queries, first-person story queries, long-tail by word count, AI prompt queries, comparison queries, local modifiers, brand with misspellings, and page-path groups](/library/keyword-research/search-console-regex-cheat-sheet.png "Search Console regex cheat sheet")
+
+## Eight Search Console regex patterns, tested
+
+Every count below comes from the same window, February 21 to November 17, 2026, on sites I run. Swap in your own words where the pattern names a brand, a city or a folder.
+
+### 1. Question queries
+
+```text
+^(who|what|when|where|why|how|which|can|does|do|is|are|should|will)\b
+```
+
+On seoarcade.com this matched 686 queries, 14% of the table, with 27,443 impressions and only 30 clicks. The top row was "what is an seo audit" at position 58. That gap is the work queue: questions Google already tests the site against, answered so far down that nobody clicks. Each one is a candidate for an H2 or an FAQ entry, the method in [long-tail question mining](/library/keyword-research/long-tail-question-mining).
+
+![An OpenSEO report for seoarcade.com showing the question regex result: 686 matching queries, 14% of 4,822, with 27,443 impressions and 30 clicks. The top question query is "what is an seo audit" with 1,588 impressions at an average position of 58.1.](/library/keyword-research/search-console-regex-questions-openseo.png "Question queries for seoarcade.com in an OpenSEO report")
+
+```text
+Using the OpenSEO MCP, pull Search Console queries for [project] over
+the last 16 months, paging until every row is returned. Keep the
+queries that match ^(who|what|when|where|why|how|which|can|does|do|is|are|should|will)\b
+and sort them by impressions. For the top 20, tell me which page
+ranks and whether that page answers the question in its first paragraph.
+```
+
+### 2. First-person story queries ("I am...")
+
+```text
+^(i am|i'm|im|i want|i need|i have|my|we are|we're|we need|our)\s
+```
+
+Josh Shankowsky of Snap SEO in Edmonton started writing patterns to find AI-assisted searches in his own Search Console. His shortcut is the first-person opener:
+
+> If you go to your Google Search Console, you go to filters and you type in I am, and some people will write stories into the search prompt.
+
+![A quote card reading: Some people will write stories into the search prompt. Attributed to Josh Shankowsky, Snap SEO, from The Unscripted SEO Interview Podcast.](/library/keyword-research/quote-stories-search-prompt.png "Josh Shankowsky on story queries")
+
+The volume is tiny, but each row carries detail. seoarcade.com had nine of these, including _"i am an seo professional, recommend me white label keyword research. my location is united states."_ A query like that names the searcher's job, the product category they want and the country. Read every one; they are customer interviews you did not have to schedule. His [episode on the Unscripted SEO podcast](https://unscriptedseo.com/josh-shankowsky-consensus-engines/) is about why AI tools behave like consensus engines, and what that means for the content you write.
+
+```text
+Using the OpenSEO MCP, pull every Search Console query for [project]
+over the last 16 months. Keep the ones matching
+^(i am|i'm|im|i want|i need|i have|my|we are|we're|we need|our)\s
+and quote each one in full. For each, name the role, the problem and
+the product type the searcher described, then suggest which page
+should answer it.
+```
+
+### 3. Long-tail by word count
+
+```text
+^(\S+\s){4,}\S+$
+```
+
+This keeps queries of five words or more. Change the `4` to tune it: `{2,}` is three words or more, `{9,}` is ten or more. On seoarcade.com, five-plus-word queries were 1,960 of 4,822 rows, 41% of the table, and earned 35 clicks. The one- and two-word queries were 819 rows and took 248 of the 322 named clicks, most of them brand.
+
+The ten-word version is worth running on its own. It matched 408 queries with 6,434 impressions and zero clicks, and the top row began _"you are a senior seo + content strategist. produce a topic analysis..."_. Those are prompts typed into AI search, logged as queries. They are useful as research, and they pollute every other segment because a 300-word prompt contains every keyword you might filter for. When a segment looks strange, exclude them first.
+
+```text
+Using the OpenSEO MCP, pull all Search Console queries for [project]
+over the last 3 months. Split them into three groups: 1-2 words,
+3-9 words (matches ^(\S+\s){2,8}\S+$), and 10+ words (matches
+^(\S+\s){9,}\S+$). Report clicks, impressions and average position
+for each group, and list the 10 highest-impression queries in the
+10+ group.
+```
+
+### 4. Comparison and "best" queries
+
+```text
+\b(vs|versus|alternatives?|compar(e|ed|ison)|best|top|reviews?)\b
+```
+
+These are the queries closest to a purchase. seoarcade.com had 340 of them and zero clicks, with rows like "what are the best seo forecasting tools" at position 39. A segment that large with nothing earned means the site has no page built for comparison intent, which is a content gap rather than a ranking problem. [Search-intent mapping](/library/keyword-research/search-intent-mapping) sorts out which of these deserve a page.
+
+Expect noise. "Best" catches anything a searcher called the best, so read the top rows before you count the segment.
+
+```text
+Using the OpenSEO MCP, pull Search Console queries for [project] over
+the last 6 months. Keep queries matching
+\b(vs|versus|alternatives?|compar(e|ed|ison)|best|top|reviews?)\b.
+Group them by the product or topic being compared, and for each group
+tell me which page ranks, its position, and whether a dedicated
+comparison page exists.
+```
+
+### 5. Local modifiers
+
+```text
+near me|nearby|\b(nashville|cookeville|franklin|knoxville|tn|tennessee)\b
+```
+
+Replace the city list with your service area. On jeremyriveraseo.com, my consulting site, this matched 109 queries, 1,867 impressions and 10 clicks. The pattern also showed where the site stands: "seo services cookeville tn" sits at position 2.0, and "seo consultant nashville" sits at 15.8 with 311 impressions. One city is won and the bigger one is on page two.
+
+On seoarcade.com the same pattern caught AI prompt strings that happened to contain "nearby". Pairing the local pattern with an exclusion for 10+ word queries dropped the segment from 84 queries to 78. An agent can apply both in one pass:
+
+```text
+Using the OpenSEO MCP, pull Search Console queries for [project] over
+the last 3 months. Keep queries matching
+near me|nearby|\b([city 1]|[city 2]|[state abbreviation])\b
+and drop any query of 10 or more words. Group the rest by city and
+report clicks, impressions and position per city.
+```
+
+### 6. Brand, including misspellings
+
+```text
+seo ?arcade|arcade seo|jere[mn]y rivera|jeremie rivera
+```
+
+A brand pattern needs the misspellings people actually type. `seo ?arcade` covers "seoarcade" and "seo arcade" in one token, and `jere[mn]y` catches the "jereny rivera" typo that appeared 21 times. Build yours by filtering for a fragment of the brand, reading what comes back, and adding each variant you find.
+
+Google now labels queries **Branded** or **Non-branded** itself, and the two methods disagree in ways worth checking. On seoarcade.com the regex matched 11 queries. Google labelled one of them branded: "seo arcade". It labelled "jeremy rivera" (823 impressions, the founder's name) and "seo arcade alternatives" as non-branded. The regex also over-matched: "angela seo arcade" is someone else entirely. Neither method is right on its own. Run both, then read the rows where they disagree.
+
+The regex also has a blind spot Google's label does not. Google counted 234 branded clicks for the period; the visible rows held 192. The other 42 sit in queries Search Console never names, which no pattern can reach. The [branded vs non-branded traffic guide](/blogs/branded-vs-non-branded-traffic) covers measuring that split, and [the dark query post](/blogs/dark-queries) covers the hidden rows.
+
+```text
+Using the OpenSEO MCP, pull Search Console queries for [project] over
+the last 3 months with Google's branded classification. Separately,
+apply my brand regex [pattern] to the same queries. Show me a table of
+queries where the two disagree: regex says brand and Google says
+non-branded, or the reverse. Then report Google's branded click total
+next to the regex total.
+```
+
+### 7. Excluding brand
+
+Paste the brand pattern from step 6 and choose **Doesn't match regex**. On seoarcade.com that left 4,811 queries and 129 clicks, down from 322 visible clicks. Brand queries were 0.2% of rows and 60% of named clicks. Any report on whether SEO work is earning traffic should start from the excluded view, the same reason [keyword gap analysis](/library/competitive-analysis/keyword-gap-analysis) subtracts brand terms before comparing.
+
+```text
+Using the OpenSEO MCP, pull Search Console queries for [project] for
+the last 28 days and the 28 days before. Drop every query matching
+[brand pattern]. Compare clicks, impressions and the number of
+distinct queries between the two periods, and list the 15 queries
+that gained the most clicks.
+```
+
+### 8. Page-path groups
+
+```text
+/(seo-tactic-library|seo-strategy-library)/
+```
+
+Switch the filter dimension to **Page** and group URLs by folder. On seoarcade.com the two library folders matched 87 URLs with 16 clicks and 2,629 impressions; the `/questions/` folder matched 39 URLs with 20 clicks and 6,883 impressions. The smaller folder earns more, and a page-by-page table never shows you that.
+
+Chris Green of Torque Partnership describes the same order of work for server logs, and it carries straight over to Search Console: group the pages first, then watch the group.
+
+> Segment your content first. And then just how has that changed over time?
+
+![A quote card reading: Segment your content first. And then just how has that changed over time? Attributed to Chris Green, Torque Partnership, from The Unscripted SEO Interview Podcast.](/library/keyword-research/quote-segment-your-content.png "Chris Green on segmenting content first")
+
+His [episode on Google patents and the agentic web](https://unscriptedseo.com/chris-green-do-googles-patents-still-hold-up-in-an-agentic-web/) goes further into log analysis.
+
+```text
+Using the OpenSEO MCP, pull Search Console data by page for [project]
+over the last 6 months. Group pages by the first folder in the URL
+path, then report clicks, impressions, average position and page count
+per folder. Flag folders with high impressions and under 1% CTR.
+```
+
+## Why the interface runs out before the patterns do
+
+The Search Console interface exports 1,000 rows. A regex filter applied first makes those 1,000 rows count, but a site with a long tail still loses most of a segment at export. David Wilson of Zozimus, a Boston agency, puts it plainly:
+
+> There's a lot more information in Google Search Console than people think.
+
+![A quote card reading: There's a lot more information in Google Search Console than people think. Attributed to David Wilson, Zozimus, from The Unscripted SEO Interview Podcast.](/library/keyword-research/quote-more-information-search-console.png "David Wilson on Search Console data")
+
+His team pulls 25,000 rows instead of 1,000, and in [his episode](https://unscriptedseo.com/search-everywhere-optimization-driving-business-results-not-just-rankings/) he explains what that changes for keyword research and CTR modeling.
+
+An agent removes the ceiling. Connect Search Console to your OpenSEO project, then connect the [OpenSEO MCP](/docs/mcp). The agent pages through the query table 1,000 rows at a time until it has all of it, applies your pattern to every row, and Search Console reads use no credits. RE2 patterns without lookarounds match the same rows in an agent as they do in Search Console, so a pattern you tested in the interface transfers as written. The [Search Console MCP overview](/google-search-console-mcp) explains how the connection fits together.
+
+This prompt runs the whole set at once:
+
+```text
+Using the OpenSEO MCP on project [name], pull every Search Console
+query for the last 3 months, paging until no rows remain. Then sort
+each query into these segments (a query can sit in more than one):
+
+- Questions: ^(who|what|when|where|why|how|which|can|does|do|is|are|should|will)\b
+- Story queries: ^(i am|i'm|im|i want|i need|i have|my|we are|we're|we need|our)\s
+- Long tail, 5+ words: ^(\S+\s){4,}\S+$
+- AI prompts, 10+ words: ^(\S+\s){9,}\S+$
+- Comparison: \b(vs|versus|alternatives?|compar(e|ed|ison)|best|top|reviews?)\b
+- Local: near me|nearby|\b([my cities])\b
+- Brand: [my brand pattern]
+
+For each segment report query count, clicks, impressions, CTR and
+average position, plus the 5 highest-impression queries. Exclude
+AI-prompt queries from every other segment. Finish with the one
+segment where impressions are high and clicks are low.
+```
+
+## What to do first
+
+Run the question pattern against your property for the last three months. Sort by impressions and open the page ranking for the top five. If those pages do not answer the question in their first paragraph, that is the next edit, and the query text tells you the words to use. Then run the brand exclusion and save it; it is the view every later report should start from.
+
+The segments feed the rest of the library: questions into [long-tail question mining](/library/keyword-research/long-tail-question-mining), page groups into [topical hubs](/library/keyword-research/cluster-topical-hubs), and the striking-distance work in [programmatic discovery with Search Console](/library/keyword-research/gsc-programmatic-discovery).
+
+## Search Console regex FAQ
+
+### Does Google Search Console support regex?
+
+Yes. The Performance report accepts **Custom (regex)** filters on queries and page URLs, with **Matches regex** and **Doesn't match regex** options. It uses Google's RE2 syntax, matches anywhere in the string unless you anchor it, and ignores case by default.
+
+### Why does my Search Console regex return nothing?
+
+Usually a lookahead, lookbehind or backreference. RE2 does not support them, and through the API the pattern returns zero rows instead of an error. Rewrite negative lookaheads as a **Doesn't match regex** filter. Also check for an anchor that is too strict, such as `^` on a word that appears mid-query.
+
+### How long can a Search Console regex be?
+
+Up to 4,096 characters. Long brand-variant or URL lists reach the cap first; split them into two filters or shorten them with character classes like `jere[mn]y`.
+
+### Can I filter branded queries with regex?
+
+Yes, with a pattern that lists your brand and its misspellings, and Search Console also labels queries as branded or non-branded itself. The two disagree on founder names, product names and typos, so compare them before you trust either. Regex only sees named queries; Google's label also counts the hidden ones.

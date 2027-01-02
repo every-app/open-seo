@@ -36,6 +36,12 @@ export const keywordResearchStrategies: StrategyLibraryItem[] = [
     href: "/library/keyword-research/gsc-programmatic-discovery",
   },
   {
+    title: "Search Console regex filters you can paste",
+    description:
+      "Eight tested patterns that sort a Search Console query table into questions, long tail, comparisons, local, brand and page groups.",
+    href: "/library/keyword-research/search-console-regex",
+  },
+  {
     title: "Opportunity sizing & forecasting",
     description:
       "Estimate a cluster's difficulty, traffic range, and payback scenarios before you invest.",
