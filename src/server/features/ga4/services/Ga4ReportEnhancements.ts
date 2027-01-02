@@ -150,7 +150,10 @@ function buildAttributionDiagnostics(report: NormalizedGa4Report) {
     0,
   );
   const notSetSessions = report.rows
-    .filter((row) => row.sessionSourceMedium === "(not set)")
+    .filter(
+      (row) =>
+        row.sessionSourceMedium === "" || row.sessionSourceMedium === "(not set)",
+    )
     .reduce((sum, row) => sum + (metricValue(row, "sessions") ?? 0), 0);
   const notSetShare = sessions > 0 ? notSetSessions / sessions : 0;
   if (notSetShare >= 0.05) {

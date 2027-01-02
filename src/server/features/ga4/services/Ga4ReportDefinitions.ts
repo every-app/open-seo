@@ -182,7 +182,7 @@ function reportFilter(input: Ga4ReportRequestInput): unknown {
             notExpression: {
               filter: {
                 fieldName: "searchTerm",
-                stringFilter: { matchType: "EXACT", value: "(not set)" },
+                emptyFilter: {},
               },
             },
           },
