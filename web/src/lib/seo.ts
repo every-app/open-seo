@@ -35,6 +35,7 @@ const TITLE_CARD_PATHS = [
   "/ahrefs-alternative",
   "/ahrefs-pricing",
   "/ahrefs-free-trial",
+  "/mangools-alternative",
   ...Object.values(FREE_TOOL_PATHS),
 ];
 

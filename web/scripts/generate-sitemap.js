@@ -38,6 +38,7 @@ const STATIC_PATHS = [
   "/ahrefs-alternative",
   "/ahrefs-pricing",
   "/ahrefs-free-trial",
+  "/mangools-alternative",
   "/openseo-vs-dataforseo",
   "/roadmap",
   "/support",
