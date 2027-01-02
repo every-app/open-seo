@@ -176,5 +176,10 @@ if (
   const { CRAWL_GATEWAY_SECRET } = JSON.parse(
     await readFile("/config/secrets.json", "utf8"),
   );
-  createGateway(CRAWL_GATEWAY_SECRET).listen(8090, "0.0.0.0");
+  // Listening server still handles in-flight requests during close().
+  const server = createGateway(CRAWL_GATEWAY_SECRET).listen(8090, "0.0.0.0");
+  process.on("SIGTERM", () => {
+    server.close();
+    setTimeout(() => process.exit(0), 5000).unref();
+  });
 }
