@@ -274,6 +274,14 @@ export const AUDIT_ISSUE_TYPES = {
     howToFix:
       "If this page should rank on its own, set its canonical to itself. Otherwise no action is needed.",
   },
+  "invalid-hreflang": {
+    severity: "warning",
+    title: "Invalid hreflang value",
+    explanation:
+      'A <link rel="alternate" hreflang="…"> value is not a valid language or language-region code, so search engines ignore it and the alternate it points to is never used.',
+    howToFix:
+      'Use the codes Google understands: a lowercase language code (ISO 639-1, e.g. "en"), optionally followed by an uppercase region (ISO 3166-1 alpha-2, e.g. "en-GB"), or "x-default". Remove underscores, full language names, and deprecated region codes.',
+  },
   "deep-page": {
     severity: "info",
     title: "Page is deep in the site structure",

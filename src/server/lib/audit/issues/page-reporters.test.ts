@@ -200,6 +200,38 @@ describe("runPageReporters", () => {
       issueTypes(makePage({ canonicalUrl: "https://example.com/a" })),
     ).not.toContain("canonicalized-page");
   });
+
+  it("flags hreflang values search engines ignore", () => {
+    const issues = runPageReporters(
+      makePage({
+        hreflangTags: [
+          "en-GB",
+          "de",
+          "x-default",
+          "en_GB",
+          "english",
+          "en-UK",
+          "en_GB",
+        ],
+      }),
+    );
+    const issue = issues.find((item) => item.issueType === "invalid-hreflang");
+
+    expect(issue?.details).toEqual({
+      values: ["en_GB", "english", "en-UK"],
+      invalidCount: 3,
+    });
+  });
+
+  it("accepts valid hreflang values", () => {
+    expect(
+      issueTypes(
+        makePage({
+          hreflangTags: ["en", "en-GB", "zh-Hant", "es-419", "x-default"],
+        }),
+      ),
+    ).not.toContain("invalid-hreflang");
+  });
 });
 
 function makeSlimPage(overrides: Partial<SlimPage>): SlimPage {

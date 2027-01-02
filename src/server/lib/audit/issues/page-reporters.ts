@@ -47,6 +47,28 @@ function hasHeadingLevelSkip(headingOrder: number[]): boolean {
   return false;
 }
 
+// The hreflang shape Google documents: language, optional script, optional
+// region (language-region is what it acts on). x-default is handled apart.
+const HREFLANG_PATTERN = /^[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|\d{3}))?$/i;
+// A page can repeat or stack hundreds of tags; the issue lists the first few.
+const MAX_FLAGGED_HREFLANG = 10;
+
+/** Whether a hreflang value is one search engines will ignore: the wrong
+ *  shape (en_GB, "english") or a deprecated code Intl canonicalizes
+ *  (en-UK becomes en-GB). */
+function isInvalidHreflang(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.toLowerCase() === "x-default") return false;
+  if (!HREFLANG_PATTERN.test(trimmed)) return true;
+  try {
+    return (
+      new Intl.Locale(trimmed).baseName.toLowerCase() !== trimmed.toLowerCase()
+    );
+  } catch {
+    return true;
+  }
+}
+
 export function runPageReporters(page: CrawledPageResult): DetectedIssue[] {
   const issues: DetectedIssue[] = [];
   const report = (
@@ -109,6 +131,17 @@ export function runPageReporters(page: CrawledPageResult): DetectedIssue[] {
   const effectiveCanonical = page.canonicalUrl ?? page.headerCanonicalUrl;
   if (effectiveCanonical && effectiveCanonical !== page.url) {
     report("canonicalized-page", { canonicalUrl: effectiveCanonical });
+  }
+
+  // Deprecated or malformed codes make search engines ignore the alternate.
+  const invalidHreflang = [
+    ...new Set(page.hreflangTags.filter(isInvalidHreflang)),
+  ];
+  if (invalidHreflang.length > 0) {
+    report("invalid-hreflang", {
+      values: invalidHreflang.slice(0, MAX_FLAGGED_HREFLANG),
+      invalidCount: invalidHreflang.length,
+    });
   }
 
   if (page.crawlDepth !== null && page.crawlDepth >= DEEP_PAGE_DEPTH) {

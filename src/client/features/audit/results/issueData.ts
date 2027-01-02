@@ -283,6 +283,12 @@ const DESCRIBE: Record<string, Describe> = {
     d.canonicalUrl ? `Canonical: ${path(d.canonicalUrl)}` : null,
   "canonical-conflict": (d, path) =>
     `HTML says ${path(d.htmlCanonical)}, the header says ${path(d.headerCanonical)}`,
+  "invalid-hreflang": (d) => {
+    const values = Array.isArray(d.values)
+      ? d.values.map(str).filter((value) => value !== null)
+      : [];
+    return values.length > 0 ? `Invalid: ${values.join(", ")}` : null;
+  },
   "noindex-page": (d) =>
     [
       str(d.robotsMeta) ? `robots meta: ${str(d.robotsMeta)}` : null,
