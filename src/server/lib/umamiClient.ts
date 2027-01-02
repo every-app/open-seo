@@ -4,7 +4,10 @@ import {
   requestAnalyticsApi,
   type AnalyticsKeyAuth,
 } from "@/server/lib/analyticsKeyRequest";
-import { screenSelfHostedOrigin } from "@/server/lib/selfHostedOrigin";
+import {
+  isTrustedAnalyticsOrigin,
+  screenSelfHostedOrigin,
+} from "@/server/lib/selfHostedOrigin";
 import { UMAMI_CLOUD_HOST } from "@/shared/analytics";
 
 const PROVIDER_NAME = "Umami";
@@ -82,7 +85,8 @@ export function createUmamiClient(input: {
     return requestAnalyticsApi({
       providerName: PROVIDER_NAME,
       auth: input.auth,
-      cloud: origin === UMAMI_CLOUD_HOST,
+      cloud:
+        origin === UMAMI_CLOUD_HOST || (await isTrustedAnalyticsOrigin(origin)),
       url: `${apiBase(origin)}${path}${query ? `?${query}` : ""}`,
     });
   }

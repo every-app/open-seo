@@ -1,6 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screenSelfHostedOrigin } from "@/server/lib/selfHostedOrigin";
-import { SelfHostedAddressRejectedError } from "@/server/lib/analyticsApiErrors";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getTrustedAnalyticsOrigins,
+  isTrustedAnalyticsOrigin,
+  screenSelfHostedOrigin,
+} from "@/server/lib/selfHostedOrigin";
+import {
+  SelfHostedAddressRejectedError,
+  SelfHostedUnavailableError,
+} from "@/server/lib/analyticsApiErrors";
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 
@@ -87,5 +94,64 @@ describe("screenSelfHostedOrigin", () => {
         screenSelfHostedOrigin("https://posthog.example.com", "PostHog"),
       ).rejects.toBeInstanceOf(SelfHostedAddressRejectedError);
     });
+  });
+});
+
+// The operator can name their own analytics instances. Those are configuration,
+// not user input: they skip the SSRF screen and, in the Docker edition, the
+// crawl gateway. Everything else keeps the existing rules.
+describe("TRUSTED_ANALYTICS_ORIGINS", () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    process.env = { ...saved };
+    fetchMock.mockReset();
+  });
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it("keeps only bare https origins", async () => {
+    process.env.TRUSTED_ANALYTICS_ORIGINS =
+      " https://stats.example.com/ ,http://plain.example.com,https://a.example.com/path,not a url,";
+    expect([...(await getTrustedAnalyticsOrigins())]).toEqual([
+      "https://stats.example.com",
+    ]);
+  });
+
+  it("returns a listed origin without screening or a DNS lookup", async () => {
+    process.env.TRUSTED_ANALYTICS_ORIGINS = "https://stats.example.com";
+    await expect(
+      screenSelfHostedOrigin("https://stats.example.com/api/", "Umami"),
+    ).resolves.toBe("https://stats.example.com");
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(
+      isTrustedAnalyticsOrigin("https://stats.example.com"),
+    ).resolves.toBe(true);
+  });
+
+  it("lets a listed origin through when the crawl gateway is configured", async () => {
+    process.env.CRAWL_GATEWAY_URL = "http://crawl-gateway:8090";
+    process.env.TRUSTED_ANALYTICS_ORIGINS = "https://stats.example.com";
+    await expect(
+      screenSelfHostedOrigin("https://stats.example.com", "Umami"),
+    ).resolves.toBe("https://stats.example.com");
+  });
+
+  it("still refuses other self-hosted origins behind the crawl gateway", async () => {
+    process.env.CRAWL_GATEWAY_URL = "http://crawl-gateway:8090";
+    process.env.TRUSTED_ANALYTICS_ORIGINS = "https://stats.example.com";
+    await expect(
+      screenSelfHostedOrigin("https://other.example.com", "Umami"),
+    ).rejects.toBeInstanceOf(SelfHostedUnavailableError);
+    await expect(
+      isTrustedAnalyticsOrigin("https://other.example.com"),
+    ).resolves.toBe(false);
+  });
+
+  it("does not trust the http form of a listed origin", async () => {
+    process.env.TRUSTED_ANALYTICS_ORIGINS = "https://stats.example.com";
+    await expect(
+      screenSelfHostedOrigin("http://stats.example.com", "Umami"),
+    ).rejects.toBeInstanceOf(SelfHostedAddressRejectedError);
   });
 });

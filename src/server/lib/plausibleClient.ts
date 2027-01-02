@@ -4,7 +4,10 @@ import {
   requestAnalyticsApi,
   type AnalyticsKeyAuth,
 } from "@/server/lib/analyticsKeyRequest";
-import { screenSelfHostedOrigin } from "@/server/lib/selfHostedOrigin";
+import {
+  isTrustedAnalyticsOrigin,
+  screenSelfHostedOrigin,
+} from "@/server/lib/selfHostedOrigin";
 import { PLAUSIBLE_CLOUD_HOST } from "@/shared/analytics";
 
 const PROVIDER_NAME = "Plausible";
@@ -59,7 +62,9 @@ export function createPlausibleClient(input: {
     const body = await requestAnalyticsApi({
       providerName: PROVIDER_NAME,
       auth: input.auth,
-      cloud: origin === PLAUSIBLE_CLOUD_HOST,
+      cloud:
+        origin === PLAUSIBLE_CLOUD_HOST ||
+        (await isTrustedAnalyticsOrigin(origin)),
       url: `${origin}/api/v2/query`,
       method: "POST",
       body: {
