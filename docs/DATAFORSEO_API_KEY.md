@@ -7,7 +7,14 @@ New DataForSEO accounts include $1 of free credit to test with, and the minimum 
 ## Get your API key
 
 1. Go to [DataForSEO API Access](https://app.dataforseo.com/api-access?aff=255379) (create an account if you don't have one).
-2. Copy the API credential labelled "Base64" from the API Access page. This is the base64 encoded value of your DataForSEO email and API password in the format `email:password`.
+2. DataForSEO uses HTTP Basic Authentication. On the API Access page, copy your API login and API password. These are separate API credentials, so they may differ from the email and password you use to sign in to your DataForSEO account.
+3. Encode the pair as a base64 string in the format `login:password`:
+
+   `printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64`
+
+   `printf '%s'` keeps a trailing newline out of the encoded value. If the API Access page shows a credential already labelled "Base64", copy that value directly instead.
+
+4. OpenSEO sends the key as `Authorization: Basic <key>` and prepends the `Basic ` prefix itself, so `DATAFORSEO_API_KEY` should contain only the base64 string.
 
 ## Where to set it
 
