@@ -233,9 +233,10 @@ async function getTracker(
         completed: row.completed,
         found: row.found,
         top3: row.top3,
-        top3Percent: row.completed
-          ? Math.round((row.top3 / row.completed) * 100)
-          : null,
+        top3Percent:
+          row.total > 0 && row.completed === row.total
+            ? Math.round((row.top3 / row.completed) * 100)
+            : null,
         averageRank: row.found
           ? Number((row.rankTotal / row.found).toFixed(1))
           : null,

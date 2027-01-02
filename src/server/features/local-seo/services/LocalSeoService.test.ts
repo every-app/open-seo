@@ -358,7 +358,7 @@ describe("saved local SEO scans", () => {
     ).toBe(3);
   });
 
-  it("distinguishes sparse results from failed searches and excludes failures from coverage", async () => {
+  it("distinguishes sparse results from failed searches and withholds grid coverage", async () => {
     const values = [
       [
         {
@@ -384,7 +384,7 @@ describe("saved local SEO scans", () => {
     expect(saved.scan.status).toBe(LocalScanStatus.Partial);
     const state = await LocalSeoService.getTracker(customer, scan.trackerId);
     expect(state.scans.find((row) => row.id === scan.id)).toMatchObject({
-      summary: { completed: 7, found: 1, averageRank: 2, top3Percent: 14 },
+      summary: { completed: 7, found: 1, averageRank: 2, top3Percent: null },
     });
     expect(saved.points.slice(0, 4).map(localPointLabel)).toEqual([
       "Search failed",
