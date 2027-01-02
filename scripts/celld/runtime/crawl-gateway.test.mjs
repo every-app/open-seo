@@ -5,6 +5,7 @@ import {
   resolveTarget,
   createGateway,
   upstreamHeaders,
+  allowedMethod,
 } from "./crawl-gateway.mjs";
 test("blocks loopback, private, metadata, mapped IPv4 and special ranges", () => {
   for (const address of [
@@ -86,4 +87,35 @@ test("forwards HTTPS crawler signatures without leaking application credentials"
   const http = upstreamHeaders(headers, new URL("http://store.example"));
   for (const name of ["signature", "signature-input", "signature-agent"])
     assert.equal(http[name], undefined);
+});
+
+test("sends a self-hosted analytics key over HTTPS only", () => {
+  const headers = {
+    "x-crawl-authorization": "Bearer analytics-key",
+    "content-type": "application/json",
+    authorization: "Bearer app-token",
+  };
+  const https = upstreamHeaders(headers, new URL("https://umami.example"));
+  assert.equal(https.authorization, "Bearer analytics-key");
+  assert.equal(https["content-type"], "application/json");
+  const http = upstreamHeaders(headers, new URL("http://umami.example"));
+  assert.equal(http.authorization, undefined);
+});
+
+test("carries a POST only as a small, keyed HTTPS analytics query", () => {
+  const post = (headers) => allowedMethod({ method: "POST", headers });
+  const keyed = {
+    "x-crawl-authorization": "Bearer analytics-key",
+    "x-crawl-url": "https://plausible.example/api/v2/query",
+    "content-length": "120",
+  };
+  assert.equal(post(keyed), true);
+  assert.equal(post({ ...keyed, "x-crawl-authorization": undefined }), false);
+  assert.equal(
+    post({ ...keyed, "x-crawl-url": "http://plausible.example/api/v2/query" }),
+    false,
+  );
+  assert.equal(post({ ...keyed, "content-length": "999999999" }), false);
+  assert.equal(post({ ...keyed, "content-length": undefined }), false);
+  assert.equal(allowedMethod({ method: "PUT", headers: keyed }), false);
 });

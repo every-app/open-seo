@@ -66,7 +66,10 @@ export async function resolveTarget(value, resolver = lookup) {
   return { url, address: addresses[0] };
 }
 // Forward only crawler headers. Never leak gateway credentials, cookies, or
-// authorization headers to the target. Caller matches signatures to each host.
+// the caller's own authorization header to the target. Caller matches
+// signatures to each host. A self-hosted analytics API key travels in
+// x-crawl-authorization, set only for a host the app screened, and goes out
+// over HTTPS only.
 export function upstreamHeaders(incoming, url) {
   const headers = {
     "user-agent": incoming["user-agent"] ?? "OpenSEO-Audit/1.0",
@@ -76,8 +79,27 @@ export function upstreamHeaders(incoming, url) {
   if (url.protocol === "https:") {
     for (const name of ["signature", "signature-input", "signature-agent"])
       if (incoming[name]) headers[name] = incoming[name];
+    if (incoming["x-crawl-authorization"]) {
+      headers.authorization = incoming["x-crawl-authorization"];
+      for (const name of ["content-type", "content-length"])
+        if (incoming[name]) headers[name] = incoming[name];
+    }
   }
   return headers;
+}
+
+// Crawls are GETs. Analytics APIs also query with a JSON POST, which is only
+// carried with an API key, to an HTTPS target, and with a small body.
+const MAX_REQUEST_BODY_BYTES = 256 * 1024;
+export function allowedMethod(incoming) {
+  if (["GET", "HEAD"].includes(incoming.method)) return true;
+  return (
+    incoming.method === "POST" &&
+    Boolean(incoming.headers["x-crawl-authorization"]) &&
+    String(incoming.headers["x-crawl-url"] ?? "").startsWith("https://") &&
+    Number(incoming.headers["content-length"] ?? Infinity) <=
+      MAX_REQUEST_BODY_BYTES
+  );
 }
 
 export function createGateway(secret) {
@@ -96,7 +118,7 @@ export function createGateway(secret) {
       response.writeHead(404).end();
       return;
     }
-    if (!["GET", "HEAD"].includes(incoming.method)) {
+    if (!allowedMethod(incoming)) {
       response.writeHead(405).end();
       return;
     }
@@ -163,7 +185,8 @@ export function createGateway(secret) {
           response.writeHead(502).end("Crawl fetch failed");
         else response.destroy();
       });
-      upstream.end();
+      if (incoming.method === "POST") incoming.pipe(upstream);
+      else upstream.end();
     } catch {
       response.writeHead(403).end("Crawl target is not allowed");
     }

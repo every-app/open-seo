@@ -1,9 +1,5 @@
-import {
-  SelfHostedAddressRejectedError,
-  SelfHostedUnavailableError,
-} from "@/server/lib/analyticsApiErrors";
+import { SelfHostedAddressRejectedError } from "@/server/lib/analyticsApiErrors";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 
 /**
  * The origin of a self-hosted analytics instance a person entered, after the
@@ -18,10 +14,6 @@ export async function screenSelfHostedOrigin(
   input: string,
   providerName: string,
 ): Promise<string> {
-  // The Docker edition reaches user-supplied addresses through a gateway that
-  // carries crawler GETs only.
-  if (await getOptionalEnvValue("CRAWL_GATEWAY_URL"))
-    throw new SelfHostedUnavailableError(providerName);
   let validated: string;
   try {
     validated = await normalizeAndValidateStartUrl(input, {
