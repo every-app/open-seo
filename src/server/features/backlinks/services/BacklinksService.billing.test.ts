@@ -98,6 +98,24 @@ it("profiles only the summary and history for the overview and reuses cache on r
   expect(second).toEqual(first);
 });
 
+it("exposes the summary's nofollow referring-domain counts", async () => {
+  mockTarget();
+  backlinksSummaryMock.mockResolvedValue({
+    referring_domains: 161,
+    referring_domains_nofollow: 42,
+    referring_main_domains_nofollow: 17,
+  });
+  backlinksHistoryMock.mockResolvedValue([]);
+
+  const { overview } = await service.profileOverview(
+    { target: "example.com" },
+    billingCustomer,
+  );
+
+  expect(overview.summary.referringDomainsNofollow).toBe(42);
+  expect(overview.summary.referringMainDomainsNofollow).toBe(17);
+});
+
 it("ends the trend with today's summary totals when subdomains are included", async () => {
   vi.useFakeTimers({ now: new Date("2026-11-19T18:00:00Z") });
   mockTarget({ scope: "subdomains", includeSubdomains: true });

@@ -62,6 +62,8 @@ export const backlinksOverviewSchema = z.object({
     backlinks: z.number().nullable(),
     referringPages: z.number().nullable(),
     referringDomains: z.number().nullable(),
+    referringDomainsNofollow: z.number().nullable(),
+    referringMainDomainsNofollow: z.number().nullable(),
     brokenBacklinks: z.number().nullable(),
     brokenPages: z.number().nullable(),
     backlinksSpamScore: z.number().nullable(),
