@@ -63,8 +63,8 @@ docker compose up -d --force-recreate init web crawl-gateway
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `DATAFORSEO_API_KEY`                       | Base64-encoded `login:password`; keyword, backlink, rank and site data                                                     |
 | `TREG_API_TOKEN`                           | Optional, instead of `DATAFORSEO_API_KEY`: the same data, bought per call through treg (see the DataForSEO key guide)      |
-| `OPENROUTER_API_KEY`                       | Website research and AI prompt suggestions                                                                                 |
-| `OPENROUTER_BASE_URL`                      | Optional base URL of another OpenAI-compatible server (vLLM, LiteLLM, Ollama); set `OPENROUTER_MODEL` to a model it serves |
+| `OPENROUTER_API_KEY`                       | Website research and AI prompt suggestions. Optional with `OPENROUTER_BASE_URL`: your own server usually checks no key     |
+| `OPENROUTER_BASE_URL`                      | Optional base URL of another OpenAI-compatible server (Ollama, vLLM, LiteLLM, LM Studio); set `OPENROUTER_MODEL` to a model it serves |
 | `OPENROUTER_MODEL`                         | Optional model override                                                                                                    |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Search Console and Analytics linking with your own Google OAuth app                                               |
 | `CONTEXT_API_KEY`                          | Optional JavaScript rendering for site audits, and the web research MCP tools                                              |

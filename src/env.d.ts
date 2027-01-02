@@ -173,11 +173,15 @@ declare namespace Cloudflare {
       >[0]["payload"]
     >;
 
-    // OpenRouter API key for website research and AI visibility.
+    // OpenRouter API key for website research and AI visibility. Optional
+    // with OPENROUTER_BASE_URL: your own server usually checks no key.
     OPENROUTER_API_KEY?: string;
-    // Optional base URL to use another OpenRouter-compatible provider.
+    // Optional base URL of your own OpenAI-compatible server (Ollama,
+    // vLLM, LM Studio, LiteLLM). It serves its own model names, so set
+    // OPENROUTER_MODEL with it.
     OPENROUTER_BASE_URL?: string;
-    // Optional OpenRouter model slug override (defaults in openrouter.ts).
+    // Model override: an OpenRouter slug, or one your OPENROUTER_BASE_URL
+    // server serves. Unset on OpenRouter, the default applies (openrouter.ts).
     OPENROUTER_MODEL?: string;
     AGENT_MODEL?: string;
   }

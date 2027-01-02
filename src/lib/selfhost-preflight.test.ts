@@ -59,4 +59,30 @@ describe("runSelfhostPreflight", () => {
     expect(itemFor(result, "Search Console")?.level).toBe("warn");
     expect(itemFor(result, "Search Console")?.message).toContain("32");
   });
+
+  it("passes AI features on your own model server without a key", () => {
+    const result = runSelfhostPreflight({
+      AUTH_MODE: "local_noauth",
+      OPENROUTER_BASE_URL: "http://localhost:11434/v1",
+      OPENROUTER_MODEL: "llama3.2",
+    });
+
+    expect(result.failed).toBe(false);
+    expect(itemFor(result, "AI features")?.level).toBe("ok");
+    expect(itemFor(result, "AI features")?.message).toContain(
+      "http://localhost:11434/v1",
+    );
+  });
+
+  it("warns when the model server has no model named", () => {
+    const result = runSelfhostPreflight({
+      AUTH_MODE: "local_noauth",
+      OPENROUTER_BASE_URL: "http://localhost:11434/v1",
+    });
+
+    expect(itemFor(result, "AI features")?.level).toBe("warn");
+    expect(itemFor(result, "AI features")?.message).toContain(
+      "OPENROUTER_MODEL",
+    );
+  });
 });
