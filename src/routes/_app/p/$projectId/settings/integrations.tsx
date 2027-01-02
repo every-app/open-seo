@@ -15,6 +15,7 @@ import {
 import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
 import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
 import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
+import { matomoConnectionOptions } from "@/client/features/analytics/MatomoConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
 import { Section } from "@/client/features/settings/optic/layout";
@@ -43,6 +44,7 @@ export const Route = createFileRoute(
     void queryClient.prefetchQuery(
       plausibleConnectionOptions(params.projectId),
     );
+    void queryClient.prefetchQuery(matomoConnectionOptions(params.projectId));
     // Each row waits for its own connection. A slow list must not block
     // Search Console or the independent IndexNow check.
     void queryClient.prefetchQuery(analyticsSourcesOptions(params.projectId));

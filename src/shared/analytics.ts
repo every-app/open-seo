@@ -8,6 +8,7 @@ export enum AnalyticsProvider {
   PostHog = "posthog",
   Umami = "umami",
   Plausible = "plausible",
+  Matomo = "matomo",
 }
 
 /** Providers that connect with an API key, stored in analytics_key_connections. */
@@ -22,6 +23,7 @@ export const ANALYTICS_PROVIDER_ORDER = [
   AnalyticsProvider.PostHog,
   AnalyticsProvider.Umami,
   AnalyticsProvider.Plausible,
+  AnalyticsProvider.Matomo,
 ] as const satisfies readonly AnalyticsProvider[];
 
 /** How each provider is named, and what it calls the thing a project reads. */
@@ -36,6 +38,7 @@ export const ANALYTICS_PROVIDER_LABELS: Record<
   [AnalyticsProvider.PostHog]: { name: "PostHog", siteNoun: "project" },
   [AnalyticsProvider.Umami]: { name: "Umami", siteNoun: "website" },
   [AnalyticsProvider.Plausible]: { name: "Plausible", siteNoun: "site" },
+  [AnalyticsProvider.Matomo]: { name: "Matomo", siteNoun: "site" },
 };
 
 /** PostHog's cloud regions. A self-hosted instance has its own origin. */

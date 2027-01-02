@@ -63,6 +63,8 @@ const allowed = [
   "GOOGLE_CLIENT_SECRET",
   "GOOGLE_MAPS_API_KEY",
   "CRAWLER_ACCESS_SECRET",
+  // Matomo instances this install may call directly (see matomoClient.ts).
+  "MATOMO_HOST",
 ];
 config.vars = {
   ...secrets,

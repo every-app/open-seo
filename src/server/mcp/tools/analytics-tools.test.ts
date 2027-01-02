@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   getProjectAnalytics: vi.fn(),
   getPosthogLandingPages: vi.fn(),
   getUmamiOverview: vi.fn(),
+  getMatomoOverview: vi.fn(),
+  getMatomoLandingPages: vi.fn(),
   runReport: vi.fn(),
   getOrganicOverview: vi.fn(),
   getMeasurementHealth: vi.fn(),
@@ -60,6 +62,12 @@ vi.mock("@/server/features/posthog/services/PosthogReportingService", () => ({
 }));
 vi.mock("@/server/features/umami/services/UmamiReportingService", () => ({
   UmamiReportingService: { getOrganicOverview: mocks.getUmamiOverview },
+}));
+vi.mock("@/server/features/matomo/services/MatomoReportingService", () => ({
+  MatomoReportingService: {
+    getOrganicOverview: mocks.getMatomoOverview,
+    getOrganicLandingPages: mocks.getMatomoLandingPages,
+  },
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
@@ -543,6 +551,91 @@ describe("Analytics MCP tools on an Umami project", () => {
     );
     expect(out).toContain("visits | 20 | 10");
     expect(out).toContain("2026-11-01 | 6");
+  });
+});
+
+describe("Analytics MCP tools on a Matomo project", () => {
+  beforeEach(() => {
+    mocks.getProjectAnalytics.mockResolvedValue({ provider: "matomo" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
+  });
+
+  it("reads Matomo's overview with its own metrics and weekly trend", async () => {
+    mocks.getMatomoOverview.mockResolvedValue({
+      status: "ok",
+      source: { provider: "matomo", name: "Example" },
+      request: {
+        resolvedDateRange: { startDate: "2026-11-01", endDate: "2026-11-14" },
+        previousDateRange: { startDate: "2026-10-18", endDate: "2026-10-31" },
+        timeZone: "Europe/Bucharest",
+        trend: "weekly",
+      },
+      definition: "Visits whose referrer type is Search Engines in Matomo.",
+      current: { visits: 30, bounceRate: 0.4 },
+      previous: { visits: 15, bounceRate: 0.6 },
+      comparison: { visits: {}, bounceRate: {} },
+      trend: [{ weekStart: "2026-11-02", visits: 12 }],
+      warnings: [],
+    });
+
+    const result = await tools.getAnalyticsOrganicOverviewTool.handler(
+      { projectId: "project_1", trend: "weekly" },
+      toolContext,
+    );
+
+    expect(mocks.getOrganicOverview).not.toHaveBeenCalled();
+    expect(mocks.getUmamiOverview).not.toHaveBeenCalled();
+    expect(mocks.getMatomoOverview).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: "project_1", trend: "weekly" }),
+    );
+    const out = textContent(result);
+    expect(out).toContain(
+      "Organic overview from Matomo site Example for 2026-11-01 through 2026-11-14",
+    );
+    expect(out).toContain("visits | 30 | 15");
+    expect(out).toContain("2026-11-02 | 12");
+  });
+
+  it("reads Matomo's organic landing pages instead of Google Analytics", async () => {
+    mocks.getMatomoLandingPages.mockResolvedValue({
+      status: "ok",
+      source: { provider: "matomo", name: "Example" },
+      request: {
+        resolvedDateRange: { startDate: "2026-11-01", endDate: "2026-11-28" },
+        timeZone: "Europe/Bucharest",
+        dimensions: ["hostName", "landingPage"],
+        metrics: ["visits"],
+      },
+      definition: "Visits whose referrer type is Search Engines in Matomo.",
+      rowCount: 1,
+      totalRowCount: 1,
+      rows: [{ hostName: "example.com", landingPage: "/a", visits: 9 }],
+      pageInfo: { offset: 0, limit: 100, hasMore: false, nextOffset: null },
+      warnings: [],
+    });
+
+    const result = await tools.getAnalyticsOrganicLandingPagesTool.handler(
+      page,
+      toolContext,
+    );
+
+    expect(mocks.runReport).not.toHaveBeenCalled();
+    expect(mocks.getMatomoLandingPages).toHaveBeenCalledTimes(1);
+    const out = textContent(result);
+    expect(out).toContain("Organic landing pages from Matomo site Example");
+    expect(out).toContain("example.com | /a | 9");
+  });
+
+  it("refuses a Google Analytics-only option while Matomo is active", async () => {
+    const result = await tools.getAnalyticsTrafficAcquisitionTool.handler(
+      { ...page, breakdown: "channel_group", comparePreviousPeriod: true },
+      toolContext,
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      status: "error",
+      error: { code: "analytics_option_unsupported" },
+    });
   });
 });
 

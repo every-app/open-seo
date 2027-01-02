@@ -37,6 +37,10 @@ import {
   type UmamiOverviewResult,
 } from "@/server/features/umami/services/UmamiReportingService";
 import {
+  MatomoReportingService,
+  type MatomoOverviewResult,
+} from "@/server/features/matomo/services/MatomoReportingService";
+import {
   ANALYTICS_PROVIDER_LABELS,
   AnalyticsProvider,
   type ApiKeyAnalyticsProvider,
@@ -513,6 +517,9 @@ const OPPORTUNITY_ANALYTICS_COLUMNS: Record<
   [AnalyticsProvider.Plausible]: [
     { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
   ],
+  [AnalyticsProvider.Matomo]: [
+    { header: "bounceRate", value: (row) => row.analytics?.bounceRate },
+  ],
 };
 
 const OPPORTUNITY_METRIC_NOTES: Record<
@@ -693,7 +700,8 @@ type ProviderReportResult = ReturnType<
 type ProviderOverviewResult =
   | PosthogOverviewResult
   | UmamiOverviewResult
-  | PlausibleOverviewResult;
+  | PlausibleOverviewResult
+  | MatomoOverviewResult;
 
 function providerReportText(label: string, result: ProviderReportResult) {
   const range = result.request.resolvedDateRange;
@@ -787,6 +795,10 @@ export const getAnalyticsOrganicOverviewTool = {
       const result = await PlausibleReportingService.getOrganicOverview(args);
       return { text: providerOverviewText(result), structuredContent: result };
     },
+    [AnalyticsProvider.Matomo]: async (args) => {
+      const result = await MatomoReportingService.getOrganicOverview(args);
+      return { text: providerOverviewText(result), structuredContent: result };
+    },
   }),
 };
 
@@ -836,6 +848,13 @@ export const getAnalyticsOrganicLandingPagesTool = {
     [AnalyticsProvider.Plausible]: async (args) => {
       const result =
         await PlausibleReportingService.getOrganicLandingPages(args);
+      return {
+        text: providerReportText("Organic landing pages", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Matomo]: async (args) => {
+      const result = await MatomoReportingService.getOrganicLandingPages(args);
       return {
         text: providerReportText("Organic landing pages", result),
         structuredContent: result,
@@ -917,6 +936,15 @@ export const getAnalyticsTrafficAcquisitionTool = {
         structuredContent: result,
       };
     },
+    [AnalyticsProvider.Matomo]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.Matomo);
+      const result = await MatomoReportingService.getTrafficAcquisition(args);
+      return {
+        text: providerReportText("Traffic acquisition", result),
+        structuredContent: result,
+      };
+    },
   }),
 };
 
@@ -988,6 +1016,15 @@ export const getAnalyticsConversionsTool = {
           AnalyticsProvider.Plausible,
         );
       const result = await PlausibleReportingService.getConversions(args);
+      return {
+        text: providerReportText("Goals", result),
+        structuredContent: result,
+      };
+    },
+    [AnalyticsProvider.Matomo]: async (args) => {
+      if (args.comparePreviousPeriod)
+        googleAnalyticsOnly("comparePreviousPeriod", AnalyticsProvider.Matomo);
+      const result = await MatomoReportingService.getConversions(args);
       return {
         text: providerReportText("Goals", result),
         structuredContent: result,
