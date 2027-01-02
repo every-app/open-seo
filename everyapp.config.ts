@@ -13,6 +13,8 @@
  *   pnpm everyapp install https://github.com/every-app/open-seo
  *                           # onto your Gateway, from an Every App checkout
  */
+const useWorkersAi = process.env.OPENSEO_AI_PROVIDER === "workers-ai";
+
 export default {
   id: "openseo",
   name: "OpenSEO",
@@ -21,6 +23,7 @@ export default {
   // wrangler.jsonc's, so every build of OpenSEO runs on the same runtime.
   compatibilityDate: "2025-09-02",
   resources: {
+    ...(useWorkersAi ? { ai: ["AI"] } : {}),
     d1: ["DB"],
     kv: ["KV"],
     durableObjects: [
@@ -65,12 +68,14 @@ export default {
   // (the feature says what is missing where it is used) is listed in an
   // optional feature too, under `features`. `why` is for whoever sets it.
   // Through the gateway's AI proxy and its OPENROUTER_API_KEY.
-  providers: [
-    {
-      id: "openrouter",
-      why: "Prompt suggestions and website research run on it.",
-    },
-  ],
+  providers: useWorkersAi
+    ? []
+    : [
+        {
+          id: "openrouter",
+          why: "Prompt suggestions and website research run on it.",
+        },
+      ],
   // What OpenSEO calls through the gateway with keys only the gateway holds
   // (integrationFetch). An approval covers the app; every call counts
   // against the install's organization (src/server/lib/gateway-attribution.ts).

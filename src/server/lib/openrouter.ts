@@ -1,3 +1,4 @@
+import { createAI } from "agents/models/ai-sdk";
 import { ConfigurationError, createGatewayFetch } from "@every-app/sdk/server";
 import {
   createOpenRouter,
@@ -49,7 +50,24 @@ export async function getOpenRouterProvider() {
   });
 }
 
+async function getWorkersAiModel(): Promise<LanguageModelV4 | null> {
+  if (!(await isEveryAppServerAuthMode())) return null;
+  const binding = (await getWorkersEnv())?.AI;
+  if (!binding) return null;
+  return createAI({
+    binding: binding as NonNullable<Parameters<typeof createAI>[0]["binding"]>,
+  })("@cf/zai-org/glm-4.7-flash");
+}
+
+export async function hasResearchProvider() {
+  return Boolean(
+    (await getWorkersAiModel()) ?? (await getOpenRouterProvider()),
+  );
+}
+
 export async function getAgentModel() {
+  const workersAi = await getWorkersAiModel();
+  if (workersAi) return workersAi;
   const provider = await getOpenRouterProvider();
   if (!provider) return null;
   const configured =
@@ -63,6 +81,8 @@ export async function getAgentModel() {
 export async function getResearchModel(
   reasoningEffort: "high" | "low",
 ): Promise<LanguageModelV4> {
+  const workersAi = await getWorkersAiModel();
+  if (workersAi) return workersAi;
   const openrouter = await getOpenRouterProvider();
   if (!openrouter) {
     throw new Error(
