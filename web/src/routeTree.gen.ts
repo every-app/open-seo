@@ -41,6 +41,7 @@ import { Route as MarketingSemrushPricingRouteImport } from './routes/_marketing
 import { Route as MarketingSeoReportRouteImport } from './routes/_marketing/seo-report'
 import { Route as MarketingSerpSimulatorRouteImport } from './routes/_marketing/serp-simulator'
 import { Route as MarketingSpamScoreCheckerRouteImport } from './routes/_marketing/spam-score-checker'
+import { Route as MarketingSpyfuAlternativeRouteImport } from './routes/_marketing/spyfu-alternative'
 import { Route as MarketingSupportRouteImport } from './routes/_marketing/support'
 import { Route as MarketingTermsAndConditionsRouteImport } from './routes/_marketing/terms-and-conditions'
 import { Route as MarketingToolsRouteImport } from './routes/_marketing/tools'
@@ -291,6 +292,12 @@ const MarketingSpamScoreCheckerRoute =
   MarketingSpamScoreCheckerRouteImport.update({
     id: '/spam-score-checker',
     path: '/spam-score-checker',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingSpyfuAlternativeRoute =
+  MarketingSpyfuAlternativeRouteImport.update({
+    id: '/spyfu-alternative',
+    path: '/spyfu-alternative',
     getParentRoute: () => MarketingRoute,
   } as any)
 const MarketingSupportRoute = MarketingSupportRouteImport.update({
@@ -773,6 +780,7 @@ export interface FileRoutesByFullPath {
   '/seo-report': typeof MarketingSeoReportRoute
   '/serp-simulator': typeof MarketingSerpSimulatorRoute
   '/spam-score-checker': typeof MarketingSpamScoreCheckerRoute
+  '/spyfu-alternative': typeof MarketingSpyfuAlternativeRoute
   '/support': typeof MarketingSupportRoute
   '/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/tools': typeof MarketingToolsRoute
@@ -883,6 +891,7 @@ export interface FileRoutesByTo {
   '/seo-report': typeof MarketingSeoReportRoute
   '/serp-simulator': typeof MarketingSerpSimulatorRoute
   '/spam-score-checker': typeof MarketingSpamScoreCheckerRoute
+  '/spyfu-alternative': typeof MarketingSpyfuAlternativeRoute
   '/support': typeof MarketingSupportRoute
   '/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/tools': typeof MarketingToolsRoute
@@ -996,6 +1005,7 @@ export interface FileRoutesById {
   '/_marketing/seo-report': typeof MarketingSeoReportRoute
   '/_marketing/serp-simulator': typeof MarketingSerpSimulatorRoute
   '/_marketing/spam-score-checker': typeof MarketingSpamScoreCheckerRoute
+  '/_marketing/spyfu-alternative': typeof MarketingSpyfuAlternativeRoute
   '/_marketing/support': typeof MarketingSupportRoute
   '/_marketing/terms-and-conditions': typeof MarketingTermsAndConditionsRoute
   '/_marketing/tools': typeof MarketingToolsRoute
@@ -1110,6 +1120,7 @@ export interface FileRouteTypes {
     | '/seo-report'
     | '/serp-simulator'
     | '/spam-score-checker'
+    | '/spyfu-alternative'
     | '/support'
     | '/terms-and-conditions'
     | '/tools'
@@ -1220,6 +1231,7 @@ export interface FileRouteTypes {
     | '/seo-report'
     | '/serp-simulator'
     | '/spam-score-checker'
+    | '/spyfu-alternative'
     | '/support'
     | '/terms-and-conditions'
     | '/tools'
@@ -1332,6 +1344,7 @@ export interface FileRouteTypes {
     | '/_marketing/seo-report'
     | '/_marketing/serp-simulator'
     | '/_marketing/spam-score-checker'
+    | '/_marketing/spyfu-alternative'
     | '/_marketing/support'
     | '/_marketing/terms-and-conditions'
     | '/_marketing/tools'
@@ -1669,6 +1682,13 @@ declare module '@tanstack/react-router' {
       path: '/spam-score-checker'
       fullPath: '/spam-score-checker'
       preLoaderRoute: typeof MarketingSpamScoreCheckerRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/spyfu-alternative': {
+      id: '/_marketing/spyfu-alternative'
+      path: '/spyfu-alternative'
+      fullPath: '/spyfu-alternative'
+      preLoaderRoute: typeof MarketingSpyfuAlternativeRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/support': {
@@ -2267,6 +2287,7 @@ interface MarketingRouteChildren {
   MarketingSeoReportRoute: typeof MarketingSeoReportRoute
   MarketingSerpSimulatorRoute: typeof MarketingSerpSimulatorRoute
   MarketingSpamScoreCheckerRoute: typeof MarketingSpamScoreCheckerRoute
+  MarketingSpyfuAlternativeRoute: typeof MarketingSpyfuAlternativeRoute
   MarketingSupportRoute: typeof MarketingSupportRoute
   MarketingTermsAndConditionsRoute: typeof MarketingTermsAndConditionsRoute
   MarketingToolsRoute: typeof MarketingToolsRoute
@@ -2348,6 +2369,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingSeoReportRoute: MarketingSeoReportRoute,
   MarketingSerpSimulatorRoute: MarketingSerpSimulatorRoute,
   MarketingSpamScoreCheckerRoute: MarketingSpamScoreCheckerRoute,
+  MarketingSpyfuAlternativeRoute: MarketingSpyfuAlternativeRoute,
   MarketingSupportRoute: MarketingSupportRoute,
   MarketingTermsAndConditionsRoute: MarketingTermsAndConditionsRoute,
   MarketingToolsRoute: MarketingToolsRoute,
