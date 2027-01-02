@@ -34,6 +34,7 @@ const TITLE_CARD_PATHS = [
   "/semrush-pricing",
   "/ahrefs-alternative",
   "/ahrefs-pricing",
+  "/ubersuggest-alternative",
   "/ahrefs-free-trial",
   ...Object.values(FREE_TOOL_PATHS),
 ];
