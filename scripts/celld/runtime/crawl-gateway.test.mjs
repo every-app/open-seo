@@ -70,6 +70,20 @@ test("requires credentials and rejects localhost without contacting it", async (
   }
 });
 
+test("answers /healthz without credentials", async () => {
+  const secret = "a".repeat(64);
+  const server = createGateway(secret).listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    assert.equal((await fetch(`${base}/healthz`)).status, 200);
+    // The endpoint is matched exactly, so query strings stay authenticated.
+    assert.equal((await fetch(`${base}/healthz?x=1`)).status, 404);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("forwards HTTPS crawler signatures without leaking application credentials", () => {
   const headers = {
     signature: "sig1=:test:",

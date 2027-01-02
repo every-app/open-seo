@@ -85,6 +85,12 @@ export function createGateway(secret) {
     throw new Error("Missing gateway secret");
   let active = 0;
   return createServer(async (incoming, response) => {
+    // Unauthenticated liveness endpoint for container healthchecks; it
+    // carries no information beyond "the listener is up".
+    if (incoming.url === "/healthz") {
+      response.writeHead(200).end();
+      return;
+    }
     const supplied = Buffer.from(
       String(incoming.headers["x-crawl-secret"] ?? ""),
     );
