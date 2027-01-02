@@ -120,7 +120,7 @@ So track both, as separate lines. Then work the non-branded view like this:
 
 1. Report non-branded clicks as the SEO number. Put branded clicks next to it as brand demand, and note anything that moved it: a launch, an ad campaign, a press mention.
 2. Open Biggest changes under Non-branded and start with the queries that lost the most clicks. Click each one and check which page ranks for it now. A different URL than last period usually means two of your pages are competing for the query.
-3. Check whether position or click-through rate moved. A query that held its position but lost clicks points to the search result itself: a new AI Overview, a competitor's richer snippet, or your own title.
+3. Check whether position or click-through rate moved. A query that held its position but lost clicks points to the search result itself: a new AI Overview, a competitor's richer snippet, or your own title. If you suspect an AI Overview, open the page that ranks for the query and check the AI search scope to confirm whether its AI clicks rose.
 4. Take the gainers and look for the pattern. If three of the five are questions, that's the format to write more of.
 5. Grow the branded line on purpose. Ann Smarty of Smarty Marketing put it plainly on [the podcast](https://unscriptedseo.com/ann-smarty-llm-consensus-reddit-brand-control/): "So start doing something real and establish your branded queries very well. Control as many results there as you can." Search your own name and make sure every result on page one is one you'd want a buyer to click.
 

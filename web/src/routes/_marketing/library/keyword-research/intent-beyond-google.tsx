@@ -28,7 +28,7 @@ const faqs = [
     question:
       "How do you measure traffic from platforms that send no referral data?",
     answer:
-      "Watch branded search. Discovery on a closed platform tends to surface later as people searching your name, so a rising branded line in Search Console during a campaign is a useful directional signal.",
+      "Watch branded search. Discovery on a closed platform tends to surface later as people searching your name, so a rising branded line in Search Console during a campaign is a useful directional signal. If you've verified a YouTube, Instagram, TikTok or X profile in Search Console, connect it to OpenSEO to see the Google Search traffic it gets. For Google Lens and Circle to Search, switch the search type to Multimodal.",
   },
 ];
 

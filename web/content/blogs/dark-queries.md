@@ -15,6 +15,7 @@ You can't force Google to hand them over. But you can reconstruct most of them, 
 
 - [The 100-clicks, 14-queries problem](#the-100-clicks-14-queries-problem)
 - [Why the gap is getting worse, not better](#why-the-gap-is-getting-worse-not-better)
+- [Google's AI answers now show up in Search Console](#googles-ai-answers-now-show-up-in-search-console)
 - [The fix: triangulate three data sources](#the-fix-triangulate-three-data-sources)
 - [Do it with OpenSEO](#do-it-with-openseo)
 - [What to do Monday morning](#what-to-do-monday-morning)
@@ -41,7 +42,18 @@ When a prospect asks ChatGPT for "an affordable keyword tool for a freelance SEO
 >
 > — Sonia Urquilla, SEO by Sonia
 
-So we're living with two layers of dark data now: the queries Search Console withholds, and the AI-driven visits that never announce themselves at all. You can't fully close either gap. But you can shrink the first one dramatically, and the discipline that does it is the same one you'll need for the second: stop treating any single tool as the source of truth, and start triangulating.
+So we're living with two layers of dark data now: the queries Search Console withholds, and the visits from ChatGPT and other assistants that arrive with no query and no referrer. You can't fully close either gap. But you can shrink the first one dramatically, and the discipline that does it is the same one you'll need for the second: stop treating any single tool as the source of truth, and start triangulating.
+
+## Google's AI answers now show up in Search Console
+
+Search Console now reports clicks from Google's own AI features as a separate scope. In OpenSEO's GSC Insights, switch from **All search** to **AI search** and you see clicks, impressions and CTR from AI Overviews and AI Mode for each page. The data starts May 18, 2026. Your agent can pull the same numbers through the MCP with `scope: "generativeAi"`.
+
+It's a partial view:
+
+- It reports pages only. Google doesn't name the queries behind AI search clicks or give a position, so it doesn't shrink the dark-query gap.
+- It covers Google only. A lead that came from ChatGPT, Claude or Perplexity still arrives dark.
+
+It's still worth a look. Compare each page's AI search clicks with its total, and you know how much of that page's traffic already comes through Google's answer layer.
 
 ## The fix: triangulate three data sources
 
