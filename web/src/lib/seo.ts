@@ -31,6 +31,7 @@ const TITLE_CARD_PATHS = [
   "/library/",
   "/openseo-vs-dataforseo",
   "/semrush-alternative",
+  "/accuranker-alternative",
   "/semrush-pricing",
   "/ahrefs-alternative",
   "/ahrefs-pricing",
