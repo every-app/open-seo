@@ -17,6 +17,10 @@ Set the value as `DATAFORSEO_API_KEY`:
 - **Cloudflare self-hosting:** in `.env.selfhost` (see [`SELF_HOSTING_CLOUDFLARE.md`](./SELF_HOSTING_CLOUDFLARE.md)). Legacy button/Wrangler deployments: as a Worker secret in the dashboard under `Settings` -> `Variables & Secrets`.
 - **Local development:** in `.env.local` (see [`LOCAL_DEVELOPMENT.md`](./LOCAL_DEVELOPMENT.md)).
 
+## Route requests through your own proxy (optional)
+
+Set `DATAFORSEO_BASE_URL` next to `DATAFORSEO_API_KEY` to send DataForSEO requests to a proxy or gateway you run instead of `https://api.dataforseo.com` - for example to meter usage per team, cache repeated lookups or log calls. The request paths and the API key are unchanged. It applies only when OpenSEO uses your own `DATAFORSEO_API_KEY`: treg and Every App gateway routing keep DataForSEO's own address.
+
 ## No DataForSEO account? Use treg
 
 [treg](https://treg.to) is a third-party reseller, unaffiliated with OpenSEO. It sells DataForSEO calls one at a time from a prepaid balance, at DataForSEO's own rates, so you can skip the DataForSEO signup and its $50 minimum top-up. New treg accounts include $1 of free credit.
