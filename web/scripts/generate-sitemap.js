@@ -35,6 +35,7 @@ const STATIC_PATHS = [
   "/keyword-research-mcp",
   "/semrush-alternative",
   "/semrush-pricing",
+  "/moz-alternative",
   "/ahrefs-alternative",
   "/ahrefs-pricing",
   "/ahrefs-free-trial",
