@@ -25,7 +25,8 @@ read-only reports added in later GA4 milestones.
 
 ## 2) Configure the OAuth consent screen
 
-Under **APIs & Services → OAuth consent screen**, configure the app. While the
+Under **Google Auth Platform → Audience**, configure the app (the app
+name and contact emails live under **Branding**). While the
 app is in Testing, add every Google account that will connect as a test user.
 
 Then click **Publish app** to move it from **Testing** to **In production**:
@@ -36,7 +37,7 @@ for details.
 
 ## 3) Register the callback URL
 
-Open **APIs & Services → Credentials**, edit the Web application OAuth client,
+Open **Google Auth Platform → Clients**, edit the Web application OAuth client,
 and add an authorized redirect URI matching the deployment origin plus
 `/api/ga4/oauth/callback`.
 
@@ -82,5 +83,5 @@ scheme, host, port, and `/api/ga4/oauth/callback` path used by the deployment.
 the connected Google account has access to the property.
 
 **Analytics disconnects every week** — your OAuth app is still in Testing,
-where Google expires refresh tokens after 7 days. Publish it under **OAuth
-consent screen → Publish app**, then reconnect once.
+where Google expires refresh tokens after 7 days. Publish it under **Google Auth
+Platform → Audience → Publish app**, then reconnect once.

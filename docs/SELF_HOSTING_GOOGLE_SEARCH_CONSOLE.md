@@ -21,23 +21,25 @@ It's **optional**: OpenSEO runs fine without it, just without Search Console dat
 
 ## 2) Configure the OAuth consent screen
 
-Under **APIs & Services → OAuth consent screen**:
+In the [Google Cloud Console](https://console.cloud.google.com/), open
+**Google Auth Platform**:
 
-- Pick **External** (unless everyone using it is in your Google Workspace org).
-- Fill in the app name, support email, and developer contact email.
-- While the app is in **Testing**, add the Google accounts that will connect as
-  **test users** — otherwise Google blocks the sign-in with `access_denied`.
-
-Once the test users can connect, click **Publish app** on the OAuth consent
-screen to move it from **Testing** to **In production**. Google expires refresh
-tokens for External apps in Testing after 7 days, so a Testing app makes Search
-Console disconnect every week. You don't need to submit for verification for
-personal or internal use: Google shows an "unverified app" warning during
-sign-in, which you can click through.
+- **Branding**: fill in the app name, support email, and developer contact
+  email.
+- **Audience**: pick **External** (unless everyone using it is in your Google
+  Workspace org). While the app is in **Testing**, add the Google accounts that
+  will connect as **test users** — otherwise Google blocks the sign-in with
+  `access_denied`.
+- **Audience → Publish app**: once the test users can connect, publish the app
+  to move it from **Testing** to **In production**. Google expires refresh
+  tokens for External apps in Testing after 7 days, so a Testing app makes
+  Search Console disconnect every week. You don't need to submit for
+  verification for personal or internal use: Google shows an "unverified app"
+  warning during sign-in, which you can click through.
 
 ## 3) Create an OAuth client ID
 
-Under **APIs & Services → Credentials → Create credentials → OAuth client ID**:
+Under **Google Auth Platform → Clients → Create client**:
 
 1. Application type: **Web application**.
 2. Add an **Authorized redirect URI** that exactly matches your deployment's
@@ -76,7 +78,9 @@ Where to set them:
 
 - **Docker self-hosting:** `deploy/standalone/.env`
 - **Older Docker image:** `.env`
-- **Cloudflare:** the Workers dashboard (as secrets)
+- **Cloudflare self-hosting:** `.env.selfhost`, then redeploy with
+  `pnpm deploy:selfhost --yes` (see
+  [Cloudflare self-hosting](./SELF_HOSTING_CLOUDFLARE.md))
 - **Local development:** `.env.local`
 
 ## 5) Restart and connect
@@ -118,11 +122,11 @@ containers so Compose reapplies `.env`, as in [step 5](#5-restart-and-connect).
 
 **`access_denied` during sign-in** — the Google account isn't listed as a test
 user on the OAuth consent screen (while the app is in Testing mode). Add it under
-**OAuth consent screen → Test users**.
+**Google Auth Platform → Audience → Test users**.
 
 **Search Console disconnects every week** — your OAuth app is still in Testing,
-where Google expires refresh tokens after 7 days. Publish it under **OAuth
-consent screen → Publish app**, then reconnect once.
+where Google expires refresh tokens after 7 days. Publish it under **Google Auth
+Platform → Audience → Publish app**, then reconnect once.
 
 **"Search Console API isn't enabled"** — the API isn't enabled in the Google
 Cloud project that owns your OAuth client. Enable it (step 1), wait a minute,
